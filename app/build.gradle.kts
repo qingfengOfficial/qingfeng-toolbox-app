@@ -256,8 +256,13 @@ gradle.taskGraph.whenReady {
 // ===== 【校验②】Release 产物：R8 混淆产物 + APK 签名实测 =====
 tasks.matching { it.name == "assembleRelease" }.configureEach {
     doLast {
-        val apk = File(appBuildDir, "outputs/apk/release/app-release.apk")
-        if (!apk.exists()) throw GradleException("[产物校验] 失败：APK 不存在 ${apk.absolutePath}")
+        // 开了 ABI 拆分后产物不再是单个 app-release.apk，按优先级挑一个实际存在的包校验。
+        val releaseOutDir = File(appBuildDir, "outputs/apk/release")
+        val apk = listOf("app-universal-release.apk", "app-release.apk")
+            .map { File(releaseOutDir, it) }
+            .firstOrNull { it.exists() }
+            ?: releaseOutDir.listFiles { f -> f.name.endsWith("-release.apk") }?.minByOrNull { it.length() }
+            ?: throw GradleException("[产物校验] 失败：release 目录下没有 APK（${releaseOutDir.absolutePath}）")
         // 【用户要求】取消 R8 混淆后 mapping.txt 不再生成，仅当 isMinifyEnabled=true 时要求 mapping
         if (android.buildTypes.getByName("release").isMinifyEnabled) {
             val mapping = File(appBuildDir, "outputs/mapping/release/mapping.txt")
@@ -268,7 +273,11 @@ tasks.matching { it.name == "assembleRelease" }.configureEach {
         } else {
             println("[产物校验] 跳过 R8 mapping 检查（isMinifyEnabled=false）")
         }
-        val apksigner = File("/opt/android-sdk/build-tools/35.0.0/apksigner")
+        // 不再写死某台机器的 SDK 路径：先按构建机 SDK 目录找，找不到再退回旧路径。
+        val apksigner = listOf("36.0.0", "35.0.0")
+            .map { File(android.sdkDirectory, "build-tools/$it/apksigner") }
+            .firstOrNull { it.exists() }
+            ?: File("/opt/android-sdk/build-tools/35.0.0/apksigner")
         if (apksigner.exists()) {
             val proc = ProcessBuilder(apksigner.absolutePath, "verify", "--print-certs", apk.absolutePath)
                 .redirectErrorStream(true)
