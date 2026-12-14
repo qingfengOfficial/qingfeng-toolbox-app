@@ -28,3 +28,6 @@ local.properties.*
 
 # 内部任务状态
 .long-task/
+
+# Kotlin 增量缓存
+.kotlin/
