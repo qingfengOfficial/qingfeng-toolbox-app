@@ -21,3 +21,7 @@ __pycache__/
 # 临时产物
 .tmp/
 *.log
+
+# 本地配置备份与临时签名
+local.properties.*
+*.bak.*
