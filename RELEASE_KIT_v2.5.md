@@ -1,6 +1,6 @@
-# 清风工具箱 v2.8 更新公告
+# 清风工具箱 v2.5 更新公告
 
-**版本**：v2.8（versionCode 98）· 2026-12-14
+**版本**：v2.5（versionCode 25）· 2026-12-14
 **包名**：com.toolbox.allinone · Android 10+（minSdk 29 / targetSdk 35）
 **安装包**：arm64-v8a 166 MB / universal 225 MB / x86_64 173 MB
 
@@ -17,7 +17,7 @@
 - **文件浏览缩略图**：目录里的图片条目改成真实缩略图，不再是一排相同图标。
 - **格式支持**：接入 Coil SVG 解码与系统 ImageDecoder，SVG、GIF/动态 WebP、HEIC/AVIF 按设备能力解码。
 
-## 顺带上线的加密与阅读（2.6–2.7）
+## 同版一并带上的加密与阅读
 
 - **加密与哈希**：AES-256-GCM（默认）、AES-256-CBC、3DES、DES、Blowfish 文本加解密，PBKDF2-HMAC-SHA256 12 万次迭代 + 16 字节随机盐；密文为自描述信封 `QFC1.算法.迭代.salt.iv.密文`，解密只凭密文即可还原参数。
 - **摘要与编码**：MD5 / SHA-1 / SHA-256 / SHA-512 / HMAC-SHA256、Base64（标准与 URL-safe）、Hex 互转，选文件做流式四路摘要；按格式识别哈希类型（不联网反查）。
@@ -28,16 +28,16 @@
 
 | 文件 | 适用 |
 |---|---|
-| `qingfeng-kit-v2.8-arm64-v8a.apk` | 绝大多数手机（ARM64） |
-| `qingfeng-kit-v2.8-universal.apk` | 不确定架构时的兜底包 |
-| `qingfeng-kit-v2.8-x86_64.apk` | 模拟器 / x86 设备 |
+| `qingfeng-kit-v2.5-arm64-v8a.apk` | 绝大多数手机（ARM64） |
+| `qingfeng-kit-v2.5-universal.apk` | 不确定架构时的兜底包 |
+| `qingfeng-kit-v2.5-x86_64.apk` | 模拟器 / x86 设备 |
 
 签名证书 SHA-256：`82:52:16:6E:66:3F:78:7F:09:AA:A6:1A:63:19:D1:9B:42:A5:33:F4:DD:84:1B:7E:96:D3:7D:C0:E1:A6:36:2D`
 
 ```
-3088b6a9f769b49710a489ab9194adc26c8d7321ff069735017864da12fdb128  arm64-v8a
-96d28da8d1a05257825547b9a6c79385534eb9db472cdc836de6178981d13e9e  universal
-837dfb77b07486a910adae4722972f35f3b22429b1241b168a39b30be62585d3  x86_64
+b39507fea5c1724d3027cda45bc763cdaa434f8bd811cdf56c406dcf23696ea0  arm64-v8a
+2d93e4a067d46509d5517f9bfa9afc9e1fa72591c6a617256ee86befd6687e4f  universal
+897f1022a6f301e74677f1e0965d5724ac2b6c811079c5e4ade554a55992fcbd  x86_64
 ```
 
 ## 已知边界

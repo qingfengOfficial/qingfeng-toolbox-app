@@ -40,8 +40,8 @@ android {
         applicationId = "com.toolbox.allinone"
         minSdk = 29
         targetSdk = 35
-        versionCode = 98
-        versionName = "2.8"
+        versionCode = 25
+        versionName = "2.5"
     }
     // 【性能】按 ABI 拆分：arm64 设备不再携带 x86_64 的 ffmpeg 动态库，安装包显著缩小。
     // universalApk 保留一个全架构兜底包，模拟器/特殊设备仍可安装。

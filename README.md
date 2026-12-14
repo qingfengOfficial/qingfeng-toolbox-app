@@ -1,4 +1,4 @@
-# 清风工具箱 v2.8
+# 清风工具箱 v2.5
 
 清风工具箱是面向 Android 10（API 29）及以上设备的本地工具集合，采用 Kotlin、Jetpack Compose 与单 Activity 导航结构。当前工程包含音乐、阅读、视频、文件管理、转换、天气、闹钟、健康、小组件和局域网快传等相互独立的功能模块。
 
@@ -10,16 +10,16 @@ https://github.com/qingfengOfficial/qingfeng-kit/releases/latest
 
 本仓库只放源码，不发 APK。
 
-## 当前版本（v2.8 / versionCode 98）
+## 当前版本（v2.5 / versionCode 25）
 
 - 本轮主线是**全屏看图器**：文件预览里的图片从一张静止缩略图升级为独立看图页——双指缩放、双击放大、拖动平移、边界回弹，单击隐藏工具栏；同目录图片可沿底部缩略条或两侧箭头翻页；支持旋转 90°、查看像素尺寸/比例/百万像素/长图与全景判定、存到相册（`Pictures/清风工具箱`，重名自动编号）。解码失败不再是空白，直接提示并给出系统打开入口。
 - 文件浏览的图片条目改为真实缩略图；接入 Coil SVG 与系统 ImageDecoder，SVG、GIF/动态 WebP、HEIC/AVIF 按设备能力解码。
-- 上两个版本（2.6–2.7）补的是**加密与阅读**：文本加解密（AES-256-GCM 等五种算法，PBKDF2 12 万次迭代，自描述密文信封）、摘要与编码、哈希类型识别、分块流式文件加解密（QFF1 容器）、本地 CBZ 漫画阅读。
+- 同版一并带上**加密与阅读**：文本加解密（AES-256-GCM 等五种算法，PBKDF2 12 万次迭代，自描述密文信封）、摘要与编码、哈希类型识别、分块流式文件加解密（QFF1 容器）、本地 CBZ 漫画阅读。
 - 全部功能在本机完成，不联网、不上传；不做云同步、WebDAV 或任何需要服务器的能力。
 - 详细边界见 `reports/ROUND286_IMAGE_VIEWER_20261214.md`、`reports/ROUND285_CRYPTO_FILES_20261213.md`。
 - 构建与签名见 `BUILD.md`；签名材料与密码不进版本库。
 
-## 上一个版本（v2.3 / versionCode 93）
+## 上一个公开版本（v2.3）
 
 - 当前源码基线：Round228（2026-12-10；基于 Round227）。本轮把文件快传从 LocalSend 兼容实现替换为 **FastShare v1 直连协议**：UDP 39772 发现、TLS 1.2/1.3 证书指纹固定、TCP 39771 控制帧与 1 MiB 文件块、断点续传、逐文件 SHA-256、MediaStore 发布到 `Download/清风快传`。旧 `localsend-core` 模块、HTTP 53317 兼容通道、PIN 和严格兼容模式已移除；发送/接收/记录页保留，接收设置改为自动接收开关，设备详情展示直连 TLS 指纹。协议移植自 `XNova65/XNova-FastShare`（MIT），版权头与许可文本已保留。未完成双机真机互传和 Windows 端互通验收；详细边界见 `reports/ROUND228_FASTSHARE_DIRECT_TRANSFER_20261210.md`。
 - 本次版本升级同步更新 Gradle 应用元数据、`AppVersion`、应用内公告、User-Agent 标识和发布文档。

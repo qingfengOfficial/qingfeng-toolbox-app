@@ -8,8 +8,8 @@ data class Announcement(
 )
 
 object AppVersion {
-    const val NAME = "2.8"
-    const val CODE = 98
+    const val NAME = "2.5"
+    const val CODE = 25
     /** 记录"用户上次查看公告时的版本代码"，用于版本更新后只自动弹一次公告 */
     const val PREF_LAST_SEEN_ANNOUNCEMENT_CODE = "last_seen_announcement_code"
     private const val ANNOUNCEMENT_BODY_2026_12_12 = "【界面】\n" +
@@ -44,9 +44,9 @@ object AppVersion {
         "【验证】\n" +
         "· 新增 iOS 首页与音乐排行榜两张真实 Compose 截图，截图总数 6 张；:app:updateDebugScreenshotTest 通过。\n" +
         "· 版本号仍为 2.3 / versionCode 93，保留 12-12 及更早历史公告；详细改动见设置-关于-更新公告。"
-    const val ANNOUNCEMENT_ID = "v2_8_image_viewer_2026_12_14"
-    const val ANNOUNCEMENT_TITLE = "v2.8 全屏看图器"
-    private const val ANNOUNCEMENT_BODY_2026_12_14_V28 = "【图片查看】\n" +
+    const val ANNOUNCEMENT_ID = "v2_5_full_viewer_2026_12_14"
+    const val ANNOUNCEMENT_TITLE = "v2.5 全屏看图器、加密与 CBZ 阅读"
+    private const val ANNOUNCEMENT_BODY_2026_12_14_V25 = "【图片查看】\n" +
         "· 图片预览从卡片内缩略图升级为独立全屏看图页：黑底、单击隐藏工具栏、双指缩放、双击放大、边界回弹。\n" +
         "· 同目录图片可左右切换：底部缩略条点选、两侧箭头翻页，切换时自动重置缩放；单图入口自动退回单图模式。\n" +
         "· 新增旋转 90°、图片信息（像素尺寸、比例、百万像素、格式、大小、长图/全景判定）与「存到相册」。\n" +
@@ -54,23 +54,19 @@ object AppVersion {
         "· 解码失败不再是空白卡：直接说明「无法解码」，给出系统打开入口；加载中显示进度。\n" +
         "· 文件浏览的图片条目改为真实缩略图，目录里不再是一排相同图标。\n" +
         "· 接入 Coil SVG 解码与系统 ImageDecoder，SVG、GIF/动态 WebP、HEIC/AVIF 按设备能力解码。\n" +
-        "【说明】\n" +
-        "· 全部在本机完成，不联网、不上传；文件预览、阅读器、PDF 分支的原有行为不变。\n" +
-        "· 版本号升到 2.8 / 98，2.7 及更早公告保留。"
-    private const val ANNOUNCEMENT_BODY_2026_12_13_V27 = "【加密与哈希】\n" +
+        "【加密与哈希】\n" +
         "· 新增「加密与哈希」工具：AES-256-GCM（默认）、AES-256-CBC、3DES、DES、Blowfish 文本加解密，PBKDF2-HMAC-SHA256 12 万次迭代 + 16 字节随机盐，口令用完即清。\n" +
         "· 密文改为自描述信封 QFC1.算法.迭代.salt.iv.密文，解密只凭密文即可还原参数；口令错或密文被改统一提示「口令不正确或密文已损坏」。\n" +
         "· 新增 MD5 / SHA-1 / SHA-256 / SHA-512 / HMAC-SHA256、Base64（标准与 URL-safe）与 Hex 互转，以及选文件的流式四路摘要，大文件不整包读入内存。\n" +
         "· 新增哈希类型识别：按十六进制位长、Base64 解码字节数、bcrypt / Argon2 / \$6\$ / \$1\$ 前缀判断算法，只按格式猜测，不联网反查，也不能证明来源。\n" +
         "· 新增文件加密与解密：QFF1 容器按 256 KB 分块 AES-256-GCM，每块独立随机 IV 与认证标签，流式读写并显示进度；失败会尝试删除写了一半的目标文件。\n" +
-        "【阅读】\n" +
+        "【阅读与图片】\n" +
         "· 新增本地 CBZ 漫画阅读：只解图片到私有缓存，条目 2000 / 页数 1200 / 单图 24 MB / 总解压 512 MB 四道上限，拦截压缩包路径穿越，损坏包明确报错。\n" +
         "· CBZ 按自然排序（第 2 话排在 第 10 话前）一图一页，复用现有阅读器的翻页、进度与书签；阅读中心显示 CBZ 封面，文件预览只为 .cbz 露出阅读入口。\n" +
-        "【图片】\n" +
         "· 图片工具箱接入离线 OCR（Tesseract4Android，不联网）与 12 个 GPUImage 滤镜，图片 EXIF 信息可写入保存。\n" +
         "【说明】\n" +
-        "· 版本号由 2.3 升到 2.7，2.4–2.6 的改动在此一并公告，历史公告保留。\n" +
-        "· 加密、哈希与漫画阅读全部在本机完成，不做云同步、WebDAV 或任何需要服务器的功能。"
+        "· 全部在本机完成，不联网、不上传；不做云同步、WebDAV 或任何需要服务器的功能。\n" +
+        "· 版本号定为 2.5 / versionCode 25，2.3 及更早公告保留。"
     private const val ANNOUNCEMENT_BODY = "【修复】\n" +
         "· 修复部分桌面尺寸下小组件内容被裁切、文字重叠，强调色不生效。\n" +
         "· 修复文件传输页空状态提示不统一、网盘分享入口跳转异常。\n" +
@@ -90,7 +86,7 @@ object AppVersion {
         "· 阅读器兼容旧版扁平书源字段（ruleSearchList / ruleBookInfoIntro 等）。\n" +
         "· 恢复 2.1 / 2.2 历史公告，公告页不再只剩当前版本。\n" +
         "· 优化首页、公告与设置触控区域，统一空态视觉。"
-    const val ANNOUNCEMENT = ANNOUNCEMENT_BODY_2026_12_14_V28
+    const val ANNOUNCEMENT = ANNOUNCEMENT_BODY_2026_12_14_V25
 
     /**
      * Mark the latest notice as seen consistently from both Home and Settings.
@@ -106,16 +102,10 @@ object AppVersion {
     /** 公告历史按日期倒序展示；同一天保持源码中“新公告在前”的稳定顺序。 */
     val ANNOUNCEMENTS = listOf(
         Announcement(
-            id = "v2_8_image_viewer_2026_12_14",
-            title = "v2.8 全屏看图器",
+            id = "v2_5_full_viewer_2026_12_14",
+            title = "v2.5 全屏看图器、加密与 CBZ 阅读",
             date = "2026-12-14",
-            body = ANNOUNCEMENT_BODY_2026_12_14_V28,
-        ),
-        Announcement(
-            id = "v2_7_crypto_local_2026_12_13",
-            title = "v2.7 本地加密、文件加解密与 CBZ 阅读",
-            date = "2026-12-13",
-            body = ANNOUNCEMENT_BODY_2026_12_13_V27,
+            body = ANNOUNCEMENT_BODY_2026_12_14_V25,
         ),
         Announcement(
             id = "v2_3_ios_music_2026_12_13",
