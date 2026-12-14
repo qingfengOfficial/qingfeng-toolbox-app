@@ -2,6 +2,18 @@
 
 清风工具箱是面向 Android 10（API 29）及以上设备的本地工具集合，采用 Kotlin、Jetpack Compose 与单 Activity 导航结构。当前工程包含音乐、阅读、视频、文件管理、转换、天气、闹钟、健康、小组件和局域网快传等相互独立的功能模块。
 
+## 下载
+
+发行包在 [Releases](https://github.com/qingfengOfficial/qingfeng-toolbox-app/releases/latest)：
+
+| 文件 | 适用 | 大小 |
+|---|---|---|
+| `app-arm64-v8a-release.apk` | 绝大多数手机（ARM64） | 167 MB |
+| `app-universal-release.apk` | 不确定架构时的兜底包 | 226 MB |
+| `app-x86_64-release.apk` | 模拟器 / x86 设备 | 173 MB |
+
+签名证书 SHA-256：`82:52:16:6E:66:3F:78:7F:09:AA:A6:1A:63:19:D1:9B:42:A5:33:F4:DD:84:1B:7E:96:D3:7D:C0:E1:A6:36:2D`。仓库里不含 keystore 与密码。
+
 ## 当前版本（v2.8 / versionCode 98）
 
 - 本轮主线是**全屏看图器**：文件预览里的图片从一张静止缩略图升级为独立看图页——双指缩放、双击放大、拖动平移、边界回弹，单击隐藏工具栏；同目录图片可沿底部缩略条或两侧箭头翻页；支持旋转 90°、查看像素尺寸/比例/百万像素/长图与全景判定、存到相册（`Pictures/清风工具箱`，重名自动编号）。解码失败不再是空白，直接提示并给出系统打开入口。
