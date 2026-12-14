@@ -4,15 +4,11 @@
 
 ## 下载
 
-发行包在 [Releases](https://github.com/qingfengOfficial/qingfeng-toolbox-app/releases/latest)：
+发行包统一发在 **qingfeng-kit**（App 内「检查更新」读的就是它）：
 
-| 文件 | 适用 | 大小 |
-|---|---|---|
-| `app-arm64-v8a-release.apk` | 绝大多数手机（ARM64） | 167 MB |
-| `app-universal-release.apk` | 不确定架构时的兜底包 | 226 MB |
-| `app-x86_64-release.apk` | 模拟器 / x86 设备 | 173 MB |
+https://github.com/qingfengOfficial/qingfeng-kit/releases/latest
 
-签名证书 SHA-256：`82:52:16:6E:66:3F:78:7F:09:AA:A6:1A:63:19:D1:9B:42:A5:33:F4:DD:84:1B:7E:96:D3:7D:C0:E1:A6:36:2D`。仓库里不含 keystore 与密码。
+本仓库只放源码，不发 APK。
 
 ## 当前版本（v2.8 / versionCode 98）
 
