@@ -1,0 +1,18 @@
+Round76 source changes
+
+Modified:
+- app/src/main/java/com/toolbox/allinone/media/LxQualityPolicy.kt
+- app/src/main/java/com/toolbox/allinone/media/LxRuntime.kt
+- app/src/main/java/com/toolbox/allinone/media/LxJsEngine.kt
+- app/src/main/java/com/toolbox/allinone/media/MusicLog.kt
+- tools/test_round75_lx_source_adaptation.py
+
+Added:
+- tools/test_round76_lx_runtime_hardening.py
+- ROUND76_LX_RUNTIME_HARDENING.md
+- ROUND76_VALIDATION.txt
+- ROUND76_CHANGESET.txt
+
+Scope: LX runtime correctness and source capability handling; no broad UI rewrite,
+no merge with the separate ADB Toolbox codebase, and no modification to Gradle
+repositories or mirror configuration.

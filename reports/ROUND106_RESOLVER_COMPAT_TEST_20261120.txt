@@ -1,0 +1,17 @@
+PASS separate_pan_resolver_route
+PASS legacy_cloud_drive_alias_unchanged
+PASS resolver_not_aliased_to_lan_share
+PASS resolver_is_fullscreen_feature
+PASS resolver_destination_registered
+PASS tools_center_entry
+PASS file_tools_entry
+PASS quick_action_entry
+PASS embedded_yunx_activity_declared
+PASS deep_link_contract_retained_for_internal_prefill
+PASS screen_opens_embedded_activity_directly
+PASS recognized_url_handoff_uses_clean_share_url
+PASS no_video_parser_coupling
+PASS no_lan_transfer_repository_coupling
+PASS no_credentials_persisted_by_feature
+PASS full_yunx_source_is_in_separate_feature_module
+Round106 migrated resolver checks: 16/16 PASS

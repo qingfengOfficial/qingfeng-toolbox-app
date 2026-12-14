@@ -1,0 +1,40 @@
+PASS tools/test_book_source_compatibility.py
+  11/11 permissive-import regression assertions passed
+PASS tools/test_custom_source_reader_flow.py
+  11/11 custom-source reader regression assertions passed.
+PASS tools/test_reader_js_lifecycle.py
+  10/10 Reader Rhino lifecycle assertions passed
+PASS tools/test_reader_music_boundary.py
+  10/10 reader/music boundary assertions passed
+PASS tools/test_round96_reader_context.py
+  7/7 Round96 reader-context assertions passed
+PASS tools/test_round99_reader_pool_lifecycle.py
+  13/13 Round99 Reader pool lifecycle assertions passed
+PASS tools/test_round100_book_source_audit.py
+  7/7 Round100 corpus audit assertions passed
+PASS tools/test_round101_reader_transfer_hardening.py
+  27/27 Round101 focused assertions passed
+PASS tools/test_round102_reader_transfer_fixes.py
+  16/16 Round102 focused assertions passed
+PASS tools/test_round110_reader_touch_curl.py
+  16/16 Round110 reader touch/curl integration assertions passed
+PASS tools/test_round111_reader_renderer.py
+  33/33 Round111 reader renderer contract assertions passed
+PASS tools/test_round112_reader_html_pagination.py
+  39/39 Round112 HTML pagination contract assertions passed
+PASS tools/test_round113_reader_local_html_epub.py
+  12/12 real EPUB fixture structure assertions passed
+PASS tools/test_round114_reader_saf_vertical.py
+  24/24 Round114 source-contract assertions passed
+PASS tools/test_round115_reader_continuous_selection.py
+  20/20 Round115 source-contract assertions passed
+PASS tools/test_round116_reader_annotation_sync_ajax.py
+  23/23 checks passed
+PASS tools/test_round117_reader_completion.py
+  38/38 Round117 source-contract assertions passed
+PASS tools/test_round119_reader_core_book_info.py
+  16/16 Round119 core book-info assertions passed.
+PASS tools/test_round120_http_response_decoder.py
+  8/8 Round120 response decoder smoke checks passed
+
+Total Python/JVM regression entrypoints: 19

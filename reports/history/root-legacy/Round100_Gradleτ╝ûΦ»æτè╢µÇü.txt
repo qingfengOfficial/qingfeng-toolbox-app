@@ -1,0 +1,5 @@
+命令：./gradlew :app:compileDebugKotlin --no-daemon
+结果：未启动 Gradle 任务。
+阻断原因：Wrapper 下载 Gradle 8.11.1 时，mirrors.cloud.tencent.com DNS 解析失败（UnknownHostException）。
+配置变更：无；保留项目既有 Gradle 镜像配置。
+产物状态：没有 APK；没有 Android 完整工程编译结果；没有真机/模拟器测试。

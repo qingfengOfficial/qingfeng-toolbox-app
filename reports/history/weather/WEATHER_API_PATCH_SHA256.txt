@@ -1,0 +1,8 @@
+本轮天气模块关键源文件 SHA-256（Round4，2026-11-20）
+39ea6b2d9ffdee82c3ba1bf03f634a8558370030ca9fa1f978a38ebd3add8bc0  app/src/main/java/com/toolbox/allinone/weather/WeatherProviderSettings.kt
+de13672b30055012480f1e634f2458ee48bfa2a379bd4c59dd1addd630a321c6  app/src/main/java/com/toolbox/allinone/weather/WeatherService.kt
+fcc58f53e83c248869686382e741a88f2e4e16474b51ed9abd1b66c124b09af0  app/src/main/java/com/toolbox/allinone/weather/WeatherRefreshWorker.kt
+adef402c8ec8f654117e9bbb4926c916872a2fcec2b7d647d489bf599db72272  app/src/main/java/com/toolbox/allinone/weather/PreciseLocationResolver.kt
+c49f600f3cd2c45d89833f66ffdde3d2857b4bb5244f1371444b7f572fc5460d  app/src/main/java/com/toolbox/allinone/ui/screens/WeatherScreen.kt
+afc6e0792c5226766235b94bec9e553d2fbac2115611c5546eabf067ae6e3ea5  app/src/main/java/com/toolbox/allinone/ui/screens/WeatherScreenV3.kt
+f85e83c6c6e9e296cf3f0475956f152dc8c6ccb1ef86d900fb273cf8a1b6ba36  app/src/main/java/com/toolbox/allinone/ui/screens/SettingsScreen.kt

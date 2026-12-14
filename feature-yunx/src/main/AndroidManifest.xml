@@ -1,0 +1,218 @@
+<?xml version='1.0' encoding='utf-8'?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" >
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <application>
+        <activity android:name="com.yunx.app.MainActivity" android:exported="false" android:launchMode="singleTask" android:theme="@style/Theme.ComposeEmptyActivity">
+            </activity>
+        <activity-alias android:name="com.yunx.app.link.QuarkLink" android:exported="true" android:label="@string/yunx_app_name" android:theme="@style/Theme.ComposeEmptyActivity" android:targetActivity="com.yunx.app.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="pan.quark.cn" android:pathPrefix="/s/" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name="com.yunx.app.link.UcLink" android:exported="true" android:label="@string/yunx_app_name" android:theme="@style/Theme.ComposeEmptyActivity" android:targetActivity="com.yunx.app.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="drive.uc.cn" android:pathPrefix="/s/" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name="com.yunx.app.link.XunleiLink" android:exported="true" android:label="@string/yunx_app_name" android:theme="@style/Theme.ComposeEmptyActivity" android:targetActivity="com.yunx.app.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="pan.xunlei.com" android:pathPrefix="/s/" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name="com.yunx.app.link.BaiduLink" android:exported="true" android:label="@string/yunx_app_name" android:theme="@style/Theme.ComposeEmptyActivity" android:targetActivity="com.yunx.app.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="pan.baidu.com" android:pathPrefix="/s/" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name="com.yunx.app.link.C139Link" android:exported="true" android:label="@string/yunx_app_name" android:theme="@style/Theme.ComposeEmptyActivity" android:targetActivity="com.yunx.app.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="yun.139.com" android:pathPrefix="/shareweb/" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name="com.yunx.app.link.Pan123Link" android:exported="true" android:label="@string/yunx_app_name" android:theme="@style/Theme.ComposeEmptyActivity" android:targetActivity="com.yunx.app.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="www.123pan.com" android:pathPrefix="/s/" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="www.123865.com" android:pathPrefix="/s/" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="www.123pan.cn" android:pathPrefix="/s/" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="share.123pan.cn" android:pathPrefix="/123pan/" />
+                <data android:scheme="https" android:host="*.share.123pan.cn" android:pathPrefix="/123pan/" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name="com.yunx.app.link.Pan115Link" android:exported="true" android:label="@string/yunx_app_name" android:theme="@style/Theme.ComposeEmptyActivity" android:targetActivity="com.yunx.app.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="115.com" android:pathPrefix="/s/" />
+                <data android:scheme="https" android:host="115cdn.com" android:pathPrefix="/s/" />
+                <data android:scheme="https" android:host="115rc.com" android:pathPrefix="/s/" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="115.com" android:pathPrefix="/sw" />
+                <data android:scheme="https" android:host="115cdn.com" android:pathPrefix="/sw" />
+                <data android:scheme="https" android:host="115rc.com" android:pathPrefix="/sw" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name="com.yunx.app.link.GuangyaLink" android:exported="true" android:label="@string/yunx_app_name" android:theme="@style/Theme.ComposeEmptyActivity" android:targetActivity="com.yunx.app.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="www.guangyapan.com" android:pathPrefix="/s/" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name="com.yunx.app.link.LanzouLink" android:exported="true" android:label="@string/yunx_app_name" android:theme="@style/Theme.ComposeEmptyActivity" android:targetActivity="com.yunx.app.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="lanzou.com" />
+                <data android:scheme="https" android:host="*.lanzou.com" />
+                <data android:scheme="https" android:host="lanzoua.com" />
+                <data android:scheme="https" android:host="*.lanzoua.com" />
+                <data android:scheme="https" android:host="lanzoub.com" />
+                <data android:scheme="https" android:host="*.lanzoub.com" />
+                <data android:scheme="https" android:host="lanzouc.com" />
+                <data android:scheme="https" android:host="*.lanzouc.com" />
+                <data android:scheme="https" android:host="lanzoud.com" />
+                <data android:scheme="https" android:host="*.lanzoud.com" />
+                <data android:scheme="https" android:host="lanzoue.com" />
+                <data android:scheme="https" android:host="*.lanzoue.com" />
+                <data android:scheme="https" android:host="lanzouf.com" />
+                <data android:scheme="https" android:host="*.lanzouf.com" />
+                <data android:scheme="https" android:host="lanzoug.com" />
+                <data android:scheme="https" android:host="*.lanzoug.com" />
+                <data android:scheme="https" android:host="lanzouh.com" />
+                <data android:scheme="https" android:host="*.lanzouh.com" />
+                <data android:scheme="https" android:host="lanzoui.com" />
+                <data android:scheme="https" android:host="*.lanzoui.com" />
+                <data android:scheme="https" android:host="lanzouj.com" />
+                <data android:scheme="https" android:host="*.lanzouj.com" />
+                <data android:scheme="https" android:host="lanzouk.com" />
+                <data android:scheme="https" android:host="*.lanzouk.com" />
+                <data android:scheme="https" android:host="lanzoul.com" />
+                <data android:scheme="https" android:host="*.lanzoul.com" />
+                <data android:scheme="https" android:host="lanzoum.com" />
+                <data android:scheme="https" android:host="*.lanzoum.com" />
+                <data android:scheme="https" android:host="lanzoun.com" />
+                <data android:scheme="https" android:host="*.lanzoun.com" />
+                <data android:scheme="https" android:host="lanzouo.com" />
+                <data android:scheme="https" android:host="*.lanzouo.com" />
+                <data android:scheme="https" android:host="lanzoup.com" />
+                <data android:scheme="https" android:host="*.lanzoup.com" />
+                <data android:scheme="https" android:host="lanzouq.com" />
+                <data android:scheme="https" android:host="*.lanzouq.com" />
+                <data android:scheme="https" android:host="lanzour.com" />
+                <data android:scheme="https" android:host="*.lanzour.com" />
+                <data android:scheme="https" android:host="lanzous.com" />
+                <data android:scheme="https" android:host="*.lanzous.com" />
+                <data android:scheme="https" android:host="lanzout.com" />
+                <data android:scheme="https" android:host="*.lanzout.com" />
+                <data android:scheme="https" android:host="lanzouu.com" />
+                <data android:scheme="https" android:host="*.lanzouu.com" />
+                <data android:scheme="https" android:host="lanzouv.com" />
+                <data android:scheme="https" android:host="*.lanzouv.com" />
+                <data android:scheme="https" android:host="lanzouw.com" />
+                <data android:scheme="https" android:host="*.lanzouw.com" />
+                <data android:scheme="https" android:host="lanzoux.com" />
+                <data android:scheme="https" android:host="*.lanzoux.com" />
+                <data android:scheme="https" android:host="lanzouy.com" />
+                <data android:scheme="https" android:host="*.lanzouy.com" />
+                <data android:scheme="https" android:host="lanzouz.com" />
+                <data android:scheme="https" android:host="*.lanzouz.com" />
+                <data android:scheme="https" android:host="lanzn.com" />
+                <data android:scheme="https" android:host="*.lanzn.com" />
+                <data android:scheme="https" android:host="ilanzou.com" android:pathPrefix="/s/" />
+                <data android:scheme="https" android:host="ilanzou.net" android:pathPrefix="/s/" />
+                <data android:scheme="https" android:host="ilanzou.org" android:pathPrefix="/s/" />
+                <data android:scheme="https" android:host="ilanzou.cn" android:pathPrefix="/s/" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name="com.yunx.app.link.MagnetLink" android:exported="true" android:label="@string/yunx_app_name" android:theme="@style/Theme.ComposeEmptyActivity" android:targetActivity="com.yunx.app.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="magnet" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name="com.yunx.app.link.YunxLink" android:exported="true" android:label="@string/yunx_app_name" android:theme="@style/Theme.ComposeEmptyActivity" android:targetActivity="com.yunx.app.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="yunx" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name="com.yunx.app.link.ShareLink" android:exported="true" android:label="@string/yunx_app_name" android:theme="@style/Theme.ComposeEmptyActivity" android:targetActivity="com.yunx.app.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name="com.yunx.app.link.ProcessTextLink" android:exported="true" android:label="@string/process_text_action" android:theme="@style/Theme.ComposeEmptyActivity" android:targetActivity="com.yunx.app.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name="com.yunx.app.MainActivityIcon2" android:enabled="false" android:exported="true" android:icon="@drawable/ic_launcher_new" android:roundIcon="@drawable/ic_launcher_new" android:label="@string/yunx_app_name" android:targetActivity="com.yunx.app.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity android:name="com.yunx.app.crash.CrashActivity" android:exported="false" android:process=":crash" android:theme="@style/Theme.ComposeEmptyActivity" />
+        <service android:name="com.yunx.app.data.download.DownloadService" android:exported="false" android:foregroundServiceType="dataSync" />
+        <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.fileprovider" android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
+        </provider>
+    </application>
+</manifest>

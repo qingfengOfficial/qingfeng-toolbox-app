@@ -1,0 +1,23 @@
+PASS bounded 8 MiB annotation import
+PASS annotation import format validation
+PASS annotation tombstone persisted
+PASS annotation update timestamp
+PASS merge newest edit wins
+PASS delete tombstone wins tie
+PASS legacy local annotation fields remain readable
+PASS reader-only JS options object bridge
+PASS POST dynamic request support
+PASS custom request headers
+PASS redirects manually processed
+PASS redirect Set-Cookie captured
+PASS exact-host cookie jar isolation
+PASS request body bounded
+PASS response body bounded
+PASS unsafe request headers rejected
+PASS selection handles have pointer drag hit testing
+PASS selection handles map pointer back to UTF-16 chapter offsets
+PASS annotation import/sync is exposed in reader UI
+PASS redirect does not forward credentials cross-host
+PASS cookie expiry and explicit deletion are processed
+PASS music QuickJS not referenced
+22/22 checks passed

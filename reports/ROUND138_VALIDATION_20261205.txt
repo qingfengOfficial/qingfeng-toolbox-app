@@ -1,0 +1,21 @@
+Round138 验证记录（2026-12-05）
+================================
+
+构建
+- :app:assembleDebug BUILD SUCCESSFUL
+- APK: app/build/outputs/apk/debug/app-debug.apk  220,572,057 bytes
+- aapt2 badging: com.toolbox.allinone versionCode=9 versionName=2.3.4 minSdk=29 targetSdk=35 compileSdk=36
+
+单元测试（合计 42，0 失败）
+- :app 19
+- :reader-core 8
+- :localsend-core 15
+
+新增
+- ReaderPageTurnMode.COVER / SLIDE
+- ReaderPageTurnSurface（覆盖/平移动画，240ms，覆盖带 30dp 阴影）
+- 设置页翻页方式新增两项；点击热区与横向滑动对新模式生效
+
+未验证
+- 未真机目测动画（无设备）
+- 覆盖/平移为提交后过渡，非手指跟手拖拽

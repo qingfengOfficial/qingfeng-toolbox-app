@@ -1,0 +1,7 @@
+Round120 Android compile attempt
+Command: ./gradlew :app:compileDebugKotlin --stacktrace
+Result: FAILED before Gradle distribution was downloaded or Gradle/Kotlin compilation began.
+Cause: java.net.UnknownHostException: mirrors.cloud.tencent.com
+Configured wrapper distribution: https://mirrors.cloud.tencent.com/gradle/gradle-9.0.0-all.zip
+Action: no mirror URL or Gradle configuration was changed.
+Conclusion: no Android compile result, no APK, and no device validation can be claimed.

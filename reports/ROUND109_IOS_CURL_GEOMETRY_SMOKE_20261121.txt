@@ -1,0 +1,12 @@
+Command:
+kotlinc $(find app/src/main/java/io/legado/app/feature/reader/core/transition/ioscurl -name '*.kt' | sort) tools/round109/ReaderIosCurlGeometrySmoke.kt -include-runtime -d /mnt/data/work_round109/ReaderIosCurlGeometrySmoke.jar
+java -jar /mnt/data/work_round109/ReaderIosCurlGeometrySmoke.jar
+
+Result:
+PASS iOS Curl control/layout/mesh smoke: 8 orientation-binding cases
+
+Compiler warnings:
+- CurlProjectionBuilder.kt: textureNormalX is never used
+- CurlProjectionBuilder.kt: textureNormalY is never used
+
+This is a standalone Kotlin/JVM check of the pure geometry/mesh package and does not compile the Android Compose page stack.

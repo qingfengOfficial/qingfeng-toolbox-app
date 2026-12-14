@@ -1,0 +1,141 @@
+=== Round107 YunX handoff ===
+Round107 YunX parser handoff smoke PASS: 14 canonical source formats, extraction codes, false-positive guards, malformed-query resilience, trailing-text preservation and deep-link encoding
+Round107 static checks PASS: canonical parser, 4 YunX tabs, raw media fallback and no new URL-field encryption/migration
+
+=== Round106 embedded YunX static ===
+PASS	feature-yunx included in Gradle settings
+PASS	host app depends on feature-yunx
+PASS	YunX module is Android Library
+PASS	Kotlin/Compose toolchain uses supported 2.4.21 line
+PASS	KSP version matches current Kotlin toolchain
+PASS	AGP 8.13.2 is pinned
+PASS	Compose compiler plugin applied to embedded module
+PASS	YunX complete Kotlin source present (>=280 files)
+PASS	YunX MainActivity declared internal
+PASS	library manifest does not declare its own Application
+PASS	launcher activity removed from module primary activity
+PASS	all configurable deep-link aliases exist in merged module manifest	13 expected / 13 found
+PASS	FileProvider authority is host applicationId-scoped
+PASS	Toolbox Application installs YunX runtime
+PASS	embedded runtime omits upstream applicationId anti-tamper calls
+PASS	PanResolver opens embedded Activity class directly
+PASS	PanResolver constructs YunX deep link for direct prefill
+PASS	UI launches internal YunX and no longer requires separate install
+PASS	upstream standalone APK updater is disabled in embedded build
+PASS	embedded YunX version is not read from host app package metadata
+PASS	legacy CLOUD_DRIVE alias retained unchanged
+PASS	Pan Resolver owns a separate route
+PASS	transfer center route remains separate from resolver
+PASS	YunX keeps a separate Room database filename
+PASS	YunX settings use separate preference namespace
+PASS	Keystore AES/GCM cipher configured
+PASS	purpose-bound AAD applied
+PASS	v1 legacy key is read-only
+PASS	account DAO writes are encrypted
+PASS	video account credentials encrypted
+PASS	download headers encrypted before persistence
+PASS	alternate sources encrypted
+PASS	old plaintext cipher implementation removed
+PASS	root license is GNU AGPL v3
+PASS	pre-Round106 toolbox license preserved as history
+PASS	YunX upstream license copy preserved
+PASS	license combination and source notices documented
+PASS	Gopeed limitation documented
+PASS	Pixiv adult/restricted rating is blocked before media URLs are created
+PASS	age-rating block message exists in all bundled locales
+PASS	all app and feature Android XML files parse	231 parsed; errors=0
+SUMMARY	41/41 passed
+
+=== Round87 file transfer regression ===
+PASS SAF folder picker is wired
+PASS folder traversal uses DocumentsContract children
+PASS folder hierarchy is carried as relative path metadata
+PASS receive path sanitizes directory components
+PASS sender transmits source modification time
+PASS receiver restores MediaStore modified timestamp
+PASS network address follows active Network LinkProperties
+PASS outbound sockets bind to active network socket factory
+PASS LocalSend discovery advertises v2.2
+PASS multicast socket enables address reuse before binding
+PASS discovery joins all active LAN interfaces
+PASS discovery sends announcement on every joined interface
+PASS discovery can be restarted after a scan stops
+PASS HTTPS peers are not downgraded to plaintext HTTP
+PASS large-file transfer uses 1 MiB chunks
+PASS upload socket uses a 1 MiB buffered output stream
+PASS multi-device send API is present
+PASS text message endpoint is authenticated
+PASS text message UI is wired
+PASS remote installed-app listing is PIN protected
+PASS remote APK download endpoint is PIN protected
+PASS APK downloads land in visible Downloads folder
+PASS APK listing is scoped to launcher-visible packages
+PASS split APK parts can be downloaded as a bundle
+PASS new PIN values travel in a request header
+PASS per-transfer throughput is measured
+PASS no code starts a local hotspot
+27/27 Round87 file-transfer source assertions passed
+
+=== Round91 transfer UI regression ===
+PASS duplicate pending approval from the same peer is rejected instead of overwriting its request
+PASS multi-device progress denominator accounts for every destination
+PASS pending approval requests are indexed by source IP and mTLS certificate
+PASS LocalSend cancel without sessionId can cancel a pending approval
+PASS pending peer index is removed after user decision
+PASS pending peer index is cleared when service stops
+PASS discovery callback merges against the latest state holder
+PASS browser share link uses HTTP browser-compatible listener
+PASS device-to-device TLS port remains independent
+PASS transfer panel shows live throughput
+PASS transfer panel exposes per-file progress
+PASS duplicate cancel action removed
+12/12 Round91 assertions passed
+
+=== Round95 LocalSend finalizer ===
+LocalSend finalizer fixture + idempotency: PASS
+
+=== Round96 LocalSend readiness ===
+PASS  upstream LocalSend application source is vendored
+PASS  pinned Flutter and Rust toolchains are enforced
+PASS  upstream app version is validated before mutation
+PASS  AAR POM coordinates are discovered instead of guessed
+PASS  finalizer remains idempotent by marker
+PASS  host routes to upstream Activity when packaged
+PASS  missing AAR reports a clear integration blocker
+PASS  unified hub never falls back to legacy FileShareScreen
+PASS  send/receive entry passes a start-tab request
+9/9 Round96 transfer-readiness assertions passed
+
+=== Round95 Cloud LAN share ===
+PASS  manifest XML parses
+PASS  Cloud LAN service declared non-exported
+PASS  dataSync FGS permission declared
+PASS  wake lock permission declared
+PASS  SAF tree picker used
+PASS  service binds TLS socket to selected private LAN address
+PASS  service does not bind wildcard socket
+PASS  temporary high-entropy token generated
+PASS  token checked before routes
+PASS  remote API is GET/HEAD only
+PASS  no upload or delete route
+PASS  document URIs originate from selected tree
+PASS  download requires registry key
+PASS  Range support
+PASS  large unknown-length files stream chunked
+PASS  bounded client worker pool
+PASS  stop revokes token and closes socket
+PASS  notification has stop action
+PASS  QR contains native pairing JSON rather than a web URL
+PASS  service exposes native JSON APIs and no HTML browser page
+PASS  host stop preserves SAF tree URI but revokes session credentials
+PASS  fast-transfer route opens the unified LocalSend transfer center
+PASS  legacy E32 login screen is no longer active route
+PASS  legacy cloud route points to the same transfer center
+PASS  file tools show one unified LAN transfer action
+PASS  LocalSend upstream source included
+PASS  unified host entry does not fall back to the old Kotlin engine
+PASS  LocalSend Apache license included
+PASS  upstream Rust core included
+PASS  Android MethodChannel bridge template included
+PASS  LocalSend build requirements documented
+RESULT: 31/31 passed

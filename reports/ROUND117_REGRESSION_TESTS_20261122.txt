@@ -1,0 +1,323 @@
+===== Round109 Legado source refactor =====
+PASS  upstream BookSource parser is the normalization entry
+PASS  old Legado field mapping is reused
+PASS  runtime view preserves raw unknown fields by copying the JSON
+PASS  runtime view normalizes all five upstream rule groups
+PASS  source import still persists original JSON
+PASS  search uses normalized BookSource runtime config
+PASS  explore accepts old categorized URLs and JS-returned data
+PASS  explore parser also accepts JSON arrays and objects
+PASS  TOC chapter and whole-book stages normalize the source
+PASS  dynamic header rules use Reader Rhino
+PASS  AnalyzeRule remains injected with Reader Rhino and ajax bridge
+PASS  Reader Rhino AJAX retains private-network and redirect safeguards
+PASS  music QuickJS stays outside source runtime
+PASS  no direct URL encryption/migration was introduced
+14/14 Round109 book-source refactor assertions passed
+===== Round109 iOS Curl integration =====
+PASS Round116 baseline preserved: io/legado/app/feature/reader/components/ioscurl/IosCurlTurn.kt
+PASS Round116 baseline preserved: io/legado/app/feature/reader/platform/ioscurl/IosCurlRenderer.kt
+PASS Round116 baseline preserved: io/legado/app/feature/reader/platform/ioscurl/IosCurlCanvasRenderer.kt
+PASS Legado iOS Curl page stack connected to GLES and Canvas renderers
+PASS renderer failure falls back to recorded page snapshots
+PASS logging uses Toolbox ReaderLog without adding Timber
+PASS snapshot pool is bounded to three pages
+PASS snapshot capture is guarded and cached
+PASS Toolbox page model is adapted into Legado ReaderPageWindow
+PASS current and target pages use the existing measured-page painter
+PASS snapshot identity includes page/layout revisions and viewport
+PASS iOS Curl is a selectable persisted page-turn mode
+PASS page turn uses upstream CurlTurn begin/settle transaction
+PASS page window swaps only after animation settlement
+PASS reflow/chapter/layout changes cancel stale curl state
+PASS iOS Curl pointer gesture and edge tap zones trigger page turns
+PASS upstream iOS Curl MIT notice is present
+17/17 Round109 iOS Curl integration assertions passed
+===== Round110 touch Curl =====
+PASS upstream renderer retained byte-for-byte: io/legado/app/feature/reader/platform/ioscurl/IosCurlRenderer.kt
+PASS upstream renderer retained byte-for-byte: io/legado/app/feature/reader/platform/ioscurl/IosCurlCanvasRenderer.kt
+PASS turn adapter forwards actual pointer identity on Down
+PASS manual begin preserves the recognized drag anchor while resetting old state
+PASS completed turn reset discards stale pan and sample
+PASS upstream pan recognizer and control geometry remain the active implementation
+PASS Compose Curl mode uses awaitEachGesture input path
+PASS gesture samples preserve stable pointer id and event time
+PASS manual curl starts only after upstream recognizer classifies direction
+PASS manual release settles before committing page index
+PASS second pointer cancels instead of committing an accidental turn
+PASS curl input is disabled when destination page is unavailable
+PASS vertical-dominant gestures are rejected before horizontal curl recognition
+PASS tap zones remain available in curl mode
+PASS UI hint describes both drag and tap behavior
+PASS touch gate keeps an already recognized curl stream alive
+16/16 Round110 reader touch/curl integration assertions passed
+===== Round111 renderer =====
+PASS  image model rendered with Coil painter
+PASS  inline image preserves measured width and source aspect ratio
+PASS  measured image bounds are honored
+PASS  text background image runs are grouped
+PASS  rich text background and border bands are drawn
+PASS  custom underline modes 1 through 7 are handled
+PASS  font path, weight and italic styles are resolved
+PASS  ruby and emphasis annotations are drawn
+PASS  search and selected spans have visual highlights
+PASS  viewport long-press drag selection uses chapter character offsets
+PASS  selected content can be copied
+PASS  header/footer tips and dividers are rendered
+PASS  bookmark badge decoration is rendered
+PASS  reader element variants have explicit rendering paths
+PASS  page body honors measured content clip
+PASS  body image and background layers share the measured viewport clip
+PASS  NinePatch backgrounds use Legado nine-slice geometry
+PASS  background fit covers center, crop, nine-slice and repeat
+PASS  background assets decode as software bitmaps through Coil
+PASS  Round111 announcement remains in history below Round117 through Round112
+PASS  Round111 changelog is updated
+PASS  Curl snapshot continues using the measured page renderer
+PASS  reader page model includes decoration and search metadata
+PASS  annotations persist locally per book and chapter
+PASS  annotation content is stored as readable JSON, not encrypted
+PASS  selected quote can be saved as a note
+PASS  saved annotations can be listed and removed
+PASS  saved note ranges are pre-indexed outside the Curl draw loop
+PASS  saved note ranges render before text glyphs
+PASS  Curl snapshot cache invalidates after annotation changes
+PASS  book URI is passed to both paginated renderer modes
+PASS  annotation changes invalidate Curl page snapshots
+PASS  long-press selection consumption is isolated from Curl and tap zones
+33/33 Round111 reader renderer contract assertions passed
+===== Round112 HTML pagination =====
+PASS  HTML content uses a dedicated parser adapter
+PASS  HTML fragments are parsed with Jsoup body-fragment semantics
+PASS  active document and media elements are removed before layout
+PASS  inline style blocks are parsed before removal
+PASS  CSS selector cascade uses matched selector specificity
+PASS  inline declarations are applied after matched stylesheet declarations
+PASS  br and preformatted newlines remain standalone measured clusters
+PASS  paragraph, heading, list, quote and preformatted blocks are mapped
+PASS  table rows and cells preserve readable separators
+PASS  ordered lists respect ol start and continuing li value attributes
+PASS  paragraphs nested inside list/table cells stay with their prefix/cell
+PASS  legacy font color face and size are mapped
+PASS  CSS line-height is measured into each inline glyph run
+PASS  percentage image widths are resolved against the reader content width
+PASS  font family weight italic underline and strike are mapped
+PASS  transparent background and text-decoration none can reset inherited marks
+PASS  sup sub and ruby preserve annotation offsets
+PASS  inline and standalone images enter measured page blocks
+PASS  image URL policy limits schemes ports and private-address targets
+PASS  SVG data images are rejected and data payloads are bounded
+PASS  HTML parser ends in Legado ReaderPaginator measured layout
+PASS  plain text remains on the existing paginator path
+PASS  full document wrappers and inline styles are recognized as HTML input
+PASS  HTML tag detection includes semantic table and rich-text elements
+PASS  fixed-page screen now paginates source content through HTML-aware entry
+PASS  Curl continues to render the same measured ReaderPage surface
+PASS  book-source body extraction still supports the html selector mode
+PASS  readChapter keeps HTML fragments and resolves them against the response URL
+PASS  readBook direct and multi-chapter results keep HTML fragments
+PASS  relative image and anchor paths are resolved using the final response base URL
+PASS  common lazy image data attributes are promoted when src is absent
+PASS  active content is stripped from remote HTML before it reaches pagination
+PASS  legacy flattened chapter cache is invalidated by reader HTML schema suffix
+PASS  readChapter cache read and write use the updated renderer signature
+PASS  reader extraction remains separate from the music QuickJS runtime
+PASS  this change does not add URL encryption or old-task migration to reader repository
+PASS  Round112 remains in announcement history below Round117/116/115/114/113
+PASS  Round112 changelog and release notes disclose the incomplete CSS/browser and device scope
+PASS  Gradle mirror URL remains the existing Tencent distribution
+39/39 Round112 HTML pagination contract assertions passed
+===== Round113 HTML EPUB =====
+PASS  local HTML and XHTML preserve source markup for fixed-page parsing
+PASS  local HTML extraction shares the parser's canonical text/placeholder stream
+PASS  local file-scheme HTML receives a bounded sibling asset root
+PASS  local HTML and remote chapters preserve a base URI
+PASS  plain text and HTML use the same measured pagination entry with URI context
+PASS  EPUB archive entries are normalized before capture
+PASS  EPUB path resolver rejects absolute paths, drive paths, NUL, and traversal
+PASS  EPUB reader bounds entry count and total expanded bytes
+PASS  EPUB reads OPF manifest and spine in reading order
+PASS  EPUB nav document is not indiscriminately appended when a spine exists
+PASS  EPUB image resources are materialized under a canonical app-cache root
+PASS  EPUB image paths are rewritten to trusted file URIs
+PASS  EPUB linked CSS is resolved relative to each chapter and only local manifest CSS is used
+PASS  EPUB active embedded documents, forms, nav and executable media are removed
+PASS  HTML CSS-hidden elements are omitted from both plain-text extraction and page generation
+PASS  link targets are measured with text/image elements and opened only after parent tap routing
+PASS  external link action rejects all schemes except HTTP and HTTPS
+PASS  link taps and long-press selection stay in the viewport gesture router
+PASS  shared selection range is passed through Curl and flat-page surfaces
+PASS  selection extension merges adjacent page UTF-16 offsets then navigates
+PASS  selected text is reconstructed from full chapter text for cross-page ranges
+PASS  annotation records can be edited and exported as versioned JSON
+PASS  annotation list UI exposes edit, delete and export actions
+PASS  head inline CSS is retained by remote chapter sanitization
+PASS  reader source runtime remains Rhino-only and isolated from music QuickJS
+PASS  this reader change adds no direct-link encryption or old download migration
+PASS  Gradle mirror distribution URL stays unchanged
+PASS  Round113 remains in announcement history below Round117, Round116 and Round115
+PASS  Round113 scope and compile limitations are disclosed in the changelog and release notes
+PASS  real EPUB 2.0 fixture: spine, linked CSS, relative image
+PASS  real EPUB 3.0 fixture: spine, linked CSS, relative image, nav metadata
+29/29 Round113 source-contract assertions passed
+12/12 real EPUB fixture structure assertions passed
+===== Round114 SAF vertical reader =====
+PASS  SAF uses the user-selected document tree and same content provider
+PASS  SAF document must be a descendant of the granted root
+PASS  SAF image references are normalized and traversal-safe
+PASS  SAF image copying is bounded and uses app-private cache
+PASS  SAF folder grant is persisted per book and passed to loader
+PASS  SAF user grants persistable read access and offers detach/relink
+PASS  Replacing a SAF tree releases the previous persisted grant
+PASS  EPUB internal fragment links use private reader scheme
+PASS  EPUB spine anchors map to measured chapter offsets
+PASS  EPUB fragment decoding preserves literal plus signs
+PASS  Vertical mode measures content and draws HTML/images via LazyColumn
+PASS  Vertical page layout keeps actual images/styles instead of flattening to Text
+PASS  Vertical progress and bookmarks use LazyList position
+PASS  Vertical progress resolves character offsets within a partially visible measured page
+PASS  Vertical page navigation handles chapter/stream boundaries
+PASS  Vertical link taps resolve the visible page and local page coordinates
+PASS  Vertical navigation restores by text anchor
+PASS  Settings expose only one SAF directory section
+PASS  Reader runtime remains Rhino-only and music remains isolated
+PASS  No direct-link encryption or legacy download migration was introduced
+PASS  Gradle mirror remains untouched
+PASS  Round114 remains in announcement history below Round117/Round116/Round115 and above Round113
+PASS  Round114 limitations and compile boundary appear in release documentation
+PASS  Historical Round113 announcement uses escaped Kotlin line breaks
+24/24 Round114 source-contract assertions passed
+===== Round115 continuous selection =====
+PASS  selection gesture is owned by the viewport, not a disposable page item
+PASS  selection pointer coroutine is not keyed by current paginated page index
+PASS  vertical selection resolves the visible lazy-list item and its local page Y
+PASS  selection pointer maps overflow into adjacent measured pages
+PASS  selection endpoint preserves UTF-16 multi-unit text clusters
+PASS  vertical long-press selection auto-scrolls while held at viewport edge
+PASS  vertical auto-scroll recomputes endpoint while content moves beneath the pointer
+PASS  paged selection auto-turns pages and waits for completed destination
+PASS  paged auto-turn extends selection to new page boundary
+PASS  curl receives consumed long-press stream as selection takeover
+PASS  selection is cancelled and edge loop stops on pointer end
+PASS  selection state clears on book reload
+PASS  manual adjacent-page selection controls remain available
+PASS  selection math validates page geometry and NaN input
+PASS  edge velocity is bounded by one page per frame
+PASS  Curl diagonal recognition remains protected
+PASS  reading Rhino and music QuickJS remain separate
+PASS  no download URL encryption or legacy task migration added
+PASS  Gradle distribution mirror remains unchanged
+PASS  Round117 is the newest announcement and documents Android compile boundary
+20/20 Round115 source-contract assertions passed
+===== Round116 annotation sync and Ajax =====
+PASS bounded 8 MiB annotation import
+PASS annotation import format validation
+PASS annotation tombstone persisted
+PASS annotation update timestamp
+PASS merge newest edit wins
+PASS delete tombstone wins tie
+PASS legacy local annotation fields remain readable
+PASS reader-only JS options object bridge
+PASS POST dynamic request support
+PASS custom request headers
+PASS redirects manually processed
+PASS redirect Set-Cookie captured with Expires-aware cookie parser
+PASS source-scoped persistent cookie jar
+PASS request body bounded
+PASS response body bounded
+PASS unsafe request headers rejected
+PASS selection handles have pointer drag hit testing
+PASS selection handles map pointer back to UTF-16 chapter offsets
+PASS annotation import/sync is exposed in reader UI
+PASS redirect does not forward credentials cross-host
+PASS cookie expiry and explicit deletion are processed
+PASS cookie contents encrypted at rest
+PASS music QuickJS not referenced
+23/23 checks passed
+===== Round117 completion =====
+PASS cross chapter endpoint model uses chapter index and UTF-16 offset
+PASS selection exposes ordered cross chapter range
+PASS selection projects ranges into each chapter
+PASS selected quote can be rebuilt from cached chapters
+PASS reader caches a bounded number of chapter texts
+PASS long press creates a two endpoint selection
+PASS drag selection advances into adjacent chapters
+PASS all reader display modes receive the cross chapter selection
+PASS cross chapter selected text uses the named lambda parameter
+PASS only actual cross chapter boundary pages render endpoint handles
+PASS cross chapter annotations persist endpoint chapter and offset
+PASS annotation queries include every chapter in annotation span
+PASS cross chapter note is saved as one anchored record
+PASS old single chapter annotation JSON remains readable
+PASS annotation import retains conflict and deletion tombstone merge
+PASS new annotation exports are bound to a book and reject mismatches
+PASS annotation import bounds chapter spans to the selection cache window
+PASS system selectable Android TextView is available from reader toolbar
+PASS system selection panel follows the selected reader theme
+PASS cookie store is persisted by per source digest
+PASS cookie metadata includes host-only secure path and expiry
+PASS Expires-only Cookie headers are normalized to Max-Age
+PASS cookie contents encrypted with Android Keystore AES GCM
+PASS cookie encryption is bound to source ID
+PASS login credential encryption is also bound to source ID
+PASS login parser handles Legado login UI fields
+PASS login engine supports loginUrl loginJs and loginCheckJs
+PASS credentials saved only with explicit opt in and encryption
+PASS login UI is user accessible in source manager
+PASS saved login credentials can be explicitly cleared
+PASS visual rule editor covers search toc content explore and login
+PASS visual rule editor wired to advanced raw JSON mode
+PASS online diagnosis executes search directory and chapter stages
+PASS online diagnostic status is distinguishable from static
+PASS Rhino dynamic Ajax shares the source persistent CookieStore
+PASS Ajax follows POST redirect semantics and cross host credential isolation
+PASS music QuickJS and video files remain outside modified reader feature set
+PASS Gradle wrapper mirror remains original
+38/38 Round117 source-contract assertions passed
+===== Reader Rhino JS lifecycle =====
+PASS  reader creates its own RhinoScriptEngine
+PASS  reader evaluation is serialized per source instance
+PASS  source fallback and per-book session values use separate stores
+PASS  standalone JS evaluation binds Reader bridge
+PASS  Java string bridge values are normalized before script return
+PASS  direct eval preserves expression-returning Legado rules
+PASS  Reader ajax is routed through Reader-owned bounded bridge
+PASS  engine close clears source and book sessions
+PASS  same source operations are serialized by pool mutex
+PASS  music QuickJS is absent from Reader runtime
+10/10 Reader Rhino lifecycle assertions passed
+===== Cross chapter Kotlin/JVM smoke =====
+PASS cross chapter ordering
+PASS first chapter projection
+PASS middle chapter projection
+PASS last chapter projection
+PASS outside chapter projection
+PASS cross chapter text reconstruction
+PASS reverse gesture normalizes chapter order
+PASS same chapter range
+PASS reverse same chapter range
+PASS empty chapter is not projectable
+PASS missing chapter prevents false quote
+PASS bounded chapter span
+PASS selected text bounded by max chars
+PASS UTF-16 offset accepted for surrogate pair index
+14/14 cross chapter selection JVM checks passed
+===== Cookie expiry Kotlin/JVM smoke =====
+PASS RFC 1123 Expires is converted to remaining max-age
+PASS legacy hyphenated Expires date is supported
+PASS expired Expires value produces zero lifetime
+PASS Max-Age is detected to take precedence
+PASS Expires-only headers are recognized
+PASS session cookie without expiry remains session scoped
+6/6 cookie expiry JVM checks passed
+===== Offline quality gate =====
+Qingfeng Toolbox v2.3 — offline static quality gate
+XML files parsed: 151/151
+Kotlin source files scanned: 458
+Composable destination declarations inspected: 80; duplicate destination routes: 0
+Android resource references inspected: 158; unresolved resource references: 0
+Performance hotspot scan: runBlocking and synchronous sleep sites checked
+Errors: 0; warnings: 0
+Static checks passed. This does not replace Android/Kotlin compilation or device testing.
+
+ALL COMMANDS PASSED

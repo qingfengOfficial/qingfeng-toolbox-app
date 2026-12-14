@@ -1,0 +1,34 @@
+PASS  image model rendered with Coil painter
+PASS  inline image preserves measured width and source aspect ratio
+PASS  measured image bounds are honored
+PASS  text background image runs are grouped
+PASS  rich text background and border bands are drawn
+PASS  custom underline modes 1 through 7 are handled
+PASS  font path, weight and italic styles are resolved
+PASS  ruby and emphasis annotations are drawn
+PASS  search and selected spans have visual highlights
+PASS  viewport long-press drag selection uses chapter character offsets
+PASS  selected content can be copied
+PASS  header/footer tips and dividers are rendered
+PASS  bookmark badge decoration is rendered
+PASS  reader element variants have explicit rendering paths
+PASS  page body honors measured content clip
+PASS  body image and background layers share the measured viewport clip
+PASS  NinePatch backgrounds use Legado nine-slice geometry
+PASS  background fit covers center, crop, nine-slice and repeat
+PASS  background assets decode as software bitmaps through Coil
+PASS  Round111 announcement remains in history below Round116 through Round112
+PASS  Round111 changelog is updated
+PASS  Curl snapshot continues using the measured page renderer
+PASS  reader page model includes decoration and search metadata
+PASS  annotations persist locally per book and chapter
+PASS  annotation content is stored as readable JSON, not encrypted
+PASS  selected quote can be saved as a note
+PASS  saved annotations can be listed and removed
+PASS  saved note ranges are pre-indexed outside the Curl draw loop
+PASS  saved note ranges render before text glyphs
+PASS  Curl snapshot cache invalidates after annotation changes
+PASS  book URI is passed to both paginated renderer modes
+PASS  annotation changes invalidate Curl page snapshots
+PASS  long-press selection consumption is isolated from Curl and tap zones
+33/33 Round111 reader renderer contract assertions passed

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Entry animation / launch screen: tune these values here instead of editing Kotlin. -->
+    <dimen name="entry_logo_size">76dp</dimen>
+    <dimen name="entry_logo_inner_size">42dp</dimen>
+    <dimen name="entry_indicator_size">18dp</dimen>
+    <dimen name="entry_title_top_spacing">18dp</dimen>
+    <dimen name="entry_subtitle_top_spacing">6dp</dimen>
+    <dimen name="entry_loading_top_spacing">22dp</dimen>
+
+    <!-- Shared design tokens: common dimensions are edited here, module identity remains separate. -->
+    <dimen name="qf_space_2xs">4dp</dimen>
+    <dimen name="qf_space_xs">8dp</dimen>
+    <dimen name="qf_space_sm">12dp</dimen>
+    <dimen name="qf_space_md">16dp</dimen>
+    <dimen name="qf_space_lg">20dp</dimen>
+    <dimen name="qf_space_xl">24dp</dimen>
+    <dimen name="qf_space_2xl">32dp</dimen>
+    <dimen name="qf_page_horizontal_padding">16dp</dimen>
+    <dimen name="qf_page_vertical_padding">12dp</dimen>
+    <dimen name="qf_card_inner_padding">16dp</dimen>
+    <dimen name="qf_card_gap">10dp</dimen>
+    <dimen name="qf_icon_size_small">16dp</dimen>
+    <dimen name="qf_icon_size_medium">22dp</dimen>
+    <dimen name="qf_icon_size_large">28dp</dimen>
+    <dimen name="qf_radius_small">12dp</dimen>
+    <dimen name="qf_radius_medium">16dp</dimen>
+    <dimen name="qf_radius_large">20dp</dimen>
+    <dimen name="qf_radius_xlarge">24dp</dimen>
+    <dimen name="qf_radius_capsule">50dp</dimen>
+    <dimen name="qf_top_bar_horizontal_margin">8dp</dimen>
+    <dimen name="qf_top_bar_vertical_margin">4dp</dimen>
+    <dimen name="qf_top_bar_radius">18dp</dimen>
+    <dimen name="qf_outline_width">1dp</dimen>
+    <dimen name="qf_glass_elevation">5dp</dimen>
+    <dimen name="qf_native_elevation">2dp</dimen>
+    <dimen name="qf_meta_icon_container_size">28dp</dimen>
+</resources>

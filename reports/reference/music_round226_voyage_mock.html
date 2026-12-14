@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>清风音乐 · Voyage 样式</title>
+<style>
+  :root{
+    --clay:#c0543a; --clay-deep:#8f3d2a; --amber:#d99a55;
+    --paper:#f4ede1; --paper-raised:#fcf7ee; --paper-card:#fffaf2; --line:#dcccb8;
+    --ink:#2b211a; --muted:#736253;
+    --espresso:#14100d; --espresso-raised:#1d1713; --espresso-card:#241d17; --espresso-line:#3b2d23;
+    --cream:#f5eadb; --cream-muted:#bda995;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:#0d0b09;color:#f3e9dd;font-family:"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif}
+  .stage{width:1600px;height:1160px;padding:44px 46px;background:
+      radial-gradient(800px 500px at 15% -5%, rgba(192,84,58,.18), transparent 65%),
+      radial-gradient(900px 600px at 95% 105%, rgba(217,154,85,.10), transparent 60%), #0d0b09;}
+  .head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:22px}
+  .head h1{font-family:"Noto Serif CJK SC","Songti SC",serif;font-size:34px;letter-spacing:.5px;color:#f8efe3}
+  .head h1 em{font-style:normal;color:#e27a5d}
+  .head .sub{font-size:12px;letter-spacing:2px;color:#bda995;margin-bottom:4px}
+  .badge{border:1px solid #4a382c;color:#d9b99b;border-radius:999px;padding:7px 14px;font-size:11px;letter-spacing:1px}
+  .row{display:flex;gap:36px;align-items:flex-start}
+  .phone{width:390px;height:844px;border-radius:44px;background:var(--paper);overflow:hidden;position:relative;flex:0 0 auto;
+    box-shadow:0 36px 80px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.07);}
+  .phone.dark{background:var(--espresso);color:var(--cream)}
+  .status{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;font-size:11px;font-weight:600;letter-spacing:.4px}
+  .status .right{display:flex;gap:5px;align-items:center}
+  .dot{width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.7}
+  .topbar{margin:2px 12px 0;height:58px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(180deg,var(--paper-raised),var(--paper-card));
+    display:flex;align-items:center;padding:0 10px;gap:10px;box-shadow:0 8px 18px rgba(70,48,30,.08)}
+  .dark .topbar{border-color:var(--espresso-line);background:linear-gradient(180deg,var(--espresso-raised),var(--espresso-card))}
+  .mark{width:34px;height:34px;border-radius:12px;background:var(--clay);display:flex;align-items:center;justify-content:center;color:#fff8f1;font-size:16px}
+  .topbar .who{flex:1}
+  .topbar .who b{display:block;font-family:"Noto Serif CJK SC","Songti SC",serif;font-size:15px;letter-spacing:.2px}
+  .topbar .who span{display:block;font-size:9px;color:var(--muted);letter-spacing:.7px;margin-top:2px}
+  .dark .topbar .who span{color:var(--cream-muted)}
+  .source{border:1px solid var(--line);border-radius:999px;height:34px;display:flex;align-items:center;padding:0 11px;font-size:10px;color:var(--ink);gap:4px}
+  .dark .source{border-color:var(--espresso-line);color:var(--cream)}
+  .screen{height:742px;overflow:hidden;position:relative}
+  .content{padding:16px 0 0}
+  .masthead{padding:4px 20px 12px}
+  .kicker{display:flex;align-items:center;gap:8px;color:var(--clay);font-size:9px;font-weight:700;letter-spacing:2px}
+  .kicker .rule{width:18px;height:1px;background:var(--line)}
+  .kicker .date{margin-left:auto;color:var(--muted);font-weight:400;letter-spacing:.5px}
+  .masthead h2{font-family:"Noto Serif CJK SC","Songti SC",serif;font-size:31px;line-height:1.18;margin-top:12px;letter-spacing:-.5px;color:var(--ink)}
+  .masthead p{font-size:10px;color:var(--muted);margin-top:5px;letter-spacing:.2px}
+  .stats{display:flex;gap:18px;margin-top:13px}
+  .stat{display:flex;align-items:baseline;gap:4px}
+  .stat b{font-family:"Noto Serif CJK SC","Songti SC",serif;font-size:18px;color:var(--ink)}
+  .stat span{font-size:9px;color:var(--muted)}
+  .hero{margin:0 16px;border-radius:24px;height:186px;background:linear-gradient(115deg,var(--clay-deep),var(--clay) 50%,#d77a54);color:var(--cream);
+    position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.14);box-shadow:0 18px 30px rgba(143,61,42,.26)}
+  .hero:after{content:"";position:absolute;right:8px;bottom:-18px;width:160px;height:160px;border:1px solid rgba(255,255,255,.16);border-radius:50%}
+  .hero:before{content:"";position:absolute;right:38px;bottom:10px;width:100px;height:100px;border:1px solid rgba(255,255,255,.1);border-radius:50%}
+  .hero-in{position:relative;z-index:2;display:flex;height:100%;padding:20px;gap:14px}
+  .hero-copy{flex:1;min-width:0}
+  .eyebrow{font-size:8px;font-weight:700;letter-spacing:1.6px;color:rgba(255,248,241,.72)}
+  .hero h3{font-family:"Noto Serif CJK SC","Songti SC",serif;font-size:24px;line-height:1.25;margin-top:10px;letter-spacing:-.3px}
+  .hero .meta{font-size:9px;color:rgba(255,248,241,.7);margin-top:6px}
+  .hero .actions{display:flex;gap:8px;margin-top:17px}
+  .pill{height:32px;border-radius:999px;display:flex;align-items:center;justify-content:center;padding:0 13px;font-size:10px;font-weight:700}
+  .pill.light{background:var(--cream);color:var(--clay-deep)}
+  .pill.ghost{background:rgba(255,255,255,.13);color:#f8ebdf;border:1px solid rgba(255,255,255,.14);font-weight:500}
+  .cover{width:104px;height:104px;border-radius:18px;background:linear-gradient(145deg,#e7c8a4,#9e6449 55%,#392218);border:1px solid rgba(255,255,255,.2);
+    display:flex;align-items:center;justify-content:center;color:#f9ebda;font-family:"Noto Serif CJK SC",serif;font-size:28px;align-self:center;box-shadow:0 12px 24px rgba(22,12,8,.3)}
+  .chips{display:flex;gap:7px;padding:14px 18px 4px;overflow:hidden}
+  .chip{height:30px;border-radius:16px;padding:0 12px;display:flex;align-items:center;font-size:10px;color:var(--muted);background:#eadccb;border:1px solid #e1d0bc;white-space:nowrap}
+  .chip.on{background:var(--clay);color:#fff8f1;border-color:var(--clay);font-weight:700}
+  .search{margin:7px 16px 0;height:44px;border-radius:14px;border:1px solid var(--line);background:rgba(255,250,242,.76);display:flex;align-items:center;padding:0 12px;gap:8px}
+  .search span{font-size:10px;color:var(--muted)}
+  .search .sicon{width:14px;height:14px;border:1.5px solid var(--muted);border-radius:50%;position:relative;flex:0 0 auto}
+  .search .sicon:after{content:"";position:absolute;width:6px;height:1.5px;background:var(--muted);transform:rotate(45deg);right:-4px;bottom:1px}
+  .shelf-head{display:flex;align-items:flex-end;justify-content:space-between;padding:14px 20px 8px}
+  .shelf-head b{font-family:"Noto Serif CJK SC",serif;font-size:20px;color:var(--ink)}
+  .shelf-head span{font-size:9px;color:var(--clay);font-weight:700}
+  .shelf{display:flex;gap:9px;padding:0 16px}
+  .shelfcard{width:112px;flex:0 0 auto;border-radius:16px;overflow:hidden;background:var(--paper-card);border:1px solid var(--line)}
+  .scover{height:112px;background:linear-gradient(150deg,#d8b58d,#8b5b43 58%,#2f2119);display:flex;align-items:center;justify-content:center;color:#f8ecdf;font-family:"Noto Serif CJK SC",serif;font-size:21px}
+  .shelfcard .txt{padding:8px 9px 9px}
+  .shelfcard b{display:block;font-family:"Noto Serif CJK SC",serif;font-size:11px;line-height:1.35;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .shelfcard span{display:block;font-size:8px;color:var(--muted);margin-top:3px}
+  .section{padding:14px 20px 3px;display:flex;align-items:flex-end;justify-content:space-between}
+  .section b{font-family:"Noto Serif CJK SC",serif;font-size:19px;color:var(--ink)}
+  .section span{font-size:9px;color:var(--clay);font-weight:700}
+  .list{padding:0 10px}
+  .track{display:flex;align-items:center;gap:10px;margin:3px 0;padding:8px 10px;border-radius:16px;background:rgba(255,250,242,.74);border:1px solid rgba(220,204,184,.75)}
+  .rank{width:24px;font-family:"Noto Serif CJK SC",serif;font-size:14px;font-weight:700;color:var(--clay);text-align:center}
+  .tcover{width:46px;height:46px;border-radius:12px;background:linear-gradient(145deg,#d9b38a,#8b5a42 58%,#2e2019);display:flex;align-items:center;justify-content:center;color:#f8ecdf;font-family:"Noto Serif CJK SC",serif;font-size:14px}
+  .tinfo{flex:1;min-width:0}
+  .tinfo b{display:block;font-family:"Noto Serif CJK SC",serif;font-size:12px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tinfo span{display:block;font-size:8px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tag{font-size:7px;padding:2px 4px;border-radius:3px;background:#f8ddd2;color:var(--clay);font-weight:700;margin-right:4px}
+  .tacts{display:flex;gap:2px;align-items:center;color:var(--muted)}
+  .ico{width:22px;height:22px;display:flex;align-items:center;justify-content:center;border-radius:50%;font-size:12px}
+  .mini{position:absolute;left:12px;right:12px;bottom:76px;height:52px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(180deg,var(--paper-raised),var(--paper-card));
+    box-shadow:0 8px 18px rgba(70,48,30,.1);display:flex;align-items:center;gap:8px;padding:0 8px}
+  .mini .cover{width:38px;height:38px;font-size:12px;border-radius:12px;box-shadow:none}
+  .mini .mtext{flex:1;min-width:0}
+  .mini b{display:block;font-size:10px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mini span{display:block;font-size:8px;color:var(--muted);margin-top:2px}
+  .mini .mprog{position:absolute;left:8px;right:8px;bottom:2px;height:2px;border-radius:2px;background:#eddccb}
+  .mini .mprog i{display:block;height:2px;width:38%;background:var(--clay);border-radius:2px}
+  .nav{position:absolute;left:12px;right:12px;bottom:12px;height:56px;border-radius:20px;border:1px solid var(--line);background:linear-gradient(180deg,var(--paper-raised),var(--paper-card));
+    display:flex;align-items:center;padding:5px;box-shadow:0 10px 20px rgba(70,48,30,.11)}
+  .nav .sel{position:absolute;left:5px;top:5px;width:70px;height:46px;border-radius:15px;background:var(--clay)}
+  .navitem{flex:1;height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative;z-index:2;font-size:8px;color:var(--muted)}
+  .navitem.on{color:#fff8f1;font-weight:700}
+  .navicon{font-size:15px;line-height:1}
+  .libhead{padding:6px 20px 8px}
+  .libhead h3{font-family:"Noto Serif CJK SC",serif;font-size:24px;color:var(--ink);display:flex;align-items:flex-end;gap:0}
+  .libhead h3 span{margin-left:auto;font-family:"Noto Sans CJK SC",sans-serif;font-size:8px;letter-spacing:1.4px;color:var(--clay);font-weight:700;padding-bottom:3px}
+  .metrics{display:flex;gap:8px;margin-top:8px}
+  .metric{flex:1;border-radius:12px;border:1px solid var(--line);background:rgba(255,250,242,.72);padding:8px 10px}
+  .metric:last-child{flex:1.25}
+  .metric b{display:block;font-family:"Noto Serif CJK SC",serif;font-size:16px;color:var(--ink)}
+  .metric span{display:block;font-size:8px;color:var(--muted);margin-top:1px}
+  .filters{display:flex;gap:6px;padding:10px 18px 0;align-items:center}
+  .filter{height:28px;border-radius:14px;padding:0 11px;display:flex;align-items:center;font-size:9px;background:#eadccb;color:var(--muted);border:1px solid #e1d0bc;white-space:nowrap}
+  .filter.on{background:var(--clay);color:#fff8f1;border-color:var(--clay);font-weight:700}
+  .filters .sort{margin-left:auto;font-size:9px;color:var(--muted);white-space:nowrap}
+  .libmeta{display:flex;padding:8px 20px 4px;font-size:8px;color:var(--muted);align-items:center}
+  .libmeta span:last-child{margin-left:auto;color:var(--clay);font-weight:700}
+  .playall{margin:2px 14px 4px;height:38px;border-radius:999px;background:var(--clay);color:#fff8f1;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:5px}
+  .group{padding:10px 20px 4px}
+  .group b{display:block;font-family:"Noto Serif CJK SC",serif;font-size:13px;color:var(--ink)}
+  .group span{display:block;font-size:8px;color:var(--muted);margin-top:2px}
+  /* player */
+  .player-screen{height:742px;background:
+    radial-gradient(520px 360px at 72% -12%, rgba(226,122,93,.38), transparent 70%),
+    linear-gradient(180deg,#211813 0%,#170f0b 42%,#0d0a08 100%);position:relative;padding:0 18px}
+  .p-top{height:48px;display:flex;align-items:center}
+  .p-top .left{width:72px;font-size:16px;color:#f5eadb}
+  .p-top .center{flex:1;text-align:center;font-family:"Noto Serif CJK SC",serif;font-size:11px;color:#f5eadb;opacity:.72;letter-spacing:2px}
+  .p-top .right{width:72px;display:flex;justify-content:flex-end;gap:10px;color:#f5eadb;opacity:.9;font-size:14px}
+  .vinyl-wrap{height:294px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}
+  .vinyl{width:264px;height:264px;border-radius:50%;background:repeating-radial-gradient(circle at 50% 50%,#2b2320 0 3px,#17110e 3px 6px);
+    box-shadow:0 28px 50px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;position:relative}
+  .vinyl:after{content:"";position:absolute;inset:16px;border-radius:50%;border:1px solid rgba(255,255,255,.08)}
+  .label{width:146px;height:146px;border-radius:50%;background:linear-gradient(135deg,#f0c18d,#b86f4b 52%,#5d3020);display:flex;align-items:center;justify-content:center;color:#2b1710;font-family:"Noto Serif CJK SC",serif;font-size:24px;
+    box-shadow:0 10px 24px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.2)}
+  .hole{position:absolute;width:12px;height:12px;border-radius:50%;background:#14100d;border:2px solid #c9b399;box-shadow:0 0 0 1px rgba(0,0,0,.5)}
+  .needle{position:absolute;right:52px;top:32px;width:2px;height:100px;background:linear-gradient(#e0d5c7,#7e6a57);transform:rotate(18deg);transform-origin:top;border-radius:2px;opacity:.8}
+  .needle:after{content:"";position:absolute;left:-4px;top:-4px;width:10px;height:10px;border-radius:50%;background:#5f4a3a}
+  .p-title{font-family:"Noto Serif CJK SC",serif;font-size:26px;line-height:1.2;text-align:center;color:var(--cream);letter-spacing:-.3px}
+  .p-meta{text-align:center;font-size:9px;color:var(--cream-muted);margin-top:6px;letter-spacing:.4px}
+  .meta-chips{display:flex;justify-content:center;gap:5px;margin-top:9px}
+  .mchip{height:20px;border-radius:999px;padding:0 9px;display:flex;align-items:center;font-size:8px;color:#f0d7c4;border:1px solid rgba(245,234,219,.2);background:rgba(245,234,219,.07)}
+  .mchip.hot{background:rgba(226,122,93,.18);border-color:rgba(226,122,93,.4);color:#ffd9c9}
+  .p-progress{padding:20px 8px 0}
+  .bar{height:3px;border-radius:3px;background:rgba(245,234,219,.16);position:relative}
+  .bar i{display:block;width:56%;height:3px;background:linear-gradient(90deg,var(--clay),var(--amber));border-radius:3px}
+  .bar b{position:absolute;left:56%;top:-3px;width:9px;height:9px;border-radius:50%;background:#f5eadb;box-shadow:0 0 0 3px rgba(226,122,93,.18)}
+  .times{display:flex;justify-content:space-between;font-size:8px;color:var(--cream-muted);margin-top:7px}
+  .controls{display:flex;align-items:center;justify-content:space-around;padding:16px 8px 0}
+  .ctrl{font-size:16px;color:rgba(245,234,219,.84)}
+  .playbtn{width:62px;height:62px;border-radius:50%;background:var(--clay);display:flex;align-items:center;justify-content:center;color:#fff7ef;font-size:22px;box-shadow:0 10px 26px rgba(192,84,58,.4)}
+  .bottomrow{display:flex;justify-content:space-around;padding:26px 0 0}
+  .baction{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:8px;color:var(--cream-muted)}
+  .baction b{font-size:13px;color:#f4dfc8;font-weight:400}
+  .timer{margin:18px 2px 0;border-radius:16px;border:1px solid rgba(226,122,93,.32);background:linear-gradient(180deg,rgba(226,122,93,.15),rgba(226,122,93,.04));
+    padding:11px 13px;display:flex;align-items:center;gap:9px}
+  .timer .ticon{width:28px;height:28px;border-radius:50%;background:rgba(226,122,93,.22);display:flex;align-items:center;justify-content:center;color:#f3bfa9;font-size:13px}
+  .timer .tcopy{flex:1}
+  .timer b{display:block;font-size:10px;color:#f8e3d4}
+  .timer span{display:block;font-size:8px;color:var(--cream-muted);margin-top:2px}
+  .timer .cancel{font-size:8px;color:#f0b7a2;border-bottom:1px solid rgba(240,183,162,.35);padding-bottom:1px}
+  .caption{font-size:10px;color:var(--muted);margin-top:14px;letter-spacing:.5px}
+  .caption b{color:#d9b99b}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="head">
+    <div>
+      <div class="sub">QINGFENG MUSIC · ROUND 226</div>
+      <h1>Voyage 样式 · <em>纸面与陶土</em></h1>
+    </div>
+    <div class="badge">设计对照 · 未编译</div>
+  </div>
+  <div class="row">
+    <!-- 发现 -->
+    <div class="phone">
+      <div class="status"><span class="left">9:41</span><span class="right">5G <span class="dot"></span><span class="dot"></span><span class="dot"></span> 86%</span></div>
+      <div class="topbar">
+        <div class="mark">♪</div>
+        <div class="who"><b>发现</b><span>VOYAGE · 今日音乐推荐</span></div>
+        <div class="source">◎ 音源</div>
+      </div>
+      <div class="screen">
+        <div class="content">
+          <div class="masthead">
+            <div class="kicker"><span>清风音乐</span><i class="rule"></i><span class="date">12月9日 · 周三</span></div>
+            <h2>晚上好，听点好的</h2>
+            <p>夜色温柔，让音乐陪你说晚安</p>
+            <div class="stats"><span class="stat"><b>6</b><span>热歌</span></span><span class="stat"><b>12</b><span>收藏</span></span><span class="stat"><b>8</b><span>歌单</span></span></div>
+          </div>
+          <div class="hero">
+            <div class="hero-in">
+              <div class="hero-copy">
+                <div class="eyebrow">DAILY MIX · 今日推荐</div>
+                <h3>夜曲</h3>
+                <div class="meta">周杰伦 · 十一月的萧邦</div>
+                <div class="actions"><span class="pill light">▶ 立即播放</span><span class="pill ghost">⤨ 换一批</span></div>
+              </div>
+              <div class="cover">夜</div>
+            </div>
+          </div>
+          <div class="chips"><span class="chip on">推荐</span><span class="chip">热歌</span><span class="chip">新歌</span><span class="chip">歌单</span><span class="chip">飙升</span></div>
+          <div class="search"><i class="sicon"></i><span>搜索歌曲、专辑、歌手、歌单</span></div>
+          <div class="shelf-head"><b>歌单架</b><span>滑动浏览</span></div>
+          <div class="shelf">
+            <div class="shelfcard"><div class="scover">夜</div><div class="txt"><b>华语流行</b><span>36 首 · 播放 2.4万</span></div></div>
+            <div class="shelfcard"><div class="scover">晚</div><div class="txt"><b>深夜情绪</b><span>18 首 · 播放 1.2万</span></div></div>
+            <div class="shelfcard"><div class="scover">风</div><div class="txt"><b>城市民谣</b><span>24 首 · 播放 8600</span></div></div>
+          </div>
+          <div class="section"><b>热歌榜</b><span>播放全部</span></div>
+          <div class="list">
+            <div class="track"><div class="rank">01</div><div class="tcover">夜</div><div class="tinfo"><b><span class="tag">网易云</span>夜曲</b><span>周杰伦 · 十一月的萧邦 · 3:46</span></div><div class="tacts">♡ ⋯</div></div>
+            <div class="track"><div class="rank">02</div><div class="tcover">富</div><div class="tinfo"><b><span class="tag">QQ</span>富士山下</b><span>陈奕迅 · What's Going On…? · 4:19</span></div><div class="tacts">♡ ⋯</div></div>
+            <div class="track"><div class="rank">03</div><div class="tcover">如</div><div class="tinfo"><b>如果当时</b><span>许嵩 · 自定义 · 4:59</span></div><div class="tacts">♡ ⋯</div></div>
+          </div>
+        </div>
+        <div class="mini"><div class="cover">夜</div><div class="mtext"><b>夜曲</b><span>周杰伦 · 本地 · 320k</span></div><div class="ico">⏸</div><div class="ico">⏭</div><div class="ico">⌃</div><div class="mprog"><i></i></div></div>
+        <div class="nav"><div class="sel"></div><div class="navitem on"><span class="navicon">◉</span><span>发现</span></div><div class="navitem"><span class="navicon">☷</span><span>歌单</span></div><div class="navitem"><span class="navicon">◒</span><span>本地</span></div><div class="navitem"><span class="navicon">♡</span><span>收藏</span></div><div class="navitem"><span class="navicon">◯</span><span>我的</span></div></div>
+      </div>
+    </div>
+
+    <!-- 本地 -->
+    <div class="phone">
+      <div class="status"><span class="left">9:41</span><span class="right">5G <span class="dot"></span><span class="dot"></span><span class="dot"></span> 86%</span></div>
+      <div class="topbar">
+        <div class="mark">♪</div>
+        <div class="who"><b>本地</b><span>VOYAGE · 本地下载歌曲</span></div>
+        <div class="source">◎ 音源</div>
+      </div>
+      <div class="screen">
+        <div class="content">
+          <div class="libhead"><h3>你的唱片架<span>LOCAL LIBRARY</span></h3>
+            <div class="metrics"><div class="metric"><b>128</b><span>曲目</span></div><div class="metric"><b>36</b><span>歌手</span></div><div class="metric"><b>42</b><span>专辑</span></div><div class="metric"><b>14h 32m</b><span>总时长</span></div></div>
+            <div class="filters"><span class="filter on">歌曲</span><span class="filter">歌手</span><span class="filter">专辑</span><span class="filter">文件夹</span><span class="sort">排序 · 标题⌄</span></div>
+            <div class="libmeta"><span>共 128 首 · 歌曲视图</span><span>我的歌单</span></div>
+            <div class="playall">▶ 播放全部（128 首）</div>
+          </div>
+          <div class="group"><b>十一月的萧邦</b><span>周杰伦 · 12 首</span></div>
+          <div class="list">
+            <div class="track"><div class="tcover">夜</div><div class="tinfo"><b>夜曲</b><span>周杰伦 · 十一月的萧邦</span></div><div class="tacts">3:46 ⋯</div></div>
+            <div class="track"><div class="tcover">发</div><div class="tinfo"><b>发如雪</b><span>周杰伦 · 十一月的萧邦</span></div><div class="tacts">4:59 ⋯</div></div>
+            <div class="track"><div class="tcover">黑</div><div class="tinfo"><b>黑色毛衣</b><span>周杰伦 · 十一月的萧邦</span></div><div class="tacts">4:03 ⋯</div></div>
+            <div class="track"><div class="tcover">枫</div><div class="tinfo"><b>枫</b><span>周杰伦 · 十一月的萧邦</span></div><div class="tacts">4:35 ⋯</div></div>
+          </div>
+          <div class="group"><b>认了吧</b><span>陈奕迅 · 10 首</span></div>
+          <div class="list">
+            <div class="track"><div class="tcover">淘</div><div class="tinfo"><b>淘汰</b><span>陈奕迅 · 认了吧</span></div><div class="tacts">4:45 ⋯</div></div>
+            <div class="track"><div class="tcover">月</div><div class="tinfo"><b>月半小夜曲</b><span>陈奕迅 · 认了吧</span></div><div class="tacts">4:12 ⋯</div></div>
+          </div>
+        </div>
+        <div class="mini"><div class="cover">夜</div><div class="mtext"><b>夜曲</b><span>周杰伦 · 本地 · 320k</span></div><div class="ico">⏸</div><div class="ico">⏭</div><div class="ico">⌃</div><div class="mprog"><i></i></div></div>
+        <div class="nav"><div class="sel" style="left:206px"></div><div class="navitem"><span class="navicon">◉</span><span>发现</span></div><div class="navitem"><span class="navicon">☷</span><span>歌单</span></div><div class="navitem on"><span class="navicon">◒</span><span>本地</span></div><div class="navitem"><span class="navicon">♡</span><span>收藏</span></div><div class="navitem"><span class="navicon">◯</span><span>我的</span></div></div>
+      </div>
+    </div>
+
+    <!-- 播放 -->
+    <div class="phone dark">
+      <div class="status"><span class="left">9:41</span><span class="right">5G <span class="dot"></span><span class="dot"></span><span class="dot"></span> 86%</span></div>
+      <div class="player-screen">
+        <div class="p-top"><div class="left">⌄</div><div class="center">正在聆听</div><div class="right">ⓘ ↗</div></div>
+        <div class="vinyl-wrap">
+          <div class="needle"></div>
+          <div class="vinyl"><div class="label">夜</div><div class="hole"></div></div>
+        </div>
+        <div class="p-title">夜曲</div>
+        <div class="p-meta">周杰伦 · 十一月的萧邦</div>
+        <div class="meta-chips"><span class="mchip">网易云</span><span class="mchip">极高</span><span class="mchip hot">1.5x</span></div>
+        <div class="p-progress"><div class="bar"><i></i><b></b></div><div class="times"><span>1:26</span><span>-2:20</span></div></div>
+        <div class="controls"><span class="ctrl">⤨</span><span class="ctrl">⏮</span><div class="playbtn">⏸</div><span class="ctrl">⏭</span><span class="ctrl">♡</span></div>
+        <div class="bottomrow"><div class="baction"><b>♩</b><span>歌词</span></div><div class="baction"><b>◷</b><span>定时 20分</span></div><div class="baction"><b>☷</b><span>队列 12</span></div><div class="baction"><b>⋯</b><span>更多</span></div></div>
+        <div class="timer"><div class="ticon">◷</div><div class="tcopy"><b>定时关闭 · 20 分钟后</b><span>最后 20 秒渐弱，再暂停播放</span></div><span class="cancel">取消</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="caption">设计对照：<b>米纸底 / 陶土红 / 衬线标题 / 纸卡列表</b> · 对应源码 MusicVoyage.kt、MusicVoyageUi.kt、MusicTopBar.kt、MusicStyledNavBar.kt</div>
+</div>
+</body>
+</html>

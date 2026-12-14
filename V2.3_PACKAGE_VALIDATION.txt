@@ -1,0 +1,67 @@
+清风工具箱 v2.3 Round133 当前源码包验证
+日期：2026-12-03
+当前源码状态：Round133 源码候选包；版本仍为 versionName=2.3 / versionCode=5。
+
+本次静态验证：
+- Round133 视频下载契约 16/16。
+- 视频播放器布局 12/12；Round42 视频 IO 13/13；Round51 导航 6/6。
+- Reader/Video 动效 12/12；Round66 UI 18/18；Reader/Video UI 回归 11/11。
+- 离线质量门禁：XML 151/151；Kotlin 文件扫描 464；Compose 导航声明 80，重复路由 0；资源引用 159，未解析 0；错误 0，警告 0。
+
+Round133 本次源码包整理：
+- 根目录历史记录按主题迁入 reports/history；Round93 历史测试快照迁入 tools/legacy。
+- 新增 docs/AI_DEVELOPMENT_MASTER_GUIDE.md 与 docs/AI_HANDOFF_ROUND133.md；ARCHITECTURE.md 已修正当前 LocalSend/YunX 路线事实。
+- 保留历史源码/设计/许可资料；只删除临时 javac 参数文件和无项目引用的一次性 refine_cards.py。
+- 当前包内共有 1,807 个普通文件；PACKAGE_FILE_INDEX.sha256 覆盖其余 1,806 个文件（索引自身不自引用），sha256sum -c 逐项校验结果为 1,806/1,806 PASS。
+
+明确未执行：
+- 未运行 Gradle Wrapper、:app:compileDebugKotlin 或 :app:assembleDebug。
+- 未构建 APK、未安装、未做模拟器/真机测试。
+- 未做真实 DownloadManager 网络任务、LocalSend 双设备互通、Reader 真实书源和 YunX 真实账号/平台验收。
+
+历史 Round103/112 及更早检查数据保留在本文件后续段落，只代表各自历史源码基线，不代表 Round133 的当前检查数量或当前实现状态。
+
+------------------------------------------------------------
+
+清风工具箱 v2.3 源码包整理验证
+日期：2026-11-13
+
+版本元数据：Gradle versionName=2.3 / versionCode=5；AppVersion NAME=2.3 / CODE=5。
+应用内最新公告：v2.3 阅读与局域网传输稳定性升级。
+README、CHANGELOG、RELEASE_NOTES、发布检查清单已同步。
+离线质量门禁：151/151 XML；398 个 Kotlin 文件扫描；79 个导航声明无重复路由；158 个资源引用无缺失；0 errors / 0 warnings。
+源码包文件索引：2012 个文件条目全部 SHA-256 匹配。
+ZIP：2013 个条目，ZipFile.testzip() 通过；工程根目录无额外 src/ 嵌套。
+敏感/本地文件检查：未包含 local.properties、keystore/jks、build/.gradle/.idea/.git/Python cache。
+
+未完成：Android Gradle 编译、APK 构建、release 签名和双设备真机验收。不得将静态质量门禁等同于编译或真机通过。
+
+
+Round103 局域网传输中心统一（2026-11-20）
+- `file_share` 与历史 `cloud_lan_share` 路由映射到同一 Compose 局域网传输中心；文件工具页/工具中心只显示一个局域网传输入口。
+- 旧 CloudLanShareService 在进入中心时停止；清除旧分享偏好并释放 persisted SAF tree permission。
+- LocalSend 系统分享接入使用 ACTION_SEND / ACTION_SEND_MULTIPLE、EXTRA_STREAM、ClipData、只读 URI 授权，并通过 MethodChannel 请求 Send/Receive tab。
+- LocalSend 上游发送链接模式和接收页网页上传入口隐藏；当前应用 UI 只公开设备间传输。
+- Round103 专项静态回归 21/21；Round95 静态断言更新后 30/30；Round96 集成就绪检查 9/9；Round88/90/91/92 既有专项分别 14/14、32/32、12/12、23/23；天气 Round4 13/13。
+- 离线质量门禁：151/151 XML，399 Kotlin 文件扫描，79 路由无重复，158 资源引用无缺失，0 errors / 0 warnings。
+- Flutter AAR 未构建：Flutter/Dart/Rust/Cargo 未安装；Gradle 宿主编译因 Tencent 镜像 DNS UnknownHostException 未启动。未生成 APK、未做真机/双设备验收。
+- Round103 最终源码文件索引：2027 个文件条目（不含索引文件本身），已重新计算 SHA-256；不包含 local.properties、真实签名 keystore、build/.gradle/.idea/.git 或 Python cache。
+- 当前源码包是候选源码，不是已构建 APK；LocalSend Flutter AAR/宿主编译/真机和双设备验收尚未通过。
+
+
+Round112 阅读器 HTML/CSS 正文到分页链路（2026-11-21）
+- 新增远程书源 @html 保留、相对资源 URL 解析、基础 CSS/HTML measured-page 映射和正文缓存 schema bump。
+- Round112 HTML pagination 39/39；Round111/110/109/阅读音乐隔离分别 33/33、16/16、14/14、10/10；换行核心 JVM smoke 3/3。
+- HTML 适配器仅以最小 Android/Jsoup/Legado 接口桩完成 Kotlin 语法编译；不等于真实 Jsoup DOM 或 Android 全工程类型检查。
+- 离线质量门禁 151/151 XML、449 Kotlin 文件、0 错误/0 警告。
+- Android Gradle 编译尝试仍在 Wrapper 下载原有 Gradle 9.0.0-all.zip 时因 mirrors.cloud.tencent.com DNS UnknownHostException 失败；未生成 APK、未做真机测试。未修改镜像源。
+- 本地 HTML/EPUB、外部 CSS、完整 CSS 盒模型、可点击链接、跨页选择和批注编辑/导出尚未完成。
+
+
+Round112 final delta (2026-11-21)
+- HTML measured-page contract assertions rerun after ordered-list and nested paragraph fixes: 39/39.
+- Round111/110/109/reader-music boundary suites rerun: 33/33, 16/16, 14/14, 10/10.
+- Actual Kotlin line-break core JVM smoke: 3/3. Adapter/AppVersion local kotlinc shim checks passed; neither is an Android full build.
+- Offline quality gate: XML 151/151; 449 Kotlin files; 80 destination declarations; 0 duplicate routes; 158 resource references; 0 unresolved; 0 errors / 0 warnings.
+- Android Gradle compile remains blocked before Gradle startup by DNS failure while downloading the unchanged wrapper distribution; no APK or device test.
+- Final validation details: reports/ROUND112_STATIC_CHECKS_20261121.txt and reports/ROUND112_GRADLE_COMPILE_20261121.log.

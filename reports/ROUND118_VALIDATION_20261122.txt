@@ -1,0 +1,39 @@
+Qingfeng Toolbox v2.3 — Round118 validation summary
+Date: 2026-11-22
+Baseline: Round117
+
+Round118 source contract: 31/31 PASS
+Round110 touch/Curl: 16/16 PASS
+Round111 reader renderer: 33/33 PASS
+Round112 HTML pagination: 39/39 PASS
+Round113 local HTML/EPUB: 29/29 PASS
+EPUB 2.0/3.0 fixture structure: 12/12 PASS
+Round114 SAF/vertical reading: 24/24 PASS
+Round115 continuous selection: 20/20 PASS
+Round116 annotation/AJAX: 23/23 PASS
+Round117 cross-chapter/login/Cookie/rules: 38/38 PASS
+Aggregate regression assertions (Round110-118): 253/253 PASS
+
+Kotlin 1.9.0 syntax/type-shape checks:
+- AppVersion.kt + minimal android.content.SharedPreferences interface stub: PASS
+- Updater.kt + kotlinx-coroutines-core-jvm + minimal org.json API stub: PASS
+- Updater.compareVersion runtime smoke: 9/9 PASS
+
+Offline quality gate:
+- XML parse: 151/151
+- Kotlin sources scanned: 458
+- Compose destinations: 80; duplicate routes: 0
+- Android resource references: 159; unresolved: 0
+- Errors: 0; warnings: 0
+
+Build attempt:
+- Command: ./gradlew :app:compileDebugKotlin --no-daemon --stacktrace
+- Result: BLOCKED before Gradle startup; Wrapper download DNS UnknownHostException for mirrors.cloud.tencent.com.
+- Gradle distribution mirror unchanged.
+- No APK, no Android full compile, no device test.
+
+Scope guard:
+- App version remains 2.3 / versionCode 5.
+- Music and video UI/business sources unchanged.
+- Reader Rhino and Music QuickJS remain separate.
+- No download URL schema changes, no new direct-link encryption, no legacy download task migration.

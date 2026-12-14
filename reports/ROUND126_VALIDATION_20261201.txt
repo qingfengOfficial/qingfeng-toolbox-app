@@ -1,0 +1,20 @@
+清风工具箱 v2.3 Round126 验证记录
+日期：2026-12-01
+基线：Round125
+范围：YunX 网盘解析工作台接入清风原生 Compose 页面
+
+[PASS] tools/test_round126_yunx_qingfeng_compose.py：15/15
+[PASS] tools/test_round105_pan_resolver.py（已更新为当前入口契约）：17/17
+[PASS] tools/test_round106_yunx_full_embed.py（已更新为当前内嵌路由契约）：42/42
+[PASS] tools/test_round107_yunx_handoff.py：14 类分享输入 JVM smoke；Compose 路由、原生 URL 字段/数据库约束通过
+[PASS] app + feature-yunx Android XML：231/231 parsed
+[PASS] tools/qf_quality_gate.py：XML 151/151；Kotlin 463 文件；Composable 80；重复路由 0；资源引用错误 0；错误 0；警告 0
+
+验证边界：
+- 以上为源码契约、独立 JVM smoke、XML 解析和静态质量检查。
+- 实际执行 ./gradlew :app:compileDebugKotlin --offline --no-daemon。
+- Gradle Wrapper 需下载项目原配置 Gradle 9.0.0：mirrors.cloud.tencent.com/gradle/gradle-9.0.0-all.zip。
+- 当前环境在 Wrapper 下载阶段报 java.net.UnknownHostException: mirrors.cloud.tencent.com；Gradle 尚未启动，未进入 Kotlin/Android 编译。
+- 未更改 Gradle 镜像；未生成 APK；未执行真机 UI、真实网盘账号、在线解析或下载验收。
+- 不修改 YunX DownloadTaskEntity 原始 URL 字段；Room version 仍为 24；无新迁移，无下载 URL 字段加密，无旧任务迁移。
+- 原 YunX MainActivity 与 deep-link aliases 保留用于系统外部链接/分享/下载通知兼容；清风应用内 pan_resolver 路由不再启动第二个 Activity。

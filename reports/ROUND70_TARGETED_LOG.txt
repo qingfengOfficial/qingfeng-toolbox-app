@@ -1,0 +1,26 @@
+PASS | reader anchor budget is clamped to a safe 2..20,000 range
+PASS | reader anchor loop reserves one slot for the terminal anchor
+PASS | reader always appends terminal scroll position when it is not already represented
+PASS | reader no longer gates terminal anchor on unused budget
+PASS | reader retains viewport-relative overlap
+PASS | reader preserves zero-height and invalid viewport fallback
+PASS | reader anchor generation retains progress guard
+PASS | reader exposes stable current-page lookup
+PASS | reader supports both next and previous page anchors
+PASS | subtitle tracks display language metadata
+PASS | subtitle tracks display MIME/container hint
+PASS | subtitle tracks identify default tracks
+PASS | subtitle tracks identify forced tracks
+PASS | subtitle tracks identify auto-select eligibility
+PASS | subtitle details are rendered below the track label
+PASS | subtitle selection still re-enables the text track
+PASS | automatic subtitle selection still clears the previous override
+PASS | widget freshness has a bounded future-clock tolerance
+PASS | widget detects refresh timestamps too far in the future
+PASS | widget keeps stale-cache threshold independent of clock-skew handling
+PASS | launcher weather card labels clock anomalies
+PASS | preview weather card labels clock anomalies
+PASS | launcher and preview continue to share the same weather-status function
+
+23/23 Round70 assertions passed.
+EXIT_CODE=0

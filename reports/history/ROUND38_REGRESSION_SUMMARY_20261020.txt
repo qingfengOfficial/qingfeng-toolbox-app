@@ -1,0 +1,12 @@
+清风工具箱 v2.2 — Round 38 regression summary — 2026-10-20
+
+PASS: qf_quality_gate.py
+  XML parsed 143/143; Kotlin source scanned 266; duplicate routes 0; unresolved Android resources 0; errors 0; warnings 0.
+PASS: qf_reader_video_ui_regression_check.py — 11/11
+PASS: test_custom_source_reader_flow.py — 11/11
+PASS: qf_security_regression_check.py — 16/16
+PASS: test_video_player_layout.py — 12/12
+PASS: test_reader_video_motion.py — 12/12
+
+Kotlin compilation:
+BLOCKED before Gradle startup because Gradle Wrapper could not resolve mirrors.cloud.tencent.com (UnknownHostException) to download Gradle 8.11.1. Existing mirror configuration left unchanged. No claim of successful compilation or device/frame-rate testing.

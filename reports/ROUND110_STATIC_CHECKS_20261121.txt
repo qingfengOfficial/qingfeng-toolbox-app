@@ -1,0 +1,26 @@
+Round110 static and JVM verification
+Date: 2026-11-21
+Base: Round109 Legado reader/source refactor
+
+Reader Curl:
+- 16/16 Compose-to-Legado gesture integration assertions passed.
+- 10/10 Kotlin CurlPan gesture smoke assertions passed.
+- IosCurlTurn adapter + CurlControl/CurlPan/CurlTiming compiled with kotlinc using a minimal Compose Runtime shim and kotlinx-coroutines-core-jvm.
+- Original IosCurlRenderer.kt SHA-256 matched uploaded Legado MD3 source.
+- Original IosCurlCanvasRenderer.kt SHA-256 matched uploaded Legado MD3 source.
+- ReaderScreen parser phase showed no Kotlin syntax diagnostics. A full symbol/type check was not possible without Android and Compose classpath.
+
+Reader book source:
+- 78/78 existing compatibility/runtime/isolation assertions passed across seven regression scripts.
+- No Reader source execution behavior was changed in Round110.
+- No real third-party websites were exhaustively tested in this round.
+
+Build/device:
+- :app:compileDebugKotlin attempted; Gradle Wrapper failed before Gradle startup because mirrors.cloud.tencent.com could not resolve while downloading gradle-9.0.0-all.zip.
+- No APK produced; no emulator or physical-device validation.
+- Android SDK was not configured in this runtime.
+
+Unchanged constraints:
+- No URL field encryption or old download-task migration.
+- No Gradle mirror edits.
+- No YunX, LocalSend or Cloud Share module changes.

@@ -1,0 +1,13 @@
+PASS  lyrics writes record the generation that created the snapshot
+PASS  lyrics write detects clear racing after disk write
+PASS  raced stale lyric snapshot is removed before releasing disk mutex
+PASS  normal lyric write updates disk count only for current generation
+PASS  manual video progress save dispatches JSON store work to IO
+PASS  video progress values are captured before asynchronous save
+PASS  navigation callback runs after progress persistence attempt
+PASS  progress-save error feedback survives next/previous navigation
+PASS  manual progress save refreshes both recent and local library snapshots
+PASS  BackHandler waits for progress save before leaving player
+PASS  previous/next actions wait for progress save before changing item
+
+11/11 Round 41 maturity assertions passed.

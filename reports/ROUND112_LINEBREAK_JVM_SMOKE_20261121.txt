@@ -1,0 +1,3 @@
+Actual Kotlin core JVM smoke using ReaderLayoutMath.kt + ChineseLineBreaker.kt
+3/3 cases passed: single <br>, consecutive blank lines, leading line break.
+The smoke also verified that zero-width LF clusters remain separate after clusterGlyphs shaping.

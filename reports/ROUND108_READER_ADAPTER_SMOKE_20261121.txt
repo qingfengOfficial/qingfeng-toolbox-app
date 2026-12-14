@@ -1,0 +1,12 @@
+Round108 Legado pagination core + Toolbox adapter smoke test
+
+Compiler: kotlinc-jvm 1.9.0, JRE 21
+Compiled: Legado platform-free reader/core Kotlin sources + ReaderLegadoPagination.kt
+Stubs: minimal Android Paint/Typeface and Compose Stable interfaces under /mnt/data/work_round108/validation/stubs (not packaged into app)
+
+Result:
+READER_ADAPTER_SMOKE_OK pages=7 glyphs=2040 lastOffset=2277 orphanClosers=0
+
+Checks: paged output is non-empty and multi-page; glyph offsets monotonic; glyphs within viewport; concatenated rendered glyph text matches input with line breaks removed; no Chinese closing punctuation is orphaned at line start.
+
+This is an isolated JVM algorithm/adapter test only. It is not an Android app compile, Compose UI test, APK build or device test.

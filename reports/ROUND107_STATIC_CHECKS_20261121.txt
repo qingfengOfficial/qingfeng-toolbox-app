@@ -1,0 +1,33 @@
+Round107 静态检查记录
+日期：2026-11-21
+基线：Round106
+
+YunX 上游与内嵌模块源文件对照：
+- 上游：406 files；290 Kotlin；83 XML；33 other。
+- 内嵌：392 files；290 Kotlin；79 XML；23 other。
+- 上游 290 个 Kotlin 主源码文件全部存在于内嵌模块。
+- 资源差异：上游独立启动器图标资源与包名/反篡改 LaunchGate 不适用于宿主；上游 network_security_config 未直接合并，差异及理由见 Round107 主报告。
+
+Round107 专项：
+- `PanShareDetector` 委托 YunX `ShareLinkParser`。
+- 工具箱入口可直达 YunX 解析、账号、下载、设置 Tab。
+- 媒体或未识别输入不经入口层过滤，保留完整文本交给 YunX。
+- 手动提取码可覆盖旧链接口令；115 写入 `password`，其他当前网盘写入 `pwd`。
+- 异常百分号编码不会使提取码覆盖崩溃；URL 后文案保留。
+- 未新增下载 URL 字段加密；未新增 Room migration；`AppDatabase` 版本仍为 24。
+
+回归结果：
+- Round107 Kotlin/JVM handoff smoke：PASS（14 种来源 + 提取码、深链、异常参数及边界用例）。
+- Round106 YunX 静态检查：41/41；Android XML：231 parsed, errors=0。
+- Round87 文件传输：27/27。
+- Round91 传输 UI：12/12。
+- Round95 LocalSend finalizer：PASS。
+- Round96 LocalSend readiness：9/9。
+- Round95 云枢局域网共享：31/31。
+
+编译状态：
+- `:app:compileDebugKotlin` 已尝试，但 Gradle Wrapper 下载 `gradle-9.0.0-all.zip` 时 DNS `UnknownHostException: mirrors.cloud.tencent.com`。
+- Gradle 未启动、未进入 Kotlin 编译；未生成 APK，未真机验证。
+- 按项目要求未修改 Gradle 镜像源。
+
+包索引：2457 个文件 SHA-256 条目，见 `PACKAGE_FILE_INDEX.sha256`。

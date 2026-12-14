@@ -1,0 +1,53 @@
+清风工具箱 v2.3 / Round116 最终验证记录
+日期：2026-11-22
+基线：Round115 完整源码包（SHA-256 校验通过后解包）
+
+本轮实际修改范围（相对 Round115）：
+- app/src/main/java/com/toolbox/allinone/reader/ReaderPaginatedSurface.kt
+- app/src/main/java/com/toolbox/allinone/reader/ReaderAnnotationStore.kt
+- app/src/main/java/com/toolbox/allinone/reader/ReaderRhinoEngine.kt
+- app/src/main/java/com/toolbox/allinone/core/AppVersion.kt
+- CHANGELOG_v2.3.md
+- docs/release/RELEASE_NOTES_v2.3.md
+- tools/test_reader_js_lifecycle.py
+- tools/test_round115_reader_continuous_selection.py
+- tools/test_round116_reader_annotation_sync_ajax.py
+
+已实现：
+1. 分页选区起止端点显示拖拽手柄；手柄命中后按 Paint 字符宽度映射到 UTF-16 字符偏移，并更新共享选区。
+2. 批注支持 JSON 导入/合并，输入上限 8 MiB；按 ID 合并，较新 updatedAt 胜出；相同时间戳时删除墓碑优先；本地旧字段 chapter/start/end 继续读取。
+3. 批注列表增加“导入/同步”入口，支持粘贴另一设备导出的 JSON 并合并。
+4. Reader Rhino java.ajax(url, options) 支持 GET/POST、headers、body、charset；请求体限制 256 KiB，响应体限制 4 MiB。
+5. 重定向改为逐跳处理并在每跳捕获 Set-Cookie；Cookie 按精确 host 隔离；跨 host 跳转不转发显式 Cookie/Authorization；原有 HTTP(S)、端口、公网地址限制保留。
+6. 阅读 Rhino 与音乐 QuickJS 保持独立；本轮未修改音乐、视频 UI 或业务文件。
+7. 不新增下载直链加密、不迁移旧下载记录、不修改下载 URL 字段结构、不修改 Gradle 镜像源。
+
+验证结果：
+- Round116 新增源码契约：22/22 通过。
+- Round115 连续选区回归：20/20 通过（测试更新为 Round116 最新公告顺序）。
+- Reader Rhino 生命周期：10/10 通过。
+- 阅读/音乐引擎边界：10/10 通过。
+- Round110 Curl：16/16 通过。
+- Round111 阅读绘制：33/33 通过。
+- Round112 HTML 分页：39/39 通过。
+- Round113 HTML/EPUB：29/29 通过；EPUB 2/3 夹具结构：12/12 通过。
+- Round114 SAF/纵向：24/24 通过。
+- 离线静态质量门禁：XML 151/151；Kotlin 源码 453 文件扫描；Composable destination 80；重复路由 0；资源引用 158；未解析资源 0；errors 0；warnings 0。
+- AppVersion.kt + 最小 SharedPreferences 接口桩：kotlinc 编译通过。
+- ReaderRhinoEngine.kt + Rhino 1.7.13 jar 和最小接口桩：kotlinc 编译通过。
+- ReaderAnnotationStore.kt + 最小 Android/JSON 接口桩：kotlinc 编译通过。
+- ReaderRhinoEngine.kt 使用 Rhino 1.7.13 jar 与最小 Legado/Jsoup/JSON 接口桩：kotlinc 编译通过。
+- ReaderAnnotationStore.kt 使用最小 Android Context/SharedPreferences/JSON 接口桩：kotlinc 编译通过。以上是目标文件语法/接口烟测，不等同于 Android 工程集成编译。
+
+未完成/未验收（不得描述为全部完成）：
+- 跨章节连续拖拽选区：当前 selectionRange 仍是当前章节 IntRange；未实现两个端点跨章节的统一模型、跨章文本拼接、跨章端点拖动与批注定位。
+- 系统级 Android TextSelection 手柄：本轮实现的是阅读器自绘拖拽手柄，不是系统原生 TextView/SelectionContainer 的系统级句柄。
+- Legado loginUi/loginJs：尚未接入完整登录表单（text/password/select/toggle/button）、按钮动作、loginJs 生命周期及登录状态 UI。
+- Cookie 自动刷新：本轮处理 HTTP Set-Cookie、Max-Age/Expires 删除和重定向 Cookie 更新，但 jar 仍为 Reader Rhino 运行时会话态；未完成持久化 CookieStore 与登录 UI 自动刷新。
+- 可视化规则编辑器：未实现完整规则字段编辑器、实时预览、脚本编辑器/调试器。
+- 实际网络诊断：当前 diagnoseSource 仍主要做静态字段检查，未完成在线请求、搜索规则执行、目录/正文分阶段探测和诊断报告。
+- Round109 iOS Curl 上游文件对照脚本依赖 /mnt/data/work_round109/legado/... 历史目录，该目录在当前会话不存在，故未执行；本轮 Curl 交互回归 Round110 已通过。
+- Android 全工程编译：尝试 ./gradlew :app:compileDebugKotlin --stacktrace，Wrapper 下载 https://mirrors.cloud.tencent.com/gradle/gradle-9.0.0-all.zip 时 java.net.UnknownHostException，Gradle 未启动；没有 APK，也没有真机测试。
+
+边界说明：静态源码契约测试不能证明 Compose 手柄在所有设备上的触摸体验；JVM/静态检查不能替代 Android 全工程编译和真机验收。
+

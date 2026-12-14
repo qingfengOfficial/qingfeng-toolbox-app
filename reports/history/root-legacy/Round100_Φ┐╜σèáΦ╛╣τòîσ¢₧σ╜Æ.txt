@@ -1,0 +1,26 @@
+===== 音乐/阅读架构边界 =====
+PASS  reader package has no imports from music package
+PASS  music package has no imports from reader package
+PASS  reader has its own book-source engine
+PASS  reader runtime is Rhino, not QuickJS
+PASS  reader has per-source engine/session isolation
+PASS  Legado AnalyzeRule supports injected Reader evaluator
+PASS  Legado AnalyzeUrl supports injected Reader evaluator
+PASS  book-source engine injects Reader evaluator and bounded ajax
+PASS  music source runtime remains QuickJS in media package
+PASS  reader rule engine has no music-domain dependency
+10/10 reader/music boundary assertions passed
+
+===== 自定义书源阅读流程 =====
+PASS  custom search results open through the source reader
+PASS  custom source table of contents is requested from the rule engine
+PASS  chapter bodies are read with ruleContent and source cache
+PASS  chapter selection exposes a reader UI
+PASS  reader has previous/next chapter navigation
+PASS  reading font size can be adjusted
+PASS  chapter changes persist local reading progress
+PASS  saved custom books reopen through source reader instead of raw HTML viewer
+PASS  system Back returns to contents before closing the reader
+PASS  request race guards bind results to source, book URL and chapter index
+PASS  shelf repository preserves chapter index and position
+11/11 custom-source reader regression assertions passed.

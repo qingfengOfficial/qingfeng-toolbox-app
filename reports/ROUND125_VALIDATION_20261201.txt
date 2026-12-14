@@ -1,0 +1,35 @@
+清风工具箱 v2.3 Round125 验证记录
+日期：2026-12-01
+基线：Round124
+
+[PASS] tools/test_round125_cloud_lan_resumable_download.py：18/18
+[PASS] tools/round125/CloudLanDownloadResumeSmoke.kt：13/13 Kotlin/JVM checks
+[PASS] tools/test_round122_cloud_lan_download_integrity.py：11/11
+[PASS] tools/test_round124_cloud_lan_sha256.py：7/7
+[PASS] tools/test_round123_localsend_native_core.py：28/28（含 IPv4/IPv6、多设备并发、目录相对路径、PIN/自动接收、可信 mTLS 续传能力协商）
+[PASS] tools/round95_cloud_lan_static_test.py：28/28
+[PASS] tools/test_round95_localsend_finalizer.py：PASS
+[PASS] tools/test_round96_transfer_readiness.py：8/8
+[PASS] tools/test_round103_unified_localsend_transfer_center.py：14/14
+[PASS] tools/test_round104_native_cloud_share.py：26/26
+[PASS] tools/qf_quality_gate.py：XML 151/151；Kotlin 463 文件；Composable 80；重复路由 0；资源引用错误 0；错误 0；警告 0
+
+Kotlin/JVM smoke 编译命令使用当前 Kotlin 编译器，编译：
+- CloudLanDownloadResumeGuard.kt
+- CloudLanDownloadResumeStore.kt
+- CloudLanDownloadResumeSmoke.kt
+结果：13/13。
+
+CloudLanShareClient.kt + 相关 guard/store 使用轻量 Android Context、Uri、JSONObject、LanShareTlsIdentity 类型桩通过单独 kotlinc 类型检查。该检查仅排除源文件语法/局部类型错误，不代表 Android SDK 或真实 TLS 运行通过。
+
+Android 工程编译尝试：
+`./gradlew :app:compileDebugKotlin --no-daemon`
+结果：失败于 Gradle Wrapper 分发包下载阶段，报 `UnknownHostException: mirrors.cloud.tencent.com`；Gradle 未启动，未进入 Kotlin/Android 编译。未修改 Wrapper 镜像配置。
+
+未生成 APK。未执行 Android 真机、SAF Provider、云枢双设备、LocalSend 双设备或官方 LocalSend 客户端互通测试。
+
+重要边界：
+- 云枢已知长度文件支持 HTTP Range 客户端断点续传；未知长度文件仍为一次性下载。HTTP 416 会清除过期续传检查点并要求刷新目录。
+- 服务端每次请求仍需预读完整 SAF 文件生成 SHA-256，因此重试会增加额外 I/O 与启动等待。
+- LocalSend 当前代码覆盖核心文件互传功能；清风 mTLS 续传是私有扩展，非 LocalSend v2.2 标准；官方版本互通未验收。
+- 未添加 Flutter AAR；未加入 Boom。

@@ -1,0 +1,14 @@
+墨澜聚合音源 2.3.0（Molan Music Source）
+Copyright (c) 2026 baiji6 (白姬9527)
+https://github.com/baiji6/molanyinyueyuan
+MIT License
+
+清风工具箱将上游 2.3.0 脚本原样放入 app/src/main/assets/lx_sources/molan_2.3.0.js，
+由用户主动点击“内置 · 墨澜聚合音源 2.3.0”后复制为普通 LX 自定义音源，
+通过现有 QuickJS 运行时执行；未修改脚本内的平台后端、请求签名或音质列表。
+
+该脚本聚合 QQ、网易云、酷我、酷狗、咪咕等平台的后端地址与取链逻辑，
+实际可用性取决于上游后端与各平台策略，清风不保证任何曲目或音质始终可获取。
+脚本会发起网络请求，属于可执行代码，只应从可信来源安装。
+
+MIT 许可全文见同目录 MIT.txt。

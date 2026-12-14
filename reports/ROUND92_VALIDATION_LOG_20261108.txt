@@ -1,0 +1,215 @@
+清风工具箱 v2.2 Round92 验证日志
+日期：2026-11-08
+基线：Round91 完整源码
+
+===== Round92 =====
+PASS small binary uploads bypass eager JSON body reads
+PASS upload session uses concurrent file map
+PASS per-peer active session reservation is atomic
+PASS active upload sockets are registered per file
+PASS cancel closes active data sockets
+PASS cancel marks session cancelled before cleanup
+PASS receiver checks cancellation during fixed-length copy
+PASS sender cancellation watcher closes blocking socket
+PASS sender preflight hashes and counts bytes in one pass
+PASS sender rejects missing or changed source content
+PASS retry is limited to connection establishment
+PASS failed multi-file session is cancelled
+PASS trace id is logged across sender and receiver
+PASS history persists trace id
+PASS history UI can copy trace id
+PASS receiver removes partial destinations after failed checksum
+PASS completed receive session releases its peer reservation
+PASS receive panel displays real bytes and speed
+PASS service stop closes in-flight upload sockets
+PASS JSON bodies remain bounded separately from streaming binary
+PASS PIN lockout has a finite cooldown instead of permanent IP lockout
+PASS HTTP headers have a small cap and short deadline
+PASS batch upload metadata has an aggregate declared-size cap
+23/23 Round92 assertions passed
+EXIT_CODE=0
+
+===== Round91 =====
+PASS duplicate pending approval from the same peer is rejected instead of overwriting its request
+PASS multi-device progress denominator accounts for every destination
+PASS pending approval requests are indexed by source IP and mTLS certificate
+PASS LocalSend cancel without sessionId can cancel a pending approval
+PASS pending peer index is removed after user decision
+PASS pending peer index is cleared when service stops
+PASS discovery callback merges against the latest state holder
+PASS browser share link uses HTTP browser-compatible listener
+PASS device-to-device TLS port remains independent
+PASS transfer panel shows live throughput
+PASS transfer panel exposes per-file progress
+PASS duplicate cancel action removed
+12/12 Round91 assertions passed
+EXIT_CODE=0
+
+===== Round90 =====
+PASS LocalSend v2 fingerprint field is the TLS certificate SHA-256
+PASS TLS listener is advertised only with a valid 64-hex certificate fingerprint
+PASS HTTP browser endpoint and mTLS transfer endpoint use separate ports
+PASS mTLS TLS server requires client certificate authentication
+PASS inbound LocalSend-compatible mTLS accepts valid self-signed client certs
+PASS discovery-only TLS socket is separate from certificate-pinned transfer socket
+PASS TLS discovery verifies announced fingerprint against actual certificate
+PASS outgoing device registration claims our actual certificate fingerprint
+PASS server rejects TLS registration when claimed fingerprint differs from client cert
+PASS prepare-upload binds claimed sender identity to mTLS client certificate
+PASS incoming upload session stores authenticated certificate fingerprint
+PASS each upload chunk request must match session IP and certificate identity
+PASS reverse download session is bound to the same TLS certificate
+PASS all outbound file bytes use the pinned connection connector
+PASS session and control JSON use pinned connector
+PASS APK listing and download use pinned connector
+PASS HTTPS transfer is blocked until user-confirmed pin matches handshake fingerprint
+PASS UI offers explicit trust and revoke actions
+PASS UI shows local certificate fingerprint for out-of-band comparison
+PASS UI shows authenticated sender certificate fingerprint on incoming prompt
+PASS browser URL uses HTTP compatibility port, not secure transfer port
+PASS no HTTPS peer path silently retries plaintext HTTP
+PASS LocalSend PIN is sent in the standard query parameter
+PASS app listing and APK extension normalize PIN locally
+PASS fallback discovery no longer references a response object before creation
+PASS mTLS certificate authorizes LocalSend download GET without repeating PIN
+PASS mTLS certificate authorizes LocalSend cancel without repeating PIN
+PASS plain-HTTP favorites cannot auto-accept a spoofable sender fingerprint
+PASS reverse-download sessions cannot be rebound to another certificate on the same IP
+PASS service documentation accurately describes dual HTTP and mTLS listeners
+PASS client sockets explicitly negotiate HTTP/1.1 with ALPN
+PASS mTLS server explicitly negotiates HTTP/1.1 with ALPN
+32/32 Round90 mTLS transport assertions passed
+EXIT_CODE=0
+
+===== Round89 =====
+PASS IPv6 multicast group matches LocalSend v2.2 ff12::fd3a:e420
+PASS IPv6 discovery uses an INET6 datagram channel
+PASS IPv6 sockets join the multicast group on each interface
+PASS IPv6 multicast interface, TTL and loop are configured
+PASS IPv6 and IPv4 LAN addresses are eligible for interface discovery
+PASS IPv6 announcements are sent and received
+PASS IPv6 channels are closed on discovery stop
+PASS IPv6 Host header uses bracketed literal and escaped zone ID
+PASS TLS identity is backed by Android Keystore
+PASS TLS identity certificate fingerprint uses SHA-256 DER bytes
+PASS Peer trust requires explicit certificate fingerprint binding
+PASS TLS trust manager rejects unpinned certificates
+PASS mTLS server requires client authentication
+PASS optional strict TLS server factory refuses startup without pretrusted client certificates
+PASS discovery device ID and TLS certificate fingerprint remain distinct
+PASS HTTPS peers require an explicit pin and reject plaintext downgrade
+16/16 Round89 TLS/IPv6 assertions passed
+EXIT_CODE=0
+
+===== Round88 =====
+PASS LocalSend protocol version matches upstream 2.2
+PASS Wi-Fi and Ethernet are both eligible LAN transports
+PASS all current LAN interfaces are enumerated
+PASS UDP socket enables address reuse before bind
+PASS multicast group membership is per interface
+PASS membership refreshes after network changes
+PASS announcement is sent on each interface
+PASS discovery stop invalidates previous job generation
+PASS discovery can restart after explicit stop
+PASS peer protocol is parsed and surfaced
+PASS HTTPS peer is gated by explicit certificate pin before API calls
+PASS same fingerprint peer endpoints are merged in UI
+PASS LocalSend license is accurately recorded as Apache 2.0
+PASS no LocalSend application source is claimed as copied
+14/14 Round88 LAN discovery assertions passed
+EXIT_CODE=0
+
+===== Round87 =====
+PASS SAF folder picker is wired
+PASS folder traversal uses DocumentsContract children
+PASS folder hierarchy is carried as relative path metadata
+PASS receive path sanitizes directory components
+PASS sender transmits source modification time
+PASS receiver restores MediaStore modified timestamp
+PASS network address follows active Network LinkProperties
+PASS outbound sockets bind to active network socket factory
+PASS LocalSend discovery advertises v2.2
+PASS multicast socket enables address reuse before binding
+PASS discovery joins all active LAN interfaces
+PASS discovery sends announcement on every joined interface
+PASS discovery can be restarted after a scan stops
+PASS HTTPS peers are not downgraded to plaintext HTTP
+PASS large-file transfer uses 1 MiB chunks
+PASS upload socket uses a 1 MiB buffered output stream
+PASS multi-device send API is present
+PASS text message endpoint is authenticated
+PASS text message UI is wired
+PASS remote installed-app listing is PIN protected
+PASS remote APK download endpoint is PIN protected
+PASS APK downloads land in visible Downloads folder
+PASS APK listing is scoped to launcher-visible packages
+PASS split APK parts can be downloaded as a bundle
+PASS new PIN values travel in a request header
+PASS per-transfer throughput is measured
+PASS no code starts a local hotspot
+27/27 Round87 file-transfer source assertions passed
+EXIT_CODE=0
+
+===== Security =====
+PASS  VideoCenterScreen has exactly one strict URL validator
+PASS  Video APIs do not automatically follow HTTP redirects
+PASS  Video endpoint URL userInfo is rejected
+PASS  OVP URL export uses allow-listed query parameters
+PASS  OVP export downgrades credential-bearing POST templates
+PASS  Public HTTP is rejected for video source URLs
+PASS  Credentials are only attached to matching video origin
+PASS  Private IPv6 HTTP check parses literal IPv6 addresses
+PASS  Local media library is separate from recent list and capped
+PASS  Local playback progress is synchronized back to the durable local library
+PASS  Playback queue is captured independently
+PASS  Local TXT/Markdown uses incremental chunks
+PASS  Fixed full-render 600k cutoff is removed
+PASS  Reader provides incremental loading and warns search scope is partial
+PASS  Vault mutation and read operations use one lock
+PASS  Cleartext exception is documented as a remaining app-wide debt
+PASS  OVP preview explicitly warns about missing signature verification
+
+17/17 source-level regression checks passed.
+Static assertions only; this does not establish Kotlin compilability, runtime correctness, or network behavior.
+EXIT_CODE=0
+
+===== QualityGate =====
+Qingfeng Toolbox v2.2 — offline static quality gate
+XML files parsed: 151/151
+Kotlin source files scanned: 390
+Composable destination declarations inspected: 78; duplicate destination routes: 0
+Android resource references inspected: 157; unresolved resource references: 0
+Performance hotspot scan: runBlocking and synchronous sleep sites checked
+Errors: 0; warnings: 0
+Static checks passed. This does not replace Android/Kotlin compilation or device testing.
+EXIT_CODE=0
+
+===== Kotlin parser diagnostics =====
+Parser syntax-pattern scan completed; standalone compiler is not an Android dependency/type check.
+
+===== Android Kotlin compile =====
+Downloading https://mirrors.cloud.tencent.com/gradle/gradle-8.11.1-all.zip
+
+Exception in thread "main" java.net.UnknownHostException: mirrors.cloud.tencent.com
+	at java.base/sun.nio.ch.NioSocketImpl.connect(NioSocketImpl.java:567)
+	at java.base/java.net.SocksSocketImpl.connect(SocksSocketImpl.java:327)
+	at java.base/java.net.Socket.connect(Socket.java:751)
+	at java.base/sun.security.ssl.SSLSocketImpl.connect(SSLSocketImpl.java:304)
+	at java.base/sun.net.NetworkClient.doConnect(NetworkClient.java:178)
+	at java.base/sun.net.www.http.HttpClient.openServer(HttpClient.java:539)
+	at java.base/sun.net.www.http.HttpClient.openServer(HttpClient.java:644)
+	at java.base/sun.net.www.protocol.https.HttpsClient.<init>(HttpsClient.java:265)
+	at java.base/sun.net.www.protocol.https.HttpsClient.New(HttpsClient.java:378)
+	at java.base/sun.net.www.protocol.https.AbstractDelegateHttpsURLConnection.getNewHttpClient(AbstractDelegateHttpsURLConnection.java:196)
+	at java.base/sun.net.www.protocol.http.HttpURLConnection.plainConnect0(HttpURLConnection.java:1260)
+	at java.base/sun.net.www.protocol.http.HttpURLConnection.plainConnect(HttpURLConnection.java:1146)
+	at java.base/sun.net.www.protocol.http.HttpURLConnection.connect(HttpURLConnection.java:1075)
+	at java.base/sun.net.www.protocol.https.AbstractDelegateHttpsURLConnection.connect(AbstractDelegateHttpsURLConnection.java:181)
+	at java.base/sun.net.www.protocol.http.HttpURLConnection.getInputStream0(HttpURLConnection.java:1707)
+	at java.base/sun.net.www.protocol.http.HttpURLConnection.getInputStream(HttpURLConnection.java:1632)
+	at java.base/sun.net.www.protocol.https.HttpsURLConnectionImpl.getInputStream(HttpsURLConnectionImpl.java:223)
+	at org.gradle.wrapper.Install.forceFetch(SourceFile:2)
+	at org.gradle.wrapper.Install$1.call(SourceFile:8)
+	at org.gradle.wrapper.GradleWrapperMain.main(SourceFile:67)
+GRADLE_EXIT_CODE=1
+Compilation did not reach Kotlin compilation; see the Gradle wrapper download/DNS failure above. Project mirror settings were not changed.

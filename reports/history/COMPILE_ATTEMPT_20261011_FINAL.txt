@@ -1,0 +1,5 @@
+Command: ./gradlew :app:compileDebugKotlin --no-daemon --stacktrace
+Result: blocked before Kotlin compilation.
+Cause: java.net.UnknownHostException: mirrors.cloud.tencent.com while Gradle Wrapper was attempting to download gradle-8.11.1-all.zip.
+Project mirror settings were not changed. ANDROID_HOME and ANDROID_SDK_ROOT are not configured in this execution environment.
+No APK was generated; no device test was performed.

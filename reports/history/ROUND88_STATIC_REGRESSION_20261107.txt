@@ -1,0 +1,79 @@
+PASS LocalSend protocol version matches upstream 2.2
+PASS Wi-Fi and Ethernet are both eligible LAN transports
+PASS all current LAN interfaces are enumerated
+PASS UDP socket enables address reuse before bind
+PASS multicast group membership is per interface
+PASS membership refreshes after network changes
+PASS announcement is sent on each interface
+PASS discovery stop invalidates previous job generation
+PASS discovery can restart after explicit stop
+PASS peer protocol is parsed and surfaced
+PASS HTTPS peer is rejected before HTTP API calls
+PASS same fingerprint peer endpoints are merged in UI
+PASS LocalSend license is accurately recorded as Apache 2.0
+PASS no LocalSend application source is claimed as copied
+14/14 Round88 LAN discovery assertions passed
+PASS SAF folder picker is wired
+PASS folder traversal uses DocumentsContract children
+PASS folder hierarchy is carried as relative path metadata
+PASS receive path sanitizes directory components
+PASS sender transmits source modification time
+PASS receiver restores MediaStore modified timestamp
+PASS network address follows active Network LinkProperties
+PASS outbound sockets bind to active network socket factory
+PASS LocalSend discovery advertises v2.2
+PASS multicast socket enables address reuse before binding
+PASS discovery joins all active LAN interfaces
+PASS discovery sends announcement on every joined interface
+PASS discovery can be restarted after a scan stops
+PASS HTTPS peers are not downgraded to plaintext HTTP
+PASS large-file transfer uses 256 KiB chunks
+PASS upload socket uses a large buffered output stream
+PASS multi-device send API is present
+PASS text message endpoint is authenticated
+PASS text message UI is wired
+PASS remote installed-app listing is PIN protected
+PASS remote APK download endpoint is PIN protected
+PASS APK downloads land in visible Downloads folder
+PASS APK listing is scoped to launcher-visible packages
+PASS split APK parts can be downloaded as a bundle
+PASS new PIN values travel in a request header
+PASS per-transfer throughput is measured
+PASS no code starts a local hotspot
+27/27 Round87 file-transfer source assertions passed
+PASS queue sheet retains drag reorder
+PASS queue still offers precise up/down controls
+PASS single-item removal keeps undo window
+PASS clear queue is protected by explicit confirmation
+PASS clear queue stops player and clears persisted snapshot
+PASS word-timed lyrics use frame clock rather than fixed timer
+PASS ordinary LRC uses low-frequency 100ms interpolation
+PASS manual lyric browsing can pause follow mode
+8/8 Round87 music-player assertions passed
+PASS - media conversion uses FFmpeg async session API with statistics callback
+PASS - WorkManager cancellation cancels exact FFmpeg session
+PASS - media input and output streaming check coroutine cancellation
+PASS - worker preserves cancellation state separately from failure
+PASS - cancelled conversion deletes partial destination and persists terminal state
+PASS - conversion task screen offers single-task cancellation
+PASS - clear-history action cancels active conversion work first
+PASS - cancelled task receives readable status
+PASS - PDF text extraction rejects known oversized files early
+PASS - PDF stream with unknown size remains byte bounded
+PASS - PDF page count is checked before text extraction
+PASS - PDFBox scratch storage is capped and moved off heap
+PASS - PDF character budget is enforced during glyph parsing
+PASS - PDF extraction observes coroutine cancellation
+PASS - QuickJS context is destroyed on its owner thread
+PASS - JS timeout keeps the engine busy instead of queuing unbounded work
+PASS - LAN screen explains PIN is not transport encryption
+PASS - 152 Android XML files parse
+17/17 Round62 assertions passed
+PASS  announcement IDs are unique
+PASS  announcement history sorts newest date first
+PASS  latest Round88 announcement is first for the current date
+PASS  shared seen-state helper updates version and latest announcement ID
+PASS  home dismissal uses shared seen-state helper
+PASS  settings dismissal uses shared seen-state helper
+PASS  round announcement accurately states build verification limitation
+Round54 bug-audit assertions: 7/7 passed

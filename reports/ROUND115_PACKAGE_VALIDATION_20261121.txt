@@ -1,0 +1,27 @@
+Round115 package validation
+
+Base: Round114 complete source archive
+Changes: viewport-level long-press selection, continuous cross-page extension, vertical edge auto-scroll, fixed-page/Curl edge auto-turn, selection math tests, announcement and reports.
+
+Source package must include:
+- app/src/main/java/com/toolbox/allinone/reader/ReaderSelectionMath.kt
+- app/src/main/java/com/toolbox/allinone/reader/ReaderScreen.kt
+- app/src/main/java/com/toolbox/allinone/reader/ReaderPaginatedSurface.kt
+- app/src/main/java/com/toolbox/allinone/reader/ReaderIosCurlPaginatedSurface.kt
+- app/src/main/java/com/toolbox/allinone/core/AppVersion.kt
+- tools/Round115ReaderSelectionSmoke.kt
+- tools/test_round115_reader_continuous_selection.py
+- reports/ROUND115_READER_CONTINUOUS_SELECTION_20261121.md
+- reports/ROUND115_STATIC_CHECKS_20261121.txt
+- reports/ROUND115_JVM_SMOKE_20261121.txt
+- reports/ROUND115_GRADLE_COMPILE_20261121.log
+
+The final tarball integrity and SHA-256 are recorded after archive creation.
+
+Final archive:
+- File: 清风工具箱_v2.3_Round115_跨页连续选择与边缘自动滚动_20261121_src.tar.gz
+- Entries: 3010
+- Size: 17 MiB (compressed)
+- SHA-256: recorded in the adjacent `.sha256` sidecar (the archive cannot embed its own final digest)
+- Final sidecar verification: `sha256sum -c` returned OK
+- Required changed source, test, report and PACKAGE_FILE_INDEX files: present

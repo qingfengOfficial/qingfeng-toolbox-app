@@ -1,0 +1,12 @@
+PASS  strict validate function removed
+PASS  single and array/nested JSON extraction
+PASS  missing source fields do not block import
+PASS  raw source JSON persisted without normalizing source rules
+PASS  duplicates support skip/update/keep
+PASS  persistent IDs allow duplicate source URLs
+PASS  rule editor no longer validates source schema
+PASS  search engine handles missing rules at search time
+PASS  UI exposes duplicate handling modes
+PASS  import confirmation is not gated by invalid-source count
+PASS  URL import shares mirror fallback
+11/11 permissive-import regression assertions passed

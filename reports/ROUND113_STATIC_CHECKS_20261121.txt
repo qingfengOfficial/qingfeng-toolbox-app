@@ -1,0 +1,36 @@
+清风工具箱 v2.3 — Round113 最终静态回归结果
+日期：2026-11-21
+基线：Round112
+
+Round113 Reader HTML / EPUB / links / selection / annotations:
+- 29/29 source-contract assertions passed.
+- 12/12 real EPUB 2 / EPUB 3 ZIP fixture structure assertions passed.
+- EPUB 2 and EPUB 3 fixtures are byte-identical to the corresponding files in the supplied legado-with-MD3-main.zip.
+- ReaderEpubPathResolver.kt compiled with kotlinc and ran 16/16 JVM smoke checks.
+- File-scheme HTML rejects blank source paths before creating a trusted sibling-asset root.
+
+Historical regression:
+- Round112 HTML/CSS pagination: 39/39 passed.
+- Round111 reader rendering/annotation: 33/33 passed.
+- Round110 Curl touch integration: 16/16 passed.
+- Round109 source refactor: 14/14 passed.
+- Reader Rhino / Music QuickJS separation: 10/10 passed.
+
+Offline quality gate:
+- XML parsed: 151/151.
+- Kotlin source files scanned: 450.
+- Compose destination declarations inspected: 80; duplicate destination routes: 0.
+- Android resource references inspected: 158; unresolved resource references: 0.
+- Errors: 0; warnings: 0.
+
+Build boundary:
+- :app:compileDebugKotlin was re-attempted on final Round113 source.
+- Gradle Wrapper failed while downloading the existing gradle-9.0.0-all.zip distribution due to UnknownHostException for mirrors.cloud.tencent.com.
+- Gradle did not start; Android full Kotlin compilation did not run.
+- No APK produced; no emulator or real-device validation.
+- Gradle mirror URL was not modified.
+
+Unchanged boundaries:
+- Reader source engine remains Rhino; music resolver remains QuickJS.
+- No YunX / LocalSend / Cloud Share changes.
+- No download direct-link encryption, no old task migration, no download URL schema changes.

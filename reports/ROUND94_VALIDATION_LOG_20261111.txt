@@ -1,0 +1,43 @@
+清风工具箱 v2.2 / Round94 验证日志
+日期：2026-11-11
+源码基线：Round93 全链路复审修复版（2026-11-08）
+云枢基线：云枢网盘 E32 邮箱验证码登录与密码恢复版（2026-11-10）
+
+一、清风工具箱定向静态回归
+PASS  tools/test_round94_reader_cloud_drive.py                 31/31
+PASS  tools/test_custom_source_reader_flow.py                  11/11
+PASS  tools/test_reader_video_motion.py                        12/12
+PASS  tools/test_round66_reader_video_widget_ui.py             18/18
+PASS  tools/test_round70_reader_tracks_weather.py              23/23
+PASS  tools/test_round87_file_transfer.py                      27/27
+PASS  tools/test_round89_tls_ipv6.py                            16/16
+PASS  tools/test_round90_mtls_transport.py                     32/32
+PASS  tools/test_round93_resumable_upload.py                   56/56
+合计：226/226 静态源码断言通过。
+
+二、云枢 E32 后端验证
+PASS node --check server.js
+PASS tests/*.js 语法检查
+PASS bash -n start.sh
+PASS config.example.json JSON 解析
+PASS tests/e21-integration.js                                   50/50
+PASS tests/e22-integration.js                                   66/66
+PASS tests/e23-integration.js                                   44/44
+PASS tests/e24-integration.js                                   49/49
+PASS tests/e29-sync-safety.js                                   19/19
+PASS tests/e30-download-queue.js                                35/35
+PASS tests/e31-email-auth.js                                    16/16
+PASS tests/e32-email-otp-reset.js                                 6/6
+合计：285/285 E32 后端集成测试通过。
+
+三、Android 构建阻塞（未通过/未执行）
+命令：./gradlew :app:compileDebugKotlin --offline
+结果：未进入 Kotlin 编译。Gradle Wrapper 尝试获取 Gradle 8.11.1 时，DNS 解析 mirrors.cloud.tencent.com 失败（UnknownHostException）。
+环境：ANDROID_HOME 与 ANDROID_SDK_ROOT 均未设置，系统未发现 android.jar。
+因此：没有 APK、没有 Android 构建通过结论、没有真机测试结论。
+
+四、验收范围边界
+- 定向 Python 检查是源码文本断言，不证明 Android 运行时行为。
+- E32 285/285 是云枢 Node 后端现有测试，不是清风 Android 客户端对真实公网服务器的端到端测试。
+- 未做两台真实设备、多运营商网络、弱网恢复、大文件压力与 TLS 证书验收。
+- 本轮没有导入或访问用户上传的混合书源 JSON；其中含成人色情及涉及未成年人的不适宜来源。阅读器回归只针对通用阅读流程。

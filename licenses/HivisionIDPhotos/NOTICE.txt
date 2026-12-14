@@ -1,0 +1,16 @@
+HivisionIDPhotos — 证件照构图模型（局部参考）
+
+上游项目：https://github.com/Zeyi-Lin/HivisionIDPhotos
+许可证：Apache License 2.0（见同目录 Apache-2.0.txt）
+
+上游 `hivision/creator/photo_adjuster.py` 使用：
+- head_measure_ratio = 0.20（裁剪框面积 = 人脸面积 / 0.20）；
+- head_height_ratio = 0.45（人脸中心位于成片高度 45%）；
+- head_top_range = (0.12, 0.10)（头顶留白目标）。
+
+本项目只参考上述构图模型，不直接复制数值：Android 平台 FaceDetector 只提供
+人脸中点与瞳距，和上游 retinaface 的人脸框口径不同。清风按瞳距估算头高，
+换算为“头部约占成片高度 62%、眼线位于 42%、头顶留白约 10%–12%”的等效构图。
+
+没有引入 MODNet / ONNX 权重、人像抠图、换背景、换装、美颜或排版合成。
+检测不到人脸时回退为中心裁剪；不联网，不上传人脸数据。

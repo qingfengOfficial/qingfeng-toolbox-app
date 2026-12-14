@@ -1,0 +1,23 @@
+Qingfeng Toolbox v2.2 - Round 40 static regression summary
+Date: 2026-10-22
+
+qf_quality_gate.py: PASS
+- XML files parsed: 143/143
+- Kotlin source files scanned: 267
+- Composable destinations inspected: 71
+- Duplicate routes: 0
+- Android resource references inspected: 135
+- Unresolved Android resources: 0
+- Errors: 0
+- Warnings: 0
+
+Focused suites:
+- test_playback_weather_alarm_regression.py: 31/31 PASS
+- qf_reader_video_ui_regression_check.py: 11/11 PASS
+- test_custom_source_reader_flow.py: 11/11 PASS
+- test_reader_video_motion.py: 12/12 PASS
+- test_video_player_layout.py: 12/12 PASS
+- test_book_source_compatibility.py: 11/11 PASS
+Total focused regression assertions: 88/88 PASS
+
+Note: these are source-level checks. They do not replace Kotlin compilation or Android device tests.

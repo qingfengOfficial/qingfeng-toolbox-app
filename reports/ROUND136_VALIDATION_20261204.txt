@@ -1,0 +1,23 @@
+Round136 验证记录（2026-12-04）
+================================
+
+构建
+- :app:assembleDebug BUILD SUCCESSFUL
+- APK: app/build/outputs/apk/debug/app-debug.apk  220,506,521 bytes
+- aapt2 badging: com.toolbox.allinone versionCode=7 versionName=2.3.2 minSdk=29 targetSdk=35 compileSdk=36
+
+单元测试（合计 38，0 失败）
+- :app:testDebugUnitTest            19
+- :reader-core:testDebugUnitTest     6
+- :localsend-core:testDebugUnitTest 13
+  - LocalSendProtocolTest 5（协议常量 / 载荷 / PIN / prepare+upload 往返 / 403）
+  - LocalSendServerTest 8（info+register、双文件往返、PIN 401→200、错误 PIN、chunked、截断 403、取消、进度 100%）
+
+新增功能
+- 接收端移植：LocalSendServer + IncomingTransferManager（真实 socket 验证）
+- App 内回环自检：文件快传 → 接收 → 底层协议自检（明文 + PIN 两条链路，SHA-256 比对）
+- EPUB 回退：完整渲染失败时走移植 EpubBook
+
+未验证
+- 未双设备实测官方 LocalSend App 互传
+- LocalSendServer 未接管 53317 端口（与 LanShareService 的 TLS/断点续传互斥）

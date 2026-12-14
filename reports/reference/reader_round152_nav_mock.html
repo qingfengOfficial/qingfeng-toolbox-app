@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>清风工具箱 · 阅读器目录/书签设计 Round152</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background:#E8EAEE; color:#1B1F24; padding:44px 48px 40px;
+    font-family:"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif;
+  }
+  .head { display:flex; align-items:flex-end; gap:16px; margin-bottom:26px; }
+  .head h1 { font-size:22px; font-weight:700; letter-spacing:.3px; }
+  .head .sub { font-size:12px; color:#5C6672; padding-bottom:3px; }
+  .head .tag { margin-left:auto; font-size:11px; color:#0F6E74; background:#D6EDEE; border:1px solid #B7DCDE; border-radius:999px; padding:5px 11px; }
+  .row { display:flex; gap:34px; align-items:flex-start; }
+  .col { width:390px; }
+  .cap { margin-top:14px; font-size:12px; color:#3E4650; line-height:1.6; }
+  .cap b { display:block; font-size:13px; color:#12161A; margin-bottom:3px; }
+  .cap span { color:#6A7480; }
+
+  .phone { width:390px; height:844px; border-radius:30px; overflow:hidden; position:relative;
+    box-shadow:0 18px 40px rgba(20,26,34,.20); border:1px solid rgba(0,0,0,.10); display:flex; flex-direction:column; }
+
+  /* 阅读页背景（纸白 / 纯黑） */
+  .paper { background:#F4ECD8; color:#3E3A32; }
+  .night { background:#000; color:#B9B9B9; }
+  .topbar { display:flex; align-items:center; gap:10px; padding:14px 12px 10px; }
+  .topbar .back { width:20px; font-size:17px; opacity:.8; }
+  .topbar .t1 { font-size:15px; font-weight:600; }
+  .topbar .t2 { font-size:11px; opacity:.5; margin-top:3px; }
+  .bodytxt { padding:16px 22px; font-family:"Noto Serif CJK SC","Songti SC",serif; font-size:16px; line-height:1.8; letter-spacing:.02em; text-align:justify; opacity:.5; }
+  .bodytxt p { text-indent:2em; margin-bottom:.7em; }
+
+  /* 遮罩 + 面板 */
+  .overlay { position:absolute; inset:0; background:rgba(24,22,18,.40); }
+  .sheet {
+    position:absolute; left:0; right:0; bottom:0; height:auto; max-height:730px; border-radius:24px 24px 0 0;
+    display:flex; flex-direction:column; box-shadow:0 -14px 34px rgba(0,0,0,.20);
+    padding:10px 0 0;
+  }
+  .sheet.paper { background:#EAE1CC; color:#3E3A32; }
+  .sheet.night { background:#101014; color:#CFCFCF; }
+  .grab { width:36px; height:4px; border-radius:2px; margin:0 auto 12px; }
+  .paper .grab { background:rgba(62,58,50,.20); }
+  .night .grab { background:rgba(255,255,255,.20); }
+
+  .shead { padding:0 22px; }
+  .shead .bk { font-size:16px; font-weight:700; letter-spacing:.2px; }
+  .shead .bm { font-size:10.5px; margin-top:4px; }
+  .paper .shead .bm { color:rgba(62,58,50,.55); }
+  .night .shead .bm { color:rgba(255,255,255,.45); }
+
+  .tabs { display:flex; gap:8px; padding:13px 22px 10px; }
+  .tab { display:flex; align-items:baseline; gap:6px; padding:7px 14px; border-radius:11px; font-size:12px; }
+  .paper .tab { background:rgba(62,58,50,.07); color:#6B6357; }
+  .night .tab { background:rgba(255,255,255,.07); color:rgba(255,255,255,.62); }
+  .paper .tab.on { background:#80552B; color:#FBF6EA; font-weight:600; }
+  .night .tab.on { background:#D9A85C; color:#241B0E; font-weight:600; }
+  .tab .n { font-size:10px; opacity:.7; }
+
+  .search { margin:2px 22px 10px; border-radius:14px; padding:9px 12px; display:flex; align-items:center; gap:8px; font-size:11.5px; }
+  .paper .search { background:rgba(62,58,50,.07); color:rgba(62,58,50,.45); }
+  .night .search { background:rgba(255,255,255,.07); color:rgba(255,255,255,.38); }
+  .search svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; }
+
+  .list { flex:0 1 auto; overflow:hidden; padding:0 14px 18px; }
+  .item { display:flex; align-items:center; gap:11px; padding:9px 10px; border-radius:12px; margin:1px 0; }
+  .item .bar { width:3px; height:15px; border-radius:2px; background:transparent; flex:0 0 auto; }
+  .item .idx { font-family:"Noto Sans Mono CJK SC",monospace; font-size:11px; width:18px; flex:0 0 auto; }
+  .paper .item .idx { color:rgba(62,58,50,.42); }
+  .night .item .idx { color:rgba(255,255,255,.32); }
+  .item .tt { flex:1; font-size:13.5px; line-height:1.5; }
+  .item .pill { font-size:9px; padding:3px 7px; border-radius:999px; flex:0 0 auto; }
+  .paper .item .pill { color:#80552B; background:rgba(128,85,43,.13); }
+  .night .item .pill { color:#D9A85C; background:rgba(217,168,92,.15); }
+  .paper .item.on { background:rgba(128,85,43,.09); }
+  .night .item.on { background:rgba(217,168,92,.10); }
+  .paper .item.on .bar, .night .item.on .bar { background:#80552B; }
+  .night .item.on .bar { background:#D9A85C; }
+  .paper .item.on .idx { color:#80552B; }
+  .night .item.on .idx { color:#D9A85C; }
+  .paper .item.on .tt { font-weight:600; }
+  .night .item.on .tt { font-weight:600; }
+  .item .sub { font-size:10px; margin-top:3px; }
+  .paper .item .sub { color:rgba(128,85,43,.82); }
+  .night .item .sub { color:rgba(217,168,92,.80); }
+
+  .bmrow { display:flex; align-items:center; gap:10px; padding:11px 10px; border-radius:12px; }
+  .bmrow svg { width:15px; height:15px; flex:0 0 auto; fill:none; stroke-width:1.7; stroke-linejoin:round; }
+  .paper .bmrow svg { stroke:#80552B; }
+  .night .bmrow svg { stroke:#D9A85C; }
+  .bmrow .tt { font-size:13.5px; }
+  .bmrow .sub { font-size:10px; margin-top:3px; }
+  .paper .bmrow .sub { color:rgba(62,58,50,.52); }
+  .night .bmrow .sub { color:rgba(255,255,255,.42); }
+  .divider { height:1px; margin:6px 22px; }
+  .paper .divider { background:rgba(62,58,50,.08); }
+  .night .divider { background:rgba(255,255,255,.07); }
+</style>
+</head>
+<body>
+
+<div class="head">
+  <h1>清风工具箱 · 目录 / 书签面板</h1>
+  <span class="sub">Round 152 · 一张纸面面板 · 当前章定位 · 书签章名化</span>
+  <span class="tag">未编译 · 仅设计预览</span>
+</div>
+
+<div class="row">
+
+  <!-- ① 纸白：目录 -->
+  <div class="col">
+    <div class="phone paper">
+      <div class="topbar">
+        <span class="back">‹</span>
+        <div><div class="t1">第七章 夜行</div><div class="t2">第 7/48 章 · 2,860 字 · 约 9 分钟</div></div>
+      </div>
+      <div class="bodytxt">
+        <p>雨是在入夜之后停的。檐角的水珠还在滴，一滴一滴敲在青石板上，声音很轻，却让整条巷子显得更空。</p>
+        <p>他把灯芯挑亮了些，摊开那张已经卷了边的地图。墨迹被潮气泡得发软，几处标记晕成模糊的团。</p>
+        <p>“真要去？”她站在门口，没有进来。</p>
+      </div>
+      <div class="overlay"></div>
+      <div class="sheet paper">
+        <div class="grab"></div>
+        <div class="shead">
+          <div class="bk">长夜将明</div>
+          <div class="bm">共 48 章 · 第 7/48 章 · 第 3/12 屏</div>
+        </div>
+        <div class="tabs">
+          <div class="tab on"><span>目录</span><span class="n">48</span></div>
+          <div class="tab"><span>书签</span><span class="n">3</span></div>
+        </div>
+        <div class="search">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.4"/><path d="M15.8 15.8 20.5 20.5"/></svg>
+          <span>搜索章节名称</span>
+        </div>
+        <div class="list">
+          <div class="item"><div class="bar"></div><div class="idx">04</div><div class="tt">第四章 旧信</div></div>
+          <div class="item"><div class="bar"></div><div class="idx">05</div><div class="tt">第五章 灯下</div></div>
+          <div class="item"><div class="bar"></div><div class="idx">06</div><div class="tt">第六章 雨前的风</div></div>
+          <div class="item on">
+            <div class="bar"></div><div class="idx">07</div>
+            <div class="tt">第七章 夜行<div class="sub">当前位置 · 第 3/12 屏</div></div>
+            <div class="pill">阅读中</div>
+          </div>
+          <div class="item"><div class="bar"></div><div class="idx">08</div><div class="tt">第八章 不在地志上的驿站</div></div>
+          <div class="item"><div class="bar"></div><div class="idx">09</div><div class="tt">第九章 更夫</div></div>
+          <div class="item"><div class="bar"></div><div class="idx">10</div><div class="tt">第十章 灯递给她之后</div></div>
+          <div class="item"><div class="bar"></div><div class="idx">11</div><div class="tt">第十一章 北三十里</div></div>
+          <div class="item"><div class="bar"></div><div class="idx">12</div><div class="tt">第十二章 空驿站</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="cap">
+      <b>① 目录（纸白）</b>
+      标题行给出「书名 + 共几章 + 当前章 + 当前屏」；<span>当前章用左侧强调条、底色和“阅读中”胶囊三重标记，下方补一行“当前位置”，翻目录时先知道自己在哪。</span>
+    </div>
+  </div>
+
+  <!-- ② 纯黑：目录长标题 -->
+  <div class="col">
+    <div class="phone night">
+      <div class="topbar">
+        <span class="back">‹</span>
+        <div><div class="t1">第八章 不在地志上的驿站</div><div class="t2">第 8/48 章 · 3,120 字 · 约 10 分钟</div></div>
+      </div>
+      <div class="bodytxt">
+        <p>巷口的风带着湿意扑面而来。远处更夫的梆子敲了三下，声音穿过屋脊，散了。</p>
+        <p>他往北走，路越来越窄，最后只剩一条被人踩出来的土径，两旁是齐腰的荒草。</p>
+      </div>
+      <div class="overlay"></div>
+      <div class="sheet night">
+        <div class="grab"></div>
+        <div class="shead">
+          <div class="bk">长夜将明</div>
+          <div class="bm">共 48 章 · 第 8/48 章 · 第 1/14 屏</div>
+        </div>
+        <div class="tabs">
+          <div class="tab on"><span>目录</span><span class="n">48</span></div>
+          <div class="tab"><span>书签</span><span class="n">3</span></div>
+        </div>
+        <div class="search">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.4"/><path d="M15.8 15.8 20.5 20.5"/></svg>
+          <span>搜索章节名称</span>
+        </div>
+        <div class="list">
+          <div class="item"><div class="bar"></div><div class="idx">05</div><div class="tt">第五章 灯下</div></div>
+          <div class="item"><div class="bar"></div><div class="idx">06</div><div class="tt">第六章 雨前的风</div></div>
+          <div class="item"><div class="bar"></div><div class="idx">07</div><div class="tt">第七章 夜行</div></div>
+          <div class="item on">
+            <div class="bar"></div><div class="idx">08</div>
+            <div class="tt">第八章 不在地志上的驿站，以及那些被墨迹晕开的名字<div class="sub">当前位置 · 第 1/14 屏</div></div>
+            <div class="pill">阅读中</div>
+          </div>
+          <div class="item"><div class="bar"></div><div class="idx">09</div><div class="tt">第九章 更夫</div></div>
+          <div class="item"><div class="bar"></div><div class="idx">10</div><div class="tt">第十章 灯递给她之后</div></div>
+          <div class="item"><div class="bar"></div><div class="idx">11</div><div class="tt">第十一章 北三十里</div></div>
+          <div class="item"><div class="bar"></div><div class="idx">12</div><div class="tt">第十二章 空驿站</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="cap">
+      <b>② 目录（纯黑 · 长标题）</b>
+      长章节名换行而不是截断，行高保持 1.5；<span>夜间面板沿用 #101014 与暖金强调色，与阅读页同一套纸面色，不再出现浅色浮层。</span>
+    </div>
+  </div>
+
+  <!-- ③ 夜间：书签 -->
+  <div class="col">
+    <div class="phone night">
+      <div class="topbar">
+        <span class="back">‹</span>
+        <div><div class="t1">第七章 夜行</div><div class="t2">第 7/48 章 · 2,860 字 · 约 9 分钟</div></div>
+      </div>
+      <div class="bodytxt">
+        <p>“总得有人去看一眼。”他合上地图，指尖在封皮上停了一瞬，像在确认什么东西还在。</p>
+      </div>
+      <div class="overlay"></div>
+      <div class="sheet night">
+        <div class="grab"></div>
+        <div class="shead">
+          <div class="bk">长夜将明</div>
+          <div class="bm">共 48 章 · 第 7/48 章 · 第 3/12 屏</div>
+        </div>
+        <div class="tabs">
+          <div class="tab"><span>目录</span><span class="n">48</span></div>
+          <div class="tab on"><span>书签</span><span class="n">3</span></div>
+        </div>
+        <div class="list" style="padding-top:6px">
+          <div class="bmrow">
+            <svg viewBox="0 0 24 24"><path d="M7 4.5h10a1 1 0 0 1 1 1V20l-6-3.6L6 20V5.5a1 1 0 0 1 1-1Z"/></svg>
+            <div style="flex:1"><div class="tt">第七章 夜行</div><div class="sub">地图那句 · 点击跳转</div></div>
+          </div>
+          <div class="divider"></div>
+          <div class="bmrow">
+            <svg viewBox="0 0 24 24"><path d="M7 4.5h10a1 1 0 0 1 1 1V20l-6-3.6L6 20V5.5a1 1 0 0 1 1-1Z"/></svg>
+            <div style="flex:1"><div class="tt">第三章 檐下</div><div class="sub">雨停那段 · 点击跳转</div></div>
+          </div>
+          <div class="divider"></div>
+          <div class="bmrow">
+            <svg viewBox="0 0 24 24"><path d="M7 4.5h10a1 1 0 0 1 1 1V20l-6-3.6L6 20V5.5a1 1 0 0 1 1-1Z"/></svg>
+            <div style="flex:1"><div class="tt">第一章 灯芯</div><div class="sub">开头 · 点击跳转</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="cap">
+      <b>③ 书签（夜间）</b>
+      书签不再显示“字符位置 12847”，<span>改为章名 + 备注 + 点击跳转；书签与目录共用同一张面板，只用顶部胶囊切换，少一层入口。</span>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

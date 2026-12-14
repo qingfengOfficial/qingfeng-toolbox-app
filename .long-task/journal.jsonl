@@ -1,0 +1,24 @@
+{"ts": "2026-12-11T01:12:15+08:00", "event": "init", "goal": "按 Voyage 设计系统补齐清风工具箱各功能页的信息层级与状态反馈，重构设置中的调试/诊断入口，并用 opencode 审查和 Kotlin 编译验证，持续迭代不提前收口", "milestones": ["M1", "M2", "M3", "M4", "M5", "M6"]}
+{"ts": "2026-12-11T01:12:17+08:00", "event": "start", "id": "M1", "attempt": 1}
+{"ts": "2026-12-11T01:16:15+08:00", "event": "done", "id": "M1", "evidence": "opencode read-only audit 完成，日志 round232_opencode_audit.log；确认 Settings 调试入口散落、DataCenter/Diagnostic 不可达、Health/Device/DataCenter 状态缺口"}
+{"ts": "2026-12-11T01:16:15+08:00", "event": "start", "id": "M2", "attempt": 1}
+{"ts": "2026-12-11T01:20:57+08:00", "event": "done", "id": "M2", "evidence": "Settings/DataCenter/Diagnostic 重构完成，compileDebugKotlin 通过"}
+{"ts": "2026-12-11T01:20:57+08:00", "event": "start", "id": "M3", "attempt": 1}
+{"ts": "2026-12-11T01:54:13+08:00", "event": "done", "id": "M3", "evidence": "文件/阅读/音乐状态与聚合搜索修复，编译通过"}
+{"ts": "2026-12-11T01:54:13+08:00", "event": "done", "id": "M4", "evidence": "设置调试中心、数据中心、诊断、健康、设备修复，编译通过"}
+{"ts": "2026-12-11T01:54:13+08:00", "event": "start", "id": "M5", "attempt": 1}
+{"ts": "2026-12-11T01:58:23+08:00", "event": "done", "id": "M5", "evidence": "统一状态与 opencode 修复完成，compile7 通过"}
+{"ts": "2026-12-11T01:58:23+08:00", "event": "start", "id": "M6", "attempt": 1}
+{"ts": "2026-12-11T12:29:16+08:00", "event": "done", "id": "M6", "evidence": "build_r234_compile3.log 通过"}
+{"ts": "2026-12-11T12:29:16+08:00", "event": "start", "id": "M7", "attempt": 1}
+{"ts": "2026-12-11T12:44:36+08:00", "event": "checkpoint", "id": "M7", "evidence": "视频空态动作、工具空态分支、阅读章节错误条、统计周期竞态修复；compile 通过"}
+{"ts": "2026-12-11T22:14:54+08:00", "event": "checkpoint", "id": "M7", "evidence": "工具最近使用、文件工具异步读取完成；compile 通过"}
+{"ts": "2026-12-11T22:30:15+08:00", "event": "checkpoint", "id": "M7", "evidence": "音乐后台排序/健康 lifecycle/诊断复制/SAF 降级；compile2 通过"}
+{"ts": "2026-12-11T22:37:36+08:00", "event": "checkpoint", "id": "M7", "evidence": "书源健康筛选/空态完成；compile4 通过"}
+{"ts": "2026-12-11T23:23:24+08:00", "event": "checkpoint", "id": "M7", "evidence": "视频接口状态+检测全部；compile7 通过"}
+{"ts": "2026-12-11T23:44:23+08:00", "event": "checkpoint", "id": "M7", "evidence": "饮水记录持久化+WaterReminderWorker；compile2 通过"}
+{"ts": "2026-12-12T00:21:41+08:00", "event": "checkpoint", "id": "M7", "evidence": "R239 视觉动效+APK；tests 56 pass；apk verify ok"}
+{"ts": "2026-12-12T00:49:00+08:00", "event": "checkpoint", "id": "M7", "evidence": "R240 健康睡眠/BMI 持久化；饮水/睡眠动效；56 tests pass；arm64/universal APK verify ok"}
+{"ts": "2026-12-12T01:05:00+08:00", "event": "checkpoint", "id": "M7", "evidence": "R241 阅读时长按日累计+底部进度动效；56 tests pass；R241 APK verify ok"}
+{"ts": "2026-12-12T12:28:00+08:00", "event": "checkpoint", "id": "M7", "evidence": "R242 书架阅读仪表盘；56 tests pass；R242 APK verify ok"}
+{"ts": "2026-12-12T12:42:00+08:00", "event": "checkpoint", "id": "M7", "evidence": "R243 首页今日状态+阅读目标可调；56 tests pass；R243 APK verify ok"}

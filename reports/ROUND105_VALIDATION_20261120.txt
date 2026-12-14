@@ -1,0 +1,51 @@
+Round105 validation summary — 2026-11-20
+Baseline: Round104 dual-mode LAN transfer center source
+Scope: Independent pan resolver entry + one-way YunX deep-link handoff
+
+PASS 16/16 Round105 static integration checks:
+- Independent pan_resolver route exists
+- CLOUD_DRIVE legacy alias still maps to CLOUD_LAN_SHARE
+- pan_resolver is not aliased to a LAN route
+- Resolver route is classified as a full-screen feature
+- Resolver destination is registered
+- Tools center entry exists
+- File tools entry exists
+- File tools quick action exists
+- Android package visibility is narrowly limited to com.yunx.app
+- YunX package and deep-link contract are declared
+- Screen uses exactly the declared YunX package constant
+- Recognized share URLs are passed without surrounding pasted commentary
+- No video parser coupling from this feature
+- No LocalSend / CloudLanShare repository coupling from this feature
+- No account credential persistence APIs are used by this feature
+- No YunX source package was copied into the Toolbox application source tree
+
+PASS pure Kotlin JVM smoke test:
+- 13 provider host/path recognition cases, including 123pan API share URLs and the newer lanzn.com domain
+- Extraction code from URL query
+- Extraction code from Chinese share text
+- Unsupported host rejected
+- URL and optional passcode encoded in the yunx://resolve handoff contract
+- Empty input rejected
+
+PASS AndroidManifest.xml parsed by Python ElementTree.
+
+SYNTAX SCAN ONLY:
+- kotlinc parser scan covered the 4 new resolver Kotlin files plus the 4 changed existing Kotlin files (FileToolsScreen, MainScreen, QfRoutes, ToolsScreen), without Android/AndroidX/Compose/coroutines classpaths.
+- No syntax-specific diagnostics (expecting/unexpected tokens/unclosed constructs) were found.
+- The command returned non-zero because Android/AndroidX/Compose/lifecycle/coroutines references are unresolved without the Android build classpath. This is not a type-check or compile pass.
+
+BLOCKED full Android Kotlin compile:
+Command: ./gradlew :app:compileDebugKotlin --no-daemon
+Result: Wrapper could not download Gradle 8.11.1 from the project's existing mirror because DNS resolution failed: UnknownHostException: mirrors.cloud.tencent.com.
+No Gradle mirror, dependency version, or wrapper configuration was changed.
+
+NOT RUN / NOT VERIFIED:
+- :app:assembleDebug / APK generation
+- Android device UI rendering and navigation
+- Device with YunX installed / missing YunX cases
+- Real cross-app yunx://resolve jump
+- Real provider account authentication, shared-directory browsing, direct-link resolution, download/resume
+- Unified download task integration or callback result from YunX (YunX currently has no discovered stable external IPC/API)
+
+No APK build or device runtime success is claimed.

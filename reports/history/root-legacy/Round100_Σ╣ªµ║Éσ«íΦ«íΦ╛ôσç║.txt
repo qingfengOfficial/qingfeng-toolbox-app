@@ -1,0 +1,90 @@
+# Round100 书源数据离线结构审计
+
+- 输入文件：`220个书源(1).json`
+- JSON 项数：220
+- 对象项数：220
+- 非对象项数：0
+- 含脚本标记的来源数：131（仅扫描标记，不执行脚本）
+- 带请求选项对象的搜索地址来源数：98
+- 非字符串规则值块数：0
+- 单个规则字段最大长度：77844 字符
+
+## 书源类型分布
+- 类型 `0`：201
+- 类型 `1`：2
+- 类型 `2`：10
+- 类型 `3`：7
+
+## 五类规则组存在数量
+- `ruleBookInfo`：220
+- `ruleContent`：220
+- `ruleExplore`：220
+- `ruleSearch`：220
+- `ruleToc`：220
+
+## 关键规则字段非空数量
+- `ruleBookInfo.author`：172
+- `ruleBookInfo.name`：176
+- `ruleBookInfo.tocUrl`：114
+- `ruleContent.content`：214
+- `ruleSearch.bookList`：220
+- `ruleSearch.bookUrl`：219
+- `ruleSearch.name`：220
+- `ruleToc.chapterList`：216
+- `ruleToc.chapterName`：216
+- `ruleToc.chapterUrl`：209
+- `searchUrl`：220
+
+## 搜索请求选项键名频次（仅字段名）
+- `method`：68
+- `body`：65
+- `charset`：49
+- `User-Agent`：7
+- `headers`：6
+- `webView`：4
+- `Cookie`：2
+- `pageNum`：2
+- `Referer`：1
+- `priority`：1
+- `Accept`：1
+- `Content-Length`：1
+- `x-csrf-token`：1
+- `Content-Type`：1
+- `keywords`：1
+- `referer`：1
+- `searchTerms`：1
+- `pageSize`：1
+- `model`：1
+- `imei`：1
+- `clientVersion`：1
+- `elapsedtime`：1
+- `sysver`：1
+- `nt`：1
+- `ver`：1
+- `u`：1
+- `pver`：1
+- `resolution`：1
+- `bookVersion`：1
+- `vreaderVersion`：1
+- `pixel`：1
+- `av`：1
+- `adrVerName`：1
+- `timestamp`：1
+- `openudid`：1
+- `udid`：1
+- `channel`：1
+- `personalRecommend`：1
+- `bookshelfBookIds`：1
+- `bookShelfListenBookIds`：1
+- `packageName`：1
+- `featureValues`：1
+- `androidId`：1
+- `page`：1
+- `size`：1
+- `keyword`：1
+- `tab`：1
+
+## 解释与边界
+
+这份报告只检查 JSON 数据结构、字段存在性和规则标记。没有请求任何书源网站，没有执行导入文件中的 JS，也没有输出站点名称、域名、URL、Cookie 或规则正文。字段缺失不等于书源无效；某些来源可以使用直链、整页正文或特定站点规则。真实网络可用性和四阶段提取结果仍需在合适的测试环境逐项验证。
+

@@ -1,0 +1,14 @@
+Reader/video motion regression — Round 38 — 2026-10-20
+PASS 12/12 assertions:
+- Reader hub directional slide/fade/subtle scale transition
+- Video hub directional slide/fade/subtle scale transition
+- Reading top/bottom chrome enter/exit animation
+- Reading progress controls animate without moving body text
+- Reader loading progress composition
+- Animated shelf/grid progress fills
+- Smooth video progress interpolation
+- Poster press scale feedback
+- Timer notice transient motion
+- Grouped playback status/retry panel motion
+- Motion preference and scale integration
+- No newly introduced perpetual animation loop

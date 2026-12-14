@@ -1,0 +1,74 @@
+===== tools/test_reader_music_boundary.py =====
+PASS  reader package has no imports from music package
+PASS  music package has no imports from reader package
+PASS  reader has its own book-source engine
+PASS  reader has its own QuickJS wrapper
+PASS  reader has per-source engine isolation
+PASS  music source runtime remains in media package
+PASS  reader rule engine does not reference music crypto
+7/7 reader/music boundary assertions passed
+EXIT:0
+===== tools/test_reader_js_lifecycle.py =====
+PASS  reader creates its own QuickJS context
+PASS  native context is recorded before bridge initialization
+PASS  initialization failure and timeout share rollback
+PASS  rollback destroys context on the ReaderQuickJS handler thread
+PASS  failed initialization thread is stopped
+PASS  failed engine does not spawn repeated native init threads
+PASS  published context is assigned only after successful initialization
+PASS  reader JS engine has no music-domain dependency
+8/8 reader-JS lifecycle assertions passed
+EXIT:0
+===== tools/test_round96_reader_context.py =====
+PASS  search creates an isolated RuleData session
+PASS  search field rules retain source JSON and URL seed
+PASS  explore groups get isolated RuleData sessions
+PASS  TOC and chapter flows pass source context
+PASS  field extraction shares RuleData
+PASS  source JS feature is not mislabeled as disabled
+PASS  import remains permissive
+7/7 Round96 reader-context assertions passed
+EXIT:0
+===== tools/test_custom_source_reader_flow.py =====
+PASS  custom search results open through the source reader
+PASS  custom source table of contents is requested from the rule engine
+PASS  chapter bodies are read with ruleContent and source cache
+PASS  chapter selection exposes a reader UI
+PASS  reader has previous/next chapter navigation
+PASS  reading font size can be adjusted
+PASS  chapter changes persist local reading progress
+PASS  saved custom books reopen through source reader instead of raw HTML viewer
+PASS  system Back returns to contents before closing the reader
+PASS  request race guards bind results to source, book URL and chapter index
+PASS  shelf repository preserves chapter index and position
+11/11 custom-source reader regression assertions passed.
+EXIT:0
+===== tools/test_book_source_compatibility.py =====
+PASS  strict validate function removed
+PASS  single and array/nested JSON extraction
+PASS  missing source fields do not block import
+PASS  raw source JSON persisted without normalizing source rules
+PASS  duplicates support skip/update/keep
+PASS  persistent IDs allow duplicate source URLs
+PASS  rule editor no longer validates source schema
+PASS  search engine handles missing rules at search time
+PASS  UI exposes duplicate handling modes
+PASS  import confirmation is not gated by invalid-source count
+PASS  URL import shares mirror fallback
+11/11 permissive-import regression assertions passed
+EXIT:0
+===== tools/test_round50_reader_sources.py =====
+PASS  source diagnosis does not reject permissive imports
+PASS  search entry and extraction rules diagnosed separately
+PASS  JavaScript-dependent sources are clearly flagged as unsupported in safe mode
+PASS  diagnostics surface errors and warnings in the source management UI
+PASS  table of contents is cached using source-rule signature
+PASS  cache invalidation uses SHA-256 rule fingerprint instead of collision-prone string hash
+PASS  table of contents cache expires after bounded six-hour interval
+PASS  TOC cache limits serialized chapter count
+PASS  cache has usage statistics and explicit clearing
+PASS  cache clearing preserves library progress and bookmarks
+PASS  cache UI reports size and count
+PASS  import remains permissive and no strict validation gate returns
+12/12 Round50 reader regression assertions passed
+EXIT:0

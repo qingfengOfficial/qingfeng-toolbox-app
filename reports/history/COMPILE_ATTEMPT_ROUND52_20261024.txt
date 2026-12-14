@@ -1,0 +1,13 @@
+Command: ./gradlew :app:compileDebugKotlin --no-daemon
+
+Result: FAILED before Kotlin compilation started.
+Wrapper attempted:
+  https://mirrors.cloud.tencent.com/gradle/gradle-8.11.1-all.zip
+
+Root exception:
+  java.net.UnknownHostException: mirrors.cloud.tencent.com
+
+Impact:
+- compileDebugKotlin did not run; no APK was produced by this attempt.
+- Gradle mirror configuration was not changed.
+- This is an environment/network resolution blocker, not proof that the project source compiles or fails to compile.

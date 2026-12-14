@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/qingfeng/ovp-v1.schema.json",
+  "title": "Open Video Profile v1 (logical JSON representation)",
+  "description": "Schema for the logical source/server/layout payload supported by the Qingfeng Toolbox video module. A packaged .ovp file stores these parts in manifest.json, sources.json, servers.json and layout.json; credentials and request headers must not be exported.",
+  "type": "object",
+  "properties": {
+    "name": { "type": "string", "maxLength": 120 },
+    "manifest": {
+      "type": "object",
+      "properties": {
+        "format": { "const": "ovp/1" },
+        "version": { "type": ["string", "integer"] },
+        "created_at": { "type": ["integer", "number", "string"] },
+        "credentialsIncluded": { "const": false }
+      },
+      "required": ["format"],
+      "additionalProperties": true
+    },
+    "sources": {
+      "type": "array",
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "endpoint": { "type": "string", "format": "uri", "pattern": "^https?://" },
+          "method": { "enum": ["GET", "POST"] },
+          "listPath": { "type": "string", "maxLength": 200 },
+          "titlePath": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "urlPath": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "coverPath": { "type": "string", "maxLength": 200 },
+          "descriptionPath": { "type": "string", "maxLength": 200 },
+          "keywordParam": { "type": "string", "maxLength": 100 },
+          "pageParam": { "type": "string", "maxLength": 100 },
+          "headersJson": { "const": "{}" },
+          "postBodyTemplate": { "type": "string", "maxLength": 4096 }
+        },
+        "required": ["id", "name", "endpoint", "method", "titlePath", "urlPath"],
+        "additionalProperties": false
+      }
+    },
+    "servers": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "kind": { "enum": ["Jellyfin", "Emby", "Plex"] },
+          "baseUrl": { "type": "string", "format": "uri", "pattern": "^https?://" }
+        },
+        "required": ["id", "name", "kind", "baseUrl"],
+        "additionalProperties": false
+      }
+    },
+    "layout": {
+      "type": "object",
+      "properties": {
+        "posterRatio": { "const": "2:3" },
+        "posterDensity": { "enum": ["紧凑", "标准", "宽松"] },
+        "theme": { "const": "cinema" },
+        "tabLayout": { "const": "home,library,search,profile" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": ["sources", "servers"],
+  "additionalProperties": false
+}

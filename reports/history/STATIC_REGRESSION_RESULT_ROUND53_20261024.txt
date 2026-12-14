@@ -1,0 +1,19 @@
+PASS - shared background URI CompositionLocal
+PASS - shared background alpha CompositionLocal
+PASS - shared glass strength CompositionLocal
+PASS - wallpaper reads reactive tokens
+PASS - wallpaper no longer keeps stale non-keyed preference values
+PASS - glass backdrop no longer keeps stale non-keyed strength
+PASS - glass backdrop reads reactive wallpaper tokens
+PASS - global theme filters unrelated preference changes
+PASS - theme invalidation includes wallpaper and glass keys
+PASS - system animator scale respected
+PASS - color scheme memoized
+PASS - shape tokens memoized
+PASS - typography allocation memoized
+PASS - glass config uses central strength token
+PASS - no per-frame full-screen gradient blur
+PASS - wallpaper blur radius reduced
+PASS - motion preference still controls navigation
+PASS - native, glass and iOS theme profiles remain distinct
+Round53 design-system assertions: 18/18 passed

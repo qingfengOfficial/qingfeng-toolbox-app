@@ -1,0 +1,45 @@
+Qingfeng Toolbox v2.3 — Round117 final validation
+Baseline: Round116 full source archive
+Application version: 2.3 / versionCode 5
+
+Regression totals:
+- Round109 source 14/14
+- Round109 iOS Curl integration 17/17
+- Round110 touch Curl 16/16
+- Round111 renderer 33/33
+- Round112 HTML pagination 39/39
+- Round113 HTML/EPUB contract 29/29
+- Round113 EPUB 2/3 fixture structure 12/12
+- Round114 SAF/vertical reader 24/24
+- Round115 continuous selection 20/20
+- Round116 annotation/Ajax/Cookie 23/23
+- Round117 completion contract 38/38
+- Reader Rhino lifecycle 10/10
+- Cross-chapter Kotlin/JVM smoke 14/14
+- Cookie Expires Kotlin/JVM smoke 6/6
+Total: 283 contract/JVM checks plus 12 EPUB fixture checks.
+
+Offline quality gate:
+- XML parsed: 151/151
+- Kotlin source files scanned: 458
+- Compose destinations: 80; duplicates: 0
+- Android resource references: 158; unresolved: 0
+- Errors: 0; warnings: 0
+
+Round116 archive comparison:
+- Changed existing files: 17
+- Missing baseline files: 0
+- Modified paths matching music/video: 0
+- Gradle wrapper mirror remains unchanged.
+
+Android compile:
+- Command: ./gradlew :app:compileDebugKotlin --stacktrace
+- Result: BLOCKED before Gradle starts; Wrapper download of existing Gradle 9.0.0 distribution fails with java.net.UnknownHostException for mirrors.cloud.tencent.com.
+- No Android full compile, APK, signing validation, or real-device test.
+
+Scope caveats:
+- System TextView selection panel offers platform selection; inline measured Canvas text handles remain custom.
+- Annotation export/import is manual JSON merge, not cloud real-time synchronization.
+- Cookie auto refresh uses loginCheckJs when supplied; absent such a rule, server-side early invalidation cannot be detected reliably.
+- Arbitrary CAPTCHA, OTP, OAuth, anti-bot signatures and complex multi-step login need site-specific scripts.
+- Real live website login/diagnostic flows were not run during this static/JVM validation.

@@ -1,0 +1,32 @@
+PASS toolbox launcher icon belongs to the toolbox section
+PASS author portrait is moved to the author section
+PASS toolbox section contains a product introduction
+PASS about page exposes core module descriptions
+PASS about page exposes package and Android baseline
+PASS about page exposes architecture and license
+PASS project repo opens its actual repository URL
+PASS author links remain in the author section
+PASS update release channel is documented
+PASS announcement sheet gives the latest notice a dedicated card
+PASS history announcements are expandable
+PASS announcement history has a bounded LazyColumn
+PASS all announcements can be marked read in one exit action
+PASS update result distinguishes available up-to-date and failed
+PASS manual update check distinguishes outdated public repo from latest
+PASS startup check observes each Activity foreground resume
+PASS startup observer uses the host Activity LifecycleOwner without dependency upgrades
+PASS startup check actually calls the GitHub release checker
+PASS same release prompt is not reopened repeatedly in a single process
+PASS startup update observer is mounted in the app root
+PASS update prompt contains current and remote versions and release notes
+PASS download action falls back to the release page
+PASS network/API errors are not swallowed as up-to-date
+PASS release and download URLs are restricted to HTTPS GitHub hosts
+PASS version comparison handles numeric segments and prerelease precedence
+PASS internet permission exists for update requests
+PASS app version is preserved at 2.3 / code 5
+PASS Round118 announcement is the first item in reverse-chronological list
+PASS Round118 multiline announcement uses a valid Kotlin raw string
+PASS Gradle distribution mirror is unchanged
+PASS reading Rhino and music QuickJS remain isolated
+31/31 Round118 source-contract assertions passed

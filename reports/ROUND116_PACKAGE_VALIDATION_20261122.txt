@@ -1,0 +1,8 @@
+Round116 package validation
+- Base: complete Round115 source archive.
+- Source files: 3,028 archive entries (includes directories and files).
+- Package: 清风工具箱_v2.3_Round116_阅读选区批注同步与书源请求增强_20261122_src.tar.gz
+- sha256sum -c: PASS
+- PACKAGE_FILE_INDEX.sha256 regenerated after all source/report changes.
+- Diff against Round115: only ReaderAnnotationStore.kt, ReaderPaginatedSurface.kt, ReaderRhinoEngine.kt, AppVersion.kt, changelog/release notes, relevant regression scripts and Round116 reports changed. No music or video source/UI files changed.
+- Gradle wrapper properties unchanged; existing Tencent Gradle 9.0.0 distribution URL retained.

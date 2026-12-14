@@ -1,0 +1,4 @@
+Pan resolver JVM smoke: 13 platform cases + code extraction + unsupported host + handoff contract PASS
+
+Scope: standalone JVM compilation of PanShareDetector.kt and YunXCompanionContract.kt.
+The Android UI/ViewModel files are not included in this smoke compilation.

@@ -1,0 +1,38 @@
+清风工具箱 v2.2 Round102 验证记录
+日期：2026-11-13
+
+[静态回归]
+- tools/test_*.py：70/70 个脚本通过（Round68、Round69 已在本轮更新后复验）。
+- tools/round95_cloud_lan_static_test.py：29/29 通过。
+- Round102 专项：15/15。
+- Round101 专项：27/27。
+- Round100 跨阶段会话：11/11；请求选项：11/11。
+- Round87 文件传输：27/27。
+- Round88 局域网发现：14/14。
+- Round89 TLS/IPv6：16/16。
+- Round90 mTLS：32/32。
+- Round92 传输引擎：23/23。
+- Round93 断点续传：56/56。
+- Round99 Reader 引擎池生命周期：13/13。
+
+[独立 Reader Rhino JVM 测试]
+- 使用 app/libs/rhino-1.7.13-1.jar。
+- Kotlin 编译成功。
+- 18/18 冒烟断言通过。
+- 新增覆盖：@JS 大写前缀执行、<JS> 包装剥离、GBK 字符集解码、UTF-8 BOM 去除。
+- 为隔离编译而使用最小 ReaderLog/JSoup stub；不代表完整 Android/JSoup 集成验证。
+
+[静态资源]
+- Android XML：152/152 解析通过。
+- app/src/main/java 下 Kotlin 文件：392 个。
+
+[Android Gradle 编译]
+- 命令：./gradlew :app:compileDebugKotlin --no-daemon
+- 结果：未进入项目构建阶段。
+- 原因：下载 gradle-8.11.1-all.zip 时 mirrors.cloud.tencent.com DNS UnknownHostException。
+- gradle-wrapper.properties 前后 SHA-256 一致：
+  387ff74b2414575ecf304912af4c94a8386a73d9fcbfd19e4f926c7704541efb
+- 未修改用户指定镜像源；未生成 APK；未进行 Android 真机或双设备传输测试。
+
+[结论]
+静态和独立 Reader Rhino JVM 测试通过。完整 Android 编译、APK、真机兼容性及两台设备实际局域网传输仍待验证。

@@ -1,0 +1,31 @@
+Round96 validation — 2026-11-12
+Base: Round95
+
+PASS Round96 reader RuleData/source-context checks: 7/7
+PASS Round96 LocalSend integration readiness checks: 6/6
+PASS permissive book-source import regression: 11/11
+PASS custom-source reader flow regression: 11/11
+PASS LocalSend finalizer fixture + idempotency
+PASS Round92 transfer engine assertions: 23/23
+PASS Round95 Cloud LAN static assertions: 29/29
+PASS security source regression: 17/17
+PASS offline quality gate:
+  XML parsed: 151/151
+  Kotlin source files scanned: 396
+  navigation destinations: 79; duplicate routes: 0
+  resource references: 158; unresolved: 0
+  errors: 0; warnings: 0
+PASS bash -n on LocalSend prepare/finalize scripts
+
+ANDROID COMPILE ATTEMPTED:
+  ./gradlew :app:compileDebugKotlin
+  BLOCKED before Kotlin compilation: UnknownHostException mirrors.cloud.tencent.com
+  Gradle mirror was not changed.
+
+NOT RUN:
+- Flutter pub get / Flutter AAR build (Flutter/Dart unavailable)
+- Rust build (Rust unavailable)
+- Android APK assembly (Android SDK unavailable)
+- Emulator / physical device / two-device LocalSend interoperability
+
+No claim of complete Android compilation, APK generation, or runtime interoperability is made.

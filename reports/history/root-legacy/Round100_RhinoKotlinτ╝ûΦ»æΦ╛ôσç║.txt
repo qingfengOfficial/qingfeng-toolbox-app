@@ -1,0 +1,33 @@
+app/src/main/java/com/toolbox/allinone/reader/ReaderRhinoEngine.kt:104:46: warning: 'constructor URL(String!)' is deprecated. Deprecated in Java
+        var current = runCatching { java.net.URL(rawUrl) }.getOrNull() ?: return null
+                                             ^
+app/src/main/java/com/toolbox/allinone/reader/ReaderRhinoEngine.kt:119:54: warning: 'constructor URL(URL!, String!)' is deprecated. Deprecated in Java
+                    current = runCatching { java.net.URL(current, location) }.getOrNull() ?: return null
+                                                     ^
+/tmp/round100_rhino_smoke/src/com/toolbox/allinone/reader/ReaderLog.kt:3:11: warning: parameter 'tag' is never used
+    fun e(tag: String, message: String) = Unit
+          ^
+/tmp/round100_rhino_smoke/src/com/toolbox/allinone/reader/ReaderLog.kt:3:24: warning: parameter 'message' is never used
+    fun e(tag: String, message: String) = Unit
+                       ^
+/tmp/round100_rhino_smoke/src/com/toolbox/allinone/reader/ReaderLog.kt:4:11: warning: parameter 'tag' is never used
+    fun w(tag: String, message: String) = Unit
+          ^
+/tmp/round100_rhino_smoke/src/com/toolbox/allinone/reader/ReaderLog.kt:4:24: warning: parameter 'message' is never used
+    fun w(tag: String, message: String) = Unit
+                       ^
+/tmp/round100_rhino_smoke/src/com/toolbox/allinone/reader/ReaderLog.kt:5:11: warning: parameter 'tag' is never used
+    fun d(tag: String, message: String) = Unit
+          ^
+/tmp/round100_rhino_smoke/src/com/toolbox/allinone/reader/ReaderLog.kt:5:24: warning: parameter 'message' is never used
+    fun d(tag: String, message: String) = Unit
+                       ^
+/tmp/round100_rhino_smoke/src/org/jsoup/Jsoup.kt:3:26: warning: parameter 'html' is never used
+object Jsoup { fun parse(html: String): Element = Element() }
+                         ^
+/tmp/round100_rhino_smoke/src/org/jsoup/nodes/Element.kt:3:16: warning: parameter 'selector' is never used
+    fun select(selector: String): List<Element> = emptyList()
+               ^
+/tmp/round100_rhino_smoke/src/org/jsoup/nodes/Element.kt:4:14: warning: parameter 'name' is never used
+    fun attr(name: String): String = ""
+             ^

@@ -1,0 +1,724 @@
+===== tools/test_book_source_compatibility.py =====
+PASS  strict validate function removed
+PASS  single and array/nested JSON extraction
+PASS  missing source fields do not block import
+PASS  raw source JSON persisted without normalizing source rules
+PASS  duplicates support skip/update/keep
+PASS  persistent IDs allow duplicate source URLs
+PASS  rule editor no longer validates source schema
+PASS  search engine handles missing rules at search time
+PASS  UI exposes duplicate handling modes
+PASS  import confirmation is not gated by invalid-source count
+PASS  URL import shares mirror fallback
+11/11 permissive-import regression assertions passed
+EXIT_CODE=0
+===== tools/test_custom_source_reader_flow.py =====
+PASS  custom search results open through the source reader
+PASS  custom source table of contents is requested from the rule engine
+PASS  chapter bodies are read with ruleContent and source cache
+PASS  chapter selection exposes a reader UI
+PASS  reader has previous/next chapter navigation
+PASS  reading font size can be adjusted
+PASS  chapter changes persist local reading progress
+PASS  saved custom books reopen through source reader instead of raw HTML viewer
+PASS  system Back returns to contents before closing the reader
+PASS  request race guards bind results to source, book URL and chapter index
+PASS  shelf repository preserves chapter index and position
+11/11 custom-source reader regression assertions passed.
+EXIT_CODE=0
+===== tools/test_playback_weather_alarm_regression.py =====
+PASS  lyrics cache exposes asynchronous persisted lookup
+PASS  lyrics disk JSON is accessed from IO context
+PASS  concurrent cache read/write merge uses a mutex
+PASS  lyrics cache size is bounded
+PASS  cleared lyric cache cannot be repopulated by stale disk reads
+PASS  all lyrics fetch paths use async cache reads
+PASS  lyric clock interpolates only in active lyric view
+PASS  lyric active line follows interpolated clock
+PASS  video progress persistence is dispatched to IO
+PASS  video local media library snapshot refreshes after progress writes
+PASS  local media library progress is persisted separately
+PASS  current weather carries explicit validity
+PASS  service rejects malformed current weather payloads
+PASS  current weather failure reports an error instead of returning a default sunny value
+PASS  valid current observation can stand alone without a timestamp
+PASS  weather parsing rejects nonnumeric temperature and leaves unknown wind blank
+PASS  fallback weather observation is explicitly marked valid
+PASS  alert API failure is distinct from a successful empty alert list
+PASS  partial hourly/air responses do not invent clear-sky or good-air values
+PASS  cache persists weather validity for restart
+PASS  main weather screen does not display placeholder temperature as real
+PASS  legacy weather screen restores/saves cache asynchronously
+PASS  cancelled weather requests do not trigger fallback work
+PASS  alarm scheduling exposes detailed result
+PASS  Android 12+ no-exact-permission path is explicitly inexact
+PASS  existing boolean scheduling API remains compatible
+PASS  clock UI informs user when system may delay alarms
+PASS  domain alarm save propagates actual scheduling failures
+PASS  reader/video/music modules are explicitly full-screen
+PASS  tool/file/life detail routes are kept free of bottom chrome
+PASS  bottom capsule visibility uses full-screen route classifier
+
+31/31 playback/weather/alarm regression assertions passed.
+EXIT_CODE=0
+===== tools/test_reader_video_motion.py =====
+PASS  Reader hub tab transition combines slide, fade and subtle scale
+PASS  Video hub has its own directional transition
+PASS  Reader top chrome animates in and out
+PASS  Reader progress chrome animates without animating the long reading text
+PASS  Reader bottom chrome has a separate gentle entrance
+PASS  Reader loading view includes a progress indicator
+PASS  Shelf and grid progress fills interpolate
+PASS  Video playback progress interpolates over a short duration
+PASS  Poster cards have a pressed scale response
+PASS  Player timer notice uses transient enter/exit motion
+PASS  Playback status and retry controls animate as one grouped panel
+PASS  Motion respects the user setting and no perpetual animation loop was introduced
+
+12/12 motion regression assertions passed.
+EXIT_CODE=0
+===== tools/test_round41_maturity.py =====
+PASS  lyrics writes record the generation that created the snapshot
+PASS  lyrics write detects clear racing after disk write
+PASS  raced stale lyric snapshot is removed before releasing disk mutex
+PASS  normal lyric write updates disk count only for current generation
+PASS  manual video progress save dispatches JSON store work to IO
+PASS  video progress values are captured before asynchronous save
+PASS  navigation callback runs after progress persistence attempt
+PASS  progress-save error feedback survives next/previous navigation
+PASS  manual progress save refreshes both recent and local library snapshots
+PASS  BackHandler waits for progress save before leaving player
+PASS  previous/next actions wait for progress save before changing item
+
+11/11 Round 41 maturity assertions passed.
+EXIT_CODE=0
+===== tools/test_round42_video_io.py =====
+PASS  startup media lists use empty local defaults
+PASS  startup snapshot reads all media collections
+PASS  startup storage snapshot is dispatched to IO
+PASS  startup and writes share one coroutine mutex
+PASS  startup loading state is visible until hydration completes
+PASS  play starts immediately while recent-history write runs asynchronously
+PASS  favorite JSON read-modify-write runs on IO
+PASS  periodic progress writes are serialized and off main
+PASS  manual progress persistence remains serialized on IO
+PASS  local media add waits for IO persistence before starting playback
+PASS  local media removal runs on IO and reports failure
+PASS  document-provider display-name query is kept off the main thread
+PASS  shared store IO path surfaces persistence errors to the user
+
+13/13 Round 42 video IO assertions passed.
+EXIT_CODE=0
+===== tools/test_round43_rankings_and_book_covers.py =====
+PASS  hot/new/rising/original channels dispatch through selected platform
+PASS  QQ uses separate official rank IDs for hot/new/rising/original
+PASS  Kuwo has a dedicated ranking endpoint and fallback
+PASS  Kugou has a dedicated ranking endpoint and fallback
+PASS  platform rank results preserve original platform song metadata
+PASS  ranking caches are invalidated when selected platform changes
+PASS  changing source while a ranking channel is open reloads that channel
+PASS  custom source extracts common cover rule fields
+PASS  cover URL is normalized relative to the final search URL
+PASS  online book model carries optional cover URL
+PASS  online results render actual cover images
+PASS  failed/missing cover URLs keep a visible fallback
+PASS  book cover persists to shelf and remains backward compatible
+PASS  saved shelf cards also display remote cover art
+PASS  book source manager retains explicit list and empty-state UI
+15/15 Round 43 ranking/cover assertions passed
+EXIT_CODE=0
+===== tools/test_round44_music_account_center.py =====
+PASS  six platform account providers are declared
+PASS  official platform web login and cookie collection are wired
+PASS  platform session secrets are encrypted with Keystore AES-GCM
+PASS  encrypted platform sessions persist and can be restored
+PASS  logout removes saved state and clears platform cookies in the embedded WebView
+PASS  NetEase account playlist requests stay on the official HTTPS host
+PASS  QQ playlist and playlist-detail adapters are implemented
+PASS  Bilibili audio playlist and track adapters are implemented
+PASS  other providers have a unified playlist-bridge contract
+PASS  Qishui source ID is normalized for bridges that use the common soda identifier
+PASS  remote session forwarding is constrained to trusted transport and not the default music proxy
+PASS  account playlist and track models parse artwork and metadata
+PASS  session cookies are accepted only for the selected platform's allowlisted hosts
+PASS  authenticated HTTP calls do not forward cookies across redirects
+PASS  bridge adapters accept both object and top-level array JSON responses
+PASS  account center is reachable from the Music Mine page
+PASS  account playlist UI displays remote covers and metadata
+PASS  playlist view can start a queue instead of requiring one-song-at-a-time playback
+PASS  track list supports local title/artist/album filtering
+PASS  discover song rows expose platform and duration metadata
+PASS  playlist cards avoid misleading zero counts and compact play counts
+21/21 Round 44 static assertions passed
+EXIT_CODE=0
+===== tools/test_round45_playlist_batch_download.py =====
+PASS  online playlist exposes a one-tap full-playlist download action
+PASS  online playlist supports multi-select and selected-track downloads
+PASS  online batch downloads deduplicate targets and reject duplicate batch starts
+PASS  online batch reports per-batch success/failure/skip totals
+PASS  online playlist does not save an invalid folder grant after picker authorization fails
+PASS  online single and batch downloads share one implementation
+PASS  account playlists expose full-playlist and selected-track download controls
+PASS  non-NetEase account tracks require title matching instead of blindly downloading an arbitrary first search result
+PASS  account playlist downloads use the shared download path
+PASS  download helper returns explicit completion/failure/already-running outcomes
+PASS  download URLs are restricted to HTTP(S) with a host
+PASS  download helper preserves structured cancellation semantics
+PASS  download task history retains a complete typical batch instead of truncating after 30 jobs
+PASS  retry keeps the user-selected output folder and high-quality metadata
+PASS  download manager avoids presenting a dead retry action for account tracks with no resolved source
+PASS  URL-resolution failures still appear in the download task list
+PASS  latest user-facing announcement describes batch download and platform matching limits
+PASS  announcement update preserves the established app version
+PASS  out-of-order platform/playlist responses are ignored to prevent stale list overwrite
+PASS  account list/playback coroutines preserve cancellation rather than treating it as a normal error
+PASS  account-track playback rejects unrelated first search hits when the title does not match
+PASS  announcement documents the regression and stale-request fixes
+22/22 Round 45 static assertions passed
+EXIT_CODE=0
+===== tools/test_round46_global_features.py =====
+PASS  global search has a registered destination
+PASS  search destination hides bottom chrome
+PASS  home search field links to global search with current query
+PASS  Round46 announcement is added without changing app version
+PASS  global search indexes tools, life tools, music, video, playlists, shelf and notes
+PASS  global search filters across full note content and category chips
+PASS  favorites combines tools, music, video, pinned shelf books and pinned notes
+PASS  favorites support removing media/book/note favorite state
+PASS  backup has explicit format and version validation
+PASS  backup only includes approved preference namespaces and bounded import
+PASS  backup excludes credentials, device-only playlist URIs and unsafe imported media
+PASS  restore merges local records and safely disables restored alarms
+PASS  backup secret-value regex uses valid Kotlin string escaping
+PASS  backup UI clearly names scope and device-specific URI limitations
+PASS  SAF export/import UI and settings entry are wired
+15/15 Round 46 static assertions passed
+EXIT_CODE=0
+===== tools/test_round47_workbench.py =====
+PASS  workbench route is declared once
+PASS  workbench is registered as a full-screen feature
+PASS  home retains a separate personal-workbench shortcut
+PASS  recent tools use deterministic existing usage order
+PASS  workbench combines recent operations and favorite tools
+PASS  global search, favorites, records and backup shortcuts are wired
+PASS  music and reader routes are normalized to their dedicated hubs
+PASS  workbench refreshes on lifecycle resume
+PASS  Round47 announcement does not change app version
+9/9 Round47 static assertions passed
+EXIT_CODE=0
+===== tools/test_round48_file_insights.py =====
+PASS  file traversal has a fixed maximum file count
+PASS  per-file hashing limit is explicit
+PASS  aggregate hashing budget is explicit
+PASS  hash budget skips candidates without hiding them from total file statistics
+PASS  scan and hash loops check coroutine cancellation
+PASS  cancellation is rethrown rather than treated as an unreadable file
+PASS  UI exposes a cancel action during scan
+PASS  scan generation prevents an old cancelled job from clearing a new scan state
+PASS  summary discloses incomplete duplicate checks when hash budget is reached
+PASS  scanner remains SAF-scoped and does not delete or upload user files
+10/10 Round48 static assertions passed
+EXIT_CODE=0
+===== tools/test_round49_backup_restore.py =====
+PASS  database restore uses Room transaction
+PASS  all collection bounds checked before database writes
+PASS  older supported backup versions are explicitly bounded
+PASS  unknown preference files are skipped
+PASS  note conflicts preserve local when backup is not newer
+PASS  life record conflicts preserve local when backup is not newer
+PASS  step conflicts merge by higher step count
+PASS  existing city records are not overwritten
+PASS  restored alarms are always disabled and get fresh IDs
+PASS  preferences staged before DB writes
+PASS  preferences imported only after DB transaction
+PASS  UI explains conflict policy
+12/12 Round49 static assertions passed
+EXIT_CODE=0
+===== tools/test_round50_reader_sources.py =====
+PASS  source diagnosis does not reject permissive imports
+PASS  search entry and extraction rules diagnosed separately
+PASS  JavaScript-dependent sources are clearly flagged as unsupported in safe mode
+PASS  diagnostics surface errors and warnings in the source management UI
+PASS  table of contents is cached using source-rule signature
+PASS  cache invalidation uses SHA-256 rule fingerprint instead of collision-prone string hash
+PASS  table of contents cache expires after bounded six-hour interval
+PASS  TOC cache limits serialized chapter count
+PASS  cache has usage statistics and explicit clearing
+PASS  cache clearing preserves library progress and bookmarks
+PASS  cache UI reports size and count
+PASS  import remains permissive and no strict validation gate returns
+12/12 Round50 reader regression assertions passed
+EXIT_CODE=0
+===== tools/test_round51_video_navigation.py =====
+PASS  fullscreen back affordance exits fullscreen instead of stopping playback
+PASS  fullscreen controls do not expose two duplicate exit-fullscreen buttons
+PASS  sleep timer stays inset from the fullscreen display edge
+PASS  forward navigation transition distinguishes fullscreen workspace routes
+PASS  back navigation transition distinguishes fullscreen workspace routes
+PASS  workspace transitions have bounded durations and retain user motion preference
+
+6/6 Round51 video/navigation assertions passed.
+EXIT_CODE=0
+===== tools/test_round52_life_system.py =====
+PASS  knowledge base has a dedicated route constant
+PASS  knowledge base is reachable from the navigation graph
+PASS  knowledge base is in the life-tool catalog as an implemented feature
+PASS  knowledge notes persist through the local Room repository
+PASS  knowledge payload is versioned and stores body plus tags
+PASS  legacy raw-text knowledge records remain readable
+PASS  knowledge search covers title, body and tags and supports favorite-only filtering
+PASS  knowledge cards support edit, favorite toggle and delete confirmation
+PASS  time capsule stores encrypted body rather than plaintext
+PASS  locked capsule card does not render decrypted body before unlock
+PASS  open capsule screen refreshes near unlock time
+PASS  capsule refuses blank values and non-future unlock time
+PASS  DatePicker UTC millis are converted to a local-calendar date
+PASS  decision scoring normalizes each score to a 0–10 range
+PASS  decision weights add to one and score inverse cost plus preference
+PASS  decision tie handling and non-prescriptive guidance are explicit
+PASS  decision history saves and restores complete parameter JSON
+PASS  timeline order follows event date rather than record creation order
+
+18/18 Round52 assertions passed.
+Static assertions only; Kotlin compilation and device behavior still require an Android build/runtime test.
+EXIT_CODE=0
+===== tools/test_round53_design_system.py =====
+PASS - shared background URI CompositionLocal
+PASS - shared background alpha CompositionLocal
+PASS - shared glass strength CompositionLocal
+PASS - wallpaper reads reactive tokens
+PASS - wallpaper no longer keeps stale non-keyed preference values
+PASS - glass backdrop no longer keeps stale non-keyed strength
+PASS - glass backdrop reads reactive wallpaper tokens
+PASS - global theme filters unrelated preference changes
+PASS - theme invalidation includes wallpaper and glass keys
+PASS - system animator scale respected
+PASS - color scheme memoized
+PASS - shape tokens memoized
+PASS - typography allocation memoized
+PASS - glass config uses central strength token
+PASS - no per-frame full-screen gradient blur
+PASS - wallpaper blur radius reduced
+PASS - motion preference still controls navigation
+PASS - native, glass and iOS theme profiles remain distinct
+Round53 design-system assertions: 18/18 passed
+EXIT_CODE=0
+===== tools/test_round54_bug_audit.py =====
+PASS  announcement IDs are unique
+PASS  announcement history sorts newest date first
+PASS  Round54 audit announcement is first for the current date
+PASS  shared seen-state helper updates version and latest announcement ID
+PASS  home dismissal uses shared seen-state helper
+PASS  settings dismissal uses shared seen-state helper
+PASS  round announcement accurately states build verification limitation
+Round54 bug-audit assertions: 7/7 passed
+EXIT_CODE=0
+===== tools/test_round56_music_widget_upgrade.py =====
+PASS  music message route/screen removed
+PASS  discover and mine no longer expose music-message entries
+PASS  download notification opens download manager rather than removed messages
+PASS  discover search surface is fully clickable
+PASS  discover search bar has only one leading search icon
+PASS  discover/search/catalog/online-playlist lists support pull-to-refresh
+PASS  refreshing a search reruns query or reloads hot words/history
+PASS  account login uses a desktop UA derived from the current WebView Chromium
+PASS  desktop web login enables desktop viewport and QR zoom
+PASS  desktop login still collects platform cookies and encrypts the saved session
+PASS  rankings and recommendation routes are declared and full-screen
+PASS  rankings page includes all official charts and selected-platform categories
+PASS  playlist recommendation page exposes category chips and retry state
+PASS  online playlist refresh ignores stale load responses
+PASS  category playlist API uses encoded cat/order/limit parameters
+PASS  playlist category lookup has direct-provider fallback when proxy/direct path is unavailable
+PASS  discover section links to full rankings and playlist recommendation pages
+PASS  custom proxy ranking list falls back to direct provider
+PASS  step widget refresh is coalesced by delta/time/goal/reset
+PASS  weather availability is shared by widget data source and all real/preview renderers
+PASS  overview widget uses an unavailable placeholder when weather has no data
+PASS  per-instance widget route selection persists and applies to desktop widget
+PASS  widget route whitelist accepts ranking and recommendation destinations
+
+Round 56 music/widget checks: 23/23 passed
+EXIT_CODE=0
+===== tools/test_round57_music_widget_completion.py =====
+PASS  login surface occupies almost the whole phone viewport
+PASS  desktop UA keeps installed WebView Chromium version where possible
+PASS  login cannot save an empty cookie set
+PASS  category recommendations use the ordinary hot category list in direct mode
+PASS  category request failure never substitutes unrelated daily recommendations
+PASS  ranking category switch immediately invalidates stale requests
+PASS  playlist category switch immediately invalidates stale requests
+PASS  recommendation layout uses a responsive two-column cover grid
+PASS  ranking catalog reuses loaded official charts across category changes
+PASS  narrow music widget controls switch to compact glyph labels
+PASS  widget size rules accept and apply the music-specific flag
+PASS  Glance pilot uses responsive size buckets
+PASS  Glance pilot uses the correct appwidget corner-radius API package
+PASS  Glance pilot is opt-in and does not replace RemoteViews providers
+PASS  widget center exposes a separate responsive pilot preview
+PASS  all Android XML resources parse (152 files)
+PASS  Glance provider XML declares resizable non-polling widget metadata
+
+Round 57 completion checks: 17/17 passed
+EXIT_CODE=0
+===== tools/test_round58_home_weather_widgets_files.py =====
+PASS - weather screen no longer imports or attaches pull-to-refresh
+PASS - weather upward/end-of-list refresh remains wired
+PASS - weather refresh timestamp updates only after successful fetch
+PASS - hourly weather worker uses a one-hour periodic request
+PASS - hourly worker requires network and honors auto-refresh preference
+PASS - hourly weather worker is scheduled at application startup
+PASS - location permission request is wired
+PASS - system location settings action is exposed
+PASS - home restores independent shortcut sections instead of Round58 merged rail
+PASS - home keeps file and workbench shortcuts separately reachable
+PASS - file browser is always a dual-pane layout on phones and tablets
+PASS - file browser grid toggle now renders an adaptive grid
+PASS - widget config offers liquid glass, frosted and semantic gradient
+PASS - frosted theme reaches normal and weather widget renderers
+PASS - widget weather label no longer overwrites selected city settings
+PASS - all Android XML resources parse
+16/16 Round58 assertions passed
+EXIT_CODE=0
+===== tools/test_round59_feature_strengthening.py =====
+PASS: QR validation/camera rotation, file manager/archive safety, converter, widget themes, device details, and 152 Android XML files
+EXIT_CODE=0
+===== tools/test_round60_dual_pane_converter_reliability.py =====
+PASS - home restores independent shortcut card section
+PASS - home does not restore Round58 combined common-entry rail
+PASS - file manager has no single/dual toggle state
+PASS - file manager always composes left and right panes
+PASS - left/right directories are independent pane state
+PASS - copy/move streams cooperatively check cancellation
+PASS - copy/move prevents recursive self-copy
+PASS - copy/move has recursion, entry and byte budgets
+PASS - copy failure rolls back created destination tree
+PASS - move reports source deletion failures honestly
+PASS - SAF-only users can choose a folder without all-files permission
+PASS - SAF mode hides absolute-path quick navigation
+PASS - large directories render incrementally in 200-entry chunks
+PASS - text input has a bounded byte size
+PASS - image decode uses sampling and a pixel budget
+PASS - PDF raster export caps pages and output size
+PASS - CSV parser supports records spanning multiple lines
+PASS - JSON conversion accepts object and array roots
+PASS - PDF text truncation is surfaced rather than silent
+PASS - failed conversion removes partial output
+PASS - failed batch WebP conversion removes partial output
+PASS - device core value is labeled as available processor cores
+PASS - all Android XML resources parse
+23/23 Round60 assertions passed; 152 XML files parsed
+EXIT_CODE=0
+===== tools/test_round61_audit_remediation.py =====
+PASS permission denial does not re-open explanation
+PASS SAF root saved only after persistable grant
+PASS widget provider allowlist enforced
+PASS exact alarm permission broadcast registered
+PASS full-screen alarm intent has Android 14 permission fallback
+PASS step reset updates sensor baseline on next event
+PASS step UI restores persisted service state
+PASS book source ajax rejects private targets and bounds body
+PASS book source redirect revalidation
+PASS JS queue bounded after timeout
+PASS QR encode/decode moved off main thread
+PASS source license explicitly distinguishes third-party works
+PASS third-party inventory includes unresolved native wrapper warning
+PASS maintenance docs added
+PASS manifest XML parses
+15/15 checks passed
+EXIT_CODE=0
+===== tools/test_round62_converter_security.py =====
+PASS - media conversion uses FFmpeg async session API with statistics callback
+PASS - WorkManager cancellation cancels exact FFmpeg session
+PASS - media input and output streaming check coroutine cancellation
+PASS - worker preserves cancellation state separately from failure
+PASS - cancelled conversion deletes partial destination and persists terminal state
+PASS - conversion task screen offers single-task cancellation
+PASS - clear-history action cancels active conversion work first
+PASS - cancelled task receives readable status
+PASS - PDF text extraction rejects known oversized files early
+PASS - PDF stream with unknown size remains byte bounded
+PASS - PDF page count is checked before text extraction
+PASS - PDFBox scratch storage is capped and moved off heap
+PASS - PDF character budget is enforced during glyph parsing
+PASS - PDF extraction observes coroutine cancellation
+PASS - QuickJS context is destroyed on its owner thread
+PASS - JS timeout keeps the engine busy instead of queuing unbounded work
+PASS - LAN screen explains PIN is not transport encryption
+PASS - 152 Android XML files parse
+17/17 Round62 assertions passed
+EXIT_CODE=0
+===== tools/test_round63_qr_progress.py =====
+PASS - camera analysis resolution is explicitly bounded
+PASS - scanner throttles repeated frame processing
+PASS - scanner reads luminance plane without RGB IntArray conversion
+PASS - scanner honors rowStride and pixelStride
+PASS - scanner reuses the Y-plane frame buffer
+PASS - scanner handles 0/90/180/270 rotations through luminance mapping
+PASS - scanner has a hard frame pixel ceiling
+PASS - media conversion reports FFmpeg statistics time
+PASS - FFmpeg statistics callback is registered on the session
+PASS - progress callback is cancellation-safe
+PASS - worker uses conflated progress channel to avoid per-frame DB writes
+PASS - worker persists human-readable processed media time
+PASS - progress collector is closed and joined before terminal success
+PASS - running conversion UI does not claim a fake percentage
+14/14 Round63 assertions passed
+EXIT_CODE=0
+===== tools/test_round64_widget_ui_motion.py =====
+PASS | five layout presets persisted
+PASS | invalid saved appearances fall back safely
+PASS | legacy white widget theme remains compatible
+PASS | themes remain independent from layout density
+PASS | widget center exposes five layouts
+PASS | widget instance config exposes five layouts
+PASS | preview and real instance share density renderer
+PASS | pin callback saves chosen appearance after widget id exists
+PASS | pin callback is private in manifest
+PASS | music tabs have directional motion
+PASS | widget selection animates state
+PASS | glance pilot does not expose unsupported appearance controls
+EXIT_CODE=0
+===== tools/test_round65_visual_widget_upgrade.py =====
+PASS | weather reads hourly forecasts from persisted full cache
+PASS | weather chooses upcoming local hours
+PASS | weather includes sunrise and sunset
+PASS | temperature displays feels-like instead of repeating current temperature
+PASS | weather widgets render forecast and daylight
+PASS | weather stats hide zero placeholders before first sync
+PASS | weather illustration hides while data is unavailable
+PASS | compact weather XML has safe optional forecast ids
+PASS | full weather XML contains four forecast cells
+PASS | music widget has cover art and real progress controls
+PASS | compact music layout keeps the same RemoteViews contract
+PASS | music provider starts with the compact-safe layout
+PASS | music real widget and preview share responsive layout mapping
+PASS | music widget cover and title open player
+PASS | desktop music cover path never triggers network
+PASS | widget cover bitmap is capped to a 256px edge
+PASS | music widget update throttled
+PASS | music progress is normalized and time formatted
+PASS | health widget uses ring rather than bar progress
+PASS | health and steps previews use ring renderer
+PASS | preview data and local cover reads are off the main thread
+PASS | density dashboard does not show incompatible progress IDs
+PASS | step widget is recognized as ring provider
+PASS | reader book cover has motion-aware press feedback
+PASS | video play control has motion-aware press feedback
+PASS | reader and video keep separate feature implementations
+PASS | XML parses: app/src/main/res/layout/widget_weather.xml
+PASS | XML parses: app/src/main/res/layout/widget_weather_small.xml
+PASS | XML parses: app/src/main/res/layout/widget_music.xml
+PASS | XML parses: app/src/main/res/layout/widget_music_small.xml
+PASS | XML parses: app/src/main/res/xml/qingfeng_widget_music_info.xml
+EXIT_CODE=0
+===== tools/test_round66_reader_video_widget_ui.py =====
+PASS | reader table of contents supports chapter title search
+PASS | reader TOC identifies the chapter nearest current reading offset
+PASS | reader TOC preserves original numbering after filtering
+PASS | custom book-source TOC also supports chapter search
+PASS | custom source shelf highlights last-read chapter
+PASS | fullscreen player disables duplicate Media3 controls
+PASS | fullscreen player has motion-aware auto-hide controls
+PASS | fullscreen controls seek actual player timeline
+PASS | fullscreen player exposes play pause and queue navigation
+PASS | fullscreen controller is revealed again whenever fullscreen is entered
+PASS | widget preview now shares canonical size mapping
+PASS | Glance pilot preview retains its declared minimum height
+PASS | weather and music size-specific layout mapping remains intact
+PASS | feature modules keep independent reader and cinema palettes
+PASS | XML parses: app/src/main/res/layout/widget_music.xml
+PASS | XML parses: app/src/main/res/layout/widget_music_small.xml
+PASS | XML parses: app/src/main/res/layout/widget_weather.xml
+PASS | XML parses: app/src/main/res/layout/widget_weather_small.xml
+
+18/18 Round66 focused UI assertions passed.
+EXIT_CODE=0
+===== tools/test_round67_interaction_customization.py =====
+PASS | reader measures its viewport for screen-sized page turns
+PASS | reader supports left/right edge tap navigation
+PASS | reader supports horizontal swipe page turns
+PASS | reader overlaps adjacent screens and animates page movement
+PASS | reader advances remote chapters and loads more local text at boundaries
+PASS | reader keeps center tap for toolbar visibility
+PASS | fullscreen video supports horizontal timeline gesture
+PASS | fullscreen video maps left vertical gesture to window brightness
+PASS | fullscreen video maps right vertical gesture to media volume
+PASS | fullscreen gesture overlay shows transient feedback
+PASS | fullscreen exit restores the original window brightness
+PASS | subtitle style is persisted per video under a SHA-256 URL digest
+PASS | subtitle appearance is applied to both fullscreen and portrait PlayerView
+PASS | subtitle style editor is reachable from playback settings
+PASS | widget visible fields are stored per AppWidgetId
+PASS | weather widget offers forecast, stats and daylight visibility controls
+PASS | music widget offers cover, artist, progress and transport visibility controls
+PASS | widget configuration exposes per-type display field chips
+PASS | widget preview follows selected visible fields immediately
+PASS | real widget refresh applies the same visible field rules
+PASS | widget deletion clears stored visible field selections
+PASS | XML parses: widget_weather.xml
+PASS | XML parses: widget_weather_small.xml
+PASS | XML parses: widget_music.xml
+PASS | XML parses: widget_music_small.xml
+PASS | XML parses: widget_unified.xml
+PASS | XML parses: widget_unified_compact.xml
+PASS | XML parses: widget_unified_small.xml
+PASS | XML parses: widget_unified_wide.xml
+
+29/29 Round67 assertions passed.
+EXIT_CODE=0
+===== tools/test_round68_subtitle_lyrics_widget_atomic.py =====
+PASS | subtitle import is bounded to 2 MiB
+PASS | subtitle import normalizes UTF-8 BOM
+PASS | subtitle import supports UTF-16 LE and BE BOM
+PASS | subtitle import has strict UTF-8 then GB18030 fallback
+PASS | subtitle import normalizes line endings
+PASS | subtitle import validates SRT/VTT/ASS structure
+PASS | VTT validation requires both its header and a time cue
+PASS | timestamp validation accepts VTT with or without hour fields
+PASS | subtitle cache names use SHA-256 of normalized content
+PASS | subtitle cache has bounded pruning
+PASS | video subtitle import runs on IO dispatcher
+PASS | video subtitle import guards against late completion for another video
+PASS | video subtitle import preserves current playback position
+PASS | video subtitle import reports validation errors
+PASS | lyrics list uses drag state to pause follow mode
+PASS | lyrics page exposes restore-follow control
+PASS | lyrics translation visibility can be toggled
+PASS | lyrics translation rows respect visibility state
+PASS | reader prefetches only one next custom-source chapter near the end
+PASS | reader chapter prefetch is restricted to unmetered networks
+PASS | reader waits for prefetched chapter cache before issuing the normal read
+PASS | reader cancels prefetch when its destination is disposed
+PASS | book source engine exposes a lifecycle close for QuickJS
+PASS | reader closes one-shot engines after chapter read and prefetch
+PASS | reader hub closes its remembered book source engine
+PASS | widget full configuration uses a single editor apply
+PASS | widget config activity saves all choices atomically before refresh
+PASS | widget atomic save scopes all fields by widget id
+
+28/28 Round68 assertions passed.
+EXIT_CODE=0
+===== tools/test_round69_paging_queue_tracks_widgets.py =====
+PASS | reader page map derives anchors from measured TextLayoutResult lines
+PASS | reader page map uses viewport-relative overlap stride
+PASS | reader page map caps anchor count and reserves a terminal anchor slot
+PASS | reader page map avoids duplicate initial content-top anchor
+PASS | reader page map always retains final scroll anchor when budget remains
+PASS | reader page index and next/previous anchor are centralized
+PASS | reader screen memoizes page map by layout and viewport metrics
+PASS | reader page turns prefer measured line anchors
+PASS | reader progress chrome shows page number and count
+PASS | music queue uses long-press drag gesture
+PASS | music queue drag resolves item indices from latest queue snapshot
+PASS | music queue keeps arrow controls as accessible fallback
+PASS | music queue dragged row gets visible lift feedback
+PASS | pending removal tracks song URI rather than stale list index
+PASS | video audio track menu supports reset to automatic selection
+PASS | video audio track menu exposes channel/sample/bitrate metadata
+PASS | video subtitle track menu supports automatic selection and disable
+PASS | video quality menu supports automatic selection
+PASS | external subtitle import re-enables text tracks
+PASS | external subtitle replacement preserves paused/playing state
+PASS | video quality menu exposes resolution/frame rate details
+PASS | widget weather freshness threshold is explicit
+PASS | widget freshness distinguishes unavailable, cached, stale and fresh
+PASS | launcher and preview weather cards share freshness status
+PASS | round69 changes do not alter dependency versions or repository mirrors
+
+25/25 Round69 assertions passed.
+EXIT_CODE=0
+===== tools/test_round70_reader_tracks_weather.py =====
+PASS | reader anchor budget is clamped to a safe 2..20,000 range
+PASS | reader anchor loop reserves one slot for the terminal anchor
+PASS | reader always appends terminal scroll position when it is not already represented
+PASS | reader no longer gates terminal anchor on unused budget
+PASS | reader retains viewport-relative overlap
+PASS | reader preserves zero-height and invalid viewport fallback
+PASS | reader anchor generation retains progress guard
+PASS | reader exposes stable current-page lookup
+PASS | reader supports both next and previous page anchors
+PASS | subtitle tracks display language metadata
+PASS | subtitle tracks display MIME/container hint
+PASS | subtitle tracks identify default tracks
+PASS | subtitle tracks identify forced tracks
+PASS | subtitle tracks identify auto-select eligibility
+PASS | subtitle details are rendered below the track label
+PASS | subtitle selection still re-enables the text track
+PASS | automatic subtitle selection still clears the previous override
+PASS | widget freshness has a bounded future-clock tolerance
+PASS | widget detects refresh timestamps too far in the future
+PASS | widget keeps stale-cache threshold independent of clock-skew handling
+PASS | launcher weather card labels clock anomalies
+PASS | preview weather card labels clock anomalies
+PASS | launcher and preview continue to share the same weather-status function
+
+23/23 Round70 assertions passed.
+EXIT_CODE=0
+===== tools/test_video_player_layout.py =====
+PASS  portrait player uses a dedicated 16:9 cinema frame
+PASS  player view fills the bounded cinema frame
+PASS  metadata is grouped into horizontally scrollable chips
+PASS  primary play/pause action is prominent
+PASS  previous and next controls remain available
+PASS  seek controls remain available
+PASS  progress displays current and total time
+PASS  settings actions scroll horizontally instead of compressing
+PASS  audio, subtitle, quality and aspect controls remain connected
+PASS  auto-next and sleep timer remain present
+PASS  fullscreen player branch remains present
+PASS  playback failure retry remains present
+
+12/12 video-player layout assertions passed.
+EXIT_CODE=0
+===== tools/qf_quality_gate.py =====
+Qingfeng Toolbox v2.2 — offline static quality gate
+XML files parsed: 151/151
+Kotlin source files scanned: 380
+Composable destination declarations inspected: 76; duplicate destination routes: 0
+Android resource references inspected: 157; unresolved resource references: 0
+Performance hotspot scan: runBlocking and synchronous sleep sites checked
+Errors: 0; warnings: 0
+Static checks passed. This does not replace Android/Kotlin compilation or device testing.
+EXIT_CODE=0
+===== tools/qf_reader_video_ui_regression_check.py =====
+PASS  Reader uses its own paper/ink palette
+PASS  Video uses its own cinema palette
+PASS  Both feature hubs use the independent liquid-glass capsule
+PASS  Capsule component does not read music theme state
+PASS  Book covers are varied deterministically by book metadata
+PASS  List and grid book progress are clamped
+PASS  Video cover art fills poster ratio instead of letterboxing
+PASS  Video poster controls receive contrast scrim
+PASS  Video local/online origin label stays visible
+PASS  Playback progress is clamped before display
+PASS  Poster title occupies a consistent two-line slot
+
+11/11 focused reader/video UI assertions passed.
+EXIT_CODE=0
+===== tools/qf_security_regression_check.py =====
+PASS  VideoCenterScreen has exactly one strict URL validator
+PASS  Video APIs do not automatically follow HTTP redirects
+PASS  Video endpoint URL userInfo is rejected
+PASS  OVP URL export uses allow-listed query parameters
+PASS  OVP export downgrades credential-bearing POST templates
+PASS  Public HTTP is rejected for video source URLs
+PASS  Credentials are only attached to matching video origin
+PASS  Private IPv6 HTTP check parses literal IPv6 addresses
+PASS  Local media library is separate from recent list and capped
+PASS  Local playback progress is synchronized back to the durable local library
+PASS  Playback queue is captured independently
+PASS  Local TXT/Markdown uses incremental chunks
+PASS  Fixed full-render 600k cutoff is removed
+PASS  Reader provides incremental loading and warns search scope is partial
+PASS  Vault mutation and read operations use one lock
+PASS  Cleartext exception is documented as a remaining app-wide debt
+PASS  OVP preview explicitly warns about missing signature verification
+
+17/17 source-level regression checks passed.
+Static assertions only; this does not establish Kotlin compilability, runtime correctness, or network behavior.
+EXIT_CODE=0
+TOTAL_COMMANDS=37
+FAILED_COMMANDS=0
+PASS_LINES=587
+FAIL_ASSERTIONS=0

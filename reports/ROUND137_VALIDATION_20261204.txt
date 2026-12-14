@@ -1,0 +1,23 @@
+Round137 验证记录（2026-12-04）
+================================
+
+构建
+- :app:assembleDebug BUILD SUCCESSFUL
+- APK: app/build/outputs/apk/debug/app-debug.apk  223,181,346 bytes
+- aapt2 badging: com.toolbox.allinone versionCode=8 versionName=2.3.3 minSdk=29 targetSdk=35 compileSdk=36
+- APK dex 内已包含 com.toolbox.localsend.core.server.LocalSendServer
+
+单元测试（合计 40，0 失败）
+- :app 19
+- :reader-core 6
+- :localsend-core 15（LocalSendProtocolTest 5 + LocalSendServerTest 10）
+  新增：prepareRejectionReturns403、abortedUploadNotifiesDiscard
+
+功能
+- 接收页新增严格兼容模式开关，切换重启服务；失败自动回退增强模式
+- 启动后 loopback /info 自检，防止“开关开了但收不到”
+- 标准模式落盘 MediaStore，拒绝回 403，中断清理残留
+
+未验证
+- 未与官方 LocalSend 客户端双设备实测
+- 严格模式不支持 TLS/断点续传（界面已注明）

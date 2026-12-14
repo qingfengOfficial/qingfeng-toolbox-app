@@ -1,0 +1,13 @@
+PASS SAF document is below selected tree
+PASS SAF document outside selected tree rejected
+PASS tree root itself is not treated as file
+PASS relative sibling image path resolved and plus preserved
+PASS encoded parent segment stays inside granted tree
+PASS path traversal above granted tree rejected
+PASS remote image URI is not resolved as SAF path
+PASS network-path reference rejected
+PASS fragment-only link is not a local image
+PASS encoded traversal rejected
+PASS EPUB relative chapter path decoded
+PASS EPUB internal fragment survives URI roundtrip
+PASS chapter-start anchor has stable key

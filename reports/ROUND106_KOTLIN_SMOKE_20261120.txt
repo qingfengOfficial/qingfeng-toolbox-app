@@ -1,0 +1,1 @@
+Round106 pan resolver JVM smoke PASS: 13 platform cases + text code + query code + unsupported host + deep-link encoding

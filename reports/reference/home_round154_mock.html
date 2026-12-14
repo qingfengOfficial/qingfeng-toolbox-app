@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>清风工具箱 · 首页入口加强（Round154）</title>
+<style>
+  :root{
+    --bg:#EDEFF3; --surface:#FFFFFF; --surface2:#E8EDF3; --line:#D5DCE4;
+    --text:#1A1C1E; --muted:#4B5560; --primary:#00A6B7;
+    --file:#B26824; --read:#3B8B58; --media:#B64D85; --life:#2B82AF;
+    --measure:#0C8F86; --design:#7C58C7; --system:#3A78C2; --data:#B26824; --growth:#3B8B58;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    width:1304px; padding:44px 56px 40px; background:var(--bg);
+    font-family:"Noto Sans CJK SC","Noto Sans SC",system-ui,sans-serif;
+    color:var(--text);
+  }
+  .head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:26px;}
+  .head h1{font-size:26px;font-weight:800;letter-spacing:.2px;}
+  .head h1 span{color:var(--primary);}
+  .head p{font-size:13px;color:#5D6772;margin-top:6px;}
+  .head .tag{font-size:12px;color:#5D6772;border:1px solid #CBD3DB;border-radius:999px;padding:6px 12px;background:#F7F9FB;}
+  .stage{display:grid;grid-template-columns:repeat(3,360px);gap:56px;}
+  .col .cap{display:flex;align-items:center;gap:8px;margin-bottom:12px;}
+  .col .cap b{font-size:15px;font-weight:700;}
+  .col .cap em{font-style:normal;font-size:11px;color:#6B7681;border:1px solid #CBD3DB;border-radius:6px;padding:2px 6px;}
+  .phone{
+    color:var(--text);
+    width:360px;height:780px;border-radius:34px;background:var(--bg);overflow:hidden;
+    border:1px solid #DCE2E8; box-shadow:0 18px 40px rgba(30,45,60,.10);
+    display:flex;flex-direction:column;
+  }
+  .phone.dark{--bg:#0B0E12;--surface:#15191E;--surface2:#222932;--line:#333C46;--text:#E7EAED;--muted:#AEB8C3;border-color:#242B33;}
+  .scroll{flex:1;overflow:hidden;padding:10px 16px 0;display:flex;flex-direction:column;gap:12px;}
+
+  /* hero */
+  .hero{position:relative;border-radius:26px;padding:15px 17px 13px;color:#fff;overflow:hidden;
+        background:linear-gradient(135deg,#00A6B7 0%,#2E8FB0 46%,#3FA07F 100%);}
+  .hero:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.16),transparent 58%);}
+  .hero>*{position:relative;}
+  .hero .top{display:flex;align-items:flex-start;gap:8px;}
+  .hero .brand{font-size:10px;letter-spacing:.4px;opacity:.82;}
+  .hero .greet{font-size:22px;font-weight:800;margin-top:2px;}
+  .hero .date{font-size:11px;opacity:.84;margin-top:3px;}
+  .hero .acts{margin-left:auto;display:flex;align-items:center;gap:8px;}
+  .pill{display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.18);border-radius:999px;padding:5px 9px;font-size:11px;font-weight:600;}
+  .icbtn{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-size:13px;}
+  .stats{display:flex;align-items:center;margin-top:14px;}
+  .stat{flex:1;display:flex;flex-direction:column;gap:1px;}
+  .stat b{font-size:19px;font-weight:800;line-height:1.1;}
+  .stat span{font-size:10px;opacity:.8;}
+  .vline{width:1px;height:26px;background:rgba(255,255,255,.24);margin:0 10px;}
+
+  /* search */
+  .search{height:46px;border-radius:16px;background:var(--surface);border:1px solid var(--line);
+          display:flex;align-items:center;gap:9px;padding:0 13px;color:#8A939C;font-size:13px;}
+
+  /* section label */
+  .slabel{display:flex;align-items:baseline;gap:7px;}
+  .slabel b{font-size:15px;font-weight:750;}
+  .slabel span{font-size:10px;color:var(--muted);opacity:.85;}
+
+  /* recent cards */
+  .recents{display:flex;gap:8px;overflow:hidden;
+    -webkit-mask-image:linear-gradient(to right,#000 86%,transparent 100%);
+    mask-image:linear-gradient(to right,#000 86%,transparent 100%);}
+  .rcard{width:140px;flex:0 0 140px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:10px 11px;
+         display:flex;flex-direction:column;gap:7px;}
+  .rcard .r1{display:flex;align-items:center;}
+  .rtile{width:26px;height:26px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:12px;}
+  .rcard .cat{margin-left:auto;font-size:9px;color:var(--muted);opacity:.66;}
+  .rcard .nm{font-size:12.5px;font-weight:700;}
+  .rcard .ds{font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+  /* quick entries */
+  .quick{display:grid;grid-template-columns:repeat(4,1fr);gap:11px 6px;}
+  .qe{display:flex;flex-direction:column;align-items:center;gap:6px;}
+  .qbox{width:52px;height:52px;border-radius:17px;display:flex;align-items:center;justify-content:center;font-size:21px;border:1px solid;}
+  .qe span{font-size:11px;font-weight:600;color:var(--text);}
+  .qe.legacy .qbox{background:rgba(0,166,183,.12);border-color:rgba(0,166,183,.18);}
+
+  /* chips */
+  .chips{display:flex;gap:7px;overflow:hidden;
+    -webkit-mask-image:linear-gradient(to right,#000 90%,transparent 100%);
+    mask-image:linear-gradient(to right,#000 90%,transparent 100%);}
+  .chip{display:flex;align-items:center;gap:5px;border-radius:999px;padding:6px 12px;font-size:11.5px;font-weight:600;
+        background:var(--surface);border:1px solid var(--line);color:var(--muted);white-space:nowrap;}
+  .chip.on{background:var(--primary);border-color:var(--primary);color:#fff;}
+  .chip small{font-size:9px;font-weight:500;opacity:.6;}
+  .chip.on small{opacity:.75;}
+
+  /* grid */
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:11px 12px 10px;
+        display:flex;flex-direction:column;gap:7px;min-height:124px;}
+  .card .c1{display:flex;align-items:center;}
+  .ctile{width:36px;height:36px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:17px;}
+  .star{margin-left:auto;font-size:14px;color:#A8B1BA;}
+  .card .t{font-size:13px;font-weight:700;}
+  .card .d{font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .meta{margin-top:auto;display:flex;align-items:center;gap:5px;font-size:9.5px;color:var(--muted);}
+  .dot{width:5px;height:5px;border-radius:50%;}
+  .badge{margin-left:auto;font-size:9px;border-radius:6px;padding:1px 5px;font-weight:700;}
+
+  /* recent chips legacy */
+  .oldchips{display:flex;gap:7px;overflow:hidden;}
+  .oldchip{display:flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:14px;background:var(--surface);
+          padding:8px 10px;font-size:11px;font-weight:600;white-space:nowrap;}
+
+  .foot{display:flex;justify-content:space-between;align-items:center;margin-top:24px;font-size:12px;color:#6B7681;}
+  .foot b{color:#33404B;}
+</style>
+</head>
+<body>
+  <div class="head">
+    <div>
+      <h1>首页入口加强 <span>·</span> Round 154</h1>
+      <p>左：现状（八个同色方块 / 无数量 / 生活工具重复铺卡）　右：加强后（分类着色 / 数量 / 最近使用大卡 / 二级页收拢）</p>
+    </div>
+    <div class="tag">v2.5.9 → v2.6.0 · 设计预览 · 未编译</div>
+  </div>
+
+  <div class="stage">
+    <!-- ============ 现在 ============ -->
+    <div class="col">
+      <div class="cap"><b>现在</b><em>八个同色入口 · 无数量感知</em></div>
+      <div class="phone">
+        <div class="scroll">
+          <div class="hero">
+            <div class="top">
+              <div>
+                <div class="brand">清风工具箱 · 本地优先</div>
+                <div class="greet">早上好</div>
+                <div class="date">12月5日 星期六</div>
+              </div>
+              <div class="acts">
+                <div class="pill"><span>☁</span><span>赣州 14°</span></div>
+                <div class="icbtn">📣</div>
+                <div class="icbtn">⚙</div>
+              </div>
+            </div>
+            <div class="stats">
+              <div class="stat"><b>36</b><span>全部工具</span></div>
+              <div class="vline"></div>
+              <div class="stat"><b>3</b><span>我的收藏</span></div>
+              <div class="vline"></div>
+              <div class="stat"><b>6</b><span>最近使用</span></div>
+            </div>
+          </div>
+
+          <div class="search"><span>🔍</span><span>搜索工具、功能或分类</span></div>
+
+          <div class="slabel"><b>最近使用</b><span>继续上一次的工作</span></div>
+          <div class="oldchips">
+            <div class="oldchip"><span>📖</span><span>小说阅读</span></div>
+            <div class="oldchip"><span>🧮</span><span>计算器</span></div>
+            <div class="oldchip"><span>📁</span><span>文件工具</span></div>
+          </div>
+
+          <div class="slabel"><b>快捷入口</b><span>不用搜索，直接进</span></div>
+          <div class="quick">
+            <div class="qe legacy"><div class="qbox">🧮</div><span>计算</span></div>
+            <div class="qe legacy"><div class="qbox">📁</div><span>文件</span></div>
+            <div class="qe legacy"><div class="qbox">📖</div><span>阅读</span></div>
+            <div class="qe legacy"><div class="qbox">🎧</div><span>音乐</span></div>
+            <div class="qe legacy"><div class="qbox">📅</div><span>日历</span></div>
+            <div class="qe legacy"><div class="qbox">📝</div><span>备忘</span></div>
+            <div class="qe legacy"><div class="qbox">⏰</div><span>闹钟</span></div>
+            <div class="qe legacy"><div class="qbox">📈</div><span>生活</span></div>
+          </div>
+
+          <div class="slabel"><b>全部工具</b><span>共 36 项 · 支持 Android 10 及以上</span></div>
+          <div class="chips">
+            <div class="chip on"><span>全部</span></div>
+            <div class="chip"><span>收藏</span></div>
+            <div class="chip"><span>计算</span></div>
+            <div class="chip"><span>文本</span></div>
+            <div class="chip"><span>文件</span></div>
+            <div class="chip"><span>生活</span></div>
+          </div>
+          <div class="grid">
+            <div class="card">
+              <div class="c1"><div class="ctile" style="background:rgba(0,166,183,.13);color:#00909F">🧮</div><span class="star">☆</span></div>
+              <div class="t"><span>计算器</span></div>
+              <div class="d"><span>普通与科学计算、历史记录</span></div>
+            </div>
+            <div class="card">
+              <div class="c1"><div class="ctile" style="background:rgba(0,166,183,.13);color:#00909F">📁</div><span class="star">☆</span></div>
+              <div class="t"><span>文件工具</span></div>
+              <div class="d"><span>打开、浏览、预览、转换</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 加强后 · 浅色 ============ -->
+    <div class="col">
+      <div class="cap"><b>加强后 · 浅色</b><em>分类色标 · 数量 · 大卡记忆</em></div>
+      <div class="phone">
+        <div class="scroll">
+          <div class="hero">
+            <div class="top">
+              <div>
+                <div class="brand">清风工具箱 · 本地优先</div>
+                <div class="greet">早上好</div>
+                <div class="date">12月5日 星期六</div>
+              </div>
+              <div class="acts">
+                <div class="pill"><span>☁</span><span>赣州 14°</span></div>
+                <div class="icbtn">📣</div>
+                <div class="icbtn">⚙</div>
+              </div>
+            </div>
+            <div class="stats">
+              <div class="stat"><b>31</b><span>全部工具</span></div>
+              <div class="vline"></div>
+              <div class="stat"><b>3</b><span>我的收藏</span></div>
+              <div class="vline"></div>
+              <div class="stat"><b>6</b><span>最近使用</span></div>
+            </div>
+          </div>
+
+          <div class="search"><span>🔍</span><span>搜索工具、功能或分类</span></div>
+
+          <div class="slabel"><b>最近使用</b><span>继续上一次的工作</span></div>
+          <div class="recents">
+            <div class="rcard">
+              <div class="r1"><div class="rtile" style="background:rgba(59,139,88,.13);color:var(--read)">📖</div><span class="cat">阅读</span></div>
+              <div class="nm"><span>小说阅读</span></div>
+              <div class="ds"><span>本地 TXT / EPUB 与在线书库</span></div>
+            </div>
+            <div class="rcard">
+              <div class="r1"><div class="rtile" style="background:rgba(0,166,183,.13);color:#00909F">🧮</div><span class="cat">计算</span></div>
+              <div class="nm"><span>计算器</span></div>
+              <div class="ds"><span>普通与科学计算、历史记录</span></div>
+            </div>
+            <div class="rcard">
+              <div class="r1"><div class="rtile" style="background:rgba(178,104,36,.13);color:var(--file)">📁</div><span class="cat">文件</span></div>
+              <div class="nm"><span>文件工具</span></div>
+              <div class="ds"><span>打开、浏览、预览、转换</span></div>
+            </div>
+          </div>
+
+          <div class="slabel"><b>快捷入口</b><span>不用搜索，直接进</span></div>
+          <div class="quick">
+            <div class="qe"><div class="qbox" style="background:rgba(0,166,183,.13);border-color:rgba(0,166,183,.2);color:#00909F">🧮</div><span>计算</span></div>
+            <div class="qe"><div class="qbox" style="background:rgba(178,104,36,.13);border-color:rgba(178,104,36,.2);color:var(--file)">📁</div><span>文件</span></div>
+            <div class="qe"><div class="qbox" style="background:rgba(59,139,88,.13);border-color:rgba(59,139,88,.2);color:var(--read)">📖</div><span>阅读</span></div>
+            <div class="qe"><div class="qbox" style="background:rgba(182,77,133,.13);border-color:rgba(182,77,133,.2);color:var(--media)">🎧</div><span>音乐</span></div>
+            <div class="qe"><div class="qbox" style="background:rgba(43,130,175,.13);border-color:rgba(43,130,175,.2);color:var(--life)">📅</div><span>日历</span></div>
+            <div class="qe"><div class="qbox" style="background:rgba(43,130,175,.13);border-color:rgba(43,130,175,.2);color:var(--life)">📝</div><span>备忘</span></div>
+            <div class="qe"><div class="qbox" style="background:rgba(43,130,175,.13);border-color:rgba(43,130,175,.2);color:var(--life)">⏰</div><span>闹钟</span></div>
+            <div class="qe"><div class="qbox" style="background:rgba(59,139,88,.13);border-color:rgba(59,139,88,.2);color:var(--growth)">📈</div><span>生活</span></div>
+          </div>
+
+          <div class="slabel"><b>全部工具</b><span>共 31 项 · 支持 Android 10 及以上</span></div>
+          <div class="chips">
+            <div class="chip on"><span>全部</span><small>31</small></div>
+            <div class="chip"><span>收藏</span><small>3</small></div>
+            <div class="chip"><span>计算</span><small>3</small></div>
+            <div class="chip"><span>文本</span><small>3</small></div>
+            <div class="chip"><span>文件</span><small>4</small></div>
+            <div class="chip"><span>生活</span><small>7</small></div>
+          </div>
+          <div class="grid">
+            <div class="card">
+              <div class="c1"><div class="ctile" style="background:rgba(0,166,183,.13);color:#00909F">🧮</div><span class="star" style="color:#00909F">★</span></div>
+              <div class="t"><span>计算器</span></div>
+              <div class="d"><span>普通与科学计算、历史记录</span></div>
+              <div class="meta"><span class="dot" style="background:#00909F"></span><span>计算</span><span class="badge" style="background:rgba(0,166,183,.12);color:#00909F">成熟</span></div>
+            </div>
+            <div class="card">
+              <div class="c1"><div class="ctile" style="background:rgba(178,104,36,.13);color:var(--file)">📁</div><span class="star">☆</span></div>
+              <div class="t"><span>文件工具</span></div>
+              <div class="d"><span>打开、浏览、预览、转换</span></div>
+              <div class="meta"><span class="dot" style="background:var(--file)"></span><span>文件</span><span class="badge" style="background:rgba(178,104,36,.12);color:var(--file)">核心</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 加强后 · 深色 ============ -->
+    <div class="col">
+      <div class="cap"><b>加强后 · 深色</b><em>同一套层级，换主题不掉对比度</em></div>
+      <div class="phone dark">
+        <div class="scroll">
+          <div class="hero">
+            <div class="top">
+              <div>
+                <div class="brand">清风工具箱 · 本地优先</div>
+                <div class="greet">晚上好</div>
+                <div class="date">12月5日 星期六</div>
+              </div>
+              <div class="acts">
+                <div class="pill"><span>☁</span><span>赣州 14°</span></div>
+                <div class="icbtn">📣</div>
+                <div class="icbtn">⚙</div>
+              </div>
+            </div>
+            <div class="stats">
+              <div class="stat"><b>31</b><span>全部工具</span></div>
+              <div class="vline"></div>
+              <div class="stat"><b>3</b><span>我的收藏</span></div>
+              <div class="vline"></div>
+              <div class="stat"><b>6</b><span>最近使用</span></div>
+            </div>
+          </div>
+
+          <div class="search"><span>🔍</span><span>搜索工具、功能或分类</span></div>
+
+          <div class="slabel"><b>最近使用</b><span>继续上一次的工作</span></div>
+          <div class="recents">
+            <div class="rcard">
+              <div class="r1"><div class="rtile" style="background:rgba(59,139,88,.22);color:#7FC79A">📖</div><span class="cat">阅读</span></div>
+              <div class="nm"><span>小说阅读</span></div>
+              <div class="ds"><span>本地 TXT / EPUB 与在线书库</span></div>
+            </div>
+            <div class="rcard">
+              <div class="r1"><div class="rtile" style="background:rgba(0,166,183,.22);color:#57CDD9">🧮</div><span class="cat">计算</span></div>
+              <div class="nm"><span>计算器</span></div>
+              <div class="ds"><span>普通与科学计算、历史记录</span></div>
+            </div>
+            <div class="rcard">
+              <div class="r1"><div class="rtile" style="background:rgba(178,104,36,.24);color:#D89A5E">📁</div><span class="cat">文件</span></div>
+              <div class="nm"><span>文件工具</span></div>
+              <div class="ds"><span>打开、浏览、预览、转换</span></div>
+            </div>
+          </div>
+
+          <div class="slabel"><b>快捷入口</b><span>不用搜索，直接进</span></div>
+          <div class="quick">
+            <div class="qe"><div class="qbox" style="background:rgba(0,166,183,.18);border-color:rgba(0,166,183,.3);color:#57CDD9">🧮</div><span>计算</span></div>
+            <div class="qe"><div class="qbox" style="background:rgba(178,104,36,.2);border-color:rgba(178,104,36,.34);color:#D89A5E">📁</div><span>文件</span></div>
+            <div class="qe"><div class="qbox" style="background:rgba(59,139,88,.2);border-color:rgba(59,139,88,.34);color:#7FC79A">📖</div><span>阅读</span></div>
+            <div class="qe"><div class="qbox" style="background:rgba(182,77,133,.2);border-color:rgba(182,77,133,.34);color:#E090BC">🎧</div><span>音乐</span></div>
+            <div class="qe"><div class="qbox" style="background:rgba(43,130,175,.2);border-color:rgba(43,130,175,.34);color:#7FB6DA">📅</div><span>日历</span></div>
+            <div class="qe"><div class="qbox" style="background:rgba(43,130,175,.2);border-color:rgba(43,130,175,.34);color:#7FB6DA">📝</div><span>备忘</span></div>
+            <div class="qe"><div class="qbox" style="background:rgba(43,130,175,.2);border-color:rgba(43,130,175,.34);color:#7FB6DA">⏰</div><span>闹钟</span></div>
+            <div class="qe"><div class="qbox" style="background:rgba(59,139,88,.2);border-color:rgba(59,139,88,.34);color:#7FC79A">📈</div><span>生活</span></div>
+          </div>
+
+          <div class="slabel"><b>全部工具</b><span>共 31 项 · 支持 Android 10 及以上</span></div>
+          <div class="chips">
+            <div class="chip on" style="background:#47BFCB;border-color:#47BFCB;color:#062B2F"><span>全部</span><small>31</small></div>
+            <div class="chip"><span>收藏</span><small>3</small></div>
+            <div class="chip"><span>计算</span><small>3</small></div>
+            <div class="chip"><span>文本</span><small>3</small></div>
+            <div class="chip"><span>文件</span><small>4</small></div>
+            <div class="chip"><span>生活</span><small>7</small></div>
+          </div>
+          <div class="grid">
+            <div class="card">
+              <div class="c1"><div class="ctile" style="background:rgba(71,191,203,.18);color:#7FD6DE">🧮</div><span class="star" style="color:#57CDD9">★</span></div>
+              <div class="t"><span>计算器</span></div>
+              <div class="d"><span>普通与科学计算、历史记录</span></div>
+              <div class="meta"><span class="dot" style="background:#57CDD9"></span><span>计算</span><span class="badge" style="background:rgba(71,191,203,.18);color:#7FD6DE">成熟</span></div>
+            </div>
+            <div class="card">
+              <div class="c1"><div class="ctile" style="background:rgba(216,154,94,.18);color:#D89A5E">📁</div><span class="star">☆</span></div>
+              <div class="t"><span>文件工具</span></div>
+              <div class="d"><span>打开、浏览、预览、转换</span></div>
+              <div class="meta"><span class="dot" style="background:#D89A5E"></span><span>文件</span><span class="badge" style="background:rgba(216,154,94,.18);color:#D89A5E">核心</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span>设计参照：<b>Material 3 Cards</b>（网格内卡片共面、筛选项放在卡片集合之外）· <b>Material 3 Menus</b>（入口分组与溢出）</span>
+    <span>图标为演示占位，实机使用 Material Icons</span>
+  </div>
+</body>
+</html>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 夜间同样用品牌青底：图标自带青底，换成深色会在启动瞬间露出一个青色方块。 -->
+    <style name="Theme.ToolboxApp" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">#00ADC2</item>
+        <item name="android:windowSplashScreenBackground">#00ADC2</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+    </style>
+</resources>

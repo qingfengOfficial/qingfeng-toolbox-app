@@ -1,0 +1,11 @@
+Round102 Android Gradle 编译状态
+
+命令：./gradlew :app:compileDebugKotlin --no-daemon
+状态：失败（Gradle Wrapper 下载阶段，尚未进入项目构建）
+错误：java.net.UnknownHostException: mirrors.cloud.tencent.com
+分发包：gradle-8.11.1-all.zip
+配置：gradle/wrapper/gradle-wrapper.properties 未修改
+配置 SHA-256（前后相同）：387ff74b2414575ecf304912af4c94a8386a73d9fcbfd19e4f926c7704541efb
+ANDROID_HOME / ANDROID_SDK_ROOT：当前环境均未配置
+APK：未生成
+真机测试：未执行

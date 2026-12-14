@@ -1,0 +1,50 @@
+清风工具箱 v2.3 Round123 验证记录
+日期：2026-11-30
+基线：Round122
+范围：LocalSend 核心协议原生接入，不涉及其他模块功能改造。
+
+A. LocalSend 原生接入专项
+- tools/test_round123_localsend_native_core.py: 21/21 PASS
+- tools/test_round95_localsend_finalizer.py: PASS
+- tools/test_round96_transfer_readiness.py: 8/8 PASS
+- tools/test_round103_unified_localsend_transfer_center.py: 14/14 PASS
+
+B. 云枢与通用传输回归
+- tools/test_round104_native_cloud_share.py: 26/26 PASS
+- tools/round95_cloud_lan_static_test.py: 28/28 PASS
+- tools/test_round92_transfer_engine.py: 23/23 PASS
+
+C. 全项目质量门禁
+- tools/qf_quality_gate.py: XML 151/151
+- Kotlin source files scanned: 460
+- Composable destinations inspected: 80; duplicate routes: 0
+- Android resource references inspected: 159; unresolved references: 0
+- Errors: 0; warnings: 0
+- tools/qf_security_regression_check.py: 17/17 PASS
+- tools/test_round118_about_update_announcement.py: 31/31 PASS
+
+D. Kotlin 语法扫描
+对本轮改动的 LocalSendHostEntryScreen.kt、FileShareScreen.kt、LanShareService.kt、AppVersion.kt 执行独立 kotlinc 检查。
+独立 kotlinc 不带 Android/Compose/项目依赖 classpath，因此无法完成类型解析，命令返回非零；已过滤检查 Kotlin parser/syntax 类错误，没有发现 expecting/unexpected tokens/unclosed 等语法诊断。
+该检查不能替代 Gradle Kotlin 编译。
+
+E. Android 工程编译尝试
+执行：./gradlew :app:compileDebugKotlin --no-daemon
+结果：Gradle Wrapper 下载 gradle-9.0.0-all.zip 时失败：
+UnknownHostException: mirrors.cloud.tencent.com
+尚未进入 Gradle 或 Kotlin 工程编译阶段。未修改原 Gradle 镜像配置。
+
+F. 尚未完成的验收
+- 未生成 APK。
+- 未进行真实 Android 设备运行测试。
+- 未进行两台清风设备的双向互传测试。
+- 未进行清风与官方 LocalSend 不同版本的互通矩阵测试。
+- 网络切换、Wi-Fi AP 隔离和大文件真实环境仍待设备验收。
+
+G. 明确实现约束
+- 不接入 Flutter AAR / Add-to-app / MethodChannel / Flutter Activity。
+- 不加入 Boom 任何依赖、模块、服务或页面。
+- 清风 UI 使用 Jetpack Compose；传输核心使用 Kotlin 原生 LanShareService。
+- 上游 LocalSend 仅保留 packages/core 协议参考、Apache-2.0 LICENSE、README、CHANGELOG；完整 Flutter 客户端、Dart/Rust FFI isolate 桥接、CLI、服务器与发布素材已从源码包移除。
+- LocalSend 页面和服务端均不包含聊天、浏览器分享页面、远程 APK 列表/导出功能。
+- 云枢目录共享仍保持独立入口和独立服务，不与 LocalSend v2.2 协议合并。

@@ -1,0 +1,42 @@
+清风工具箱 v2.3 Round106 验证摘要
+基线：Round104 双模式局域网传输中心
+范围：YunX 1.3.1 完整源码模块内嵌接入
+
+STATIC INTEGRATION
+- Round106 static checks: 41/41 PASS
+- Android XML: 231 parsed, 0 parse errors
+- Round106 migrated pan resolver: 16/16 PASS
+
+JVM SMOKE
+- PanShareDetector: 13 domain/provider examples PASS
+- text extraction code PASS
+- URL query extraction code PASS
+- unsupported host rejection PASS
+- deep-link URL encoding PASS
+
+EXISTING FEATURE REGRESSION
+- Round104 native Cloud LAN Share: 26/26 PASS
+- Round103 unified LocalSend transfer center: 22/22 PASS
+
+ANDROID BUILD
+Command: ./gradlew :app:compileDebugKotlin --stacktrace
+Gradle Wrapper URL: https://mirrors.cloud.tencent.com/gradle/gradle-9.0.0-all.zip
+Result: BLOCKED BEFORE GRADLE STARTUP
+Error: java.net.UnknownHostException: mirrors.cloud.tencent.com
+No Kotlin/Android compilation result. No APK generated. No real-device validation.
+The Gradle mirror URL was preserved exactly; no mirror change was made.
+
+NOT YET VERIFIED ON DEVICE
+- Login/account authentication against each cloud provider.
+- Current live media resolve and preview for every provider.
+- Actual downloads, pause/resume, process death recovery, large files, and storage permissions.
+- Keystore migration/key invalidation/recovery on Android 10+ devices.
+- Gopeed native kernel install/start on each supported ABI.
+- External share intents and Activity-alias routing on OEM launchers.
+
+SECURITY / DATA CAVEATS
+- Keystore AES-256-GCM now protects account credentials, media cookies, GitHub Token, request headers, and alternate sources.
+- Download task primary/media direct URL fields remain plaintext Room columns and may contain short-lived signed parameters; avoid exporting raw yunx.db.
+- Previous standalone YunX app database/account/tasks are not auto-migrated to the toolbox sandbox. Supported encrypted account backup/restore can move accounts; task history/cache migration is not promised.
+- Adult/restricted media ratings or missing/unknown public-rating metadata are blocked in the media-artwork parser before URLs/tasks are created.
+- AGPL-3.0 covers the YunX-derived combined distribution; unrelated third-party dependency licenses remain separately applicable and require final redistribution review.

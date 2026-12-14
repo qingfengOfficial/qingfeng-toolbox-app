@@ -1,0 +1,20 @@
+Round95 validation log — 2026-11-12
+Baseline: ToolboxApp v2.2 Round94
+
+[PASS] round95_cloud_lan_static_test.py: 29/29
+[PASS] AndroidManifest.xml parsed with Python ElementTree
+[PASS] Embedded Cloud LAN browser JavaScript extracted and passed node --check
+[PASS] prepare_flutter_module.sh passed bash -n
+[PASS] finalize_host_integration.sh passed bash -n
+[PASS] LocalSend finalizer fixture: generated debug/release Maven coordinates merged, Manifest parsed, second run idempotent
+[PASS] Kotlin parser scan: no syntax diagnostics (expecting/unexpected tokens/unclosed); Android and Compose symbols unavailable, so this is NOT a type-check or compile.
+
+[BLOCKED] ./gradlew :app:compileDebugKotlin --offline
+Reason: Gradle Wrapper attempted to download configured Gradle 8.11.1 distribution from mirrors.cloud.tencent.com; DNS returned UnknownHostException. Existing mirror configuration was not changed.
+
+[NOT RUN] Flutter pub get / flutter build aar / LocalSend host finalizer
+Reason: Flutter and Dart SDKs are not installed in this environment; Rust 1.97.1 and Android SDK are also unavailable.
+
+[NOT RUN] assembleDebug / APK / Android device test / two-device LocalSend interoperability / cloud share Wi-Fi real-device test.
+
+Do not interpret static assertions as runtime verification. LocalSend full upstream replacement remains pending until AAR build, host compile and two-device tests pass.

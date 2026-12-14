@@ -1,0 +1,6 @@
+Command: ./gradlew :app:compileDebugKotlin --no-daemon --stacktrace
+Result: BLOCKED before Gradle startup.
+Gradle Wrapper attempted to download:
+https://mirrors.cloud.tencent.com/gradle/gradle-8.11.1-all.zip
+Failure: java.net.UnknownHostException: mirrors.cloud.tencent.com
+No build result is claimed. Existing mirror configuration was not changed.

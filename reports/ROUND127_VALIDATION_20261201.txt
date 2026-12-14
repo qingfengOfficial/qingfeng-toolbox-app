@@ -1,0 +1,26 @@
+Round127 Validation — 2026-12-01
+Baseline: uploaded 清风工具箱_v2.3_Round126_YunX清风原生UI嵌入_20261201_src.tar.gz
+
+PASS: Round127 YunX workspace UI contract 10/10
+PASS: Round126 Qingfeng Compose embedding regression 15/15
+PASS: Round106 YunX integration/security/manifest regression 42/42
+PASS: Round105 resolver route regression 17/17
+PASS: qf_quality_gate.py
+  XML parsed: 151/151
+  Kotlin files scanned: 463
+  Composable destinations: 80
+  duplicate routes: 0
+  unresolved resources: 0
+  errors: 0
+  warnings: 0
+
+Not performed:
+- Full Android Gradle Kotlin/Compose compilation
+- APK generation
+- Installation or runtime testing on Android hardware
+- Real cloud-drive login, browse, resolve, and download tests
+
+Notes:
+- No YunX parser, account credential, download engine, task schema, raw URL field, Room migration, or historical download data was changed.
+- No LocalSend, Cloud LAN, music, video, or reader business code was changed.
+- No AAR or Boom dependency was added.

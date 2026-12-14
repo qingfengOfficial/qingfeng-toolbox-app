@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- All values are milliseconds. Tweak the class-native launch transition here. -->
+    <integer name="entry_splash_hold_ms">520</integer>
+    <integer name="entry_splash_fade_in_ms">180</integer>
+    <integer name="entry_splash_scale_in_ms">380</integer>
+    <integer name="entry_splash_fade_out_ms">240</integer>
+    <integer name="entry_splash_scale_out_ms">280</integer>
+    <integer name="entry_logo_settle_ms">460</integer>
+
+    <!-- Global motion tokens. Keep transitions short and subtle for a native Android feel. -->
+    <integer name="qf_nav_enter_ms">190</integer>
+    <integer name="qf_nav_exit_ms">145</integer>
+    <integer name="qf_press_ms">130</integer>
+    <integer name="qf_item_enter_ms">220</integer>
+    <integer name="qf_item_stagger_ms">24</integer>
+    <integer name="qf_item_stagger_limit">8</integer>
+    <integer name="qf_success_ms">260</integer>
+</resources>

@@ -1,0 +1,192 @@
+ROUND44 STATIC REGRESSION
+UTC 2026-10-23 04:47:05
+
+=== quality gate ===
+Qingfeng Toolbox v2.2 — offline static quality gate
+XML files parsed: 143/143
+Kotlin source files scanned: 269
+Composable destination declarations inspected: 71; duplicate destination routes: 0
+Android resource references inspected: 135; unresolved resource references: 0
+Performance hotspot scan: runBlocking and synchronous sleep sites checked
+Errors: 0; warnings: 0
+Static checks passed. This does not replace Android/Kotlin compilation or device testing.
+exit=0
+
+=== tools/test_round44_music_account_center.py ===
+PASS  six platform account providers are declared
+PASS  official platform web login and cookie collection are wired
+PASS  platform session secrets are encrypted with Keystore AES-GCM
+PASS  encrypted platform sessions persist and can be restored
+PASS  logout removes saved state and clears platform cookies in the embedded WebView
+PASS  NetEase account playlist requests stay on the official HTTPS host
+PASS  QQ playlist and playlist-detail adapters are implemented
+PASS  Bilibili audio playlist and track adapters are implemented
+PASS  other providers have a unified playlist-bridge contract
+PASS  Qishui source ID is normalized for bridges that use the common soda identifier
+PASS  remote session forwarding is constrained to trusted transport and not the default music proxy
+PASS  account playlist and track models parse artwork and metadata
+PASS  session cookies are accepted only for the selected platform's allowlisted hosts
+PASS  authenticated HTTP calls do not forward cookies across redirects
+PASS  bridge adapters accept both object and top-level array JSON responses
+PASS  account center is reachable from the Music Mine page
+PASS  account playlist UI displays remote covers and metadata
+PASS  playlist view can start a queue instead of requiring one-song-at-a-time playback
+PASS  track list supports local title/artist/album filtering
+PASS  discover song rows expose platform and duration metadata
+PASS  playlist cards avoid misleading zero counts and compact play counts
+21/21 Round 44 static assertions passed
+exit=0
+
+=== tools/test_round43_rankings_and_book_covers.py ===
+PASS  hot/new/rising/original channels dispatch through selected platform
+PASS  QQ uses separate official rank IDs for hot/new/rising/original
+PASS  Kuwo has a dedicated ranking endpoint and fallback
+PASS  Kugou has a dedicated ranking endpoint and fallback
+PASS  platform rank results preserve original platform song metadata
+PASS  ranking caches are invalidated when selected platform changes
+PASS  changing source while a ranking channel is open reloads that channel
+PASS  custom source extracts common cover rule fields
+PASS  cover URL is normalized relative to the final search URL
+PASS  online book model carries optional cover URL
+PASS  online results render actual cover images
+PASS  failed/missing cover URLs keep a visible fallback
+PASS  book cover persists to shelf and remains backward compatible
+PASS  saved shelf cards also display remote cover art
+PASS  book source manager retains explicit list and empty-state UI
+15/15 Round 43 ranking/cover assertions passed
+exit=0
+
+=== tools/test_round42_video_io.py ===
+PASS  startup media lists use empty local defaults
+PASS  startup snapshot reads all media collections
+PASS  startup storage snapshot is dispatched to IO
+PASS  startup and writes share one coroutine mutex
+PASS  startup loading state is visible until hydration completes
+PASS  play starts immediately while recent-history write runs asynchronously
+PASS  favorite JSON read-modify-write runs on IO
+PASS  periodic progress writes are serialized and off main
+PASS  manual progress persistence remains serialized on IO
+PASS  local media add waits for IO persistence before starting playback
+PASS  local media removal runs on IO and reports failure
+PASS  document-provider display-name query is kept off the main thread
+PASS  shared store IO path surfaces persistence errors to the user
+
+13/13 Round 42 video IO assertions passed.
+exit=0
+
+=== tools/test_round41_maturity.py ===
+PASS  lyrics writes record the generation that created the snapshot
+PASS  lyrics write detects clear racing after disk write
+PASS  raced stale lyric snapshot is removed before releasing disk mutex
+PASS  normal lyric write updates disk count only for current generation
+PASS  manual video progress save dispatches JSON store work to IO
+PASS  video progress values are captured before asynchronous save
+PASS  navigation callback runs after progress persistence attempt
+PASS  progress-save error feedback survives next/previous navigation
+PASS  manual progress save refreshes both recent and local library snapshots
+PASS  BackHandler waits for progress save before leaving player
+PASS  previous/next actions wait for progress save before changing item
+
+11/11 Round 41 maturity assertions passed.
+exit=0
+
+=== tools/test_custom_source_reader_flow.py ===
+PASS  custom search results open through the source reader
+PASS  custom source table of contents is requested from the rule engine
+PASS  chapter bodies are read with ruleContent and source cache
+PASS  chapter selection exposes a reader UI
+PASS  reader has previous/next chapter navigation
+PASS  reading font size can be adjusted
+PASS  chapter changes persist local reading progress
+PASS  saved custom books reopen through source reader instead of raw HTML viewer
+PASS  system Back returns to contents before closing the reader
+PASS  request race guards bind results to source, book URL and chapter index
+PASS  shelf repository preserves chapter index and position
+11/11 custom-source reader regression assertions passed.
+exit=0
+
+=== tools/test_book_source_compatibility.py ===
+PASS  strict validate function removed
+PASS  single and array/nested JSON extraction
+PASS  missing source fields do not block import
+PASS  raw source JSON persisted without normalizing source rules
+PASS  duplicates support skip/update/keep
+PASS  persistent IDs allow duplicate source URLs
+PASS  rule editor no longer validates source schema
+PASS  search engine handles missing rules at search time
+PASS  UI exposes duplicate handling modes
+PASS  import confirmation is not gated by invalid-source count
+PASS  URL import shares mirror fallback
+11/11 permissive-import regression assertions passed
+exit=0
+
+=== tools/test_playback_weather_alarm_regression.py ===
+PASS  lyrics cache exposes asynchronous persisted lookup
+PASS  lyrics disk JSON is accessed from IO context
+PASS  concurrent cache read/write merge uses a mutex
+PASS  lyrics cache size is bounded
+PASS  cleared lyric cache cannot be repopulated by stale disk reads
+PASS  all lyrics fetch paths use async cache reads
+PASS  lyric clock interpolates only in active lyric view
+PASS  lyric active line follows interpolated clock
+PASS  video progress persistence is dispatched to IO
+PASS  video local media library snapshot refreshes after progress writes
+PASS  local media library progress is persisted separately
+PASS  current weather carries explicit validity
+PASS  service rejects malformed current weather payloads
+PASS  current weather failure reports an error instead of returning a default sunny value
+PASS  valid current observation can stand alone without a timestamp
+PASS  weather parsing rejects nonnumeric temperature and leaves unknown wind blank
+PASS  fallback weather observation is explicitly marked valid
+PASS  alert API failure is distinct from a successful empty alert list
+PASS  partial hourly/air responses do not invent clear-sky or good-air values
+PASS  cache persists weather validity for restart
+PASS  main weather screen does not display placeholder temperature as real
+PASS  legacy weather screen restores/saves cache asynchronously
+PASS  cancelled weather requests do not trigger fallback work
+PASS  alarm scheduling exposes detailed result
+PASS  Android 12+ no-exact-permission path is explicitly inexact
+PASS  existing boolean scheduling API remains compatible
+PASS  clock UI informs user when system may delay alarms
+PASS  domain alarm save propagates actual scheduling failures
+PASS  reader/video/music modules are explicitly full-screen
+PASS  tool/file/life detail routes are kept free of bottom chrome
+PASS  bottom capsule visibility uses full-screen route classifier
+
+31/31 playback/weather/alarm regression assertions passed.
+exit=0
+
+=== tools/test_reader_video_motion.py ===
+PASS  Reader hub tab transition combines slide, fade and subtle scale
+PASS  Video hub has its own directional transition
+PASS  Reader top chrome animates in and out
+PASS  Reader progress chrome animates without animating the long reading text
+PASS  Reader bottom chrome has a separate gentle entrance
+PASS  Reader loading view includes a progress indicator
+PASS  Shelf and grid progress fills interpolate
+PASS  Video playback progress interpolates over a short duration
+PASS  Poster cards have a pressed scale response
+PASS  Player timer notice uses transient enter/exit motion
+PASS  Playback status and retry controls animate as one grouped panel
+PASS  Motion respects the user setting and no perpetual animation loop was introduced
+
+12/12 motion regression assertions passed.
+exit=0
+
+=== tools/test_video_player_layout.py ===
+PASS  portrait player uses a dedicated 16:9 cinema frame
+PASS  player view fills the bounded cinema frame
+PASS  metadata is grouped into horizontally scrollable chips
+PASS  primary play/pause action is prominent
+PASS  previous and next controls remain available
+PASS  seek controls remain available
+PASS  progress displays current and total time
+PASS  settings actions scroll horizontally instead of compressing
+PASS  audio, subtitle, quality and aspect controls remain connected
+PASS  auto-next and sleep timer remain present
+PASS  fullscreen player branch remains present
+PASS  playback failure retry remains present
+
+12/12 video-player layout assertions passed.
+exit=0
+

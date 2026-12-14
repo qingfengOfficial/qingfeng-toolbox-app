@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_bg">#00A6B7</color>
+    <!-- Theme-aware semantic status colors. Keep these independent from module accent colors. -->
+    <color name="qf_status_success_light">#197A4B</color>
+    <color name="qf_status_success_dark">#6FD7A8</color>
+    <color name="qf_status_warning_light">#9A5B00</color>
+    <color name="qf_status_warning_dark">#FFCC80</color>
+    <color name="qf_status_error_light">#B3261E</color>
+    <color name="qf_status_error_dark">#FFB4AB</color>
+</resources>

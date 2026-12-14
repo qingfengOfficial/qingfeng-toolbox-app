@@ -1,0 +1,32 @@
+清风工具箱 v2.3 — Round129 验证记录
+日期：2026-12-02
+基线：Round128
+
+专项与历史回归：
+- test_round129_yunx_share_detail.py: 15/15 PASS
+- test_round128_yunx_download_status_cards.py: 13/13 PASS
+- test_round127_yunx_workspace_ui.py: 10/10 PASS
+- test_round126_yunx_qingfeng_compose.py: 15/15 PASS
+- test_round106_yunx_full_embed.py: 42/42 PASS
+- test_round105_pan_resolver.py: 17/17 PASS
+- qf_security_regression_check.py: 17/17 PASS
+
+全项目静态质量门禁：
+- XML 解析：151/151
+- Kotlin 源码扫描：463 个文件
+- Compose 导航目的地：80 个；重复路由 0
+- Android 资源引用：159 个；未解析资源 0
+- Errors: 0; Warnings: 0
+
+数据模型边界（Round128 归档与 Round129 工作目录 SHA-256 对比）：
+- ShareModels.kt: a5613e7f07a9519f061621fad9462341c6e4fd4558c3a5dca9cc6a92473d0e47 (unchanged)
+- DownloadTaskEntity.kt: 4fa513556081a7fa372a1df84f5dcf97a92e0ecb4ee4656a69f270ab12f8853a (unchanged)
+- ResolveViewModel.kt: d9e37f36e4ef0843f4e4d14bc59cb26743d6e0731d805627cbc4d5e9a80f87c3 (unchanged)
+
+Android compile attempt:
+Command: ./gradlew :app:compileDebugKotlin --offline --no-daemon
+Result: FAILED before Gradle startup. Wrapper attempted https://mirrors.cloud.tencent.com/gradle/gradle-9.0.0-all.zip; DNS error: java.net.UnknownHostException: mirrors.cloud.tencent.com.
+No mirror settings changed. No APK built. No device UI test. No live cloud parse/download test.
+
+Release boundary:
+Source-only candidate. Do not label as compile-verified or device-verified release.

@@ -1,0 +1,10 @@
+Round73 验证记录
+日期：2026-11-03
+基线：Round72
+
+1. tools/test_round73_melox_lyrics.py：32/32 静态断言通过。
+2. tools/test_*.py：37/37 脚本通过（包含本轮专项测试）；每项独立执行，15 秒超时保护。
+3. Kotlin LyricParser 隔离编译：通过。使用 kotlinc 1.9.0，临时 org.json stub，仅用于隔离验证语法与算法入口。
+4. Kotlin lyric harness：通过。覆盖 LRC 多时间标签与 offset、YRC 绝对逐字时间、翻译/罗马音轨合并、activeIndex。
+5. Android Gradle 编译、APK 打包、真机播放：未执行。当前容器无 Android SDK；以上测试不等同于 Android 全工程编译或设备验收。
+6. 许可证：应用内已提供 MeloX GPL-3.0 来源披露和许可证全文查看；清风根 LICENSE 与 GPL 组合分发兼容性仍待权利人决策，未擅自改写根 LICENSE。

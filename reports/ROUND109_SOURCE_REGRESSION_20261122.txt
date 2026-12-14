@@ -1,0 +1,15 @@
+PASS  upstream BookSource parser is the normalization entry
+PASS  old Legado field mapping is reused
+PASS  runtime view preserves raw unknown fields by copying the JSON
+PASS  runtime view normalizes all five upstream rule groups
+PASS  source import still persists original JSON
+PASS  search uses normalized BookSource runtime config
+PASS  explore accepts old categorized URLs and JS-returned data
+PASS  explore parser also accepts JSON arrays and objects
+PASS  TOC chapter and whole-book stages normalize the source
+PASS  dynamic header rules use Reader Rhino
+PASS  AnalyzeRule remains injected with Reader Rhino and ajax bridge
+PASS  Reader Rhino AJAX retains private-network and redirect safeguards
+PASS  music QuickJS stays outside source runtime
+PASS  no direct URL encryption/migration was introduced
+14/14 Round109 book-source refactor assertions passed

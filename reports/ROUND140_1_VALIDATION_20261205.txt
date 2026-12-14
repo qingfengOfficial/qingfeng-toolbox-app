@@ -1,0 +1,9 @@
+Round140.1 icon fix validation (2026-12-05)
+build: ./gradlew :app:assembleDebug :app:testDebugUnitTest -> BUILD SUCCESSFUL
+tests: app=25 failures=0
+package: com.toolbox.allinone versionCode=12 versionName=2.3.7
+icon: application icon resolves to res/mipmap-anydpi-v26/ic_launcher.xml (v33 monochrome removed)
+splash: values-v31 / values-night-v31 windowSplashScreenAnimatedIcon=@drawable/ic_app_mark
+notification: CloudLanShareService setSmallIcon -> R.drawable.ic_notification
+apk arm64: 175774510 bytes sha256=fb3206876e2be62332edfd517aae1664f78861bd08eabd429205df7853fb1d68
+apk universal: 216503348 bytes sha256=bd0fb244e2c5ffbbe2a0ba936fc372c623ff9e40eda17a01aa68baa278ebccbe

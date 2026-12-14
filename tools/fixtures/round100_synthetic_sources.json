@@ -1,0 +1,35 @@
+[
+  {
+    "bookSourceName": "Synthetic CSS GET",
+    "bookSourceUrl": "https://reader.example.test",
+    "bookSourceType": 0,
+    "searchUrl": "/search?q={{key}}",
+    "ruleSearch": {"bookList": ".book", "name": ".title@text", "bookUrl": ".title@href"},
+    "ruleBookInfo": {"name": "h1@text", "author": ".author@text"},
+    "ruleToc": {"chapterList": ".chapter", "chapterName": "a@text", "chapterUrl": "a@href"},
+    "ruleContent": {"content": ".content@html"},
+    "ruleExplore": {}
+  },
+  {
+    "bookSourceName": "Synthetic POST Headers",
+    "bookSourceUrl": "https://reader.example.test",
+    "bookSourceType": 0,
+    "searchUrl": "/search,{'method':'post','body':'q={{key}}&page={{page}}','charset':'UTF-8','headers':{'X-Requested-With':'XMLHttpRequest','Referer':'https://reader.example.test/'}}",
+    "ruleSearch": {"bookList": "$.items[*]", "name": "name", "bookUrl": "url"},
+    "ruleBookInfo": {"name": "name"},
+    "ruleToc": {"chapterList": "$.chapters[*]", "chapterName": "title", "chapterUrl": "url"},
+    "ruleContent": {"content": "content"},
+    "ruleExplore": {}
+  },
+  {
+    "bookSourceName": "Synthetic Script URL",
+    "bookSourceUrl": "https://reader.example.test",
+    "bookSourceType": 0,
+    "searchUrl": "@js: url = baseUrl + '/search?q=' + encodeURIComponent(key); url",
+    "ruleSearch": {"bookList": ".book", "name": ".title@text", "bookUrl": ".title@href"},
+    "ruleBookInfo": {"name": "h1@text"},
+    "ruleToc": {"chapterList": ".chapter", "chapterName": "a@text", "chapterUrl": "a@href"},
+    "ruleContent": {"content": ".content@html"},
+    "ruleExplore": {}
+  }
+]

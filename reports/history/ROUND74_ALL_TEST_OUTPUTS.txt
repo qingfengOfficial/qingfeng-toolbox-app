@@ -1,0 +1,95 @@
+PASS  MeloX typed catalog separation is represented
+PASS  album search parses albums instead of treating songs as album rows
+PASS  artist search parses artists instead of treating them as songs
+PASS  playlist search retains playlist identity and play-count metadata
+PASS  dedicated catalog search returns a distinct MusicCatalogEntry model
+PASS  dedicated search screen keeps catalog results separate from playable songs
+PASS  album detail exposes metadata and track list
+PASS  artist detail loads identity, hot songs and albums
+PASS  album details expose clickable linked artist entities
+PASS  MeloX top artist ranking is adapted
+PASS  catalog results navigate to type-specific detail routes
+PASS  playlist results navigate to the existing playlist detail
+PASS  discover search does not play or download catalog entities
+PASS  discover search clears stale results when catalog type changes
+PASS  non-song catalog results do not show play-all
+PASS  search result row distinguishes catalog result type
+PASS  album / artist detail screens are registered
+PASS  album / artist detail screen supports tracks and related albums
+PASS  MeloX official/global chart grouping is implemented
+PASS  chart items show creator/copywriter metadata
+PASS  official and global charts are independently grouped
+PASS  direct chart parser no longer discards untyped charts
+PASS  direct chart parser supports wrapped response arrays
+PASS  all catalog-related MeloX source references are retained
+PASS  third-party register records actual catalog migration and source boundaries
+PASS  resolver layer budget uses a monotonic clock
+PASS  URL probe TTL and deadline use a monotonic clock
+27/27 checks passed
+PASS  MeloX GPL SPDX identifier preserved
+PASS  MeloX source attribution is retained
+PASS  LRC multiple timestamp parsing
+PASS  LRC offset metadata supported
+PASS  YRC line duration retained
+PASS  YRC arbitrary span metadata accepted
+PASS  YRC word text segmented by subsequent span markers
+PASS  secondary translation and romanization merge exists
+PASS  secondary alignment is monotonic and bounded
+PASS  romanization word timing alignment exists
+PASS  stable active-line binary search exists
+PASS  duration estimate follows MeloX bounds
+PASS  all online lyrics use the merged parser
+PASS  word highlight uses absolute track timeline
+PASS  romanization toggle and display are wired
+PASS  timed romanization uses absolute playhead
+PASS  lyric list uses stable row keys
+PASS  GPL license copy included
+PASS  original MeloX lyric reference files included
+PASS  third-party register declares GPL integration
+PASS  in-app about screen discloses MeloX origin and GPL
+PASS  in-app full GPL license dialog is wired
+PASS  full GPL text bundled in Android assets
+PASS  queue resume position has a dedicated persisted key
+PASS  queue progress writes are throttled
+PASS  queue progress persists periodically
+PASS  seek and pause save resume point immediately
+PASS  new queue transition persists current index
+PASS  restore passes saved position into Media3 timeline
+PASS  restored position is capped by known song duration
+PASS  stop clears persisted queue position
+PASS  standalone setMedia clears an unrelated old queue snapshot
+32/32 checks passed
+PASS  uses shared OkHttp client
+PASS  manual redirects enabled for credential policy
+PASS  request key reaches native transport
+PASS  abort cancels the active OkHttp call
+PASS  coroutine cancellation cancels network call
+PASS  cross-origin auth headers are stripped
+PASS  explicit cookie stays on original origin
+PASS  HTTPS downgrade redirects rejected
+PASS  cross-origin request bodies rejected
+PASS  redirect count bounded
+PASS  response body bounded
+PASS  engine reload cancels pending calls
+PASS  host-scoped cookie storage retained
+13/13 checks passed
+PASS | resolver gives each candidate batch a bounded wait window
+PASS | resolver no longer spends the entire remaining budget on batch one
+PASS | resolver retains the shared deadline and advances the candidate cursor
+PASS | request coordinator registers shared tasks lazily before starting
+PASS | request coordinator removes only its own task on completion
+PASS | request waiter cancellation is propagated without removing shared task
+PASS | shared request work has a finite hard TTL
+PASS | URL cache freshness rejects zero and future timestamps
+PASS | hot cache and persistent cache use the same freshness predicate
+PASS | cache sweep removes malformed, stale, and future-dated entries
+PASS | search results use generation tokens to reject stale requests
+PASS | suggestion refresh is guarded by its own generation and query
+PASS | search rows expose artist and album metadata
+PASS | search rows expose source, quality, and duration metadata
+PASS | catalog search scope is disclosed when selected source is not NetEase
+PASS | failed playback message no longer claims hidden retries are continuing
+PASS | local playlist rows show each track duration
+PASS | playlist duration formatter handles unknown and minute-second values
+
+Round 71 music-chain/list checks: 18/18 passed

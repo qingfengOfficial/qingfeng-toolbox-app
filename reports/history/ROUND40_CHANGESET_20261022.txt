@@ -1,0 +1,24 @@
+Round 40 changed files (non-security remediation)
+
+app/src/main/java/com/toolbox/allinone/clock/AlarmScheduler.kt
+app/src/main/java/com/toolbox/allinone/domain/alarm/AlarmUseCases.kt
+app/src/main/java/com/toolbox/allinone/media/MediaPlayerScreen.kt
+app/src/main/java/com/toolbox/allinone/media/MusicLyricsCache.kt
+app/src/main/java/com/toolbox/allinone/media/VideoCenterScreen.kt
+app/src/main/java/com/toolbox/allinone/media/VideoCenterStore.kt (new)
+app/src/main/java/com/toolbox/allinone/ui/MainScreen.kt
+app/src/main/java/com/toolbox/allinone/ui/screens/ClockScreen.kt
+app/src/main/java/com/toolbox/allinone/ui/screens/WeatherScreen.kt
+app/src/main/java/com/toolbox/allinone/ui/screens/WeatherScreenV3.kt
+app/src/main/java/com/toolbox/allinone/weather/WeatherCache.kt
+app/src/main/java/com/toolbox/allinone/weather/WeatherModels.kt
+app/src/main/java/com/toolbox/allinone/weather/WeatherService.kt
+app/src/main/java/com/toolbox/allinone/widget/WidgetDataSource.kt
+app/src/main/java/com/toolbox/allinone/widget/WidgetRefresh.kt
+tools/test_playback_weather_alarm_regression.py (new)
+
+Also included:
+- ROUND40_NON_SECURITY_REMEDIATION_20261022.md
+- STATIC_REGRESSION_RESULT_ROUND40_20261022.txt
+- COMPILE_ATTEMPT_ROUND40_20261022.txt
+- this file

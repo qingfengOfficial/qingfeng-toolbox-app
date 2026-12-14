@@ -1,0 +1,82 @@
+清风工具箱 v2.2 / Round93 全链路复审验证日志
+日期：2026-11-08
+基线：Round92 -> Round93 续传 V1；本次为 Round93 全链路审计修订
+
+静态回归命令（全部 PASS）：
+  tools/test_round87_file_transfer.py          27/27
+  tools/test_round88_lan_discovery.py          14/14
+  tools/test_round89_tls_ipv6.py               16/16
+  tools/test_round90_mtls_transport.py         32/32
+  tools/test_round91_lan_transfer_ui.py        12/12
+  tools/test_round92_transfer_engine.py        23/23
+  tools/test_round93_resumable_upload.py       56/56
+  TOTAL                                       180/180
+
+安全静态回归：
+  tools/qf_security_regression_check.py        17/17 PASS
+
+离线质量门禁：
+  XML 资源解析                                  151/151
+  Kotlin 文件扫描                              391
+  Navigation destination 声明检查               78
+  重复导航目的地                                 0
+  Android 资源引用检查                          157
+  未解析资源引用                                 0
+  Errors                                        0
+  Warnings                                      0
+
+QfResumableTransferStore Kotlin 隔离编译：
+  本地 kotlinc + Android Context / Environment / JSONObject 接口桩
+  编译结果                                     PASS
+
+存储层 JVM 接口桩行为测试：
+  新会话从 offset 0 启动                       PASS
+  分块 ACK 更新持久化偏移                      PASS
+  重建 Store 后恢复 checkpoint                PASS
+  错误来源 IP 拒绝                             PASS
+  错误 mTLS 证书拒绝                           PASS
+  错误 token 拒绝                              PASS
+  过期/重复 offset 拒绝                        PASS
+  完整分块上传                                 PASS
+  提交后文件内容和 SHA-256 正确                 PASS
+  已提交会话拒绝取消                           PASS
+  已提交标记保持幂等                            PASS
+  分块 body 提前 EOF 被分类为可重试             PASS
+  中断分块回滚到上一个 durable offset           PASS
+  从已确认偏移重试上传                          PASS
+  重试后成功完成提交                           PASS
+  零字节文件提交                               PASS
+  未完成任务授权取消并清理                     PASS
+  取消后 checkpoint 不可再访问                 PASS
+  TOTAL                                       18/18 PASS
+
+复审新增修复（源码断言已纳入 Round93 56 项）：
+  首次人工审批 30s vs sender 40s read timeout
+  chunk Socket register/cancel 生命周期锁
+  已提交会话 cancel -> HTTP 409，不移除完成标记
+  chunk body EOF / SocketTimeout -> 回滚并 HTTP 408 重试
+  clientTransferId 每次 resume 刷新租约时间
+  host stop / start、chunk 注册和 finally 清理共用生命周期锁
+
+完整 Android 工程构建尝试：
+  ./gradlew :app:compileDebugKotlin --no-daemon --stacktrace
+  BLOCKED before Gradle configuration / Kotlin compile.
+  Gradle Wrapper 尝试下载 Gradle 8.11.1；DNS 解析 mirrors.cloud.tencent.com 失败：
+  java.net.UnknownHostException: mirrors.cloud.tencent.com
+  ANDROID_HOME / ANDROID_SDK_ROOT 未设置，未发现本机 android.jar。
+  未构建 APK；未修改 Gradle Wrapper 或镜像配置。
+
+重要限制：
+  - 存储层测试使用 JVM 平台接口桩，不等同 Android 文件系统、TLS Socket、真实 HTTP server 的端到端测试。
+  - 未完成双 Android 真机互传、断网/切网/进程回收恢复、IPv4/IPv6 真实网络矩阵。
+  - 未完成官方 LocalSend Android/桌面客户端双向真机兼容验收。
+  - 源码链路已接通并通过上述自动化检查，但不能宣布真机传输完全打通或正式稳定。
+
+
+最新复审统计口径：
+  Round93 source assertions                    56/56
+  Round87–93 combined source assertions         180/180
+  安全静态回归                                 17/17
+  存储层隔离 JVM 接口桩行为测试               18/18（此前记录；非 Android 端到端）
+  完整 Android 工程编译 / APK / 双设备互传     未完成
+  详情见 reports/ROUND93_FULL_CHAIN_AUDIT_20261108.md

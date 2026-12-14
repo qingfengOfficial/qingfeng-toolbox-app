@@ -1,0 +1,40 @@
+清风工具箱 v2.2 / Round98 验证记录
+时间：2026-11-12
+基线：Round97 阅读取链独立与 JS 初始化修复源码
+
+一、针对性静态回归
+全部通过：12/12 组，累计 202 项断言。
+
+1. test_reader_music_boundary.py — 10/10
+2. test_reader_js_lifecycle.py — 10/10
+3. test_custom_source_reader_flow.py — 11/11
+4. test_round96_reader_context.py — 7/7
+5. test_round50_reader_sources.py — 12/12
+6. test_book_source_compatibility.py — 11/11
+7. test_round61_audit_remediation.py — 15/15
+8. test_round62_converter_security.py — 18/18
+9. test_round68_subtitle_lyrics_widget_atomic.py — 28/28
+10. test_round76_lx_runtime_hardening.py — 29/29（14 项 Kotlin domain assertions + 15 项 static checks）
+11. test_round77_lx_source_chain.py — 26/26
+12. test_round80_lx_chain_truncation.py — 25/25
+
+二、Rhino JVM 冒烟 / 独立 Kotlin 编译
+实际 ReaderRhinoEngine.kt + RuleScriptEvaluator.kt 使用随包 Rhino JAR 独立编译通过；借助最小 Jsoup/ReaderLog stub 隔离 Android 依赖。
+6/6 断言通过：
+- 单独 JS 求值和 key 绑定
+- java.put/getString 返回原始字符串，不额外添加 JSON 引号
+- 不同书源会话相互隔离
+- JavaScript 对象返回正确 JSON 化
+- Reader bridge 注入执行
+- 127.0.0.1 loopback AJAX 被拒绝
+说明：不是 Android 全量编译，也不等于设备测试。
+
+三、Gradle / APK
+任务：:app:compileDebugKotlin
+结果：未进入 Kotlin 编译阶段。Gradle Wrapper 需下载 Gradle 8.11.1；原配置镜像 mirrors.cloud.tencent.com DNS 解析失败，抛出 UnknownHostException。
+镜像配置未修改。APK 未构建，未进行真机测试。
+
+四、已知限制与未计入项
+- 当前 Rhino 同步执行没有经过验证的硬超时/强制中断机制。
+- 具体闪退根因没有 Logcat FATAL EXCEPTION 支持，不能声称设备崩溃已全部解决。
+- 更宽泛旧测试扫描中出现 Round69 ReaderPageMap 翻页锚点断言失败；该文件未被本轮修改，且扫描未完成全部测试。该项不计入上方 201 项通过断言。

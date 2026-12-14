@@ -1,0 +1,28 @@
+PASS | reader page map derives anchors from measured TextLayoutResult lines
+PASS | reader page map uses viewport-relative overlap stride
+PASS | reader page map caps anchor count
+PASS | reader page map avoids duplicate initial content-top anchor
+PASS | reader page map always retains final scroll anchor when budget remains
+PASS | reader page index and next/previous anchor are centralized
+PASS | reader screen memoizes page map by layout and viewport metrics
+PASS | reader page turns prefer measured line anchors
+PASS | reader progress chrome shows page number and count
+PASS | music queue uses long-press drag gesture
+PASS | music queue drag resolves item indices from latest queue snapshot
+PASS | music queue keeps arrow controls as accessible fallback
+PASS | music queue dragged row gets visible lift feedback
+PASS | pending removal tracks song URI rather than stale list index
+PASS | video audio track menu supports reset to automatic selection
+PASS | video audio track menu exposes channel/sample/bitrate metadata
+PASS | video subtitle track menu supports automatic selection and disable
+PASS | video quality menu supports automatic selection
+PASS | external subtitle import re-enables text tracks
+PASS | external subtitle replacement preserves paused/playing state
+PASS | video quality menu exposes resolution/frame rate details
+PASS | widget weather freshness threshold is explicit
+PASS | widget freshness distinguishes unavailable, cached, stale and fresh
+PASS | launcher and preview weather cards share freshness status
+PASS | round69 changes do not alter dependency versions or repository mirrors
+
+25/25 Round69 assertions passed.
+EXIT_CODE=0

@@ -1,0 +1,29 @@
+Round76 validation — 2026-11-04
+Base: Round75 LX music source adaptation
+
+PASS Round75 LX source adaptation: 9/9
+PASS Round76 LX runtime hardening static checks: 14/14
+PASS Round76 Kotlin domain assertions: 14/14
+PASS Round71 music chain/list regression: 18/18
+PASS Round72 LX HTTP transport regression: 13/13
+PASS Round73 MeloX lyrics/resume regression: 32/32
+PASS Round74 MeloX catalog/ranking regression: 27/27
+PASS offline quality gate:
+  XML parsed: 151/151
+  Kotlin files scanned: 383
+  composable destinations: 78; duplicate routes: 0
+  resource references: 157; unresolved: 0
+  errors: 0; warnings: 0
+PASS security source regression: 17/17
+
+Kotlin domain assertions compiled with kotlinc for LxQualityPolicy.kt and
+LxMusicMatching.kt. This is not a full Android application compile.
+
+NOT RUN: Android Gradle compile / APK assembly / emulator or physical-device
+playback. ANDROID_HOME and ANDROID_SDK_ROOT are unset in this environment;
+no system gradle executable is available. The prior Round75 report recorded a
+Gradle wrapper download failure caused by mirror DNS resolution. No claim of
+Android build success is made.
+
+NOT RUN: complete historical test_*.py suite as a single batch; targeted
+Round71-Round76 tests and the static/security gates listed above were run.

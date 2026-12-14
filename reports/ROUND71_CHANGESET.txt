@@ -1,0 +1,16 @@
+Round71 - Music chain & metadata list hardening (2026-11-03)
+
+Changed:
+- Bounded each fallback URL-probe batch to 2.7s within the shared resolver deadline.
+- Fixed shared request de-duplication lifecycle so one cancelled waiter cannot evict an active shared request.
+- Rejected zero/future/expired URL-cache timestamps consistently in hot cache, persistent cache and cache sweep.
+- Added search/suggestion generation guards, including pull-to-refresh suggestion requests.
+- Improved search result metadata display and local playlist duration display.
+- Disclosed that album/artist/playlist catalog search currently uses the NetEase-compatible endpoint.
+
+Validation:
+- 35/35 tools/test_*.py scripts passed.
+- New Round71 static checks: 18/18.
+- No Android SDK / Gradle distribution available in this execution container; Kotlin compilation and device tests were not run.
+
+No dependency, repository mirror, or app-level license change. No GPL MeloX source was copied.

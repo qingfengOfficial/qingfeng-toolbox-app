@@ -1,0 +1,111 @@
+===== tools/test_round109_legado_source_refactor.py =====
+PASS  upstream BookSource parser is the normalization entry
+PASS  old Legado field mapping is reused
+PASS  runtime view preserves raw unknown fields by copying the JSON
+PASS  runtime view normalizes all five upstream rule groups
+PASS  source import still persists original JSON
+PASS  search uses normalized BookSource runtime config
+PASS  explore accepts old categorized URLs and JS-returned data
+PASS  explore parser also accepts JSON arrays and objects
+PASS  TOC chapter and whole-book stages normalize the source
+PASS  dynamic header rules use Reader Rhino
+PASS  AnalyzeRule remains injected with Reader Rhino and ajax bridge
+PASS  Reader Rhino AJAX retains private-network and redirect safeguards
+PASS  music QuickJS stays outside source runtime
+PASS  no direct URL encryption/migration was introduced
+14/14 Round109 book-source refactor assertions passed
+===== tools/test_round109_ios_curl_integration.py =====
+PASS upstream source preserved: io/legado/app/feature/reader/components/ioscurl/IosCurlTurn.kt
+PASS upstream source preserved: io/legado/app/feature/reader/platform/ioscurl/IosCurlRenderer.kt
+PASS upstream source preserved: io/legado/app/feature/reader/platform/ioscurl/IosCurlCanvasRenderer.kt
+PASS Legado iOS Curl page stack connected to GLES and Canvas renderers
+PASS renderer failure falls back to recorded page snapshots
+PASS logging uses Toolbox ReaderLog without adding Timber
+PASS snapshot pool is bounded to three pages
+PASS snapshot capture is guarded and cached
+PASS Toolbox page model is adapted into Legado ReaderPageWindow
+PASS current and target pages use the existing measured-page painter
+PASS snapshot identity includes page/layout revisions and viewport
+PASS iOS Curl is a selectable persisted page-turn mode
+PASS page turn uses upstream CurlTurn begin/settle transaction
+PASS page window swaps only after animation settlement
+PASS reflow/chapter/layout changes cancel stale curl state
+PASS tap zones trigger iOS Curl mode
+PASS upstream iOS Curl MIT notice is present
+17/17 Round109 iOS Curl integration assertions passed
+===== tools/test_book_source_compatibility.py =====
+PASS  strict validate function removed
+PASS  single and array/nested JSON extraction
+PASS  missing source fields do not block import
+PASS  raw source JSON persisted without normalizing source rules
+PASS  duplicates support skip/update/keep
+PASS  persistent IDs allow duplicate source URLs
+PASS  rule editor no longer validates source schema
+PASS  search engine handles missing rules at search time
+PASS  UI exposes duplicate handling modes
+PASS  import confirmation is not gated by invalid-source count
+PASS  URL import shares mirror fallback
+11/11 permissive-import regression assertions passed
+===== tools/test_custom_source_reader_flow.py =====
+PASS  custom search results open through the source reader
+PASS  custom source table of contents is requested from the rule engine
+PASS  chapter bodies are read with ruleContent and source cache
+PASS  chapter selection exposes a reader UI
+PASS  reader has previous/next chapter navigation
+PASS  reading font size can be adjusted
+PASS  chapter changes persist local reading progress
+PASS  saved custom books reopen through source reader instead of raw HTML viewer
+PASS  system Back returns to contents before closing the reader
+PASS  request race guards bind results to source, book URL and chapter index
+PASS  shelf repository preserves chapter index and position
+11/11 custom-source reader regression assertions passed.
+===== tools/test_reader_js_lifecycle.py =====
+PASS  reader creates its own RhinoScriptEngine
+PASS  reader evaluation is serialized per source instance
+PASS  source fallback and per-book session values use separate stores
+PASS  standalone JS evaluation binds Reader bridge
+PASS  Java string bridge values are normalized before script return
+PASS  direct eval preserves expression-returning Legado rules
+PASS  Reader ajax is routed through Reader-owned bounded bridge
+PASS  engine close clears source and book sessions
+PASS  same source operations are serialized by pool mutex
+PASS  music QuickJS is absent from Reader runtime
+10/10 Reader Rhino lifecycle assertions passed
+===== tools/test_round100_search_request_options.py =====
+PASS  structured Legado options object is parsed
+PASS  conservative parser fallback remains available
+PASS  POST and GET are explicitly restricted
+PASS  request body supports key and page placeholders
+PASS  nested request headers are supported
+PASS  common direct headers and x- custom headers are supported
+PASS  global and per-request headers merge safely
+PASS  header injection and hop-by-hop headers are rejected
+PASS  custom content type is not overwritten for POST
+PASS  diagnostics report the Reader Rhino runtime correctly
+PASS  request options are not executed as source JavaScript
+11/11 Round100 search request assertions passed
+===== tools/test_round100_cross_stage_session.py =====
+PASS  evaluator session hooks are optional for non-Reader callers
+PASS  AnalyzeRule java.put persists to injected Reader session
+PASS  AnalyzeRule java.get falls back to injected Reader session
+PASS  AnalyzeUrl java.put/get use the same bridge
+PASS  Reader Rhino bounds value size and total session entries
+PASS  Reader CookieStore retains a source-specific namespace
+PASS  Reader per-book JS sessions use canonical book URL keys
+PASS  book session canonicalization preserves query and removes fragments
+PASS  chapter open and prefetch carry the parent book URL
+PASS  search, explore, TOC, chapter and book readers use Reader RuleData
+PASS  music runtime remains absent from Reader session bridge
+11/11 Round100 cross-stage session assertions passed
+===== tools/test_reader_music_boundary.py =====
+PASS  reader package has no imports from music package
+PASS  music package has no imports from reader package
+PASS  reader has its own book-source engine
+PASS  reader runtime is Rhino, not QuickJS
+PASS  reader has per-source engine/session isolation
+PASS  Legado AnalyzeRule supports injected Reader evaluator
+PASS  Legado AnalyzeUrl supports injected Reader evaluator
+PASS  book-source engine injects Reader evaluator and bounded ajax
+PASS  music source runtime remains QuickJS in media package
+PASS  reader rule engine has no music-domain dependency
+10/10 reader/music boundary assertions passed

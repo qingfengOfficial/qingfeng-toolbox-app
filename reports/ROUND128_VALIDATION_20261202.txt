@@ -1,0 +1,14 @@
+Round128 validation — 2026-12-02
+Base: Round127 full source archive
+
+PASS: tools/test_round128_yunx_download_status_cards.py — 13/13
+PASS: tools/test_round127_yunx_workspace_ui.py — 10/10
+PASS: tools/test_round126_yunx_qingfeng_compose.py — 15/15
+PASS: tools/test_round106_yunx_full_embed.py — 42/42
+PASS: tools/test_round105_pan_resolver.py — 17/17
+PASS: tools/qf_quality_gate.py — XML 151/151; Kotlin 463; destinations 80; duplicate routes 0; unresolved resources 0; errors 0; warnings 0
+
+NOT RUN: Android/Kotlin compile, APK build, device UI test, live cloud-drive download test.
+Reason: Gradle Wrapper attempted to download gradle-9.0.0-all.zip from the existing mirror mirrors.cloud.tencent.com and failed DNS resolution (UnknownHostException) before Gradle started. Mirror settings were not changed.
+
+Data safety review: DownloadTaskEntity schema, URL fields, Room version 24, old tasks and migration were not changed.

@@ -1,0 +1,9 @@
+PASS 2.10 vs 2.9 => 1
+PASS v2.3.0 vs 2.3 => 0
+PASS 2.3.1 vs 2.3 => 1
+PASS 2.2 vs 2.3 => -1
+PASS 2.3.0 vs 2.3.0 => 0
+PASS 2.3.0-rc.1 vs 2.3.0 => -1
+PASS 2.3.0 vs 2.3.0-beta.9 => 1
+PASS 2.3.0-rc.10 vs 2.3.0-rc.2 => 1
+PASS 2.3.0+build.7 vs 2.3.0+build.3 => 0

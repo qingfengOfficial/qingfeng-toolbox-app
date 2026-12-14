@@ -1,0 +1,288 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>
+* { box-sizing:border-box; margin:0; padding:0; }
+body { background:#171a1f; font-family:"Noto Sans CJK SC","Noto Sans",sans-serif; color:#e8edf3;
+       display:flex; gap:26px; padding:30px 26px 34px; align-items:flex-start; }
+.col { display:flex; flex-direction:column; gap:10px; }
+.cap { font-size:12px; letter-spacing:.04em; color:#9aa5b1; padding-left:4px; }
+.phone { width:380px; height:812px; border-radius:32px; overflow:hidden; position:relative;
+         box-shadow:0 18px 42px rgba(0,0,0,.45); }
+.light { background:#F3F5F9; color:#11151A; }
+.dark { background:#0B0E12; color:#F4F7FA; }
+.status { height:26px; display:flex; justify-content:space-between; align-items:center; padding:0 18px;
+          font-size:10px; opacity:.55; }
+.scroll { padding:8px 14px 0; display:flex; flex-direction:column; gap:11px; }
+.hero { border-radius:26px; padding:15px 16px 14px; color:#fff; position:relative; overflow:hidden;
+        background:linear-gradient(112deg,#00A6B7 0%,#009BA3 100%); }
+.hero:after { content:""; position:absolute; left:0; right:0; top:0; height:96px;
+              background:linear-gradient(180deg,rgba(255,255,255,.16),transparent); }
+.dark .hero { background:linear-gradient(112deg,#47BFCB 0%,#46C4C6 100%); color:#00282C; }
+.dark .hero .greet, .dark .hero .stat b { color:#00282C; }
+.dark .hero .eyebrow, .dark .hero .date, .dark .hero .stat span { color:rgba(0,40,44,.72); }
+.row1 { display:flex; align-items:flex-start; gap:8px; position:relative; z-index:1; }
+.eyebrow { font-size:9.5px; opacity:.82; }
+.greet { font-size:21px; font-weight:700; margin-top:3px; }
+.date { font-size:10.5px; opacity:.82; margin-top:3px; }
+.pill { display:inline-flex; align-items:center; gap:4px; background:rgba(255,255,255,.20); border-radius:99px;
+        padding:5px 9px; font-size:10.5px; white-space:nowrap; }
+.dark .pill { background:rgba(255,255,255,.34); }
+.icons { display:flex; gap:3px; }
+.icobtn { width:25px; height:25px; border-radius:50%; display:grid; place-items:center;
+          background:rgba(255,255,255,.16); }
+.dark .icobtn { background:rgba(255,255,255,.32); }
+.stats { display:flex; align-items:center; margin-top:13px; position:relative; z-index:1; }
+.stat { flex:1; } .stat b { font-size:17px; font-weight:700; display:block; line-height:1.1; }
+.stat span { font-size:9.5px; opacity:.78; }
+.vdiv { width:1px; height:26px; background:rgba(255,255,255,.22); margin:0 9px; }
+.dark .vdiv { background:rgba(0,40,44,.22); }
+.search { height:46px; border-radius:18px; display:flex; align-items:center; gap:8px; padding:0 14px; font-size:12px; }
+.light .search { background:#fff; border:1px solid #D5DCE4; color:#7C8894; }
+.dark .search { background:#15191E; border:1px solid #333C46; color:#8A96A1; }
+.seclabel { display:flex; align-items:baseline; gap:8px; margin-top:2px; }
+.seclabel b { font-size:13.5px; font-weight:700; } .seclabel span { font-size:9.5px; opacity:.6; }
+.chips { display:flex; gap:8px; overflow:hidden; }
+.chip { display:flex; align-items:center; gap:6px; border-radius:14px; padding:8px 11px; font-size:11px; white-space:nowrap; }
+.light .chip { background:#fff; border:1px solid #D5DCE4; }
+.dark .chip { background:#15191E; border:1px solid #333C46; }
+.dot { width:15px; height:15px; border-radius:5px; display:grid; place-items:center; font-size:9px; color:#fff; font-weight:700; }
+.quick { display:grid; grid-template-columns:repeat(4,1fr); gap:10px 6px; }
+.qi { display:flex; flex-direction:column; align-items:center; gap:6px; }
+.qi i { width:46px; height:46px; border-radius:15px; display:grid; place-items:center; font-style:normal;
+        font-size:16px; font-weight:700; color:#00A6B7; background:rgba(0,166,183,.12); border:1px solid rgba(0,166,183,.16); }
+.dark .qi i { color:#47BFCB; background:rgba(71,191,203,.14); border-color:rgba(71,191,203,.20); }
+.qi span { font-size:10.5px; }
+.cats { display:flex; gap:7px; overflow:hidden; }
+.cat { padding:6px 13px; border-radius:99px; font-size:11px; white-space:nowrap; }
+.light .cat { background:#fff; border:1px solid #D5DCE4; color:#4B5560; }
+.dark .cat { background:#15191E; border:1px solid #333C46; color:#AEB8C3; }
+.cat.on { background:#00A6B7; border-color:#00A6B7; color:#fff; font-weight:600; }
+.dark .cat.on { background:#47BFCB; border-color:#47BFCB; color:#00282C; }
+.grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.tile { border-radius:20px; padding:11px 11px 10px; min-height:104px; }
+.light .tile { background:#fff; border:1px solid #D5DCE4; }
+.dark .tile { background:#15191E; border:1px solid #333C46; }
+.tile .top { display:flex; align-items:center; justify-content:space-between; }
+.tile .box { width:38px; height:38px; border-radius:13px; display:grid; place-items:center; font-size:15px; font-weight:700; }
+.tile .name { font-size:12.5px; font-weight:600; margin-top:8px; }
+.tile .desc { font-size:10px; opacity:.62; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tile .badge { display:inline-block; margin-top:5px; font-size:9px; padding:1px 6px; border-radius:6px; }
+.star { font-size:12px; opacity:.3; } .star.on { opacity:1; }
+.foot { font-size:9.5px; opacity:.5; padding:6px 0 12px; }
+.nav { position:absolute; left:50%; transform:translateX(-50%); bottom:12px; height:56px; border-radius:28px;
+       display:flex; align-items:center; gap:4px; padding:6px; width:246px; justify-content:space-between; }
+.light .nav { background:rgba(255,255,255,.88); border:1px solid #D5DCE4; box-shadow:0 8px 22px rgba(17,21,26,.12); }
+.dark .nav { background:rgba(32,38,46,.92); border:1px solid #333C46; box-shadow:0 8px 22px rgba(0,0,0,.5); }
+.navitem { height:44px; border-radius:22px; display:flex; align-items:center; gap:5px; padding:0 13px; font-size:11px; }
+.navitem.on { background:rgba(0,166,183,.14); border:1px solid rgba(0,166,183,.20); color:#00A6B7; font-weight:600; }
+.dark .navitem.on { background:rgba(71,191,203,.18); border-color:rgba(71,191,203,.28); color:#47BFCB; }
+.navitem:not(.on) { opacity:.55; font-size:14px; }
+.card { border-radius:22px; padding:15px; }
+.light .card { background:#fff; border:1px solid #D5DCE4; }
+.dark .card { background:#15191E; border:1px solid #333C46; }
+.h2 { font-size:13px; font-weight:700; }
+.p { font-size:10.5px; line-height:1.65; opacity:.72; margin-top:6px; }
+.kv { display:flex; gap:10px; font-size:10.5px; padding:3px 0; }
+.kv b { width:62px; color:#7C8894; font-weight:400; flex:none; }
+.kv span { flex:1; } .kv .link { color:#00A6B7; }
+.hr { height:1px; background:#E3E8EF; margin:10px 0; }
+.btnrow { display:flex; gap:8px; margin-top:12px; }
+.btn { flex:1; height:36px; border-radius:18px; display:grid; place-items:center; font-size:11px; border:1px solid #00A6B7; color:#00A6B7; }
+.btn.solid { background:#00A6B7; color:#fff; }
+.row { display:flex; align-items:center; gap:9px; }
+.appicon { width:52px; height:52px; border-radius:14px; display:block; }
+.lic { font-size:9px; padding:2px 6px; border-radius:6px; background:rgba(0,166,183,.12); color:#00A6B7; white-space:nowrap; }
+.ported { font-size:9px; padding:2px 6px; border-radius:6px; background:rgba(0,140,135,.14); color:#00877F; white-space:nowrap; }
+.ossname { font-size:12px; font-weight:600; }
+.ossdesc { font-size:10px; opacity:.66; margin-top:4px; line-height:1.55; }
+.grouphead { font-size:13px; font-weight:700; margin-top:4px; }
+.groupsub { font-size:9.5px; opacity:.58; margin-top:1px; }
+.hint { border-radius:22px; padding:15px; background:rgba(0,166,183,.10); border:1px solid rgba(0,166,183,.22); }
+</style></head><body>
+<div class="col"><div class="cap">首页 · 浅色</div><div class="phone light">
+    <div class="status"><span>9:41</span><span>5G ▮</span></div>
+    <div class="scroll">
+      <div class="hero">
+        <div class="row1">
+          <div style="flex:1"><div class="eyebrow">清风工具箱 · 本地优先</div>
+            <div class="greet">晚上好</div><div class="date">12月5日 星期六</div></div>
+          <div class="pill"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 18h11a4 4 0 0 0 0-8 6 6 0 0 0-11.6 1.5A3.5 3.5 0 0 0 6 18z"/></svg> 18°</div>
+          <div class="icons"><div class="icobtn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 16H6l1.6-2.4V10a4.4 4.4 0 0 1 8.8 0v3.6L18 16z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg></div><div class="icobtn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></div></div>
+        </div>
+        <div class="stats">
+          <div class="stat"><b>42</b><span>全部工具</span></div><div class="vdiv"></div>
+          <div class="stat"><b>6</b><span>我的收藏</span></div><div class="vdiv"></div>
+          <div class="stat"><b>8</b><span>最近使用</span></div>
+        </div>
+      </div>
+      <div class="search"><span style="font-size:13px">⌕</span><span>搜索工具、功能或分类</span></div>
+      <div class="seclabel"><b>最近使用</b><span>继续上一次的工作</span></div>
+      <div class="chips"><div class="chip"><i class="dot" style="background:#3A78C2">设</i>设备信息</div><div class="chip"><i class="dot" style="background:#00A6B7">计</i>计算器</div><div class="chip"><i class="dot" style="background:#008C87">文</i>文字工具</div><div class="chip"><i class="dot" style="background:#7C58C7">阅</i>小说阅读</div></div>
+      <div class="seclabel"><b>快捷入口</b><span>不用搜索，直接进</span></div>
+      <div class="quick">
+        <div class="qi"><i>计</i><span>计算</span></div><div class="qi"><i>文</i><span>文件</span></div>
+        <div class="qi"><i>阅</i><span>阅读</span></div><div class="qi"><i>音</i><span>音乐</span></div>
+        <div class="qi"><i>历</i><span>日历</span></div><div class="qi"><i>备</i><span>备忘</span></div>
+        <div class="qi"><i>闹</i><span>闹钟</span></div><div class="qi"><i>生</i><span>生活</span></div>
+      </div>
+      <div class="seclabel"><b>全部工具</b><span>共 42 项 · 支持 Android 10 及以上</span></div>
+      <div class="cats"><div class="cat on">全部</div><div class="cat">收藏</div><div class="cat">计算</div>
+        <div class="cat">文本</div><div class="cat">文件</div><div class="cat">媒体</div></div>
+      <div class="grid"><div class="tile">
+          <div class="top"><div class="box" style="background:rgba(0,166,183,.13);color:#00A6B7">计</div><div class="star on">★</div></div>
+          <div class="name">计算器</div><div class="desc">普通与科学计算、历史记录</div><div class="badge" style="background:rgba(0,166,183,.13);color:#00A6B7">成熟</div>
+        </div>
+<div class="tile">
+          <div class="top"><div class="box" style="background:rgba(0,166,183,.13);color:#00A6B7">换</div><div class="star">★</div></div>
+          <div class="name">单位换算</div><div class="desc">长度 / 重量 / 温度 / 面积</div>
+        </div>
+<div class="tile">
+          <div class="top"><div class="box" style="background:rgba(0,140,135,.13);color:#008C87">文</div><div class="star on">★</div></div>
+          <div class="name">文字工具</div><div class="desc">统计、编码、大小写、Base64</div>
+        </div>
+<div class="tile">
+          <div class="top"><div class="box" style="background:rgba(0,166,183,.13);color:#00A6B7">件</div><div class="star">★</div></div>
+          <div class="name">文件工具</div><div class="desc">打开、预览、转换、清理</div><div class="badge" style="background:rgba(0,166,183,.13);color:#00A6B7">核心</div>
+        </div>
+<div class="tile">
+          <div class="top"><div class="box" style="background:rgba(178,104,36,.13);color:#B26824">音</div><div class="star">★</div></div>
+          <div class="name">音乐播放器</div><div class="desc">旋转封面、播放模式、喜欢</div>
+        </div>
+<div class="tile">
+          <div class="top"><div class="box" style="background:rgba(124,88,199,.13);color:#7C58C7">阅</div><div class="star on">★</div></div>
+          <div class="name">小说阅读</div><div class="desc">TXT / EPUB 与在线书库</div><div class="badge" style="background:rgba(124,88,199,.13);color:#7C58C7">升级</div>
+        </div></div>
+      <div class="foot">本地优先 · 数据留在本机 · v2.5.4</div>
+    </div>
+    <div class="nav"><div class="navitem on">首页</div><div class="navitem">▦</div><div class="navitem">◷</div><div class="navitem">☰</div></div>
+  </div></div>
+<div class="col"><div class="cap">首页 · 深色</div><div class="phone dark">
+    <div class="status"><span>9:41</span><span>5G ▮</span></div>
+    <div class="scroll">
+      <div class="hero">
+        <div class="row1">
+          <div style="flex:1"><div class="eyebrow">清风工具箱 · 本地优先</div>
+            <div class="greet">晚上好</div><div class="date">12月5日 星期六</div></div>
+          <div class="pill"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 18h11a4 4 0 0 0 0-8 6 6 0 0 0-11.6 1.5A3.5 3.5 0 0 0 6 18z"/></svg> 18°</div>
+          <div class="icons"><div class="icobtn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 16H6l1.6-2.4V10a4.4 4.4 0 0 1 8.8 0v3.6L18 16z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg></div><div class="icobtn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></div></div>
+        </div>
+        <div class="stats">
+          <div class="stat"><b>42</b><span>全部工具</span></div><div class="vdiv"></div>
+          <div class="stat"><b>6</b><span>我的收藏</span></div><div class="vdiv"></div>
+          <div class="stat"><b>8</b><span>最近使用</span></div>
+        </div>
+      </div>
+      <div class="search"><span style="font-size:13px">⌕</span><span>搜索工具、功能或分类</span></div>
+      <div class="seclabel"><b>最近使用</b><span>继续上一次的工作</span></div>
+      <div class="chips"><div class="chip"><i class="dot" style="background:#3A78C2">设</i>设备信息</div><div class="chip"><i class="dot" style="background:#00A6B7">计</i>计算器</div><div class="chip"><i class="dot" style="background:#008C87">文</i>文字工具</div><div class="chip"><i class="dot" style="background:#7C58C7">阅</i>小说阅读</div></div>
+      <div class="seclabel"><b>快捷入口</b><span>不用搜索，直接进</span></div>
+      <div class="quick">
+        <div class="qi"><i>计</i><span>计算</span></div><div class="qi"><i>文</i><span>文件</span></div>
+        <div class="qi"><i>阅</i><span>阅读</span></div><div class="qi"><i>音</i><span>音乐</span></div>
+        <div class="qi"><i>历</i><span>日历</span></div><div class="qi"><i>备</i><span>备忘</span></div>
+        <div class="qi"><i>闹</i><span>闹钟</span></div><div class="qi"><i>生</i><span>生活</span></div>
+      </div>
+      <div class="seclabel"><b>全部工具</b><span>共 42 项 · 支持 Android 10 及以上</span></div>
+      <div class="cats"><div class="cat on">全部</div><div class="cat">收藏</div><div class="cat">计算</div>
+        <div class="cat">文本</div><div class="cat">文件</div><div class="cat">媒体</div></div>
+      <div class="grid"><div class="tile">
+          <div class="top"><div class="box" style="background:rgba(71,191,203,.14);color:#47BFCB">计</div><div class="star on">★</div></div>
+          <div class="name">计算器</div><div class="desc">普通与科学计算、历史记录</div><div class="badge" style="background:rgba(71,191,203,.14);color:#47BFCB">成熟</div>
+        </div>
+<div class="tile">
+          <div class="top"><div class="box" style="background:rgba(71,191,203,.14);color:#47BFCB">换</div><div class="star">★</div></div>
+          <div class="name">单位换算</div><div class="desc">长度 / 重量 / 温度 / 面积</div>
+        </div>
+<div class="tile">
+          <div class="top"><div class="box" style="background:rgba(70,196,198,.14);color:#46C4C6">文</div><div class="star on">★</div></div>
+          <div class="name">文字工具</div><div class="desc">统计、编码、大小写、Base64</div>
+        </div>
+<div class="tile">
+          <div class="top"><div class="box" style="background:rgba(71,191,203,.14);color:#47BFCB">件</div><div class="star">★</div></div>
+          <div class="name">文件工具</div><div class="desc">打开、预览、转换、清理</div><div class="badge" style="background:rgba(71,191,203,.14);color:#47BFCB">核心</div>
+        </div>
+<div class="tile">
+          <div class="top"><div class="box" style="background:rgba(214,150,80,.16);color:#D69650">音</div><div class="star">★</div></div>
+          <div class="name">音乐播放器</div><div class="desc">旋转封面、播放模式、喜欢</div>
+        </div>
+<div class="tile">
+          <div class="top"><div class="box" style="background:rgba(160,130,235,.16);color:#A082EB">阅</div><div class="star on">★</div></div>
+          <div class="name">小说阅读</div><div class="desc">TXT / EPUB 与在线书库</div><div class="badge" style="background:rgba(160,130,235,.16);color:#A082EB">升级</div>
+        </div></div>
+      <div class="foot">本地优先 · 数据留在本机 · v2.5.4</div>
+    </div>
+    <div class="nav"><div class="navitem on">首页</div><div class="navitem">▦</div><div class="navitem">◷</div><div class="navitem">☰</div></div>
+  </div></div>
+<div class="col"><div class="cap">设置 · 关于清风工具箱</div><div class="phone light">
+    <div class="status"><span>9:41</span><span>5G ▮</span></div>
+    <div class="scroll" style="padding-top:6px">
+      <div style="font-size:10px;color:#00A6B7;font-weight:700">关于清风工具箱</div>
+      <div style="font-size:9.5px;opacity:.6;margin-top:-5px">产品介绍、版本信息与项目资料</div>
+      <div class="card">
+        <div class="row">
+          <img class="appicon" src="file:///home/user/Doubao/chats/38458298403296514/icon_work/mark/master.png">
+          <div style="flex:1"><div style="font-size:16px;font-weight:700">清风工具箱</div>
+            <div style="font-size:10px;color:#00A6B7;margin-top:2px">v2.5.4 · versionCode 22</div>
+            <div style="font-size:10px;opacity:.66;margin-top:2px">本地优先的一站式 Android 工具应用</div></div>
+        </div>
+        <div class="hr"></div>
+        <div class="h2">应用信息</div>
+        <div style="margin-top:5px">
+          <div class="kv"><b>应用包名</b><span>com.toolbox.allinone</span></div>
+          <div class="kv"><b>版本号</b><span>2.5.4（22）· debug</span></div>
+          <div class="kv"><b>系统要求</b><span>Android 10（API 29）及以上</span></div>
+          <div class="kv"><b>设备架构</b><span>arm64-v8a</span></div>
+          <div class="kv"><b>项目许可</b><span>AGPL-3.0；第三方组件遵循各自许可</span></div>
+          <div class="kv"><b>开源参考</b><span class="link">上游项目、许可证与移植范围 ›</span></div>
+          <div class="kv"><b>数据原则</b><span>本地优先；不接统计 SDK</span></div>
+        </div>
+        <div class="btnrow"><div class="btn">源码参考与使用</div></div>
+        <div class="btnrow"><div class="btn">版本公告</div><div class="btn solid">检查更新</div></div>
+      </div>
+      <div style="font-size:10px;color:#00A6B7;font-weight:700;margin-top:2px">作者</div>
+      <div class="card" style="padding:12px">
+        <div class="row"><div style="width:38px;height:38px;border-radius:50%;background:#DDE4EC"></div>
+          <div><div style="font-size:12px;font-weight:700">清风南辞</div>
+            <div style="font-size:9.5px;opacity:.6">清风工具箱项目作者</div></div></div>
+      </div>
+    </div>
+  </div></div>
+<div class="col"><div class="cap">关于 · 源码参考与使用</div><div class="phone light">
+    <div class="status"><span>9:41</span><span>5G ▮</span></div>
+    <div class="scroll" style="padding-top:6px">
+      <div class="row" style="gap:5px">
+        <div style="font-size:17px">‹</div>
+        <div style="flex:1"><div style="font-size:9.5px;color:#00A6B7;font-weight:700">开源与合规</div>
+          <div style="font-size:15px;font-weight:700">源码参考与使用</div>
+          <div style="font-size:9.5px;opacity:.6">用到的上游项目、许可证，以及改了什么。</div></div>
+      </div>
+      <div class="hint">
+        <div class="h2">本项目许可</div>
+        <div class="p">清风工具箱以 AGPL-3.0 发布。上游代码的版权归各自作者所有，本项目的修改不改变其原有许可；分发本应用时应同时提供本项目的完整源码。</div>
+        <div style="font-size:9.5px;color:#00A6B7;margin-top:6px">许可全文与 NOTICE 随源码提供：licenses/、reader-core/NOTICE/、localsend-core/NOTICE/。</div>
+      </div>
+      <div class="grouphead">源码级集成</div>
+      <div class="groupsub">上游代码经过移植或改造后随本项目一起编译分发</div>
+      <div class="card" style="padding:12px">
+        <div class="row"><div class="ossname" style="flex:1">Legado 阅读</div><div class="ported">已移植</div><div class="lic">GPL-3.0</div></div>
+        <div class="ossdesc">TXT 分章算法、EPUB 目录与元数据、编码探测、书源规则引擎（XPath / JSONPath / JS）。移植进 :reader-core，保留上游版权头。</div>
+      </div>
+      <div class="card" style="padding:12px">
+        <div class="row"><div class="ossname" style="flex:1">LocalSend（Kotlin 客户端）</div><div class="ported">已移植</div><div class="lic">Apache-2.0</div></div>
+        <div class="ossdesc">局域网快传的协议常量、设备模型、PIN 校验与 prepare/upload/cancel 状态机。</div>
+      </div>
+      <div class="card" style="padding:12px">
+        <div class="row"><div class="ossname" style="flex:1">YunX 云析</div><div class="ported">已移植</div><div class="lic">AGPL-3.0</div></div>
+        <div class="ossdesc">网盘与媒体解析模块，作为 :feature-yunx 完整源码集成，保留 com.yunx.app 命名空间与版权头。</div>
+      </div>
+      <div class="grouphead">基础框架</div>
+      <div class="groupsub">AndroidX / Kotlin 官方组件，未修改源码</div>
+      <div class="card" style="padding:12px">
+        <div class="row"><div class="ossname" style="flex:1">Jetpack Compose · Material 3</div><div class="lic">Apache-2.0</div></div>
+        <div class="ossdesc">全部界面与主题系统</div>
+      </div>
+      <div class="card" style="padding:12px">
+        <div class="row"><div class="ossname" style="flex:1">Haze</div><div class="lic">Apache-2.0</div></div>
+        <div class="ossdesc">液态玻璃主题的毛玻璃背景与模糊层</div>
+      </div>
+    </div>
+  </div></div>
+</body></html>

@@ -1,0 +1,10 @@
+PASS: right-to-left drag recognizes NEXT
+PASS: NEXT release commits on target side
+PASS: left-to-right drag recognizes PREVIOUS
+PASS: PREVIOUS release commits on target side
+PASS: missing next page rejects curl before begin
+PASS: non-tracked pointer cannot move page
+PASS: vertical-dominant movement is withheld before curl recognition
+PASS: horizontal-dominant movement enters curl recognition
+PASS: recognized curl keeps receiving samples through release
+PASS: cancelled curl never recommends commit

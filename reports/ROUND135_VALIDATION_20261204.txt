@@ -1,0 +1,36 @@
+Round135 验证记录（2026-12-04）
+================================
+
+环境
+- JDK 17.0.21.1: /home/user/android-build/jdk-17.0.21.1+2
+- SDK: /home/user/android-build/sdk (platform android-36, build-tools 36.0.0)
+- Gradle 9.0.0, --no-daemon --max-workers=2, -Dorg.gradle.jvmargs="-Xmx1800m -XX:MaxMetaspaceSize=512m"
+
+构建
+- :app:assembleDebug  BUILD SUCCESSFUL
+- APK: app/build/outputs/apk/debug/app-debug.apk  220,424,601 bytes
+- aapt2 badging: package=com.toolbox.allinone versionCode=6 versionName=2.3.1 minSdk=29 targetSdk=35 compileSdk=36
+- APK 内包含 assets/reader/txt_toc_rules.json（9027 bytes）
+
+单元测试
+- :app:testDebugUnitTest             19 tests, 0 failures
+- :reader-core:testDebugUnitTest      6 tests, 0 failures
+  - TxtChapterDetectorTest: 常规章节识别 / 固定块兜底 / UTF-8+GBK+BOM 编码探测
+  - EpubBookTest: OPF 元数据 + NCX 目录 + fragment 截取
+  - EpubTocParserTest: NCX 嵌套 navPoint / EPUB3 nav
+- :localsend-core:testDebugUnitTest    5 tests, 0 failures
+  - PIN 判定边界 / JSON 字段与非法载荷 / 32KB 载荷 prepare+upload 往返 / 401 带 PIN 重试 / 403 拒绝
+- 合计 30 tests, 0 failures
+
+修复记录
+- mergeExtDexDebug: com.google.gson.ExclusionStrategy 重复定义
+  -> app/build.gradle.kts 的 libs fileTree 排除 gson-*.jar，改用 Maven gson:2.10.1
+
+源码包
+- 文件: 清风工具箱_v2.3.1_Round135_阅读器与LocalSend底层移植_20261204_src.tar.gz
+- SHA-256: 见源码包同名 .sha256 文件（自引用哈希不写入包内）
+- PACKAGE_FILE_INDEX.sha256: 1851 项，sha256sum -c 全部通过
+
+未验证
+- 未安装真机；未做阅读目录跳章实机验收；未做双设备文件互传验收
+- 未跑 :app:lintDebug；未出 release 包

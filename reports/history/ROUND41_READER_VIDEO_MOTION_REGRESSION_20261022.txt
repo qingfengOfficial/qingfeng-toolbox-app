@@ -1,0 +1,14 @@
+PASS  Reader hub tab transition combines slide, fade and subtle scale
+PASS  Video hub has its own directional transition
+PASS  Reader top chrome animates in and out
+PASS  Reader progress chrome animates without animating the long reading text
+PASS  Reader bottom chrome has a separate gentle entrance
+PASS  Reader loading view includes a progress indicator
+PASS  Shelf and grid progress fills interpolate
+PASS  Video playback progress interpolates over a short duration
+PASS  Poster cards have a pressed scale response
+PASS  Player timer notice uses transient enter/exit motion
+PASS  Playback status and retry controls animate as one grouped panel
+PASS  Motion respects the user setting and no perpetual animation loop was introduced
+
+12/12 motion regression assertions passed.

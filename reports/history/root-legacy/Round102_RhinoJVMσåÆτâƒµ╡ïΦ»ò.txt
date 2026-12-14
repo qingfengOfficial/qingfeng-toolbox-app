@@ -1,0 +1,19 @@
+PASS standalone expression JS + key binding
+PASS java.put/getString string bridge
+PASS source session isolation
+PASS JSON object return
+PASS Reader bridge injection
+PASS loopback AJAX denied
+PASS uppercase @JS prefix is stripped and executed
+PASS uppercase XML JS wrapper is stripped
+PASS GBK AJAX response charset is respected
+PASS UTF-8 BOM is removed before decoding
+PASS book A stores its own variables
+PASS book B cannot read book A variables
+PASS switching back restores book A variables
+PASS search row variables migrate to canonical book session
+PASS source fallback is visible without merging book values
+PASS new search clears transient state but preserves cookie jar
+PASS cookie jar remains source scoped across books
+PASS cookie jar does not cross source instances
+18/18 Reader Rhino JVM smoke checks passed

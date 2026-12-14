@@ -1,0 +1,114 @@
+===== Round104 native Cloud LAN Share =====
+PASS  same transfer center presents LocalSend and Cloud LAN modes
+PASS  legacy file-share route enters unified center
+PASS  legacy cloud route enters unified center
+PASS  hub entry does not stop or clear cloud share
+PASS  SAF tree permission is persisted
+PASS  stop revokes session data but does not remove selected tree URI
+PASS  server uses TLS SSLServerSocket
+PASS  server requires client certificate
+PASS  server binds only selected private IPv4 interface
+PASS  temporary token is sent only in authorization header
+PASS  server enforces read-only methods
+PASS  server does not expose HTML web UI
+PASS  native API includes metadata directory and download
+PASS  directory item IDs resolve through SAF URI registry
+PASS  client pins server SHA-256 certificate
+PASS  pairing parser rejects non-private arbitrary hosts
+PASS  remote downloads use Android Save As
+PASS  remote filename is sanitized before Save As
+PASS  QR contains native pairing JSON
+PASS  app includes reusable in-app QR scanner
+PASS  starting state prevents duplicate start taps
+PASS  keystore warm-up runs on service worker
+PASS  service exposes stop action in notification
+PASS  no upload write or delete endpoint
+PASS  LocalSend path does not fall back to legacy Kotlin engine
+PASS  LocalSend AAR status is disclosed
+RESULT: 26/26 passed
+===== Round103 LocalSend transfer center =====
+PASS: file_share maps to unified hub
+PASS: legacy cloud route maps to same hub
+PASS: old browser screen no longer in navigation
+PASS: transfer alias added
+PASS: hub exposes both LocalSend and Cloud LAN modes
+PASS: hub does not stop cloud service or clear persisted folder grants
+PASS: LocalSend Activity resolved dynamically
+PASS: system send intent supported
+PASS: multiple send intent supported
+PASS: URI clip data carried
+PASS: read grant carried
+PASS: send/receive mode passed to LocalSend
+PASS: cold-start tab bridged into Dart
+PASS: hot-start tab bridged into HomePage
+PASS: no fallback into old Kotlin screen
+PASS: cloud download filenames are sanitized before Save As
+PASS: single file-tool transfer entry
+PASS: single tools-center transfer entry
+PASS: LocalSend send UI has no web-share page route
+PASS: LocalSend receive UI has no web-share page route
+PASS: legacy link mode is a no-op
+PASS: integration README states LocalSend AAR remains a build blocker
+
+22/22 PASS
+===== Round106 migrated pan resolver =====
+PASS separate_pan_resolver_route
+PASS legacy_cloud_drive_alias_unchanged
+PASS resolver_not_aliased_to_lan_share
+PASS resolver_is_fullscreen_feature
+PASS resolver_destination_registered
+PASS tools_center_entry
+PASS file_tools_entry
+PASS quick_action_entry
+PASS embedded_yunx_activity_declared
+PASS deep_link_contract_retained_for_internal_prefill
+PASS screen_opens_embedded_activity_directly
+PASS recognized_url_handoff_uses_clean_share_url
+PASS no_video_parser_coupling
+PASS no_lan_transfer_repository_coupling
+PASS no_credentials_persisted_by_feature
+PASS full_yunx_source_is_in_separate_feature_module
+Round106 migrated resolver checks: 16/16 PASS
+===== Round106 full YunX integration =====
+PASS	feature-yunx included in Gradle settings
+PASS	host app depends on feature-yunx
+PASS	YunX module is Android Library
+PASS	Kotlin/Compose toolchain uses supported 2.4.21 line
+PASS	KSP version matches current Kotlin toolchain
+PASS	AGP 8.13.2 is pinned
+PASS	Compose compiler plugin applied to embedded module
+PASS	YunX complete Kotlin source present (>=280 files)
+PASS	YunX MainActivity declared internal
+PASS	library manifest does not declare its own Application
+PASS	launcher activity removed from module primary activity
+PASS	all configurable deep-link aliases exist in merged module manifest	13 expected / 13 found
+PASS	FileProvider authority is host applicationId-scoped
+PASS	Toolbox Application installs YunX runtime
+PASS	embedded runtime omits upstream applicationId anti-tamper calls
+PASS	PanResolver opens embedded Activity class directly
+PASS	PanResolver constructs YunX deep link for direct prefill
+PASS	UI launches internal YunX and no longer requires separate install
+PASS	upstream standalone APK updater is disabled in embedded build
+PASS	embedded YunX version is not read from host app package metadata
+PASS	legacy CLOUD_DRIVE alias retained unchanged
+PASS	Pan Resolver owns a separate route
+PASS	transfer center route remains separate from resolver
+PASS	YunX keeps a separate Room database filename
+PASS	YunX settings use separate preference namespace
+PASS	Keystore AES/GCM cipher configured
+PASS	purpose-bound AAD applied
+PASS	v1 legacy key is read-only
+PASS	account DAO writes are encrypted
+PASS	video account credentials encrypted
+PASS	download headers encrypted before persistence
+PASS	alternate sources encrypted
+PASS	old plaintext cipher implementation removed
+PASS	root license is GNU AGPL v3
+PASS	pre-Round106 toolbox license preserved as history
+PASS	YunX upstream license copy preserved
+PASS	license combination and source notices documented
+PASS	Gopeed limitation documented
+PASS	Pixiv adult/restricted rating is blocked before media URLs are created
+PASS	age-rating block message exists in all bundled locales
+PASS	all app and feature Android XML files parse	231 parsed; errors=0
+SUMMARY	41/41 passed

@@ -1,0 +1,1 @@
+PASS AppVersion.kt Kotlin syntax/type check with minimal SharedPreferences interface stub

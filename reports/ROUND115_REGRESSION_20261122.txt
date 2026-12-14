@@ -1,0 +1,21 @@
+PASS  selection gesture is owned by the viewport, not a disposable page item
+PASS  selection pointer coroutine is not keyed by current paginated page index
+PASS  vertical selection resolves the visible lazy-list item and its local page Y
+PASS  selection pointer maps overflow into adjacent measured pages
+PASS  selection endpoint preserves UTF-16 multi-unit text clusters
+PASS  vertical long-press selection auto-scrolls while held at viewport edge
+PASS  vertical auto-scroll recomputes endpoint while content moves beneath the pointer
+PASS  paged selection auto-turns pages and waits for completed destination
+PASS  paged auto-turn extends selection to new page boundary
+PASS  curl receives consumed long-press stream as selection takeover
+PASS  selection is cancelled and edge loop stops on pointer end
+PASS  selection state clears on book reload
+PASS  manual adjacent-page selection controls remain available
+PASS  selection math validates page geometry and NaN input
+PASS  edge velocity is bounded by one page per frame
+PASS  Curl diagonal recognition remains protected
+PASS  reading Rhino and music QuickJS remain separate
+PASS  no download URL encryption or legacy task migration added
+PASS  Gradle distribution mirror remains unchanged
+PASS  Round116 is the newest announcement and documents Android compile boundary
+20/20 Round115 source-contract assertions passed

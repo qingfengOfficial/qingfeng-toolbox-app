@@ -1,0 +1,20 @@
+script	result
+test_book_source_compatibility.py	PASS: 11/11 permissive-import regression assertions passed
+test_custom_source_reader_flow.py	PASS: 11/11 custom-source reader regression assertions passed.
+test_playback_weather_alarm_regression.py	PASS: 31/31 playback/weather/alarm regression assertions passed.
+test_reader_video_motion.py	PASS: 12/12 motion regression assertions passed.
+test_round41_maturity.py	PASS: 11/11 Round 41 maturity assertions passed.
+test_round42_video_io.py	PASS: 13/13 Round 42 video IO assertions passed.
+test_round43_rankings_and_book_covers.py	PASS: 15/15 Round 43 ranking/cover assertions passed
+test_round44_music_account_center.py	PASS: 21/21 Round 44 static assertions passed
+test_round45_playlist_batch_download.py	PASS: 22/22 Round 45 static assertions passed
+test_round46_global_features.py	PASS: 15/15 Round 46 static assertions passed
+test_round47_workbench.py	PASS: 9/9 Round47 static assertions passed
+test_round48_file_insights.py	PASS: 10/10 Round48 static assertions passed
+test_round49_backup_restore.py	PASS: 12/12 Round49 static assertions passed
+test_round50_reader_sources.py	PASS: 12/12 Round50 reader regression assertions passed
+test_round51_video_navigation.py	PASS: 6/6 Round51 video/navigation assertions passed.
+test_round52_life_system.py	PASS: 18/18 Round52 assertions passed.
+test_round53_design_system.py	PASS: Round53 design-system assertions: 18/18 passed
+test_round54_bug_audit.py	PASS: Round54 bug-audit assertions: 7/7 passed
+test_video_player_layout.py	PASS: 12/12 video-player layout assertions passed.

@@ -1,0 +1,21 @@
+Round70 changes (relative to Round69)
+
+MODIFIED
+- app/src/main/java/com/toolbox/allinone/reader/ReaderPageMap.kt
+- app/src/main/java/com/toolbox/allinone/media/VideoCenterScreen.kt
+- app/src/main/java/com/toolbox/allinone/widget/WidgetDataSource.kt
+- app/src/main/java/com/toolbox/allinone/widget/ExtraWidgets.kt
+- app/src/main/java/com/toolbox/allinone/widget/NativeWidgetPreview.kt
+- tools/test_round69_paging_queue_tracks_widgets.py
+
+ADDED
+- tools/test_round70_reader_tracks_weather.py
+- ROUND70_REPORT.md
+- reports/ROUND70_CHANGESET.txt
+- reports/ROUND70_STATIC_REGRESSION_LOG.txt
+- reports/ROUND70_QUALITY_GATE_LOG.txt
+- reports/ROUND70_READER_VIDEO_LOG.txt
+- reports/ROUND70_SECURITY_LOG.txt
+- reports/ROUND70_TARGETED_LOG.txt
+
+No deletions. No Manifest, Gradle mirror, dependency version, or project-architecture changes.

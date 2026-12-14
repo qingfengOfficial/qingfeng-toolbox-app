@@ -1,0 +1,12 @@
+清风工具箱 v2.2 / Round46 静态回归摘要
+Date: 2026-10-24
+
+14 个 Python 测试/门禁脚本均为 EXIT_CODE=0。
+202/202 条静态回归断言通过。
+XML: 143/143 parsed.
+Kotlin source files scanned: 273.
+Composable destinations inspected: 73; duplicate routes: 0.
+Android resource references inspected: 135; unresolved references: 0.
+Static quality gate: 0 errors, 0 warnings.
+
+NOTE: static checks only; not a successful Kotlin compile, APK build, emulator run, or device acceptance test.

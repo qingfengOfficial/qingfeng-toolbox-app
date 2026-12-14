@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 清风工具箱应用标识：Compose 可直接加载的矢量图，避免把 adaptive-icon XML 传给 painterResource。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M0,0 L108,0 L108,108 L0,108 Z"
+        android:fillColor="#00BCD4" />
+    <path
+        android:pathData="M0,0 L108,0 L108,108 L0,108 Z"
+        android:fillColor="#0097A7"
+        android:fillAlpha="0.4" />
+
+    <path
+        android:pathData="M28,42 C36,32 52,28 68,32 C76,34 82,40 82,46 C82,52 76,56 70,54 C64,52 62,46 66,42"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M24,54 C32,48 44,46 58,48 C64,49 68,54 66,58 C64,62 58,62 56,58"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M32,64 C38,60 48,58 56,60 C60,61 62,64 60,66"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M40,70 L46,76 C47,77 47,79 46,80 C45,81 43,81 42,80 L36,74 C35,73 35,71 36,70 C37,69 39,69 40,70 Z"
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.9" />
+    <path
+        android:pathData="M72,62 C74,58 78,56 82,58 C80,62 76,64 72,62 Z"
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.6" />
+</vector>

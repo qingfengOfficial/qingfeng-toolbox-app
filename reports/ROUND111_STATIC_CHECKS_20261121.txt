@@ -1,0 +1,24 @@
+Round111 reader renderer static checks
+Date: 2026-11-21
+Base: Round110 announcement-updated source archive
+
+PASS: 33/33 Round111 reader renderer / selection / annotation contract checks (including nested selection/Curl pointer-stream isolation).
+PASS: 16/16 Round110 Curl touch integration assertions.
+PASS: 14/14 Round109 Legado source refactor assertions.
+PASS: 10/10 reader-Rhino and music-QuickJS isolation assertions.
+PASS: Offline quality gate: XML 151/151, Kotlin sources scanned 448, duplicate navigation routes 0, unresolved resource references 0, errors 0, warnings 0.
+PASS: ReaderPage + ReaderNineSliceLayout JVM compilation using a minimal Compose Stable shim.
+PASS: ReaderAnnotationStore JVM compilation using minimal Android Preferences and JSON API shims.
+PARSER ONLY: No Kotlin syntax-parser diagnostics in selected changed files. Standalone kotlinc had no Android/Compose/Coil/project classpath and reported unresolved references; this is not a type check or successful compile.
+
+Android build attempt:
+./gradlew :app:compileDebugKotlin --offline --no-daemon
+BLOCKED before Gradle startup while downloading the existing Gradle 9.0.0 distribution from mirrors.cloud.tencent.com; java.net.UnknownHostException.
+Exact output is retained in reports/ROUND111_GRADLE_COMPILE_20261121.log.
+No APK generated. No emulator or physical-device image/selection/annotation/curl/performance validation.
+
+Scope unchanged:
+- No Gradle mirror modification.
+- No YunX, LocalSend or Cloud Share module/data changes.
+- No download URL field encryption, old download-task migration, or download URL schema change.
+- Reader source engine remains Rhino; music extraction engine remains QuickJS.

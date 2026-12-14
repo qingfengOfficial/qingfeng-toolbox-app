@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>清风工具箱 · 搜索起始页与源码参考页（Round156）</title>
+<style>
+  :root{
+    --page:#EDEFF3; --bg:#F3F5F9; --surface:#FFFFFF; --surface2:#E8EDF3; --line:#D5DCE4;
+    --text:#1A1C1E; --muted:#4B5560; --primary:#00A6B7; --ink:#007F8C;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{width:1304px;padding:44px 56px 40px;background:var(--page);color:var(--text);
+    font-family:"Noto Sans CJK SC","Noto Sans SC",system-ui,sans-serif;}
+  .head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:26px;}
+  .head h1{font-size:26px;font-weight:800;}
+  .head h1 span{color:var(--primary);}
+  .head p{font-size:13px;color:#5D6772;margin-top:6px;}
+  .head .tag{font-size:12px;color:#5D6772;border:1px solid #CBD3DB;border-radius:999px;padding:6px 12px;background:#F7F9FB;}
+  .stage{display:grid;grid-template-columns:repeat(3,360px);gap:56px;}
+  .cap{display:flex;align-items:center;gap:8px;margin-bottom:12px;}
+  .cap b{font-size:15px;}
+  .cap em{font-style:normal;font-size:11px;color:#6B7681;border:1px solid #CBD3DB;border-radius:6px;padding:2px 6px;}
+  .phone{color:var(--text);width:360px;height:780px;border-radius:34px;background:var(--bg);overflow:hidden;
+    border:1px solid #DCE2E8;box-shadow:0 18px 40px rgba(30,45,60,.10);display:flex;flex-direction:column;}
+  .phone.dark{--bg:#0B0E12;--surface:#15191E;--surface2:#222932;--line:#333C46;--text:#E7EAED;--muted:#AEB8C3;--primary:#47BFCB;--ink:#7FD6DE;border-color:#242B33;}
+  .scroll{flex:1;overflow:hidden;display:flex;flex-direction:column;gap:11px;}
+  .pad{padding:0 16px;display:flex;flex-direction:column;gap:11px;}
+
+  .tbar{margin:6px 8px 0;height:56px;border-radius:18px;background:var(--surface);border:1px solid var(--line);display:flex;align-items:center;padding:0 6px;}
+  .back{width:34px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:17px;color:var(--text);opacity:.8;}
+  .tt{display:flex;flex-direction:column;gap:1px;margin-left:6px;}
+  .tt b{font-size:16px;font-weight:750;line-height:1.15;}
+  .tt span{font-size:10px;color:var(--muted);}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:13px 14px;}
+  .search{height:46px;border-radius:16px;background:var(--surface);border:1px solid var(--line);
+    display:flex;align-items:center;gap:9px;padding:0 13px;color:#8A939C;font-size:12.5px;}
+  .search b{color:var(--text);font-weight:600;font-size:13px;}
+  .chips{display:flex;gap:6px;overflow:hidden;
+    -webkit-mask-image:linear-gradient(to right,#000 92%,transparent 100%);mask-image:linear-gradient(to right,#000 92%,transparent 100%);}
+  .chip{border-radius:999px;padding:5px 11px;font-size:11px;font-weight:600;background:var(--surface);border:1px solid var(--line);color:var(--muted);white-space:nowrap;}
+  .chip.on{background:var(--primary);border-color:var(--primary);color:#fff;}
+  .h{font-size:13px;font-weight:750;}
+  .sub{font-size:10px;color:var(--muted);margin-top:2px;}
+  .rowh{display:flex;align-items:center;}
+  .link{font-size:10.5px;color:var(--ink);font-weight:650;}
+
+  .achip{display:flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-size:11px;font-weight:600;color:var(--text);background:transparent;white-space:nowrap;}
+  .groups{display:flex;gap:6px;flex-wrap:wrap;}
+
+  .res{display:flex;align-items:center;gap:10px;}
+  .ricon{width:38px;height:38px;border-radius:13px;background:rgba(0,166,183,.12);color:var(--ink);display:flex;align-items:center;justify-content:center;font-size:16px;flex:0 0 38px;}
+  .rtitle{font-size:12.5px;font-weight:700;}
+  .rdetail{font-size:10.5px;color:var(--muted);margin-top:2px;}
+  .open{margin-left:auto;font-size:10.5px;font-weight:650;color:var(--ink);border:1px solid rgba(0,166,183,.3);border-radius:999px;padding:4px 10px;white-space:nowrap;}
+  .divider{height:1px;background:var(--line);margin:10px 0;}
+
+  /* hero */
+  .hero{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:20px;background:var(--surface);border:1px solid var(--line);}
+  .hero .hi{width:46px;height:46px;border-radius:15px;background:rgba(0,166,183,.13);color:var(--ink);display:flex;align-items:center;justify-content:center;font-size:21px;flex:0 0 46px;}
+  .hero .eyebrow{font-size:10px;font-weight:700;color:var(--ink);}
+  .hero .ht{font-size:19px;font-weight:800;margin-top:1px;}
+  .hero .hs{font-size:10.5px;color:var(--muted);margin-top:3px;line-height:1.45;}
+
+  .lic{display:flex;align-items:center;gap:9px;}
+  .lic .dot{width:8px;height:8px;border-radius:50%;background:var(--primary);flex:0 0 8px;}
+  .gtitle{font-size:12.5px;font-weight:750;}
+  .gsub{font-size:10px;color:var(--muted);margin-top:1px;}
+  .orow{display:flex;align-items:baseline;gap:8px;margin-top:9px;}
+  .oname{font-size:11.5px;font-weight:650;}
+  .olic{font-size:9px;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:1px 5px;white-space:nowrap;}
+  .ouse{font-size:10px;color:var(--muted);margin-top:2px;line-height:1.45;}
+
+  .foot{display:flex;justify-content:space-between;margin-top:24px;font-size:12px;color:#6B7681;}
+</style>
+</head>
+<body>
+  <div class="head">
+    <div>
+      <h1>搜索起始页与源码参考 <span>·</span> Round 156</h1>
+      <p>空关键词不再铺整份索引：最近搜索 + 常用入口 + 索引概况；源码参考页补上统一的悬浮顶栏与模块头</p>
+    </div>
+    <div class="tag">v2.6.1 → v2.6.2 · 设计预览 · 未编译</div>
+  </div>
+
+  <div class="stage">
+    <!-- 搜索起始页 -->
+    <div>
+      <div class="cap"><b>全局搜索 · 起始页</b><em>历史可复用 · 常用可直达</em></div>
+      <div class="phone">
+        <div class="scroll">
+          <div class="tbar">
+            <div class="back">‹</div>
+            <div class="tt"><b>全局搜索</b><span>工具、备忘、音乐、视频与书架</span></div>
+          </div>
+          <div class="pad">
+            <div class="search"><span>🔍</span><span>搜索名称、作者、内容或关键词</span></div>
+            <div class="chips">
+              <span class="chip on">全部</span><span class="chip">工具</span><span class="chip">备忘</span><span class="chip">音乐</span><span class="chip">视频</span><span class="chip">书籍</span><span class="chip">生活</span>
+            </div>
+
+            <div class="card">
+              <div class="rowh">
+                <span class="h">最近搜索</span>
+                <span class="link" style="margin-left:auto">清空</span>
+              </div>
+              <div class="groups" style="margin-top:9px">
+                <span class="achip">备份</span><span class="achip">长夜</span><span class="achip">README</span><span class="achip">天气</span>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="h">常用入口</div>
+              <div class="groups" style="margin-top:9px">
+                <span class="achip">🧮 计算器</span><span class="achip">📁 文件工具</span><span class="achip">📖 小说阅读</span>
+              </div>
+              <div class="groups" style="margin-top:7px">
+                <span class="achip">🎧 音乐</span><span class="achip">📝 备忘</span><span class="achip">☁ 天气</span>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="h">本机索引 47 项</div>
+              <div class="sub">工具 36 · 备忘 3 · 音乐 2 · 视频 1 · 书籍 1 · 生活 5</div>
+              <div class="sub" style="margin-top:6px">输入关键词开始搜索；内容只在本机建立索引，不会上传。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 搜索结果 -->
+    <div>
+      <div class="cap"><b>全局搜索 · 结果</b><em>结果数 · 分组图标 · 直达</em></div>
+      <div class="phone">
+        <div class="scroll">
+          <div class="tbar">
+            <div class="back">‹</div>
+            <div class="tt"><b>全局搜索</b><span>工具、备忘、音乐、视频与书架</span></div>
+          </div>
+          <div class="pad">
+            <div class="search"><span>🔍</span><b>长夜</b><span style="margin-left:auto">✕</span></div>
+            <div class="chips">
+              <span class="chip on">全部</span><span class="chip">工具</span><span class="chip">备忘</span><span class="chip">音乐</span><span class="chip">视频</span><span class="chip">书籍</span><span class="chip">生活</span>
+            </div>
+            <div class="rowh">
+              <span class="h" style="font-size:12.5px">搜索结果</span>
+              <span class="sub" style="margin-left:auto;margin-top:0">3 项</span>
+            </div>
+
+            <div class="card">
+              <div class="res">
+                <div class="ricon">📖</div>
+                <div><div class="rtitle">长夜将明</div><div class="rdetail">陈默 · 阅读进度 42%</div></div>
+                <span class="open">打开</span>
+              </div>
+              <div class="divider"></div>
+              <div class="res">
+                <div class="ricon">📝</div>
+                <div><div class="rtitle">长夜采购清单</div><div class="rdetail">本地备忘 · 12 月 4 日更新</div></div>
+                <span class="open">打开</span>
+              </div>
+              <div class="divider"></div>
+              <div class="res">
+                <div class="ricon">🎧</div>
+                <div><div class="rtitle">长夜（Live）</div><div class="rdetail">某乐队 · 夜航专辑</div></div>
+                <span class="open">打开</span>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="h">搜索范围</div>
+              <div class="sub">本机索引，不上传任何内容；分类切换只收窄结果，不改变关键词。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 源码参考页 深色 -->
+    <div>
+      <div class="cap"><b>源码参考 · 深色</b><em>顶栏 + 模块头 + 许可卡</em></div>
+      <div class="phone dark">
+        <div class="scroll">
+          <div class="tbar">
+            <div class="back">‹</div>
+            <div class="tt"><b>开源与合规</b><span>上游项目、许可证与本地改动</span></div>
+          </div>
+          <div class="pad">
+            <div class="hero">
+              <div class="hi">⌘</div>
+              <div>
+                <div class="eyebrow">透明与可追溯</div>
+                <div class="ht">源码参考与使用</div>
+                <div class="hs">用到的上游项目、许可证，以及改了什么；每条都能追溯到具体模块。</div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="lic">
+                <span class="dot"></span>
+                <div>
+                  <div class="gtitle">本项目许可</div>
+                  <div class="gsub">GPL-3.0 · 仅分发源码构建，不含闭源二进制</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="gtitle">界面与基础</div>
+              <div class="gsub">Compose、导航、图标与设计系统</div>
+              <div class="orow"><span class="oname">AndroidX Compose</span><span class="olic">Apache-2.0</span></div>
+              <div class="ouse">全部页面与组件；未修改上游源码。</div>
+              <div class="orow"><span class="oname">Material Icons</span><span class="olic">Apache-2.0</span></div>
+              <div class="ouse">功能图标与状态图标。</div>
+            </div>
+
+            <div class="card">
+              <div class="gtitle">解析与网络</div>
+              <div class="gsub">文本解析、脚本与 HTTP 栈</div>
+              <div class="orow"><span class="oname">OkHttp · Okio</span><span class="olic">Apache-2.0</span></div>
+              <div class="ouse">全部联网请求与流式下载。</div>
+              <div class="orow"><span class="oname">Jsoup</span><span class="olic">MIT</span></div>
+              <div class="ouse">HTML/XHTML 正文抽取与容错解析。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span>起始页替代原先「空关键词直接铺 300 条索引」；源码页头部与全局顶栏规格一致（8dp / 18dp / 1dp）</span>
+    <span>图标为演示占位，实机使用 Material Icons</span>
+  </div>
+</body>
+</html>

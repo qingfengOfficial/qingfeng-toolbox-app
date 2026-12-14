@@ -1,0 +1,19 @@
+Round68 changes relative to Round67
+
+Modified existing Kotlin files (7):
+- app/src/main/java/com/toolbox/allinone/reader/ReaderScreen.kt
+- app/src/main/java/com/toolbox/allinone/reader/ReaderBookSourceRepository.kt
+- app/src/main/java/com/toolbox/allinone/reader/ReaderHubScreen.kt
+- app/src/main/java/com/toolbox/allinone/media/VideoCenterScreen.kt
+- app/src/main/java/com/toolbox/allinone/media/MediaPlayerScreen.kt
+- app/src/main/java/com/toolbox/allinone/widget/WidgetConfigStore.kt
+- app/src/main/java/com/toolbox/allinone/widget/WidgetConfigActivity.kt
+
+Added files:
+- app/src/main/java/com/toolbox/allinone/media/SubtitleFileImporter.kt
+- tools/test_round68_subtitle_lyrics_widget_atomic.py
+
+No files deleted.
+No Gradle files, dependency versions, mirror configuration or AndroidManifest changes.
+
+Static verification: 32/32 test scripts passed; 510 PASS, 0 FAIL; quality gate errors=0 warnings=0.

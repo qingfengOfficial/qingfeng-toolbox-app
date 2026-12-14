@@ -1,0 +1,34 @@
+Round77 change set — LX source chain migration
+
+Modified:
+- app/src/main/java/com/toolbox/allinone/media/LxJsEngine.kt
+  * Unified musicUrl/lyric/pic action bridge
+  * Added common Buffer/Base64/MD5/AES/RSA/randomBytes bridge support
+  * Added urlencoded form and string-field multipart request support
+- app/src/main/java/com/toolbox/allinone/media/LxMusicResolver.kt
+  * LX 2.x MusicInfo compatibility shape and source-specific identifiers
+  * Platform quality metadata and lyric/pic action invokers
+- app/src/main/java/com/toolbox/allinone/media/LxRuntime.kt
+  * Action capability checks, platform source matching, bounded parallel lyric/pic resolution
+  * Unified lyric model mapping and pic URL validation
+- app/src/main/java/com/toolbox/allinone/media/MusicApiClient.kt
+  * LX script lyric and pic integration with existing cache/native/Netease fallback
+- app/src/main/java/com/toolbox/allinone/media/MusicSourceStore.kt
+  * Enforced script and ZIP import byte/entry/expanded-size caps
+- tools/test_round76_lx_runtime_hardening.py
+  * Updated legacy action-capability assertion: empty actions only keep musicUrl compatibility
+- tools/test_round77_lx_source_chain.py
+  * New LX User API protocol, mapping, limits, JavaScript parse and bridge smoke checks
+- THIRD_PARTY_NOTICES.md
+  * Round77 behavior-adaptation scope and boundaries
+
+Added:
+- ROUND77_LX_SOURCE_CHAIN_MIGRATION.md
+- ROUND77_VALIDATION.txt
+- ROUND77_CHANGESET.txt
+
+Not included:
+- No LX upstream JS/TS source tree or React Native runtime
+- No replacement for QuickJS native wrapper
+- No Android APK or full Gradle build output
+- ROUND77_SECURITY_VALIDATION.txt

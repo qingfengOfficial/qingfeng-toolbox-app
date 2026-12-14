@@ -1,0 +1,187 @@
+package com.toolbox.allinone.update
+
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URI
+import java.util.Locale
+
+/** 已发布的新版本信息。 */
+data class UpdateInfo(
+    val version: String,
+    val title: String,
+    val body: String,
+    val downloadUrl: String?,
+    val releaseUrl: String,
+)
+
+/** 将“无更新”和“网络/API 出错”分开，避免把离线误报成已经是最新版。 */
+sealed class UpdateCheckResult {
+    data class Available(val info: UpdateInfo) : UpdateCheckResult()
+    data class UpToDate(
+        val latestVersion: String,
+        val installedVersion: String,
+        val installedIsNewerThanPublished: Boolean,
+    ) : UpdateCheckResult()
+    data class Failed(val reason: String) : UpdateCheckResult()
+}
+
+/**
+ * GitHub Release 更新检查。
+ * 每次应用从后台重新回到前台都会请求 latest release；不在本地长期缓存检查结果。
+ */
+object Updater {
+    private const val REPO = "qingfengOfficial/qingfeng-kit"
+    private const val API_LATEST = "https://api.github.com/repos/$REPO/releases/latest"
+    private const val RELEASES_LATEST = "https://github.com/$REPO/releases/latest"
+    private const val USER_AGENT = "QingfengToolbox-Android"
+
+    suspend fun checkDetailed(currentVersion: String): UpdateCheckResult = withContext(Dispatchers.IO) {
+        try {
+            val json = fetchLatest()
+            val tag = json.optString("tag_name")
+                .removePrefix("v").removePrefix("V").trim()
+            if (tag.isBlank()) return@withContext UpdateCheckResult.Failed("GitHub Release 未提供有效版本号")
+
+            val comparison = compareVersion(tag, currentVersion)
+            if (comparison <= 0) {
+                return@withContext UpdateCheckResult.UpToDate(
+                    latestVersion = tag,
+                    installedVersion = currentVersion,
+                    installedIsNewerThanPublished = comparison < 0,
+                )
+            }
+
+            val releaseUrl = json.optString("html_url")
+                .takeIf(::isTrustedReleaseUrl) ?: RELEASES_LATEST
+            var apkUrl: String? = null
+            json.optJSONArray("assets")?.let { assets ->
+                for (index in 0 until assets.length()) {
+                    val asset = assets.optJSONObject(index) ?: continue
+                    val name = asset.optString("name")
+                    val candidate = asset.optString("browser_download_url")
+                    if (name.endsWith(".apk", ignoreCase = true) && isTrustedDownloadUrl(candidate)) {
+                        apkUrl = candidate
+                        break
+                    }
+                }
+            }
+
+            UpdateCheckResult.Available(
+                UpdateInfo(
+                    version = tag,
+                    title = json.optString("name").ifBlank { "清风工具箱 v$tag" },
+                    body = json.optString("body"),
+                    downloadUrl = apkUrl,
+                    releaseUrl = releaseUrl,
+                )
+            )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            UpdateCheckResult.Failed(error.message?.takeIf { it.isNotBlank() } ?: "网络请求失败")
+        }
+    }
+
+    /** 兼容旧调用点：仅当确实发现新版本时返回信息。 */
+    suspend fun check(currentVersion: String): UpdateInfo? =
+        (checkDetailed(currentVersion) as? UpdateCheckResult.Available)?.info
+
+    private fun fetchLatest(): JSONObject {
+        val connection = (URI(API_LATEST).toURL().openConnection() as HttpURLConnection).apply {
+            connectTimeout = 10_000
+            readTimeout = 15_000
+            requestMethod = "GET"
+            useCaches = false
+            instanceFollowRedirects = true
+            setRequestProperty("Accept", "application/vnd.github+json")
+            setRequestProperty("User-Agent", USER_AGENT)
+            setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
+            setRequestProperty("Cache-Control", "no-cache")
+        }
+        return try {
+            val code = connection.responseCode
+            if (code !in 200..299) {
+                val detail = runCatching { connection.errorStream?.bufferedReader()?.use { it.readText() } }.getOrNull()
+                throw IllegalStateException(
+                    when (code) {
+                        403, 429 -> "GitHub API 请求次数受限，请稍后再试"
+                        404 -> "更新仓库暂未发布 Release"
+                        else -> "GitHub API HTTP $code${detail?.take(180)?.let { "：$it" }.orEmpty()}"
+                    }
+                )
+            }
+            val payload = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            JSONObject(payload)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun isTrustedReleaseUrl(value: String): Boolean = runCatching {
+        val url = URI(value)
+        url.scheme.equals("https", true) && url.host.equals("github.com", true) &&
+            url.path.startsWith("/$REPO/releases/")
+    }.getOrDefault(false)
+
+    private fun isTrustedDownloadUrl(value: String): Boolean = runCatching {
+        val url = URI(value)
+        url.scheme.equals("https", true) && url.host.lowercase(Locale.ROOT) in setOf(
+            "github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"
+        )
+    }.getOrDefault(false)
+
+    private data class ParsedVersion(
+        val core: List<Long>,
+        val prerelease: List<String>?,
+    )
+
+    private fun parseVersion(value: String): ParsedVersion? = runCatching {
+        val normalized = value.trim().removePrefix("v").removePrefix("V").substringBefore('+')
+        if (normalized.isBlank()) return null
+        val sections = normalized.split('-', limit = 2)
+        val coreParts = sections.first().split('.')
+        if (coreParts.isEmpty() || coreParts.any { part -> part.isBlank() || part.any { !it.isDigit() } }) return null
+        val core = coreParts.map { it.toLongOrNull() ?: return null }
+        val prerelease = sections.getOrNull(1)?.split('.')?.also { parts ->
+            if (parts.any(String::isBlank)) return null
+        }
+        ParsedVersion(core, prerelease)
+    }.getOrNull()
+
+    /** SemVer 风格比较：支持 2.10 > 2.9、2.3 == 2.3.0，正式版高于同核心版本的预发布版。 */
+    fun compareVersion(a: String, b: String): Int {
+        val left = parseVersion(a) ?: return a.compareTo(b, ignoreCase = true)
+        val right = parseVersion(b) ?: return a.compareTo(b, ignoreCase = true)
+        val coreLength = maxOf(left.core.size, right.core.size)
+        for (index in 0 until coreLength) {
+            val l = left.core.getOrElse(index) { 0L }
+            val r = right.core.getOrElse(index) { 0L }
+            if (l != r) return l.compareTo(r)
+        }
+
+        val leftPre = left.prerelease
+        val rightPre = right.prerelease
+        if (leftPre == null && rightPre == null) return 0
+        if (leftPre == null) return 1
+        if (rightPre == null) return -1
+
+        val identifierCount = minOf(leftPre.size, rightPre.size)
+        for (index in 0 until identifierCount) {
+            val l = leftPre[index]
+            val r = rightPre[index]
+            val ln = l.toLongOrNull()
+            val rn = r.toLongOrNull()
+            val result = when {
+                ln != null && rn != null -> ln.compareTo(rn)
+                ln != null -> -1
+                rn != null -> 1
+                else -> l.compareTo(r, ignoreCase = true)
+            }
+            if (result != 0) return result
+        }
+        return leftPre.size.compareTo(rightPre.size)
+    }
+}

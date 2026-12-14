@@ -1,0 +1,33 @@
+PASS  lyrics cache exposes asynchronous persisted lookup
+PASS  lyrics disk JSON is accessed from IO context
+PASS  concurrent cache read/write merge uses a mutex
+PASS  lyrics cache size is bounded
+PASS  cleared lyric cache cannot be repopulated by stale disk reads
+PASS  all lyrics fetch paths use async cache reads
+PASS  lyric clock interpolates only in active lyric view
+PASS  lyric active line follows interpolated clock
+PASS  video progress persistence is dispatched to IO
+PASS  video local media library snapshot refreshes after progress writes
+PASS  local media library progress is persisted separately
+PASS  current weather carries explicit validity
+PASS  service rejects malformed current weather payloads
+PASS  current weather failure reports an error instead of returning a default sunny value
+PASS  valid current observation can stand alone without a timestamp
+PASS  weather parsing rejects nonnumeric temperature and leaves unknown wind blank
+PASS  fallback weather observation is explicitly marked valid
+PASS  alert API failure is distinct from a successful empty alert list
+PASS  partial hourly/air responses do not invent clear-sky or good-air values
+PASS  cache persists weather validity for restart
+PASS  main weather screen does not display placeholder temperature as real
+PASS  legacy weather screen restores/saves cache asynchronously
+PASS  cancelled weather requests do not trigger fallback work
+PASS  alarm scheduling exposes detailed result
+PASS  Android 12+ no-exact-permission path is explicitly inexact
+PASS  existing boolean scheduling API remains compatible
+PASS  clock UI informs user when system may delay alarms
+PASS  domain alarm save propagates actual scheduling failures
+PASS  reader/video/music modules are explicitly full-screen
+PASS  tool/file/life detail routes are kept free of bottom chrome
+PASS  bottom capsule visibility uses full-screen route classifier
+
+31/31 playback/weather/alarm regression assertions passed.

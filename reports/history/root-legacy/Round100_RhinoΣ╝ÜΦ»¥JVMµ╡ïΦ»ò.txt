@@ -1,0 +1,9 @@
+PASS standalone bridge writes session
+PASS next evaluation reads persisted bridge value
+PASS RuleScriptEvaluator hook writes session
+PASS source sessions are isolated
+PASS clearSession clears source values
+PASS loopback AJAX remains blocked
+PASS session value length is bounded
+PASS session entry count is bounded
+8/8 Round100 Reader Rhino session JVM checks passed

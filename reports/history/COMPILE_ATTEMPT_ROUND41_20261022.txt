@@ -1,0 +1,11 @@
+Command:
+./gradlew :app:compileDebugKotlin --no-daemon
+
+Result: FAILED before Gradle starts.
+Gradle Wrapper attempted to download the existing configured Gradle distribution from:
+https://mirrors.cloud.tencent.com/gradle/gradle-8.11.1-all.zip
+
+Root cause:
+java.net.UnknownHostException: mirrors.cloud.tencent.com
+
+The original Gradle mirror was not changed. This is an environment DNS/network failure and does not establish whether Kotlin compilation succeeds. Android SDK configuration is not available in this environment, so APK assembly and device testing remain unverified.

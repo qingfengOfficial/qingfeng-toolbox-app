@@ -1,0 +1,14 @@
+PASS  Reader uses its own paper/ink palette
+PASS  Video uses its own cinema palette
+PASS  Both feature hubs use the independent liquid-glass capsule
+PASS  Capsule component does not read music theme state
+PASS  Book covers are varied deterministically by book metadata
+PASS  List and grid book progress are clamped
+PASS  Video cover art fills poster ratio instead of letterboxing
+PASS  Video poster controls receive contrast scrim
+PASS  Video local/online origin label stays visible
+PASS  Playback progress is clamped before display
+PASS  Poster title occupies a consistent two-line slot
+
+11/11 focused reader/video UI assertions passed.
+EXIT_CODE=0

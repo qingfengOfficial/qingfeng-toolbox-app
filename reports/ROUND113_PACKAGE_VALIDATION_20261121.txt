@@ -1,0 +1,23 @@
+Round113 package validation — 2026-11-21
+
+Source base: Round112 source tree + Round113 reader local HTML/EPUB integration.
+Modified product/docs/test files: 15.
+New implementation/test files: 6.
+New fixtures: two upstream Legado EPUB fixtures copied byte-for-byte and accompanied by provenance/license notes.
+
+Final verification:
+- Round113 source-contract: 29/29.
+- Real EPUB 2/3 fixture structure: 12/12.
+- EPUB path resolver Kotlin/JVM compile and smoke: 16/16.
+- Round112 regression: 39/39.
+- Round111 regression: 33/33.
+- Round110 Curl integration: 16/16.
+- Round109 source refactor: 14/14.
+- Reader Rhino / Music QuickJS separation: 10/10.
+- Offline static quality gate: XML 151/151; Kotlin files 450; destination declarations 80; resource references 158/158; errors 0; warnings 0.
+
+Android build: wrapper attempted on final source; download of the unchanged Gradle 9.0.0 distribution failed before Gradle startup with UnknownHostException for mirrors.cloud.tencent.com. No APK; no device test.
+
+Constraints retained: no Gradle mirror edits; no changes to music/video/YunX/LocalSend/Cloud Share; no download URL encryption, no old-task migration, no download URL schema change; reader engine remains Rhino and music engine remains QuickJS.
+
+Known limitations remain documented in ROUND113_READER_LOCAL_HTML_EPUB_20261121.md.

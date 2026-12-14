@@ -1,0 +1,38 @@
+清风工具箱 v2.3 — Round112 final verification summary
+Date: 2026-11-21
+Baseline: Round111 Legado reader renderer package
+
+专项回归：
+- Round112 HTML/CSS 正文到 measured-page 分页契约：39/39 通过。
+- Round111 阅读绘制/选区/批注回归：33/33 通过。
+- Round110 Curl 手势接线：16/16 通过。
+- Round109 书源重构：14/14 通过。
+- 阅读 Rhino / 音乐 QuickJS 隔离：10/10 通过。
+- 使用实际 ReaderLayoutMath.kt + ChineseLineBreaker.kt 的 Kotlin/JVM 换行 smoke：3/3 通过（单个 br、连续空行、开头换行）。
+
+Kotlin 源码局部编译：
+- ReaderHtmlPagination.kt + ReaderLegadoPagination.kt 使用最小 Android/Jsoup/Legado API shims 执行 kotlinc 编译，通过。shim 中的未使用参数提示不是产品源码警告；此编译只检查语法和最小签名衔接，不是 Android classpath / Jsoup 真实 DOM 类型检查。
+- AppVersion.kt 使用最小 SharedPreferences 接口 shim 执行 kotlinc 编译，通过。
+
+离线质量门禁：
+- XML 151/151 解析成功。
+- Kotlin 源码 449 个文件扫描。
+- Compose destination 声明 80 个；重复路由 0。
+- Android 资源引用 158 个；未解析资源 0。
+- runBlocking / 同步 sleep 热点检查完成。
+- Errors: 0; warnings: 0。
+
+Android 构建边界：
+- 已实际执行 ./gradlew :app:compileDebugKotlin --no-daemon。
+- Gradle Wrapper 下载项目原有 gradle-9.0.0-all.zip 时，DNS 报 java.net.UnknownHostException: mirrors.cloud.tencent.com。
+- 错误发生在 Gradle 启动前，Android Kotlin 编译没有开始；无 APK、无模拟器/真机验证。
+- gradle/wrapper/gradle-wrapper.properties 中 distributionUrl 未更改。
+
+范围与安全边界：
+- Reader source runtime 继续为 Rhino；music extraction runtime 继续为 QuickJS，两者隔离。
+- 没有修改 YunX、LocalSend 或云枢局域网共享/传输业务。
+- 没有新增下载直链字段加密、旧下载任务加密迁移或下载 URL 数据结构变更。
+- HTML image URL 限制只是一层客户端 best-effort 防护；不能视为网络层隔离或完全防 DNS rebinding。
+- 未完成真实书源逐站验证、真实 Jsoup DOM 渲染、外部 CSS、完整 CSS box model、可点击链接动作、本地 HTML/EPUB 图文加载、跨页选区和批注编辑/导出。
+
+原始逐项输出保存在构建工作目录 /tmp/round112_test_*_final.txt；Gradle 失败日志见 reports/ROUND112_GRADLE_COMPILE_20261121.log。

@@ -1,0 +1,135 @@
+package com.toolbox.allinone.ui.screens
+
+import android.content.Context
+import org.json.JSONArray
+
+/**
+ * 工具布局（移植 Voyage 工具箱的工具管理思路）：
+ * - 顺序：用户拖动后的顺序，新工具自动排在末尾；
+ * - 隐藏：只影响首页 / 工具中心 / 索引，不影响全局搜索与快捷方式；
+ * - 快捷入口：首页那 8 个格子由用户自己决定，存 route 列表。
+ *
+ * 全部塞在 toolbox_prefs 里，不引数据库：三个 key 都是 JSON 数组字符串。
+ */
+object ToolLayoutStore {
+
+    private const val PREFS = "toolbox_prefs"
+    private const val KEY_ORDER = "tool_layout_order"
+    private const val KEY_HIDDEN = "tool_layout_hidden"
+    private const val KEY_QUICK = "quick_tool_routes"
+
+    const val QUICK_LIMIT = 8
+
+    /** 首次启动时的八个默认快捷入口，和旧版首页保持一致。 */
+    val DEFAULT_QUICK = listOf(
+        "tool_calc", "file_tools", "tool_reader", "tool_music",
+        "calendar", "tool_memo", "clock", "life_tools"
+    )
+
+    private fun prefs(context: Context) =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    private fun readArray(context: Context, key: String): List<String> {
+        val raw = prefs(context).getString(key, null) ?: return emptyList()
+        return runCatching {
+            val array = JSONArray(raw)
+            (0 until array.length()).mapNotNull { index ->
+                array.optString(index).takeIf { it.isNotBlank() }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    private fun writeArray(context: Context, key: String, values: List<String>) {
+        val array = JSONArray()
+        values.distinct().forEach { array.put(it) }
+        prefs(context).edit().putString(key, array.toString()).apply()
+    }
+
+    /** 全部候选工具（一级入口）的默认顺序。 */
+    fun candidates(all: List<ToolItem> = toolItems): List<ToolItem> =
+        all.filterNot { it.hiddenInGrid }
+
+    /** 按用户顺序排好的全部候选工具，包含已隐藏的。 */
+    fun ordered(context: Context, all: List<ToolItem> = toolItems): List<ToolItem> {
+        val candidates = candidates(all)
+        val byRoute = candidates.associateBy { it.route }
+        val stored = readArray(context, KEY_ORDER)
+        val result = ArrayList<ToolItem>(candidates.size)
+        stored.forEach { route -> byRoute[route]?.let { result.add(it) } }
+        candidates.forEach { tool -> if (result.none { it.route == tool.route }) result.add(tool) }
+        return result
+    }
+
+    fun hiddenRoutes(context: Context): Set<String> = readArray(context, KEY_HIDDEN).toSet()
+
+    /** 首页 / 工具中心真正铺出来的工具：有序、去隐藏。 */
+    fun visible(context: Context, all: List<ToolItem> = toolItems): List<ToolItem> {
+        val hidden = hiddenRoutes(context)
+        return ordered(context, all).filterNot { it.route in hidden }
+    }
+
+    fun isHidden(context: Context, route: String): Boolean = route in hiddenRoutes(context)
+
+    fun setHidden(context: Context, route: String, hidden: Boolean) {
+        val next = hiddenRoutes(context).toMutableSet()
+        if (hidden) next.add(route) else next.remove(route)
+        writeArray(context, KEY_HIDDEN, next.toList())
+    }
+
+    /**
+     * 在「已显示」列表里上移 / 下移一位。
+     * 隐藏项统一排到末尾：这样下次恢复显示时不会插进用户刚排好的顺序中间。
+     */
+    fun move(context: Context, route: String, delta: Int, all: List<ToolItem> = toolItems): Boolean {
+        val visible = visible(context, all)
+        val index = visible.indexOfFirst { it.route == route }
+        val target = index + delta
+        if (index < 0 || target !in visible.indices) return false
+
+        val reordered = visible.toMutableList().apply { add(target, removeAt(index)) }
+        val hidden = ordered(context, all).filter { isHidden(context, it.route) }.map { it.route }
+        writeArray(context, KEY_ORDER, reordered.map { it.route } + hidden)
+        return true
+    }
+
+    fun resetLayout(context: Context) {
+        prefs(context).edit().remove(KEY_ORDER).remove(KEY_HIDDEN).apply()
+    }
+
+    // ---- 快捷入口 ----
+
+    /** 没存过返回默认 8 个；存过空数组则尊重「一个都不要」。 */
+    fun quickRoutes(context: Context): List<String> {
+        val raw = prefs(context).getString(KEY_QUICK, null) ?: return DEFAULT_QUICK
+        val known = candidates().map { it.route }.toSet()
+        return readArray(context, KEY_QUICK)
+            .filter { it in known }
+            .distinct()
+            .take(QUICK_LIMIT)
+    }
+
+    fun quickTools(context: Context): List<ToolItem> {
+        // 这里必须用全量 toolItems：归并入口把「时钟 / 小说阅读」等二级页设成 hiddenInGrid，
+        // 但它们仍是真实页面，用户自己挑的快捷格子不能因为合并而从首页消失。
+        val byRoute = toolItems.associateBy { it.route }
+        val hidden = hiddenRoutes(context)
+        return quickRoutes(context).mapNotNull { byRoute[it] }.filterNot { it.route in hidden }
+    }
+
+    fun setQuickRoutes(context: Context, routes: List<String>) {
+        writeArray(context, KEY_QUICK, routes.distinct().take(QUICK_LIMIT))
+    }
+
+    fun toggleQuick(context: Context, route: String): Boolean {
+        val current = quickRoutes(context).toMutableList()
+        val removed = current.remove(route)
+        if (!removed && current.size >= QUICK_LIMIT) return false
+        if (!removed) current.add(route)
+        setQuickRoutes(context, current)
+        return true
+    }
+
+    fun resetQuick(context: Context) {
+        writeArray(context, KEY_QUICK, DEFAULT_QUICK)
+    }
+}

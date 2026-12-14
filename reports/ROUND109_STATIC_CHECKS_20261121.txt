@@ -1,0 +1,32 @@
+Round109 static verification summary
+Date: 2026-11-21
+Base: Round108 Legado reader pagination integration
+
+Book source normalization:
+- 14/14 Round109 Legado source-refactor assertions passed.
+- 11/11 permissive import compatibility assertions passed.
+- 11/11 custom source reader flow assertions passed.
+- 10/10 Reader Rhino lifecycle assertions passed.
+- 11/11 search request option assertions passed.
+- 11/11 cross-stage JS session assertions passed.
+- 10/10 reader/music separation assertions passed.
+
+Page turning and Curl:
+- 17/17 Round109 iOS Curl integration assertions passed.
+- 8 orientation/binding combinations passed standalone Kotlin geometry/mesh smoke.
+- 21 upstream iOS Curl geometry Kotlin source files were included.
+- Upstream IosCurlTurn, IosCurlRenderer and IosCurlCanvasRenderer matched the uploaded Legado archive byte-for-byte.
+- IosCurlPageStack was adapted only to use Toolbox ReaderLog instead of introducing a Timber dependency.
+
+Build / device validation:
+- :app:compileDebugKotlin was attempted.
+- Gradle Wrapper failed before Gradle startup while downloading Gradle 9.0.0-all.zip from the pre-existing mirrors.cloud.tencent.com endpoint.
+- Failure: java.net.UnknownHostException: mirrors.cloud.tencent.com
+- No Gradle Kotlin/Compose compile result, APK, emulator validation or physical-device validation is available.
+- The Gradle mirror configuration was not changed.
+
+User constraints:
+- No download direct-URL encryption was added.
+- No old download-task encryption migration was added.
+- Reader book-source runtime remains Rhino; music source runtime remains QuickJS.
+- YunX and LAN transfer modules were not modified in this round.

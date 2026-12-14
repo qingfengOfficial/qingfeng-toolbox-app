@@ -1,0 +1,41 @@
+Qingfeng Toolbox v2.2 — offline static quality gate
+XML files parsed: 143/143
+Kotlin source files scanned: 275
+Composable destination declarations inspected: 75; duplicate destination routes: 0
+Android resource references inspected: 135; unresolved resource references: 0
+Performance hotspot scan: runBlocking and synchronous sleep sites checked
+Errors: 0; warnings: 0
+Static checks passed. This does not replace Android/Kotlin compilation or device testing.
+PASS  VideoCenterScreen has exactly one strict URL validator
+PASS  Video APIs do not automatically follow HTTP redirects
+PASS  Video endpoint URL userInfo is rejected
+PASS  OVP URL export uses allow-listed query parameters
+PASS  OVP export downgrades credential-bearing POST templates
+PASS  Public HTTP is rejected for video source URLs
+PASS  Credentials are only attached to matching video origin
+PASS  Private IPv6 HTTP check parses literal IPv6 addresses
+PASS  Local media library is separate from recent list and capped
+PASS  Local playback progress is synchronized back to the durable local library
+PASS  Playback queue is captured independently
+PASS  Local TXT/Markdown uses incremental chunks
+PASS  Fixed full-render 600k cutoff is removed
+PASS  Reader provides incremental loading and warns search scope is partial
+PASS  Vault mutation and read operations use one lock
+PASS  Cleartext exception is documented as a remaining app-wide debt
+PASS  OVP preview explicitly warns about missing signature verification
+
+17/17 source-level regression checks passed.
+Static assertions only; this does not establish Kotlin compilability, runtime correctness, or network behavior.
+PASS  Reader uses its own paper/ink palette
+PASS  Video uses its own cinema palette
+PASS  Both feature hubs use the independent liquid-glass capsule
+PASS  Capsule component does not read music theme state
+PASS  Book covers are varied deterministically by book metadata
+PASS  List and grid book progress are clamped
+PASS  Video cover art fills poster ratio instead of letterboxing
+PASS  Video poster controls receive contrast scrim
+PASS  Video local/online origin label stays visible
+PASS  Playback progress is clamped before display
+PASS  Poster title occupies a consistent two-line slot
+
+11/11 focused reader/video UI assertions passed.

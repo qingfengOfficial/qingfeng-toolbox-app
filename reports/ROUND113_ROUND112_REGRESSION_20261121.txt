@@ -1,0 +1,40 @@
+PASS  HTML content uses a dedicated parser adapter
+PASS  HTML fragments are parsed with Jsoup body-fragment semantics
+PASS  active document and media elements are removed before layout
+PASS  inline style blocks are parsed before removal
+PASS  CSS selector cascade uses matched selector specificity
+PASS  inline declarations are applied after matched stylesheet declarations
+PASS  br and preformatted newlines remain standalone measured clusters
+PASS  paragraph, heading, list, quote and preformatted blocks are mapped
+PASS  table rows and cells preserve readable separators
+PASS  ordered lists respect ol start and continuing li value attributes
+PASS  paragraphs nested inside list/table cells stay with their prefix/cell
+PASS  legacy font color face and size are mapped
+PASS  CSS line-height is measured into each inline glyph run
+PASS  percentage image widths are resolved against the reader content width
+PASS  font family weight italic underline and strike are mapped
+PASS  transparent background and text-decoration none can reset inherited marks
+PASS  sup sub and ruby preserve annotation offsets
+PASS  inline and standalone images enter measured page blocks
+PASS  image URL policy limits schemes ports and private-address targets
+PASS  SVG data images are rejected and data payloads are bounded
+PASS  HTML parser ends in Legado ReaderPaginator measured layout
+PASS  plain text remains on the existing paginator path
+PASS  full document wrappers and inline styles are recognized as HTML input
+PASS  HTML tag detection includes semantic table and rich-text elements
+PASS  fixed-page screen now paginates source content through HTML-aware entry
+PASS  Curl continues to render the same measured ReaderPage surface
+PASS  book-source body extraction still supports the html selector mode
+PASS  readChapter keeps HTML fragments and resolves them against the response URL
+PASS  readBook direct and multi-chapter results keep HTML fragments
+PASS  relative image and anchor paths are resolved using the final response base URL
+PASS  common lazy image data attributes are promoted when src is absent
+PASS  active content is stripped from remote HTML before it reaches pagination
+PASS  legacy flattened chapter cache is invalidated by reader HTML schema suffix
+PASS  readChapter cache read and write use the updated renderer signature
+PASS  reader extraction remains separate from the music QuickJS runtime
+PASS  this change does not add URL encryption or old-task migration to reader repository
+PASS  Round112 remains in announcement history below Round113
+PASS  Round112 changelog and release notes disclose the incomplete CSS/browser and device scope
+PASS  Gradle mirror URL remains the existing Tencent distribution
+39/39 Round112 HTML pagination contract assertions passed

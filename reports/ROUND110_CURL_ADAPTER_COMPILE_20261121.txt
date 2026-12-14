@@ -1,0 +1,1 @@
+IosCurlTurn adapter + original Curl core compiled with minimal Compose Runtime and coroutines shims.

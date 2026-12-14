@@ -1,0 +1,14 @@
+PASS  portrait player uses a dedicated 16:9 cinema frame
+PASS  player view fills the bounded cinema frame
+PASS  metadata is grouped into horizontally scrollable chips
+PASS  primary play/pause action is prominent
+PASS  previous and next controls remain available
+PASS  seek controls remain available
+PASS  progress displays current and total time
+PASS  settings actions scroll horizontally instead of compressing
+PASS  audio, subtitle, quality and aspect controls remain connected
+PASS  auto-next and sleep timer remain present
+PASS  fullscreen player branch remains present
+PASS  playback failure retry remains present
+
+12/12 video-player layout assertions passed.

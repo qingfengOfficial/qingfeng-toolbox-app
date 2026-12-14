@@ -1,0 +1,1 @@
+No Kotlin parser-level syntax diagnostics. The compiler output still contains unresolved Android/Compose/project symbols because this syntax-only invocation has no application classpath.

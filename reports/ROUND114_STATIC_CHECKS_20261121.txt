@@ -1,0 +1,37 @@
+清风工具箱 v2.3 — Round114 最终验证汇总
+日期：2026-11-21
+基线：Round113 本地 HTML/EPUB 源码包
+
+Round114 SAF / EPUB / vertical source-contract: 24/24 PASS
+Round114 ReaderSafAssetPath + ReaderEpubPathResolver Kotlin/JVM smoke: 13/13 PASS
+AppVersion.kt Kotlin compilation with minimal SharedPreferences API stub: PASS
+Round113 local HTML/EPUB source contract: 29/29 PASS
+Round113 real EPUB 2.0/3.0 ZIP fixture structure assertions: 12/12 PASS
+Round112 HTML pagination contract: 39/39 PASS
+Round111 reader renderer contract: 33/33 PASS
+Round110 reader Curl/touch integration contract: 16/16 PASS
+Round109 book-source refactor contract: 14/14 PASS
+Reader Rhino / music QuickJS isolation: 10/10 PASS
+
+Offline quality gate:
+- XML parsed: 151/151
+- Kotlin source files scanned: 452
+- Navigation destination declarations inspected: 80
+- Duplicate destination routes: 0
+- Android resource references inspected: 158
+- Unresolved resource references: 0
+- Errors: 0
+- Warnings: 0
+
+Build boundary:
+- ./gradlew :app:compileDebugKotlin --no-daemon attempted at final source state.
+- Gradle Wrapper failed while downloading the existing Gradle 9.0.0 distribution.
+- Root cause: java.net.UnknownHostException: mirrors.cloud.tencent.com
+- Failure occurred before Gradle startup; Android Kotlin compile phase was not reached.
+- No APK produced; no emulator or physical-device validation performed.
+- Gradle mirror URL unchanged.
+
+Scope constraints preserved:
+- Reader source runtime remains Rhino; music runtime remains QuickJS.
+- No music/video/YunX/LocalSend/Cloud Share module edits.
+- No direct-download-URL encryption, no old download-task encryption migration, no URL schema change.

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 夜间模式：windowBackground 跟随深色背景，配合 Compose 主题防止白字压浅底看不清 -->
+    <style name="Theme.ToolboxApp" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">#0F1216</item>
+    </style>
+</resources>

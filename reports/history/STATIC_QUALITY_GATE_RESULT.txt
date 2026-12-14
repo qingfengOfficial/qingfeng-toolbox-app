@@ -1,0 +1,22 @@
+Qingfeng Toolbox v2.2 — offline static quality gate (2026-10-11)
+
+XML files parsed: 143/143
+Kotlin source files scanned: 265
+Composable destination declarations inspected: 71
+Duplicate destination routes: 0
+Android resource references inspected: 135
+Unresolved resource references: 0
+Performance hotspot scan: runBlocking and synchronous sleep sites checked
+Static check errors: 0
+Static check warnings: 0
+OVP schema JSON parse: passed
+
+Android/Kotlin compilation: NOT VERIFIED.
+Attempted after the final code changes:
+./gradlew :app:compileDebugKotlin --no-daemon --stacktrace
+Blocked before Gradle distribution download completed:
+java.net.UnknownHostException: mirrors.cloud.tencent.com
+Original Gradle mirror configuration was not modified.
+No APK or device-test result is claimed.
+
+Scope note: static checks do not replace Gradle compilation, integration tests, or real-device validation.

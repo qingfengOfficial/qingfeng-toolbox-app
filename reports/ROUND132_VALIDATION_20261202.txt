@@ -1,0 +1,32 @@
+Round132 validation — 2026-12-02
+Base: v2.3 Round131
+App version: 2.3 / versionCode 5
+
+PASS: tools/test_round132_weather_diagnostics.py — 24/24
+PASS: tools/weather_location_regression_check.py — 13/13
+PASS: tools/test_playback_weather_alarm_regression.py — 31/31
+PASS: tools/test_round58_home_weather_widgets_files.py — 16/16
+PASS: tools/test_round131_file_browser_traversal_safety.py — 13/13
+PASS: tools/test_round118_about_update_announcement.py — 31/31
+PASS: tools/qf_quality_gate.py
+  XML parsed: 151/151
+  Kotlin source files scanned: 463
+  Composable destinations inspected: 80
+  Duplicate routes: 0
+  Android resource references inspected: 159
+  Unresolved resource references: 0
+  Errors: 0
+  Warnings: 0
+
+PASS: Kotlin 1.9 independent source-layer compilation of WeatherModels.kt, WeatherService.kt and WeatherCache.kt using lightweight Android Context / org.json stubs and kotlinx-coroutines-core. This is not Android SDK / Compose / full-app compilation.
+
+KNOWN PRE-EXISTING FAILURE:
+- tools/test_round70_reader_tracks_weather.py: 22/23. One Reader terminal-scroll-anchor assertion fails on Round132 and was already failing on the Round130 baseline. Not introduced by Round132 weather changes.
+
+NOT RUN BY DESIGN (user handles these):
+- Gradle tasks / compileDebugKotlin
+- assembleDebug / APK build / signing
+- Android installation, emulator or physical-device testing
+- Live API key/provider connectivity and real weather endpoint verification
+
+No Gradle wrapper or mirror settings were changed.

@@ -1,0 +1,13 @@
+Round114 source package validation
+Date: 2026-11-21
+Base: Round113 complete source archive
+
+Included the Round114 source changes, application announcement, changelog, release notes, regression scripts, standalone JVM smoke source, and implementation/test/build reports.
+
+Pre-package checks:
+- No *.jks or *.keystore files.
+- No google-services.json or local.properties.
+- No build/ output directories.
+- Gradle Wrapper distribution URL remains the project's existing mirrors.cloud.tencent.com Gradle 9.0.0 URL.
+- Round114 package index is regenerated from the full source tree (excluding the index file itself) and verified with sha256sum -c.
+- This is a complete source package. It does not include an APK because Android Gradle compilation was blocked before Gradle startup by DNS resolution failure.

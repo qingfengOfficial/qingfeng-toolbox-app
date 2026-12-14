@@ -1,0 +1,20 @@
+Round140 validation (2026-12-05)
+build: ./gradlew :app:assembleDebug :app:testDebugUnitTest :reader-core:testDebugUnitTest :localsend-core:testDebugUnitTest
+result: BUILD SUCCESSFUL
+lint: ./gradlew :app:lintDebug -> BUILD SUCCESSFUL, 0 errors / 954 warnings / 38 hints
+       (before: 76 errors / 954 warnings / 38 hints)
+tests: app=25 reader-core=8 localsend-core=15 total=48 failures=0
+
+apk arm64: app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
+  size=181372343
+  sha256=bb35b80b2c761871737cd8149b32c8f15676662981288910bb163f9129af882c
+apk universal: app/build/outputs/apk/debug/app-universal-debug.apk
+  size=222101181
+  sha256=ddbd241cbf53be1ff38eee31e75ee4da596f84bdbe907b29ac43c6eb3c4ee0ef
+apk x86_64: app/build/outputs/apk/debug/app-x86_64-debug.apk
+  size=188135688
+package: com.toolbox.allinone versionCode=11 versionName=2.3.6 compileSdk=36 targetSdk=35 minSdk=29
+
+size note: previous universal 220604825 bytes; arm64 split omits x86_64 ffmpeg (~41 MB less)
+new tests: ReaderPageTurnGeometryTest 6 cases
+manual checks: ReaderHardwareKeys routing, canTurn boundary, skip-animation flag across chapters

@@ -1,0 +1,30 @@
+天气定位授权 Round4 验证摘要（2026-11-20）
+
+1) 定向静态回归：13/13 PASS
+   - 天气 NavBackStackEntry 每次 ON_RESUME 检查
+   - 首次组合时生命周期已 RESUMED 的补检
+   - fine/coarse 应用授权检查
+   - 系统定位总开关单独检查
+   - 权限授予回调自动启动定位刷新
+   - 返回定位设置/应用权限设置时强制重新检查
+   - 拒绝后保留手动城市入口
+   - 首次定位失败回退已选/缓存城市
+   - 首次定位同一流程内重试
+   - GPS/NETWORK 并发请求和 listener 清理
+   - 天气网络刷新单飞保护
+
+2) PreciseLocationResolver.kt 独立 Kotlin 编译：PASS
+   - Kotlin 1.9.0
+   - kotlinx-coroutines-core
+   - 本地轻量 Android API / AndroidX 接口桩
+   - 该结果不等同于 Android SDK 编译或运行测试。
+
+3) WeatherScreenV3.kt Kotlin 结构解析：未发现结构性语法诊断。
+   - 本环境缺少 Android SDK、AndroidX 和 Compose 编译依赖，无法完成 Compose 类型检查。
+
+4) 全工程 Gradle 编译：BLOCKED
+   - 命令：./gradlew :app:compileDebugKotlin --no-daemon --stacktrace
+   - Wrapper 下载 https://mirrors.cloud.tencent.com/gradle/gradle-8.11.1-all.zip 时 DNS 失败：UnknownHostException: mirrors.cloud.tencent.com
+   - Kotlin 编译阶段没有启动；Gradle 镜像源没有修改。
+
+5) 未执行 Android 真机授权/定位测试、真实天气 API 联网验收或 APK 构建。

@@ -1,0 +1,48 @@
+compile_stub/android/content/Context.kt:5:30: warning: parameter 'name' is never used
+    fun getSharedPreferences(name: String, mode: Int): SharedPreferences = TODO()
+                             ^
+compile_stub/android/content/Context.kt:5:44: warning: parameter 'mode' is never used
+    fun getSharedPreferences(name: String, mode: Int): SharedPreferences = TODO()
+                                           ^
+compile_stub/org/json/JSONArray.kt:2:17: warning: parameter 'raw' is never used
+class JSONArray(raw: String = "") {
+                ^
+compile_stub/org/json/JSONArray.kt:4:23: warning: parameter 'index' is never used
+    fun optJSONObject(index: Int): JSONObject? = null
+                      ^
+compile_stub/org/json/JSONArray.kt:5:13: warning: parameter 'value' is never used
+    fun put(value: Any?): JSONArray = this
+            ^
+compile_stub/org/json/JSONArray.kt:6:13: warning: parameter 'index' is never used
+    fun opt(index: Int): Any? = null
+            ^
+compile_stub/org/json/JSONObject.kt:2:18: warning: parameter 'raw' is never used
+class JSONObject(raw: String = "") {
+                 ^
+compile_stub/org/json/JSONObject.kt:4:13: warning: parameter 'key' is never used
+    fun opt(key: String): Any? = null
+            ^
+compile_stub/org/json/JSONObject.kt:5:13: warning: parameter 'key' is never used
+    fun put(key: String, value: Any?): JSONObject = this
+            ^
+compile_stub/org/json/JSONObject.kt:5:26: warning: parameter 'value' is never used
+    fun put(key: String, value: Any?): JSONObject = this
+                         ^
+compile_stub/org/json/JSONObject.kt:6:19: warning: parameter 'key' is never used
+    fun optString(key: String): String = ""
+                  ^
+compile_stub/org/json/JSONObject.kt:7:16: warning: parameter 'key' is never used
+    fun optInt(key: String, fallback: Int = 0): Int = fallback
+               ^
+compile_stub/org/json/JSONObject.kt:8:17: warning: parameter 'key' is never used
+    fun optLong(key: String, fallback: Long = 0L): Long = fallback
+                ^
+compile_stub/org/json/JSONObject.kt:9:23: warning: parameter 'key' is never used
+    fun optJSONObject(key: String): JSONObject? = null
+                      ^
+compile_stub/org/json/JSONObject.kt:10:22: warning: parameter 'key' is never used
+    fun optJSONArray(key: String): JSONArray? = null
+                     ^
+compile_stub/org/json/JSONObject.kt:11:18: warning: parameter 'indent' is never used
+    fun toString(indent: Int): String = ""
+                 ^

@@ -1,0 +1,22 @@
+<resources>
+    <string name="qingfeng_widget_overview_info_description">清风总览：闹钟、天气、电量、备忘一屏查看</string>
+<string name="app_name">清风工具箱</string>    <string name="widget_description">清风工具箱桌面小组件</string>
+    <string name="qingfeng_widget_weather_info_description">清风天气桌面小组件</string>
+    <string name="qingfeng_widget_clock_info_description">清风闹钟桌面小组件</string>
+    <string name="qingfeng_widget_memo_info_description">清风备忘录桌面小组件</string>
+    <string name="qingfeng_widget_tools_info_description">清风工具桌面小组件</string>
+    <string name="qingfeng_widget_health_info_description">健康状态桌面小组件</string>
+    <string name="qingfeng_widget_file_info_description">文件工具桌面小组件</string>
+    <string name="qingfeng_widget_calculator_info_description">计算器桌面小组件</string>
+    <string name="qingfeng_widget_step_info_description">OriginOS 原子组件 · 今日计步</string>
+    <string name="qingfeng_widget_infrared_info_description">OriginOS 原子组件 · 红外遥控</string>
+    <string name="qingfeng_widget_convert_info_description">OriginOS 原子组件 · 格式转换</string>
+    <string name="qingfeng_widget_battery_info_description">OriginOS 原子组件 · 电池电量</string>
+    <string name="app_description">本地优先的清风工具箱，v2.0 架构与稳定性更新。</string>
+    <string name="qingfeng_widget_exercise_info_description">清风运动小组件：环形进度与目标</string>
+    <string name="qingfeng_widget_temperature_info_description">清风温度小组件：当前温度与天气</string>
+    <string name="qingfeng_widget_document_info_description">清风文档小组件：快速进入文件工具</string>
+    <string name="qingfeng_widget_file_transfer_info_description">清风文件快传：局域网快速分享文件</string>
+    <string name="qingfeng_widget_music_info_description">清风音乐控制：桌面切歌与播放控制</string>
+    <string name="qingfeng_widget_glance_pilot_info_description">Compose Glance 响应式尺寸验证组件，不替换原有稳定小组件</string>
+</resources>

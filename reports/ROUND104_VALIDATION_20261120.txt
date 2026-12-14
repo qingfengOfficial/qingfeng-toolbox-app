@@ -1,0 +1,50 @@
+Round104 validation summary — 2026-11-20
+Baseline: Round103 unified LocalSend transfer center archive
+Scope: dual-mode hub, native Cloud LAN app-to-app protocol, LocalSend upstream bridge readiness
+
+PASS 26/26 dedicated Round104 native Cloud Share checks:
+- One Compose hub exposes LocalSend device transfer and Cloud LAN directory sharing
+- Legacy file-share/cloud-share routes both map to the same hub
+- Entering the hub no longer stops Cloud LAN service or clears persisted SAF tree access
+- SAF directory grant remains available after stopping share
+- HTTPS SSLServerSocket bound only to selected private IPv4 interface
+- mTLS requires client certificate; client pins server SHA-256 certificate fingerprint
+- Temporary high-entropy Bearer token is accepted only from Authorization header
+- Query-string token authentication is absent
+- Native JSON metadata/list/download endpoints only; no HTML browser page
+- Read-only GET/HEAD enforcement; no upload/delete/write endpoint
+- SAF document registry keys gate directory listing and download
+- Native client supports pairing, in-app QR scanner, directory navigation and Android Save As
+- Download destination filename is sanitized
+- Service start state is visible and duplicate start taps are guarded by the UI
+- Keystore warm-up runs on service worker rather than the Service main thread
+- LocalSend path has no silent fallback to legacy Kotlin transfer engine
+
+PASS 31/31 updated Round95 Cloud LAN static checks.
+PASS 22/22 updated Round103 unified-hub checks.
+PASS 32/32 Round94 reader/cloud-route regression checks.
+PASS 27/27 Round101 reader/transfer hardening checks.
+PASS 15/15 Round102 reader/transfer fix checks.
+PASS 9/9 Round96 LocalSend readiness checks.
+PASS AndroidManifest.xml parse.
+PASS CloudLanShareClient Kotlin compilation against lightweight Android/JSON/TLS stubs (client-specific smoke check only).
+PASS Syntax-oriented kotlinc scan: 0 syntax-specific diagnostics across changed Kotlin files. Full Android/Compose classpath was unavailable, so this is not a type-compilation result.
+
+BLOCKED Android Gradle compile:
+./gradlew :app:compileDebugKotlin --no-daemon
+Wrapper download failed with UnknownHostException: mirrors.cloud.tencent.com (Gradle 8.11.1).
+No Gradle mirror changes were made.
+
+NOT RUN / NOT VERIFIED:
+- Full Android/Compose type compilation and APK assembly
+- Real Android device camera/QR scan
+- Two-device TLS mutual-auth handshake and certificate pin confirmation
+- Native Cloud LAN directory browsing and file download on devices
+- Large-file interruption/retry/resume; server advertises byte-range support, but client resume UI is not implemented
+- LocalSend Flutter AAR build and LocalSend app-to-app interoperability
+- Cloud LAN IPv6 binding/discovery; current implementation is IPv4 only
+- Directory listing beyond 2,000 items in one directory or 12,000 registered documents in a session
+- Full-file SHA-256 verification for Cloud LAN downloads; transport is TLS protected, but the native Cloud LAN client currently does not verify an expected file digest
+- Desktop-native Cloud LAN directory browser; current client is the ToolboxApp Android client
+
+No APK or runtime success is claimed. Legacy Round87/91/92 tests cover the archived Kotlin transport implementation, not the current LocalSend/cloud native active paths.

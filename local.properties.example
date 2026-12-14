@@ -1,0 +1,9 @@
+# Copy this file to local.properties on your build machine and set a real SDK path.
+sdk.dir=/path/to/your/android-sdk
+
+# Release-signing values are intentionally not included in this source package.
+# Set these in local.properties or as environment variables when creating a release:
+# RELEASE_STORE_FILE=/absolute/path/to/your-release.keystore
+# RELEASE_STORE_PASSWORD=<your-store-password>
+# RELEASE_KEY_ALIAS=<your-key-alias>
+# RELEASE_KEY_PASSWORD=<your-key-password>

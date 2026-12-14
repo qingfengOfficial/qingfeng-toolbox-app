@@ -1,0 +1,156 @@
+===== tools/test_round100_search_request_options.py =====
+PASS  structured Legado options object is parsed
+PASS  conservative parser fallback remains available
+PASS  POST and GET are explicitly restricted
+PASS  request body supports key and page placeholders
+PASS  nested request headers are supported
+PASS  common direct headers and x- custom headers are supported
+PASS  global and per-request headers merge safely
+PASS  header injection and hop-by-hop headers are rejected
+PASS  custom content type is not overwritten for POST
+PASS  diagnostics report the Reader Rhino runtime correctly
+PASS  request options are not executed as source JavaScript
+11/11 Round100 search request assertions passed
+
+===== tools/test_round100_book_source_audit.py =====
+PASS  synthetic array entries parsed
+PASS  all source records remain non-executed metadata
+PASS  all required primary rule groups preserved
+PASS  search URL option object detected
+PASS  nested/direct option keys counted
+PASS  book search fields counted
+PASS  audit contains no network execution hooks
+7/7 Round100 corpus audit assertions passed
+
+===== tools/test_round100_cross_stage_session.py =====
+PASS  evaluator session hooks are optional for non-Reader callers
+PASS  AnalyzeRule java.put persists to injected Reader session
+PASS  AnalyzeRule java.get falls back to injected Reader session
+PASS  AnalyzeUrl java.put/get use the same bridge
+PASS  Reader Rhino bounds value size and total session entries
+PASS  Reader source RuleData has a source-specific namespace
+PASS  search, explore, TOC, chapter and book readers use Reader RuleData
+PASS  music runtime remains absent from Reader session bridge
+8/8 Round100 cross-stage session assertions passed
+
+===== tools/test_book_source_compatibility.py =====
+PASS  strict validate function removed
+PASS  single and array/nested JSON extraction
+PASS  missing source fields do not block import
+PASS  raw source JSON persisted without normalizing source rules
+PASS  duplicates support skip/update/keep
+PASS  persistent IDs allow duplicate source URLs
+PASS  rule editor no longer validates source schema
+PASS  search engine handles missing rules at search time
+PASS  UI exposes duplicate handling modes
+PASS  import confirmation is not gated by invalid-source count
+PASS  URL import shares mirror fallback
+11/11 permissive-import regression assertions passed
+
+===== tools/test_reader_js_lifecycle.py =====
+PASS  reader creates its own RhinoScriptEngine
+PASS  reader evaluation is serialized per source instance
+PASS  source session values are isolated in a concurrent store
+PASS  standalone JS evaluation binds Reader bridge
+PASS  Java string bridge values are normalized before script return
+PASS  direct eval preserves expression-returning Legado rules
+PASS  Reader ajax is routed through Reader-owned bounded bridge
+PASS  engine close clears source session
+PASS  same source operations are serialized by pool mutex
+PASS  music QuickJS is absent from Reader runtime
+10/10 Reader Rhino lifecycle assertions passed
+
+===== tools/test_round96_reader_context.py =====
+PASS  search creates a Reader-specific source RuleData session
+PASS  search field rules retain source JSON and URL seed
+PASS  explore groups get Reader-specific RuleData sessions
+PASS  TOC and chapter flows pass source context
+PASS  field extraction shares RuleData
+PASS  source JS feature is not mislabeled as disabled
+PASS  import remains permissive
+7/7 Round96 reader-context assertions passed
+
+===== tools/test_round99_reader_pool_lifecycle.py =====
+PASS  application runtime owns one Reader repository
+PASS  application runtime owns one bounded source pool
+PASS  AppContainer exposes Reader-only runtime services
+PASS  ReaderHub uses application-scoped repository
+PASS  ReaderHub does not close shared pool on screen disposal
+PASS  ReaderScreen initial TOC and chapter use shared pool
+PASS  ReaderScreen chapter navigation uses shared pool
+PASS  ReaderScreen prefetch uses shared pool
+PASS  ReaderScreen no longer constructs short-lived source engines
+PASS  pool reference-counts active and queued callers
+PASS  pool bounds idle source runtimes with LRU
+PASS  LRU never evicts entries with active or waiting callers
+PASS  pool close defers active engine cleanup
+13/13 Round99 Reader pool lifecycle assertions passed
+
+===== tools/test_round50_reader_sources.py =====
+PASS  source diagnosis does not reject permissive imports
+PASS  search entry and extraction rules diagnosed separately
+PASS  JavaScript-dependent sources are correctly identified as Reader Rhino rules
+PASS  diagnostics surface errors and warnings in the source management UI
+PASS  table of contents is cached using source-rule signature
+PASS  cache invalidation uses SHA-256 rule fingerprint instead of collision-prone string hash
+PASS  table of contents cache expires after bounded six-hour interval
+PASS  TOC cache limits serialized chapter count
+PASS  cache has usage statistics and explicit clearing
+PASS  cache clearing preserves library progress and bookmarks
+PASS  cache UI reports size and count
+PASS  import remains permissive and no strict validation gate returns
+12/12 Round50 reader regression assertions passed
+
+===== Rhino JVM smoke =====
+PASS standalone bridge writes session
+PASS next evaluation reads persisted bridge value
+PASS RuleScriptEvaluator hook writes session
+PASS source sessions are isolated
+PASS clearSession clears source values
+PASS loopback AJAX remains blocked
+PASS session value length is bounded
+PASS session entry count is bounded
+8/8 Round100 Reader Rhino session JVM checks passed
+
+===== offline quality gate =====
+Qingfeng Toolbox v2.2 — offline static quality gate
+XML files parsed: 151/151
+Kotlin source files scanned: 398
+Composable destination declarations inspected: 79; duplicate destination routes: 0
+Android resource references inspected: 158; unresolved resource references: 0
+Performance hotspot scan: runBlocking and synchronous sleep sites checked
+Errors: 0; warnings: 0
+Static checks passed. This does not replace Android/Kotlin compilation or device testing.
+
+===== Gradle compile attempt =====
+命令：./gradlew :app:compileDebugKotlin --no-daemon
+结果：未启动 Gradle 任务。
+阻断原因：Wrapper 下载 Gradle 8.11.1 时，mirrors.cloud.tencent.com DNS 解析失败（UnknownHostException）。
+配置变更：无；保留项目既有 Gradle 镜像配置。
+产物状态：没有 APK；没有 Android 完整工程编译结果；没有真机/模拟器测试。
+===== 音乐/阅读架构边界 =====
+PASS  reader package has no imports from music package
+PASS  music package has no imports from reader package
+PASS  reader has its own book-source engine
+PASS  reader runtime is Rhino, not QuickJS
+PASS  reader has per-source engine/session isolation
+PASS  Legado AnalyzeRule supports injected Reader evaluator
+PASS  Legado AnalyzeUrl supports injected Reader evaluator
+PASS  book-source engine injects Reader evaluator and bounded ajax
+PASS  music source runtime remains QuickJS in media package
+PASS  reader rule engine has no music-domain dependency
+10/10 reader/music boundary assertions passed
+
+===== 自定义书源阅读流程 =====
+PASS  custom search results open through the source reader
+PASS  custom source table of contents is requested from the rule engine
+PASS  chapter bodies are read with ruleContent and source cache
+PASS  chapter selection exposes a reader UI
+PASS  reader has previous/next chapter navigation
+PASS  reading font size can be adjusted
+PASS  chapter changes persist local reading progress
+PASS  saved custom books reopen through source reader instead of raw HTML viewer
+PASS  system Back returns to contents before closing the reader
+PASS  request race guards bind results to source, book URL and chapter index
+PASS  shelf repository preserves chapter index and position
+11/11 custom-source reader regression assertions passed.

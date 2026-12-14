@@ -1,0 +1,9 @@
+Round139 validation (2026-12-05)
+build: ./gradlew :app:assembleDebug :app:testDebugUnitTest :reader-core:testDebugUnitTest :localsend-core:testDebugUnitTest
+result: BUILD SUCCESSFUL
+apk: app/build/outputs/apk/debug/app-debug.apk
+size: 220604825
+package: com.toolbox.allinone versionCode=10 versionName=2.3.5 compileSdk=36 targetSdk=35
+sha256: 4a4b758b601447258f4be6414129f93e643579ed52d72636c9ef1cc4190e2dd2
+tests: app=25 reader-core=8 localsend-core=15 total=48 failures=0 errors=0
+new: ReaderPageTurnGeometryTest 6 cases (cover base, slide both directions, overlay follow, 22% threshold, commit target, zero width)

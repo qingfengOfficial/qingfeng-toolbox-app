@@ -1,0 +1,12 @@
+Round108 static and source provenance checks
+
+[PASS] 9/9 selected upstream Legado pagination/model/style Kotlin files byte-identical to the user-provided legado-with-MD3-main.zip.
+[PASS] GPL-3.0 LICENSE byte-identical to uploaded source LICENSE.
+[PASS] Round108 package tree contains no *.jks, *.keystore, google-services.json or local.properties.
+[PASS] Gradle Wrapper distribution URL remains https://mirrors.cloud.tencent.com/gradle/gradle-9.0.0-all.zip (not changed).
+[PASS] YunX database/URL encryption and migration files were not changed in this round.
+[PASS] Existing reader book-source engine and reading repository paths were retained; only ReaderScreen, ReaderModels and two new reader adapter/drawing files were changed in the Toolbox reader package.
+[PASS] 14 reader implementation files plus 2 license/provenance files plus this report and changelog are included in Round108 changes.
+
+[BLOCKED] Android project compile: Gradle Wrapper download failed before Gradle startup due to UnknownHostException for mirrors.cloud.tencent.com.
+[NOT RUN] APK build and real-device checks.

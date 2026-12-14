@@ -1,0 +1,18 @@
+Round72 / 2026-11-03
+Base: Round71
+
+Modified:
+- app/src/main/java/com/toolbox/allinone/media/LxJsEngine.kt
+  * replace blocking HttpURLConnection LX request path with existing OkHttp 4.12.0 client
+  * implement real request.abort()/cancel_request cancellation
+  * bounded manual HTTP redirects; strip credentials across origins
+  * host-scoped source cookies, HTTPS downgrade protection, response body cap
+  * cancel in-flight calls when source runtime reloads
+- tools/test_round72_lx_http_transport.py
+  * 13 static assertions for cancellation, redirect, cookie, and response bounds
+- ROUND72_MUSIC_UPSTREAM_ADAPTATION.md
+  * exact upstream identity/licensing assessment, adaptation boundaries, and import status
+
+No Gradle dependency added. No Gradle mirror, Kotlin, Compose, Media3 or QuickJS version changed.
+No Swift/React Native source was copied in this round because the supplied codeload archives were unreachable from the execution network.
+Static validation: 105 targeted assertions passed. Gradle compile/device validation not run.

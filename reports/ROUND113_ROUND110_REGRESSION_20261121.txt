@@ -1,0 +1,17 @@
+PASS upstream renderer retained byte-for-byte: io/legado/app/feature/reader/platform/ioscurl/IosCurlRenderer.kt
+PASS upstream renderer retained byte-for-byte: io/legado/app/feature/reader/platform/ioscurl/IosCurlCanvasRenderer.kt
+PASS turn adapter forwards actual pointer identity on Down
+PASS manual begin preserves the recognized drag anchor while resetting old state
+PASS completed turn reset discards stale pan and sample
+PASS upstream pan recognizer and control geometry remain the active implementation
+PASS Compose Curl mode uses awaitEachGesture input path
+PASS gesture samples preserve stable pointer id and event time
+PASS manual curl starts only after upstream recognizer classifies direction
+PASS manual release settles before committing page index
+PASS second pointer cancels instead of committing an accidental turn
+PASS curl input is disabled when destination page is unavailable
+PASS vertical-dominant gestures are rejected before horizontal curl recognition
+PASS tap zones remain available in curl mode
+PASS UI hint describes both drag and tap behavior
+PASS touch gate keeps an already recognized curl stream alive
+16/16 Round110 reader touch/curl integration assertions passed

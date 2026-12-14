@@ -1,0 +1,11 @@
+Command: ./gradlew :app:compileDebugKotlin --offline
+Working tree: Round50 reader source/diagnostics/cache
+Result: NOT RUN TO KOTLIN COMPILER
+
+The Gradle wrapper tried to fetch:
+  https://mirrors.cloud.tencent.com/gradle/gradle-8.11.1-all.zip
+
+Failure:
+  java.net.UnknownHostException: mirrors.cloud.tencent.com
+
+No Gradle mirror or dependency configuration was changed. APK packaging and device tests were not performed.

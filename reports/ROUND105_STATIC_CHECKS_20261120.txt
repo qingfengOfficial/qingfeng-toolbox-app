@@ -1,0 +1,17 @@
+PASS separate_pan_resolver_route
+PASS legacy_cloud_drive_alias_unchanged
+PASS resolver_not_aliased_to_lan_share
+PASS resolver_is_fullscreen_feature
+PASS resolver_destination_registered
+PASS tools_center_entry
+PASS file_tools_entry
+PASS quick_action_entry
+PASS explicit_yunx_package_visibility
+PASS deep_link_package_contract
+PASS screen_uses_declared_yunx_package
+PASS recognized_url_handoff_uses_clean_share_url
+PASS no_video_parser_coupling
+PASS no_lan_transfer_repository_coupling
+PASS no_credentials_persisted_by_feature
+PASS no_yunx_source_copied_into_toolbox
+Round105 static checks: 16/16 PASS

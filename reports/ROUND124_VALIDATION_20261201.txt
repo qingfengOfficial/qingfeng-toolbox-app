@@ -1,0 +1,29 @@
+Round124 validation — 2026-12-01
+
+Round124 Cloud LAN SHA-256 source contract: 7/7 PASS
+SHA-256 Kotlin/JVM smoke: 5/5 PASS
+Round122 Cloud LAN length source contract: 11/11 PASS
+Round122 length Kotlin/JVM smoke: 8/8 PASS
+Round104 Cloud LAN/unified transfer contract: 26/26 PASS
+Round95 Cloud LAN static contract: 28/28 PASS
+Round123 LocalSend native-core contract: 21/21 PASS
+AndroidManifest XML parse: PASS
+
+Full offline quality gate:
+XML files parsed: 151/151
+Kotlin source files scanned: 461
+Composable destinations inspected: 80
+Duplicate destination routes: 0
+Unresolved Android resource references: 0
+Errors: 0
+Warnings: 0
+
+Not completed in this round:
+- Android full Gradle/Kotlin build
+- APK build
+- Real two-device Cloud LAN transfer
+- Client resume/retry from byte offset
+- IPv6 support
+- LocalSend official-client interoperability test
+
+The checks above are source-contract, JVM smoke and offline static checks only. They do not prove device-level behavior.

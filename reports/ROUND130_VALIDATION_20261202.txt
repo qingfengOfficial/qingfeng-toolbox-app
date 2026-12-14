@@ -1,0 +1,23 @@
+Round130 validation — 2026-12-02
+Base: Round129 archive
+
+PASS Round130 save destination contract 45/45
+PASS Round129 YunX share-detail contract 15/15
+PASS Round128 YunX download status contract 13/13
+PASS Round127 YunX workspace contract 10/10
+PASS Round126 YunX Compose embed contract 15/15
+PASS Round106 YunX full integration contract 42/42
+PASS Round105 pan resolver contract 17/17
+PASS qf_quality_gate.py: XML 151/151; Kotlin 463; destinations 80; duplicate routes 0; unresolved resource refs 0; errors 0; warnings 0
+PASS app + feature-yunx XML parse 229/229
+PASS protected model/business/database files byte-identical to Round129 archive:
+  ShareModels.kt SHA-256 a5613e7f07a9519f061621fad9462341c6e4fd4558c3a5dca9cc6a92473d0e47
+  DownloadTaskEntity.kt SHA-256 4fa513556081a7fa372a1df84f5dcf97a92e0ecb4ee4656a69f270ab12f8853a
+  ResolveViewModel.kt SHA-256 d9e37f36e4ef0843f4e4d14bc59cb26743d6e0731d805627cbc4d5e9a80f87c3
+  AppDatabase.kt SHA-256 b12b6ef7f419b1b127ba00c4727a1befce38c1356f40827e82aa989d69c4674f
+
+BLOCKED Android compilation:
+  ./gradlew :app:compileDebugKotlin --offline --no-daemon
+  Wrapper tried mirrors.cloud.tencent.com/gradle/gradle-9.0.0-all.zip and failed with UnknownHostException.
+  Gradle never started. No APK build, emulator/device run, or live provider transfer test.
+  Gradle mirror configuration was not modified.

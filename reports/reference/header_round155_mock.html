@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>清风工具箱 · 顶栏与二级页收口（Round155）</title>
+<style>
+  :root{
+    --page:#EDEFF3; --bg:#F3F5F9; --surface:#FFFFFF; --surface2:#E8EDF3; --line:#D5DCE4;
+    --text:#1A1C1E; --muted:#4B5560; --primary:#00A6B7; --primary-ink:#007F8C;
+    --danger:#B3261E; --warn:#B26824;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{width:1304px;padding:44px 56px 40px;background:var(--page);color:var(--text);
+    font-family:"Noto Sans CJK SC","Noto Sans SC",system-ui,sans-serif;}
+  .head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:26px;}
+  .head h1{font-size:26px;font-weight:800;}
+  .head h1 span{color:var(--primary);}
+  .head p{font-size:13px;color:#5D6772;margin-top:6px;}
+  .head .tag{font-size:12px;color:#5D6772;border:1px solid #CBD3DB;border-radius:999px;padding:6px 12px;background:#F7F9FB;}
+  .stage{display:grid;grid-template-columns:repeat(3,360px);gap:56px;}
+  .cap{display:flex;align-items:center;gap:8px;margin-bottom:12px;}
+  .cap b{font-size:15px;}
+  .cap em{font-style:normal;font-size:11px;color:#6B7681;border:1px solid #CBD3DB;border-radius:6px;padding:2px 6px;}
+  .phone{color:var(--text);width:360px;height:780px;border-radius:34px;background:var(--bg);overflow:hidden;
+    border:1px solid #DCE2E8;box-shadow:0 18px 40px rgba(30,45,60,.10);display:flex;flex-direction:column;}
+  .phone.dark{--bg:#0B0E12;--surface:#15191E;--surface2:#222932;--line:#333C46;--text:#E7EAED;--muted:#AEB8C3;--primary:#47BFCB;--primary-ink:#7FD6DE;border-color:#242B33;}
+  .scroll{flex:1;overflow:hidden;padding:0 0 0;display:flex;flex-direction:column;gap:11px;}
+  .pad{padding:0 16px;display:flex;flex-direction:column;gap:11px;}
+
+  /* 悬浮顶栏：8dp 外边距 + 18dp 圆角，与 QfTopAppBar 一致 */
+  .tbar{margin:6px 8px 0;height:56px;border-radius:18px;background:var(--surface);border:1px solid var(--line);
+    display:flex;align-items:center;padding:0 6px;flex:0 0 auto;}
+  .back{width:34px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:17px;color:var(--text);opacity:.8;}
+  .tt{display:flex;flex-direction:column;gap:1px;min-width:0;margin-left:6px;}
+  .tt b{font-size:16px;font-weight:750;line-height:1.15;}
+  .tt span{font-size:10px;color:var(--muted);}
+  .acts{margin-left:auto;display:flex;align-items:center;gap:2px;}
+  .txtbtn{font-size:11.5px;font-weight:600;color:var(--primary-ink);padding:6px 8px;border-radius:10px;background:rgba(0,166,183,.09);white-space:nowrap;}
+  .icbtn{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--muted);}
+
+  /* 通用卡片 */
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:13px 14px;}
+  .row{display:flex;align-items:center;}
+  .grow{flex:1;}
+  .t1{font-size:13.5px;font-weight:700;}
+  .t2{font-size:10.5px;color:var(--muted);margin-top:2px;}
+  .pill{font-size:10px;font-weight:700;border-radius:999px;padding:3px 9px;}
+  .ok{background:rgba(0,166,183,.13);color:var(--primary-ink);}
+  .todo{background:rgba(179,38,30,.12);color:var(--danger);}
+  .mine{background:rgba(0,166,183,.08);color:var(--primary-ink);}
+
+  /* 通知 */
+  .group{display:flex;align-items:baseline;gap:4px;margin-top:2px;}
+  .group b{font-size:14px;}
+  .group span{font-size:10px;color:var(--muted);}
+  .nrow{display:flex;gap:10px;align-items:flex-start;}
+  .ndot{width:7px;height:7px;border-radius:50%;background:var(--primary);margin-top:6px;flex:0 0 7px;}
+  .ndot.read{background:transparent;border:1px solid var(--line);}
+  .nt{font-size:12.5px;font-weight:700;}
+  .nm{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.45;}
+  .nf{font-size:9.5px;color:var(--primary-ink);margin-top:4px;font-weight:600;}
+  .ntime{font-size:9.5px;color:var(--muted);margin-left:auto;white-space:nowrap;}
+
+  /* 权限 */
+  .bar{height:6px;border-radius:999px;background:var(--surface2);overflow:hidden;}
+  .bar i{display:block;height:100%;width:66.6%;border-radius:999px;background:linear-gradient(90deg,#00A6B7,#3FA07F);}
+  .prow{display:flex;align-items:center;gap:9px;}
+  .picon{width:30px;height:30px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:14px;background:rgba(179,38,30,.1);color:var(--danger);}
+  .picon.ok{background:rgba(0,166,183,.12);color:var(--primary-ink);}
+  .ptitle{font-size:12.5px;font-weight:700;flex:1;}
+  .pdesc{font-size:10.5px;color:var(--muted);line-height:1.5;margin-top:8px;}
+  .pbtns{display:flex;gap:8px;margin-top:9px;}
+  .obtn{font-size:11px;font-weight:600;border:1px solid var(--line);border-radius:10px;padding:5px 12px;color:var(--text);background:transparent;}
+
+  /* 搜索 */
+  .search{height:46px;border-radius:16px;background:var(--surface);border:1px solid var(--line);
+    display:flex;align-items:center;gap:9px;padding:0 13px;color:#8A939C;font-size:12.5px;}
+  .chips{display:flex;gap:6px;overflow:hidden;}
+  .chip{border-radius:999px;padding:5px 11px;font-size:11px;font-weight:600;background:var(--surface);border:1px solid var(--line);color:var(--muted);white-space:nowrap;}
+  .chip.on{background:var(--primary);border-color:var(--primary);color:#fff;}
+  .res{display:flex;align-items:center;gap:10px;padding:10px 12px;}
+  .ricon{width:32px;height:32px;border-radius:11px;background:rgba(0,166,183,.13);color:var(--primary-ink);display:flex;align-items:center;justify-content:center;font-size:15px;}
+  .rtitle{font-size:12px;font-weight:650;}
+  .rdetail{font-size:10px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:210px;}
+
+  .foot{display:flex;justify-content:space-between;margin-top:24px;font-size:12px;color:#6B7681;}
+</style>
+</head>
+<body>
+  <div class="head">
+    <div>
+      <h1>顶栏与二级页收口 <span>·</span> Round 155</h1>
+      <p>统一走 QfTopAppBarBack：8dp 外边距 + 18dp 圆角的悬浮条，标题一行、副标题一行；通知中心与权限中心补信息层</p>
+    </div>
+    <div class="tag">v2.6.0 → v2.6.1 · 设计预览 · 未编译</div>
+  </div>
+
+  <div class="stage">
+    <!-- 通知中心 -->
+    <div>
+      <div class="cap"><b>通知聚合中心</b><em>副标题带未读 · 汇总卡 · 只看未读</em></div>
+      <div class="phone">
+        <div class="scroll">
+          <div class="tbar">
+            <div class="back">‹</div>
+            <div class="tt"><b>通知聚合中心</b><span>3 条未读</span></div>
+            <div class="acts"><span class="txtbtn">全部已读</span><span class="icbtn">🗑</span></div>
+          </div>
+          <div class="pad">
+            <div class="card">
+              <div class="row">
+                <div class="grow">
+                  <div class="t1">只记录清风工具箱自己的通知</div>
+                  <div class="t2">不会读取其他应用通知，也不需要 NotificationListenerService</div>
+                </div>
+                <div style="width:34px;height:20px;border-radius:999px;background:var(--primary);position:relative;flex:0 0 34px;">
+                  <span style="position:absolute;right:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;display:block"></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="row">
+                <div class="grow">
+                  <div class="t1">还有 3 条没看</div>
+                  <div class="t2">今天 2 条 · 累计 12 条</div>
+                </div>
+                <span class="pill mine">只看未读</span>
+              </div>
+            </div>
+
+            <div class="group"><b>今天</b><span>· 2</span></div>
+            <div class="card">
+              <div class="nrow">
+                <span class="ndot"></span>
+                <div class="grow">
+                  <div class="row"><span class="nt">备份完成</span><span class="ntime">22:04</span></div>
+                  <div class="nm">本地 JSON 备份已生成，共 12 项数据。</div>
+                  <div class="nf">备份与恢复</div>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="nrow">
+                <span class="ndot"></span>
+                <div class="grow">
+                  <div class="row"><span class="nt">闹钟已触发</span><span class="ntime">07:30</span></div>
+                  <div class="nm">早起提醒 · 点击回到闹钟页。</div>
+                  <div class="nf">闹钟</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="group"><b>昨天</b><span>· 1</span></div>
+            <div class="card" style="opacity:.72">
+              <div class="nrow">
+                <span class="ndot read"></span>
+                <div class="grow">
+                  <div class="row"><span class="nt">天气提醒</span><span class="ntime">20:10</span></div>
+                  <div class="nm">明天降温 6℃，记得加一件外套。</div>
+                  <div class="nf">天气</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 权限中心 -->
+    <div>
+      <div class="cap"><b>全局权限管理</b><em>就绪进度 · 状态胶囊 · 动作保留</em></div>
+      <div class="phone">
+        <div class="scroll">
+          <div class="tbar">
+            <div class="back">‹</div>
+            <div class="tt"><b>全局权限管理</b><span>只申请功能真正需要的那几项</span></div>
+          </div>
+          <div class="pad">
+            <div class="card">
+              <div class="row" style="margin-bottom:9px">
+                <div class="t1 grow">权限就绪 2 / 3</div>
+                <span style="font-size:10px;color:var(--danger);font-weight:700">1 项待处理</span>
+              </div>
+              <div class="bar"><i></i></div>
+              <div class="t2" style="margin-top:9px">权限只在对应功能需要时使用，工具箱不会额外请求无关权限。</div>
+            </div>
+
+            <div class="card">
+              <div class="prow">
+                <div class="picon ok">📍</div>
+                <div class="ptitle">天气需要定位权限</div>
+                <span class="pill ok">已就绪</span>
+              </div>
+              <div class="pdesc">用于获取你所在城市的天气和定位天气。你也可以拒绝后手动选择城市。</div>
+            </div>
+
+            <div class="card">
+              <div class="prow">
+                <div class="picon">⏰</div>
+                <div class="ptitle">闹钟需要系统权限</div>
+                <span class="pill todo">待处理</span>
+              </div>
+              <div class="pdesc">通知权限用于提醒你，精确闹钟权限用于尽可能准时地触发闹钟。</div>
+              <div class="pbtns"><span class="obtn">授权</span><span class="obtn">开启准时闹钟</span></div>
+            </div>
+
+            <div class="card">
+              <div class="prow">
+                <div class="picon ok">👟</div>
+                <div class="ptitle">计步需要身体活动权限</div>
+                <span class="pill ok">已就绪</span>
+              </div>
+              <div class="pdesc">用于读取系统计步传感器并持续记录步数。不会读取与计步无关的个人内容。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 全局搜索 深色 -->
+    <div>
+      <div class="cap"><b>全局搜索 · 深色</b><em>同一根悬浮条，深浅色都不掉层级</em></div>
+      <div class="phone dark">
+        <div class="scroll">
+          <div class="tbar">
+            <div class="back">‹</div>
+            <div class="tt"><b>全局搜索</b><span>工具、备忘、音乐、视频与书架</span></div>
+          </div>
+          <div class="pad">
+            <div class="search"><span>🔍</span><span>搜索名称、作者、内容或关键词</span></div>
+            <div class="chips">
+              <span class="chip on">全部</span><span class="chip">工具</span><span class="chip">备忘</span><span class="chip">音乐</span><span class="chip">视频</span><span class="chip">书架</span>
+            </div>
+            <div class="row" style="margin-top:2px">
+              <span style="font-size:12px;font-weight:700">搜索结果</span>
+              <span style="margin-left:auto;font-size:10px;color:var(--muted)">18 项</span>
+            </div>
+            <div class="card" style="padding:2px 0">
+              <div class="res"><div class="ricon">📖</div><div><div class="rtitle">长夜将明 · 第 3 章</div><div class="rdetail">小说阅读 · 上次读到 42%</div></div></div>
+              <div style="height:1px;background:var(--line);margin:0 12px"></div>
+              <div class="res"><div class="ricon">🧮</div><div><div class="rtitle">计算器</div><div class="rdetail">普通与科学计算、历史记录</div></div></div>
+              <div style="height:1px;background:var(--line);margin:0 12px"></div>
+              <div class="res"><div class="ricon">📝</div><div><div class="rtitle">备忘 · 采购清单</div><div class="rdetail">本地备忘 · 12 月 4 日更新</div></div></div>
+            </div>
+            <div class="card">
+              <div class="t1">搜索范围</div>
+              <div class="t2">本机索引，不上传任何内容；分类切换只收窄结果，不改变关键词。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span>悬浮条规格：外边距 8dp · 圆角 18dp · 高 56dp · 1dp 描边（QfTopAppBarBack）</span>
+    <span>图标为演示占位，实机使用 Material Icons</span>
+  </div>
+</body>
+</html>

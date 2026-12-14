@@ -1,0 +1,30 @@
+PASS | subtitle import is bounded to 2 MiB
+PASS | subtitle import normalizes UTF-8 BOM
+PASS | subtitle import supports UTF-16 LE and BE BOM
+PASS | subtitle import has strict UTF-8 then GB18030 fallback
+PASS | subtitle import normalizes line endings
+PASS | subtitle import validates SRT/VTT/ASS structure
+PASS | VTT validation requires both its header and a time cue
+PASS | timestamp validation accepts VTT with or without hour fields
+PASS | subtitle cache names use SHA-256 of normalized content
+PASS | subtitle cache has bounded pruning
+PASS | video subtitle import runs on IO dispatcher
+PASS | video subtitle import guards against late completion for another video
+PASS | video subtitle import preserves current playback position
+PASS | video subtitle import reports validation errors
+PASS | lyrics list uses drag state to pause follow mode
+PASS | lyrics page exposes restore-follow control
+PASS | lyrics translation visibility can be toggled
+PASS | lyrics translation rows respect visibility state
+PASS | reader prefetches only one next custom-source chapter near the end
+PASS | reader chapter prefetch is restricted to unmetered networks
+PASS | reader waits for prefetched chapter cache before issuing the normal read
+PASS | reader cancels prefetch when its destination is disposed
+PASS | book source engine exposes a lifecycle close for QuickJS
+PASS | reader closes one-shot engines after chapter read and prefetch
+PASS | reader hub closes its remembered book source engine
+PASS | widget full configuration uses a single editor apply
+PASS | widget config activity saves all choices atomically before refresh
+PASS | widget atomic save scopes all fields by widget id
+
+28/28 Round68 assertions passed.

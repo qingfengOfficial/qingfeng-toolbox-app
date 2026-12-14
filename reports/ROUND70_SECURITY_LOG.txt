@@ -1,0 +1,25 @@
+PASS  VideoCenterScreen has exactly one strict URL validator
+PASS  Video APIs do not automatically follow HTTP redirects
+PASS  Video endpoint URL userInfo is rejected
+PASS  OVP URL export uses allow-listed query parameters
+PASS  OVP export downgrades credential-bearing POST templates
+PASS  Public HTTP is rejected for video source URLs
+PASS  Credentials are only attached to matching video origin
+PASS  Private IPv6 HTTP check parses literal IPv6 addresses
+PASS  Local media library is separate from recent list and capped
+PASS  Local playback progress is synchronized back to the durable local library
+PASS  Playback queue is captured independently
+PASS  Local TXT/Markdown uses incremental chunks
+PASS  Fixed full-render 600k cutoff is removed
+PASS  Reader provides incremental loading and warns search scope is partial
+PASS  Vault mutation and read operations use one lock
+PASS  Cleartext exception is documented as a remaining app-wide debt
+PASS  OVP preview explicitly warns about missing signature verification
+
+17/17 source-level regression checks passed.
+Static assertions only; this does not establish Kotlin compilability, runtime correctness, or network behavior.
+EXIT_CODE=0
+TOTAL_COMMANDS=37
+FAILED_COMMANDS=0
+PASS_LINES=587
+FAIL_LINES=1

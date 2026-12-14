@@ -1,0 +1,23 @@
+# Android / Gradle
+*.iml
+.gradle/
+/local.properties
+/.idea/
+.DS_Store
+build/
+/captures
+.externalNativeBuild
+.cxx
+
+# 签名与本地凭据：永不进入版本库/源码包
+*.jks
+*.keystore
+release.keystore
+
+# Python 工具缓存
+__pycache__/
+*.pyc
+
+# 临时产物
+.tmp/
+*.log

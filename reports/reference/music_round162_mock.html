@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+  :root{
+    --bg:#0b0d10; --panel:#12151a; --card:#1a1e24; --card2:#20252d;
+    --text:#f4f0e8; --muted:#9a9ea8; --dim:#6f747e;
+    --accent:#e7b36a; --accent2:#b97b4a; --line:rgba(255,255,255,.08);
+    --glass:rgba(28,32,39,.72);
+  }
+  body{
+    margin:0; background:
+      radial-gradient(900px 600px at 90% 0%, rgba(231,179,106,.08), transparent 60%),
+      radial-gradient(700px 500px at 0% 100%, rgba(88,114,150,.10), transparent 60%),
+      var(--bg);
+    color:var(--text); font-family:"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif;
+    display:flex; align-items:flex-start; justify-content:center; padding:34px 0 26px;
+  }
+  .board{ width:1260px; }
+  .titlebar{ display:flex; align-items:flex-end; justify-content:space-between; padding:0 10px 22px; }
+  .titlebar h1{ margin:0; font-size:22px; letter-spacing:.04em; font-weight:650; }
+  .titlebar p{ margin:6px 0 0; color:var(--muted); font-size:13px; letter-spacing:.02em; }
+  .badge{ font-size:12px; color:var(--accent); border:1px solid rgba(231,179,106,.35);
+    background:rgba(231,179,106,.08); padding:7px 12px; border-radius:999px; letter-spacing:.04em; }
+  .phones{ display:flex; gap:24px; justify-content:center; }
+  .phone-wrap{ width:390px; }
+  .phone-label{ display:flex; align-items:center; gap:8px; padding:0 8px 10px; color:var(--muted); font-size:12px; letter-spacing:.03em; }
+  .dot{ width:6px; height:6px; border-radius:50%; background:var(--accent); box-shadow:0 0 10px rgba(231,179,106,.6); }
+  .phone{
+    width:390px; height:844px; border-radius:38px; overflow:hidden; position:relative;
+    background:linear-gradient(160deg,#15181e 0%, #0e1014 52%, #0a0b0e 100%);
+    box-shadow:0 30px 70px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.08), inset 0 0 0 7px #050608;
+  }
+  .phone:after{ content:""; position:absolute; left:50%; top:10px; transform:translateX(-50%);
+    width:92px; height:22px; border-radius:999px; background:#050608; z-index:40; }
+  .status{ position:absolute; top:0; left:0; right:0; height:46px; display:flex; align-items:flex-end;
+    justify-content:space-between; padding:0 24px 7px; font-size:11px; color:#d8d5cf; z-index:35; letter-spacing:.02em; }
+  .status .sig{ display:flex; gap:4px; align-items:center; color:#cfcac1; }
+  .bars{ display:flex; gap:2px; align-items:flex-end; height:10px; }
+  .bars i{ display:block; width:3px; border-radius:1px; background:currentColor; }
+  .bars i:nth-child(1){height:4px}.bars i:nth-child(2){height:6px}.bars i:nth-child(3){height:8px}.bars i:nth-child(4){height:10px}
+  .screen{ position:absolute; inset:0; padding:0 0 0; overflow:hidden; }
+  .topglass{ position:absolute; top:50px; left:22px; right:22px; height:56px; z-index:30;
+    background:linear-gradient(135deg,rgba(255,255,255,.075),rgba(255,255,255,.025)),var(--glass);
+    border:1px solid rgba(255,255,255,.09); border-radius:22px; backdrop-filter:blur(18px);
+    box-shadow:0 10px 30px rgba(0,0,0,.25); display:flex; align-items:center; padding:0 12px; }
+  .topglass .logo{ width:34px; height:34px; border-radius:12px; background:linear-gradient(135deg,#f0c98e,#c98a52);
+    display:flex; align-items:center; justify-content:center; color:#1a1209; flex:none; }
+  .topglass .logo svg{ width:17px; height:17px; }
+  .topglass .tt{ margin-left:10px; line-height:1.15; flex:1; min-width:0; }
+  .topglass .tt b{ display:block; font-size:15px; font-weight:650; letter-spacing:.02em; }
+  .topglass .tt span{ display:block; color:var(--muted); font-size:10px; margin-top:3px; letter-spacing:.03em; }
+  .topglass .source{ height:32px; border-radius:999px; padding:0 10px; display:flex; align-items:center; gap:4px;
+    background:rgba(231,179,106,.12); color:var(--accent); font-size:11px; border:1px solid rgba(231,179,106,.20); }
+  .content{ position:absolute; top:116px; left:0; right:0; bottom:0; padding:0 16px; }
+  .search{ height:44px; border-radius:15px; background:rgba(255,255,255,.055); border:1px solid var(--line);
+    display:flex; align-items:center; gap:9px; padding:0 13px; color:var(--dim); font-size:12.5px; }
+  .search svg{ width:16px; height:16px; color:var(--muted); }
+  .chips{ display:flex; align-items:center; gap:7px; margin-top:12px; }
+  .chip{ height:30px; padding:0 11px; border-radius:999px; display:flex; align-items:center; font-size:11.5px;
+    color:#b9bcc4; background:rgba(255,255,255,.045); border:1px solid transparent; white-space:nowrap; }
+  .chip.on{ color:#1c140b; background:linear-gradient(135deg,#f1cd94,#dfa969); font-weight:650; }
+  .chip.ghost{ background:transparent; color:var(--muted); padding:0 2px; }
+  .sort{ margin-left:auto; display:flex; align-items:center; gap:2px; color:var(--muted); font-size:10.5px; white-space:nowrap; }
+  .sort svg{ width:13px; height:13px; }
+  .countrow{ display:flex; align-items:center; margin-top:10px; color:var(--muted); font-size:10.5px; }
+  .countrow .link{ margin-left:auto; color:var(--accent); font-size:11px; }
+  .playall{ height:44px; margin-top:9px; border-radius:15px; display:flex; align-items:center; justify-content:center; gap:8px;
+    background:linear-gradient(135deg,#f0ca91,#d79d5e); color:#1c130a; font-size:13px; font-weight:700;
+    box-shadow:0 10px 24px rgba(215,157,94,.18); }
+  .playall svg{ width:16px; height:16px; }
+  .ghead{ display:flex; align-items:baseline; gap:8px; padding:15px 4px 6px; }
+  .ghead b{ font-size:13px; font-weight:650; }
+  .ghead span{ color:var(--dim); font-size:10px; }
+  .row{ height:62px; display:flex; align-items:center; gap:10px; padding:0 4px; }
+  .cover{ width:44px; height:44px; border-radius:12px; flex:none; position:relative; overflow:hidden;
+    box-shadow:0 6px 16px rgba(0,0,0,.28); }
+  .cover:after{ content:""; position:absolute; inset:0; background:linear-gradient(145deg,rgba(255,255,255,.25),transparent 55%); }
+  .r1{ background:linear-gradient(145deg,#c08a57,#4d2d26 58%,#1b1718); }
+  .r2{ background:linear-gradient(145deg,#7a8da8,#2c3747 60%,#11151a); }
+  .r3{ background:linear-gradient(145deg,#a88c75,#4a3f39 58%,#171514); }
+  .r4{ background:linear-gradient(145deg,#8c7ba8,#3a304d 58%,#15121a); }
+  .rinfo{ flex:1; min-width:0; }
+  .rinfo b{ display:block; font-size:12.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .rinfo span{ display:block; color:var(--muted); font-size:10px; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .rtime{ color:var(--dim); font-size:10px; flex:none; }
+  .mini{ position:absolute; left:22px; right:22px; bottom:94px; height:56px; border-radius:18px;
+    background:linear-gradient(135deg,rgba(255,255,255,.08),rgba(255,255,255,.025)),rgba(26,30,37,.86);
+    border:1px solid rgba(255,255,255,.09); backdrop-filter:blur(18px); display:flex; align-items:center; gap:9px;
+    padding:0 9px; box-shadow:0 12px 28px rgba(0,0,0,.28); z-index:25; }
+  .mini .mc{ width:38px; height:38px; border-radius:11px; background:linear-gradient(145deg,#c08a57,#2b1c1b); }
+  .mini .mi{ flex:1; min-width:0; }
+  .mini b{ display:block; font-size:11px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .mini span{ display:block; font-size:9px; color:var(--muted); margin-top:3px; }
+  .mini .mp{ width:28px; height:28px; border-radius:50%; background:var(--accent); color:#1a1209; display:flex; align-items:center; justify-content:center; }
+  .mini .mp svg{ width:12px; height:12px; }
+  .mini .mn{ width:22px; display:flex; align-items:center; justify-content:center; color:#c9c4bb; }
+  .mini .mn svg{ width:14px; height:14px; }
+  .nav{ position:absolute; left:22px; right:22px; bottom:20px; height:58px; border-radius:22px;
+    background:linear-gradient(135deg,rgba(255,255,255,.08),rgba(255,255,255,.02)),rgba(24,28,34,.90);
+    border:1px solid rgba(255,255,255,.09); backdrop-filter:blur(18px); display:flex; align-items:center; justify-content:space-around;
+    z-index:26; box-shadow:0 14px 30px rgba(0,0,0,.30); }
+  .nav .nv{ display:flex; flex-direction:column; align-items:center; gap:4px; color:#737883; font-size:9px; width:52px; }
+  .nav .nv svg{ width:17px; height:17px; }
+  .nav .nv.on{ color:var(--accent); }
+  .nav .nv.on .pill{ background:rgba(231,179,106,.16); }
+  .nav .pill{ width:38px; height:26px; border-radius:999px; display:flex; align-items:center; justify-content:center; }
+  /* favorites */
+  .fav-head{ display:flex; align-items:center; gap:10px; margin-top:0; }
+  .fav-head .cloud{ width:34px; height:34px; border-radius:12px; background:rgba(231,179,106,.12); color:var(--accent);
+    display:flex; align-items:center; justify-content:center; }
+  .fav-head .cloud svg{ width:18px; height:18px; }
+  .fav-head .ft{ flex:1; }
+  .fav-head .ft b{ display:block; font-size:19px; letter-spacing:.02em; }
+  .fav-head .ft span{ display:block; color:var(--muted); font-size:10px; margin-top:4px; }
+  .fav-head .all{ height:30px; border-radius:999px; padding:0 10px; background:rgba(231,179,106,.12);
+    color:var(--accent); font-size:10.5px; display:flex; align-items:center; gap:4px; border:1px solid rgba(231,179,106,.18); }
+  .fav-head .all svg{ width:12px; height:12px; }
+  .heart{ color:var(--accent); width:22px; height:22px; display:flex; align-items:center; justify-content:center; flex:none; }
+  .heart svg{ width:15px; height:15px; }
+  .subhead{ margin:18px 4px 7px; display:flex; align-items:baseline; justify-content:space-between; color:var(--muted); font-size:10.5px; }
+  /* player */
+  .player{ background:radial-gradient(420px 360px at 72% 8%, rgba(201,138,82,.32), transparent 62%),
+    radial-gradient(500px 420px at 12% 68%, rgba(72,89,120,.22), transparent 65%),
+    linear-gradient(160deg,#1b1a1c 0%,#111114 52%,#0a0b0d 100%); }
+  .ptop{ position:absolute; top:48px; left:18px; right:18px; height:44px; display:flex; align-items:center; z-index:30; }
+  .ptop .circle{ width:34px; height:34px; border-radius:50%; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.08);
+    display:flex; align-items:center; justify-content:center; color:#e7e1d7; }
+  .ptop .circle svg{ width:16px; height:16px; }
+  .ptop .pt{ flex:1; text-align:center; font-size:11px; color:rgba(255,255,255,.66); letter-spacing:.06em; }
+  .ptop .ps{ display:flex; gap:7px; }
+  .disc-wrap{ position:absolute; top:108px; left:0; right:0; display:flex; justify-content:center; }
+  .disc{ width:300px; height:300px; border-radius:50%; position:relative;
+    background:radial-gradient(circle at 50% 50%, #36363a 0%, #1a1a1d 42%, #0b0b0d 66%, #1b1b1f 70%, #0a0a0c 100%);
+    box-shadow:0 30px 60px rgba(0,0,0,.55), 0 0 80px rgba(201,138,82,.18); }
+  .disc .groove{ position:absolute; border-radius:50%; border:1px solid rgba(255,255,255,.055); }
+  .disc .g1{ inset:22px; }.disc .g2{ inset:42px; }.disc .g3{ inset:63px; }.disc .g4{ inset:84px; }
+  .disc .art{ position:absolute; inset:78px; border-radius:50%; overflow:hidden;
+    background:radial-gradient(circle at 32% 26%, #e2bc8d 0%, #b57b4e 32%, #56322c 66%, #1a1214 100%);
+    border:2px solid rgba(255,255,255,.22); box-shadow:0 10px 30px rgba(0,0,0,.45); }
+  .disc .art:after{ content:""; position:absolute; inset:0; background:linear-gradient(135deg,rgba(255,255,255,.26),transparent 48%); }
+  .disc .hole{ position:absolute; left:50%; top:50%; width:14px; height:14px; transform:translate(-50%,-50%); border-radius:50%;
+    background:radial-gradient(circle at 40% 35%,#f1eee7,#8b8b93 55%,#33343a); border:1px solid rgba(0,0,0,.4); z-index:2; }
+  .needle{ position:absolute; top:88px; left:calc(50% + 98px); width:3px; height:64px; border-radius:3px;
+    background:linear-gradient(#d7d4cd,#6c6e75); transform-origin:top center; transform:rotate(-24deg); opacity:.9; }
+  .needle:before{ content:""; position:absolute; top:-5px; left:-7px; width:17px; height:17px; border-radius:50%;
+    background:linear-gradient(145deg,#9d9da5,#3a3b41); border:1px solid rgba(255,255,255,.18); }
+  .needle:after{ content:""; position:absolute; bottom:-4px; left:-4px; width:11px; height:11px; border-radius:3px;
+    background:#2a2b31; border:1px solid rgba(255,255,255,.16); }
+  .ptext{ position:absolute; top:430px; left:24px; right:24px; text-align:center; }
+  .ptext h2{ margin:0; font-size:24px; letter-spacing:.02em; font-weight:700; }
+  .ptext .artist{ margin-top:8px; color:rgba(255,255,255,.66); font-size:12px; }
+  .meta{ display:flex; justify-content:center; gap:6px; margin-top:14px; }
+  .mchip{ height:24px; border-radius:999px; padding:0 10px; display:flex; align-items:center; font-size:9.5px;
+    color:rgba(255,255,255,.70); background:rgba(255,255,255,.065); border:1px solid rgba(255,255,255,.07); }
+  .mchip.acc{ color:var(--accent); background:rgba(231,179,106,.10); border-color:rgba(231,179,106,.22); }
+  .pbar{ position:absolute; top:545px; left:32px; right:32px; }
+  .pbar .track{ height:4px; border-radius:999px; background:rgba(255,255,255,.13); position:relative; }
+  .pbar .fill{ position:absolute; left:0; top:0; bottom:0; width:38%; border-radius:999px; background:linear-gradient(90deg,#dda766,#f0c991); }
+  .pbar .knob{ position:absolute; left:38%; top:50%; width:11px; height:11px; border-radius:50%; transform:translate(-50%,-50%);
+    background:#f1cb94; box-shadow:0 0 0 4px rgba(231,179,106,.12); }
+  .ptime{ display:flex; justify-content:space-between; color:rgba(255,255,255,.46); font-size:9px; margin-top:8px; }
+  .controls{ position:absolute; top:594px; left:28px; right:28px; display:flex; align-items:center; justify-content:space-between; }
+  .ctl{ width:40px; height:40px; display:flex; align-items:center; justify-content:center; color:rgba(255,255,255,.78); }
+  .ctl svg{ width:23px; height:23px; }
+  .ctl.small svg{ width:19px; height:19px; }
+  .bigplay{ width:64px; height:64px; border-radius:50%; background:linear-gradient(135deg,#f2cd96,#dca162); color:#1b1209;
+    display:flex; align-items:center; justify-content:center; box-shadow:0 14px 30px rgba(220,161,98,.26); }
+  .bigplay svg{ width:25px; height:25px; margin-left:2px; }
+  .sleepcard{ position:absolute; left:24px; right:24px; top:692px; height:52px; border-radius:16px;
+    background:linear-gradient(135deg,rgba(231,179,106,.14),rgba(231,179,106,.045)),rgba(28,30,34,.82);
+    border:1px solid rgba(231,179,106,.20); display:flex; align-items:center; gap:10px; padding:0 12px;
+    box-shadow:0 12px 26px rgba(0,0,0,.22); }
+  .sleepcard .si{ width:30px; height:30px; border-radius:10px; background:rgba(231,179,106,.14); color:var(--accent);
+    display:flex; align-items:center; justify-content:center; flex:none; }
+  .sleepcard .si svg{ width:15px; height:15px; }
+  .sleepcard b{ display:block; font-size:10.5px; font-weight:600; }
+  .sleepcard span{ display:block; color:var(--muted); font-size:9px; margin-top:3px; }
+  .sleepcard .cancel{ margin-left:auto; color:var(--accent); font-size:9.5px; }
+  .pactions{ position:absolute; left:26px; right:26px; bottom:42px; display:flex; justify-content:space-between; }
+  .pact{ height:40px; border-radius:999px; padding:0 13px; display:flex; align-items:center; gap:5px;
+    background:rgba(255,255,255,.055); border:1px solid rgba(255,255,255,.075); color:rgba(255,255,255,.68); font-size:9.5px; }
+  .pact svg{ width:15px; height:15px; }
+  .pact.on{ background:rgba(231,179,106,.12); border-color:rgba(231,179,106,.24); color:var(--accent); }
+  .caption{ margin-top:16px; color:#6f747e; font-size:11px; line-height:1.7; text-align:center; letter-spacing:.02em; }
+  .caption b{ color:#c9c4bb; font-weight:500; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l4.2 4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.3-4.4-7.3-10A4.2 4.2 0 0 1 12 7.2 4.2 4.2 0 0 1 19.3 10c0 5.6-7.3 10-7.3 10z" fill="currentColor"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18.3V6.1l9-2v11.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="6.6" cy="18.3" r="2.6" fill="currentColor"/><circle cx="15.6" cy="15.6" r="2.6" fill="currentColor"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 9v4.4l3 1.8M9 3h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-queue" viewBox="0 0 24 24"><path d="M5 7h12M5 11h9M5 15h12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="15" r="1.2" fill="currentColor"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="18" cy="12" r="1.5" fill="currentColor"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7.2 18h9.3a4.2 4.2 0 0 0 .27-8.4A6 6 0 0 0 5.6 11.8 3.6 3.6 0 0 0 7.2 18z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M7 6v12M18 6.5v11L9.5 12z" fill="currentColor"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M17 6v12M6 6.5v11L14.5 12z" fill="currentColor"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4m0 0L8 8m4-4l4 4M5 13v6h14v-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 11v5M12 8h.01" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M4 7h3l10 10h3M4 17h3l3-3m4-4l3-3h3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M6 8h11l-3-3m4 11H7l3 3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18.3V6.1l9-2v11.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="6.6" cy="18.3" r="2.6" fill="currentColor"/><circle cx="15.6" cy="15.6" r="2.6" fill="currentColor"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M15.5 8.5l-2.1 5-5 2.1 2.1-5z" fill="currentColor"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-head" viewBox="0 0 24 24"><path d="M5 13v-1a7 7 0 0 1 14 0v1M5 13h3v6H6a1 1 0 0 1-1-1zm14 0h-3v6h2a1 1 0 0 0 1-1z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5 20c.7-3.7 3-5.4 7-5.4s6.3 1.7 7 5.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+</svg>
+
+<div class="board">
+  <div class="titlebar">
+    <div>
+      <h1>音乐模块 · Round162</h1>
+      <p>本地库分组 / 收藏检索 / 全局睡眠定时 / 倍速记忆</p>
+    </div>
+    <div class="badge">设计对照 · 未编译</div>
+  </div>
+  <div class="phones">
+    <!-- Library -->
+    <div class="phone-wrap">
+      <div class="phone-label"><span class="dot"></span>本地 · 分组与排序</div>
+      <div class="phone">
+        <div class="status"><span>9:41</span><span class="sig"><span class="bars"><i></i><i></i><i></i><i></i></span> 5G &nbsp; 86%</span></div>
+        <div class="screen">
+          <div class="topglass">
+            <div class="logo"><svg><use href="#i-music"/></svg></div>
+            <div class="tt"><b>本地</b><span>本地下载歌曲</span></div>
+            <div class="source">音源</div>
+          </div>
+          <div class="content">
+            <div class="search"><svg><use href="#i-search"/></svg>搜索歌名 / 歌手 / 专辑 / 文件夹</div>
+            <div class="chips">
+              <div class="chip on">歌曲</div><div class="chip">歌手</div><div class="chip">专辑</div><div class="chip">文件夹</div>
+              <div class="sort">排序 · 最近添加 <svg><use href="#i-chev"/></svg></div>
+            </div>
+            <div class="countrow"><span>共 128 首 · 专辑视图</span><span class="link">我的歌单</span></div>
+            <div class="playall"><svg><use href="#i-play"/></svg>播放全部（128 首）</div>
+            <div class="ghead"><b>十一月的萧邦</b><span>周杰伦 · 12 首</span></div>
+            <div class="row"><div class="cover r1"></div><div class="rinfo"><b>夜曲</b><span>周杰伦 · 十一月的萧邦</span></div><div class="rtime">3:46</div></div>
+            <div class="row"><div class="cover r2"></div><div class="rinfo"><b>发如雪</b><span>周杰伦 · 十一月的萧邦</span></div><div class="rtime">4:59</div></div>
+            <div class="row"><div class="cover r3"></div><div class="rinfo"><b>黑色毛衣</b><span>周杰伦 · 十一月的萧邦</span></div><div class="rtime">4:03</div></div>
+            <div class="row"><div class="cover r4"></div><div class="rinfo"><b>枫</b><span>周杰伦 · 十一月的萧邦</span></div><div class="rtime">4:35</div></div>
+            <div class="ghead"><b>认了吧</b><span>陈奕迅 · 10 首</span></div>
+            <div class="row"><div class="cover r2"></div><div class="rinfo"><b>淘汰</b><span>陈奕迅 · 认了吧</span></div><div class="rtime">4:45</div></div>
+            <div class="row"><div class="cover r1"></div><div class="rinfo"><b>好久不见</b><span>陈奕迅 · 认了吧</span></div><div class="rtime">4:10</div></div>
+          </div>
+          <div class="mini"><div class="mc"></div><div class="mi"><b>夜曲</b><span>周杰伦 · 本地</span></div><div class="mp"><svg><use href="#i-pause"/></svg></div><div class="mn"><svg><use href="#i-next"/></svg></div></div>
+          <div class="nav">
+            <div class="nv"><div class="pill"><svg><use href="#i-compass"/></svg></div>发现</div>
+            <div class="nv"><div class="pill"><svg><use href="#i-list"/></svg></div>歌单</div>
+            <div class="nv on"><div class="pill"><svg><use href="#i-head"/></svg></div>本地</div>
+            <div class="nv"><div class="pill"><svg><use href="#i-heart"/></svg></div>收藏</div>
+            <div class="nv"><div class="pill"><svg><use href="#i-user"/></svg></div>我的</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Favorites -->
+    <div class="phone-wrap">
+      <div class="phone-label"><span class="dot"></span>收藏 · 检索与播放全部</div>
+      <div class="phone">
+        <div class="status"><span>9:41</span><span class="sig"><span class="bars"><i></i><i></i><i></i><i></i></span> 5G &nbsp; 86%</span></div>
+        <div class="screen">
+          <div class="topglass">
+            <div class="logo"><svg><use href="#i-music"/></svg></div>
+            <div class="tt"><b>收藏</b><span>已收藏歌曲</span></div>
+            <div class="source">音源</div>
+          </div>
+          <div class="content" style="top:118px;">
+            <div class="fav-head">
+              <div class="cloud"><svg><use href="#i-cloud"/></svg></div>
+              <div class="ft"><b>我的收藏</b><span>收藏与喜欢的歌曲会出现在这里</span></div>
+              <div class="all"><svg><use href="#i-play"/></svg>播放全部</div>
+            </div>
+            <div class="search" style="margin-top:16px;"><svg><use href="#i-search"/></svg>在收藏中搜索歌名 / 歌手 / 专辑</div>
+            <div class="subhead"><span>共 36 首收藏</span><span>按收藏时间</span></div>
+            <div class="row" style="height:58px;"><div class="cover r1"></div><div class="rinfo"><b>夜曲</b><span>周杰伦 · 十一月的萧邦</span></div><div class="heart"><svg><use href="#i-heart"/></svg></div></div>
+            <div class="row" style="height:58px;"><div class="cover r2"></div><div class="rinfo"><b>富士山下</b><span>陈奕迅 · What's Going On…?</span></div><div class="heart"><svg><use href="#i-heart"/></svg></div></div>
+            <div class="row" style="height:58px;"><div class="cover r3"></div><div class="rinfo"><b>如果当时</b><span>许嵩 · 自定义</span></div><div class="heart"><svg><use href="#i-heart"/></svg></div></div>
+            <div class="row" style="height:58px;"><div class="cover r4"></div><div class="rinfo"><b>还是会寂寞</b><span>陈绮贞 · 还是会寂寞</span></div><div class="heart"><svg><use href="#i-heart"/></svg></div></div>
+            <div class="row" style="height:58px;"><div class="cover r2"></div><div class="rinfo"><b>普通朋友</b><span>陶喆 · I'm OK</span></div><div class="heart"><svg><use href="#i-heart"/></svg></div></div>
+            <div class="row" style="height:58px;"><div class="cover r1"></div><div class="rinfo"><b>一路向北</b><span>周杰伦 · 十一月的萧邦</span></div><div class="heart"><svg><use href="#i-heart"/></svg></div></div>
+            <div class="row" style="height:58px;"><div class="cover r3"></div><div class="rinfo"><b>光年之外</b><span>G.E.M. 邓紫棋 · 光年之外</span></div><div class="heart"><svg><use href="#i-heart"/></svg></div></div>
+          </div>
+          <div class="mini"><div class="mc"></div><div class="mi"><b>夜曲</b><span>周杰伦 · 本地</span></div><div class="mp"><svg><use href="#i-pause"/></svg></div><div class="mn"><svg><use href="#i-next"/></svg></div></div>
+          <div class="nav">
+            <div class="nv"><div class="pill"><svg><use href="#i-compass"/></svg></div>发现</div>
+            <div class="nv"><div class="pill"><svg><use href="#i-list"/></svg></div>歌单</div>
+            <div class="nv"><div class="pill"><svg><use href="#i-head"/></svg></div>本地</div>
+            <div class="nv on"><div class="pill"><svg><use href="#i-heart"/></svg></div>收藏</div>
+            <div class="nv"><div class="pill"><svg><use href="#i-user"/></svg></div>我的</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Player -->
+    <div class="phone-wrap">
+      <div class="phone-label"><span class="dot"></span>播放 · 定时渐弱与倍速</div>
+      <div class="phone player">
+        <div class="status"><span>9:41</span><span class="sig"><span class="bars"><i></i><i></i><i></i><i></i></span> 5G &nbsp; 86%</span></div>
+        <div class="screen">
+          <div class="ptop">
+            <div class="circle"><svg><use href="#i-chev"/></svg></div>
+            <div class="pt">正在播放</div>
+            <div class="ps"><div class="circle"><svg><use href="#i-info"/></svg></div><div class="circle"><svg><use href="#i-share"/></svg></div></div>
+          </div>
+          <div class="disc-wrap"><div class="disc">
+            <div class="groove g1"></div><div class="groove g2"></div><div class="groove g3"></div><div class="groove g4"></div>
+            <div class="art"></div><div class="hole"></div>
+          </div><div class="needle"></div></div>
+          <div class="ptext">
+            <h2>夜曲</h2>
+            <div class="artist">周杰伦 · 十一月的萧邦</div>
+            <div class="meta"><div class="mchip">网易云</div><div class="mchip">极高</div><div class="mchip acc">1.5x</div></div>
+          </div>
+          <div class="pbar">
+            <div class="track"><div class="fill"></div><div class="knob"></div></div>
+            <div class="ptime"><span>1:26</span><span>-2:20</span></div>
+          </div>
+          <div class="controls">
+            <div class="ctl small"><svg><use href="#i-shuffle"/></svg></div>
+            <div class="ctl"><svg><use href="#i-prev"/></svg></div>
+            <div class="bigplay"><svg><use href="#i-pause"/></svg></div>
+            <div class="ctl"><svg><use href="#i-next"/></svg></div>
+            <div class="ctl"><svg><use href="#i-heart"/></svg></div>
+          </div>
+          <div class="sleepcard">
+            <div class="si"><svg><use href="#i-timer"/></svg></div>
+            <div><b>定时关闭 · 20 分钟后</b><span>最后 20 秒渐弱，再暂停播放</span></div>
+            <div class="cancel">取消</div>
+          </div>
+          <div class="pactions">
+            <div class="pact"><svg><use href="#i-note"/></svg>歌词</div>
+            <div class="pact on"><svg><use href="#i-timer"/></svg>定时 20分</div>
+            <div class="pact"><svg><use href="#i-queue"/></svg>队列 12</div>
+            <div class="pact"><svg><use href="#i-more"/></svg>更多</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="caption"><b>1</b> 本地库改为“分组 + 排序”，第一首不再被 116dp 空白推下去 &nbsp;·&nbsp; <b>2</b> 收藏页补播放全部与检索 &nbsp;·&nbsp; <b>3</b> 定时器离开播放页仍计时，最后 20 秒渐弱</div>
+</div>
+</body>
+</html>

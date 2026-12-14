@@ -1,0 +1,16 @@
+Command:
+  ./gradlew :app:compileDebugKotlin --no-daemon
+
+Result:
+  Failed before starting Gradle/Kotlin compilation.
+
+Cause:
+  The Gradle Wrapper attempted to download the configured distribution:
+  https://mirrors.cloud.tencent.com/gradle/gradle-8.11.1-all.zip
+  and exited with java.net.UnknownHostException: mirrors.cloud.tencent.com
+
+Constraints honored:
+  The existing Gradle mirror was not changed.
+
+Conclusion:
+  Kotlin compilation, APK packaging and device verification remain unverified. Static test passes must not be represented as a successful Android build.

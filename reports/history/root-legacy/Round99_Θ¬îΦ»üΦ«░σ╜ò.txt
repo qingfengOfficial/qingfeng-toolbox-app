@@ -1,0 +1,113 @@
+Round99 validation log
+Date: 2026-11-13
+
+===== tools/test_round99_reader_pool_lifecycle.py =====
+PASS  application runtime owns one Reader repository
+PASS  application runtime owns one bounded source pool
+PASS  AppContainer exposes Reader-only runtime services
+PASS  ReaderHub uses application-scoped repository
+PASS  ReaderHub does not close shared pool on screen disposal
+PASS  ReaderScreen initial TOC and chapter use shared pool
+PASS  ReaderScreen chapter navigation uses shared pool
+PASS  ReaderScreen prefetch uses shared pool
+PASS  ReaderScreen no longer constructs short-lived source engines
+PASS  pool reference-counts active and queued callers
+PASS  pool bounds idle source runtimes with LRU
+PASS  LRU never evicts entries with active or waiting callers
+PASS  pool close defers active engine cleanup
+13/13 Round99 Reader pool lifecycle assertions passed
+
+===== tools/test_reader_js_lifecycle.py =====
+PASS  reader creates its own RhinoScriptEngine
+PASS  reader evaluation is serialized per source instance
+PASS  source session values are isolated in a concurrent store
+PASS  standalone JS evaluation binds Reader bridge
+PASS  Java string bridge values are normalized before script return
+PASS  direct eval preserves expression-returning Legado rules
+PASS  Reader ajax is routed through Reader-owned bounded bridge
+PASS  engine close clears source session
+PASS  same source operations are serialized by pool mutex
+PASS  music QuickJS is absent from Reader runtime
+10/10 Reader Rhino lifecycle assertions passed
+
+===== tools/test_book_source_compatibility.py =====
+PASS  strict validate function removed
+PASS  single and array/nested JSON extraction
+PASS  missing source fields do not block import
+PASS  raw source JSON persisted without normalizing source rules
+PASS  duplicates support skip/update/keep
+PASS  persistent IDs allow duplicate source URLs
+PASS  rule editor no longer validates source schema
+PASS  search engine handles missing rules at search time
+PASS  UI exposes duplicate handling modes
+PASS  import confirmation is not gated by invalid-source count
+PASS  URL import shares mirror fallback
+11/11 permissive-import regression assertions passed
+
+===== tools/test_round96_reader_context.py =====
+PASS  search creates an isolated RuleData session
+PASS  search field rules retain source JSON and URL seed
+PASS  explore groups get isolated RuleData sessions
+PASS  TOC and chapter flows pass source context
+PASS  field extraction shares RuleData
+PASS  source JS feature is not mislabeled as disabled
+PASS  import remains permissive
+7/7 Round96 reader-context assertions passed
+
+===== tools/test_reader_music_boundary.py =====
+PASS  reader package has no imports from music package
+PASS  music package has no imports from reader package
+PASS  reader has its own book-source engine
+PASS  reader runtime is Rhino, not QuickJS
+PASS  reader has per-source engine/session isolation
+PASS  Legado AnalyzeRule supports injected Reader evaluator
+PASS  Legado AnalyzeUrl supports injected Reader evaluator
+PASS  book-source engine injects Reader evaluator and bounded ajax
+PASS  music source runtime remains QuickJS in media package
+PASS  reader rule engine has no music-domain dependency
+10/10 reader/music boundary assertions passed
+
+===== tools/test_custom_source_reader_flow.py =====
+PASS  custom search results open through the source reader
+PASS  custom source table of contents is requested from the rule engine
+PASS  chapter bodies are read with ruleContent and source cache
+PASS  chapter selection exposes a reader UI
+PASS  reader has previous/next chapter navigation
+PASS  reading font size can be adjusted
+PASS  chapter changes persist local reading progress
+PASS  saved custom books reopen through source reader instead of raw HTML viewer
+PASS  system Back returns to contents before closing the reader
+PASS  request race guards bind results to source, book URL and chapter index
+PASS  shelf repository preserves chapter index and position
+11/11 custom-source reader regression assertions passed.
+
+===== tools/test_round96_transfer_readiness.py =====
+PASS  upstream LocalSend application source is vendored
+PASS  pinned Flutter and Rust toolchains are enforced
+PASS  upstream app version is validated before mutation
+PASS  AAR POM coordinates are discovered instead of guessed
+PASS  finalizer remains idempotent by marker
+PASS  host routes to upstream Activity when packaged
+PASS  legacy fallback is disclosed, not called upstream
+7/7 Round96 transfer-readiness assertions passed
+
+===== tools/qf_quality_gate.py =====
+Qingfeng Toolbox v2.2 — offline static quality gate
+XML files parsed: 151/151
+Kotlin source files scanned: 398
+Composable destination declarations inspected: 79; duplicate destination routes: 0
+Android resource references inspected: 158; unresolved resource references: 0
+Performance hotspot scan: runBlocking and synchronous sleep sites checked
+Errors: 0; warnings: 0
+Static checks passed. This does not replace Android/Kotlin compilation or device testing.
+
+===== Kotlin pool runtime smoke test =====
+PASS same-source serialization
+PASS bounded LRU eviction after source churn
+PASS pool close releases every retained engine
+PASS close defers cleanup until active and queued callers exit
+
+===== Android compile attempt =====
+$ ./gradlew :app:compileDebugKotlin --offline --no-daemon
+BLOCKED: Gradle 8.11.1 distribution download failed with UnknownHostException: mirrors.cloud.tencent.com
+No Gradle mirror settings were changed.

@@ -1,0 +1,11 @@
+PASS  reader package has no imports from music package
+PASS  music package has no imports from reader package
+PASS  reader has its own book-source engine
+PASS  reader runtime is Rhino, not QuickJS
+PASS  reader has per-source engine/session isolation
+PASS  Legado AnalyzeRule supports injected Reader evaluator
+PASS  Legado AnalyzeUrl supports injected Reader evaluator
+PASS  book-source engine injects Reader evaluator and bounded ajax
+PASS  music source runtime remains QuickJS in media package
+PASS  reader rule engine has no music-domain dependency
+10/10 reader/music boundary assertions passed

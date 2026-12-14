@@ -1,0 +1,87 @@
+compile_stub/com/script/javascript/RhinoScriptEngine.kt:3:36: warning: parameter 'script' is never used
+class RhinoScriptEngine { fun eval(script: String, bindings: SimpleBindings): Any? = null }
+                                   ^
+compile_stub/com/script/javascript/RhinoScriptEngine.kt:3:52: warning: parameter 'bindings' is never used
+class RhinoScriptEngine { fun eval(script: String, bindings: SimpleBindings): Any? = null }
+                                                   ^
+compile_stub/com/toolbox/allinone/reader/ReaderLog.kt:2:26: warning: parameter 'tag' is never used
+object ReaderLog { fun i(tag: String, message: String) {}; fun d(tag: String, message: String) {}; fun w(tag: String, message: String) {}; fun e(tag: String, message: String) {} }
+                         ^
+compile_stub/com/toolbox/allinone/reader/ReaderLog.kt:2:39: warning: parameter 'message' is never used
+object ReaderLog { fun i(tag: String, message: String) {}; fun d(tag: String, message: String) {}; fun w(tag: String, message: String) {}; fun e(tag: String, message: String) {} }
+                                      ^
+compile_stub/com/toolbox/allinone/reader/ReaderLog.kt:2:66: warning: parameter 'tag' is never used
+object ReaderLog { fun i(tag: String, message: String) {}; fun d(tag: String, message: String) {}; fun w(tag: String, message: String) {}; fun e(tag: String, message: String) {} }
+                                                                 ^
+compile_stub/com/toolbox/allinone/reader/ReaderLog.kt:2:79: warning: parameter 'message' is never used
+object ReaderLog { fun i(tag: String, message: String) {}; fun d(tag: String, message: String) {}; fun w(tag: String, message: String) {}; fun e(tag: String, message: String) {} }
+                                                                              ^
+compile_stub/com/toolbox/allinone/reader/ReaderLog.kt:2:106: warning: parameter 'tag' is never used
+object ReaderLog { fun i(tag: String, message: String) {}; fun d(tag: String, message: String) {}; fun w(tag: String, message: String) {}; fun e(tag: String, message: String) {} }
+                                                                                                         ^
+compile_stub/com/toolbox/allinone/reader/ReaderLog.kt:2:119: warning: parameter 'message' is never used
+object ReaderLog { fun i(tag: String, message: String) {}; fun d(tag: String, message: String) {}; fun w(tag: String, message: String) {}; fun e(tag: String, message: String) {} }
+                                                                                                                      ^
+compile_stub/com/toolbox/allinone/reader/ReaderLog.kt:2:146: warning: parameter 'tag' is never used
+object ReaderLog { fun i(tag: String, message: String) {}; fun d(tag: String, message: String) {}; fun w(tag: String, message: String) {}; fun e(tag: String, message: String) {} }
+                                                                                                                                                 ^
+compile_stub/com/toolbox/allinone/reader/ReaderLog.kt:2:159: warning: parameter 'message' is never used
+object ReaderLog { fun i(tag: String, message: String) {}; fun d(tag: String, message: String) {}; fun w(tag: String, message: String) {}; fun e(tag: String, message: String) {} }
+                                                                                                                                                              ^
+compile_stub/org/json/JSONArray.kt:2:17: warning: parameter 'raw' is never used
+class JSONArray(raw: String = "") {
+                ^
+compile_stub/org/json/JSONArray.kt:4:23: warning: parameter 'index' is never used
+    fun optJSONObject(index: Int): JSONObject? = null
+                      ^
+compile_stub/org/json/JSONArray.kt:5:13: warning: parameter 'value' is never used
+    fun put(value: Any?): JSONArray = this
+            ^
+compile_stub/org/json/JSONArray.kt:6:13: warning: parameter 'index' is never used
+    fun opt(index: Int): Any? = null
+            ^
+compile_stub/org/json/JSONObject.kt:2:18: warning: parameter 'raw' is never used
+class JSONObject(raw: String = "") {
+                 ^
+compile_stub/org/json/JSONObject.kt:4:13: warning: parameter 'key' is never used
+    fun opt(key: String): Any? = null
+            ^
+compile_stub/org/json/JSONObject.kt:5:13: warning: parameter 'key' is never used
+    fun put(key: String, value: Any?): JSONObject = this
+            ^
+compile_stub/org/json/JSONObject.kt:5:26: warning: parameter 'value' is never used
+    fun put(key: String, value: Any?): JSONObject = this
+                         ^
+compile_stub/org/json/JSONObject.kt:6:19: warning: parameter 'key' is never used
+    fun optString(key: String): String = ""
+                  ^
+compile_stub/org/json/JSONObject.kt:7:16: warning: parameter 'key' is never used
+    fun optInt(key: String, fallback: Int = 0): Int = fallback
+               ^
+compile_stub/org/json/JSONObject.kt:8:17: warning: parameter 'key' is never used
+    fun optLong(key: String, fallback: Long = 0L): Long = fallback
+                ^
+compile_stub/org/json/JSONObject.kt:9:23: warning: parameter 'key' is never used
+    fun optJSONObject(key: String): JSONObject? = null
+                      ^
+compile_stub/org/json/JSONObject.kt:10:22: warning: parameter 'key' is never used
+    fun optJSONArray(key: String): JSONArray? = null
+                     ^
+compile_stub/org/json/JSONObject.kt:11:18: warning: parameter 'indent' is never used
+    fun toString(indent: Int): String = ""
+                 ^
+compile_stub/org/jsoup/Jsoup.kt:3:26: warning: parameter 'html' is never used
+object Jsoup { fun parse(html: String): Element = Element() }
+                         ^
+compile_stub/org/jsoup/nodes/Element.kt:3:13: warning: parameter 'css' is never used
+ fun select(css: String): List<Element> = emptyList()
+            ^
+compile_stub/org/jsoup/nodes/Element.kt:4:11: warning: parameter 'name' is never used
+ fun attr(name: String): String = ""
+          ^
+src/app/src/main/java/com/toolbox/allinone/reader/ReaderRhinoEngine.kt:163:46: warning: 'constructor URL(String!)' is deprecated. Deprecated in Java
+        var current = runCatching { java.net.URL(rawUrl) }.getOrNull() ?: return null
+                                             ^
+src/app/src/main/java/com/toolbox/allinone/reader/ReaderRhinoEngine.kt:204:54: warning: 'constructor URL(URL!, String!)' is deprecated. Deprecated in Java
+                    current = runCatching { java.net.URL(current, location) }.getOrNull() ?: return null
+                                                     ^

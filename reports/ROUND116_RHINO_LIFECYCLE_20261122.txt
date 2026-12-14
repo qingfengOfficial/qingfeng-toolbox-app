@@ -1,0 +1,11 @@
+PASS  reader creates its own RhinoScriptEngine
+PASS  reader evaluation is serialized per source instance
+PASS  source fallback and per-book session values use separate stores
+PASS  standalone JS evaluation binds Reader bridge
+PASS  Java string bridge values are normalized before script return
+PASS  direct eval preserves expression-returning Legado rules
+PASS  Reader ajax is routed through Reader-owned bounded bridge
+PASS  engine close clears source and book sessions
+PASS  same source operations are serialized by pool mutex
+PASS  music QuickJS is absent from Reader runtime
+10/10 Reader Rhino lifecycle assertions passed

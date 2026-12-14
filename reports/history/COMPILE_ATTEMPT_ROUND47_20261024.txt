@@ -1,0 +1,6 @@
+Command: ./gradlew :app:compileDebugKotlin --stacktrace
+Result: FAILED before Gradle/Kotlin compilation began.
+Cause: Wrapper attempted to download the project's configured Gradle 8.11.1 distribution and DNS resolution failed.
+Exception: java.net.UnknownHostException: mirrors.cloud.tencent.com
+Policy: Existing gradle-wrapper.properties and mirror URL were preserved; no mirror changes were made.
+APK: Not produced.

@@ -1,0 +1,12 @@
+Round110 validation summary
+
+78/78 Reader book source regression assertions: PASS
+16/16 Curl integration static assertions: PASS
+10/10 CurlPan Kotlin gesture smoke: PASS
+IosCurlTurn adapter + upstream Curl core Kotlin/JVM compilation with Compose/coroutines shims: PASS
+ReaderScreen Kotlin parser diagnostics: no syntax errors reported; full type-check unavailable
+Android :app:compileDebugKotlin: BLOCKED before Gradle startup (UnknownHostException mirrors.cloud.tencent.com)
+APK: NOT BUILT
+Physical device: NOT TESTED
+
+The project is not release-ready. This round implements live Curl drag input and protects source regressions only.

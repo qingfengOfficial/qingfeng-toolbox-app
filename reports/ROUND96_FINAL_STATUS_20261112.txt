@@ -1,0 +1,23 @@
+清风工具箱 v2.2 — Round96 final status
+Date: 2026-11-12
+Baseline: Round95
+
+DONE IN SOURCE
+- ReaderBookSourceEngine uses task-scoped RuleData shared across list/field/TOC/chapter rule evaluation.
+- Source JSON and search URL seed are propagated into search-result field evaluation.
+- Explore groups, TOC, chapter and whole-book operations each receive isolated rule contexts.
+- Permissive import and raw source JSON preservation remain unchanged.
+- LocalSend prepare script validates upstream 1.18.2+64 and required Rust core lock/package before modifying app module state.
+- Added Round96 reader and LocalSend readiness regression tests and reports.
+
+NOT COMPLETE / NOT CLAIMED
+- LocalSend Flutter AAR is not built; runtime still falls back to the old Kotlin compatibility engine until the pinned toolchain and finalizer are run.
+- Android compile stopped at Gradle Wrapper download due DNS failure for the existing Tencent mirror.
+- No APK, emulator, physical-device or two-device interoperability test.
+- The uploaded 220-source JSON was structurally counted only; it was not batch-imported and unknown scripts were not run.
+
+VALIDATION
+- Round96 reader: 7/7; LocalSend readiness: 6/6.
+- Book source import: 11/11; reader flow: 11/11; transfer engine: 23/23.
+- Cloud LAN static: 29/29; security regression: 17/17.
+- Quality gate: XML 151/151; Kotlin scanned 396; routes 79 / duplicates 0; resources 158 / unresolved 0; errors 0 / warnings 0.

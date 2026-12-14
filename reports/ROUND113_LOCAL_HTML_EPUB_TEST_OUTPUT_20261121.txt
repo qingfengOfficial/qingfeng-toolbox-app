@@ -1,0 +1,33 @@
+PASS  local HTML and XHTML preserve source markup for fixed-page parsing
+PASS  local HTML extraction shares the parser's canonical text/placeholder stream
+PASS  local file-scheme HTML receives a bounded sibling asset root
+PASS  local HTML and remote chapters preserve a base URI
+PASS  plain text and HTML use the same measured pagination entry with URI context
+PASS  EPUB archive entries are normalized before capture
+PASS  EPUB path resolver rejects absolute paths, drive paths, NUL, and traversal
+PASS  EPUB reader bounds entry count and total expanded bytes
+PASS  EPUB reads OPF manifest and spine in reading order
+PASS  EPUB nav document is not indiscriminately appended when a spine exists
+PASS  EPUB image resources are materialized under a canonical app-cache root
+PASS  EPUB image paths are rewritten to trusted file URIs
+PASS  EPUB linked CSS is resolved relative to each chapter and only local manifest CSS is used
+PASS  EPUB active embedded documents, forms, nav and executable media are removed
+PASS  HTML CSS-hidden elements are omitted from both plain-text extraction and page generation
+PASS  link targets are measured with text/image elements and opened only after parent tap routing
+PASS  external link action rejects all schemes except HTTP and HTTPS
+PASS  link tap handling stays in the parent gesture router instead of swallowing page taps
+PASS  shared selection range is passed through Curl and flat-page surfaces
+PASS  selection extension merges adjacent page UTF-16 offsets then navigates
+PASS  selected text is reconstructed from full chapter text for cross-page ranges
+PASS  annotation records can be edited and exported as versioned JSON
+PASS  annotation list UI exposes edit, delete and export actions
+PASS  head inline CSS is retained by remote chapter sanitization
+PASS  reader source runtime remains Rhino-only and isolated from music QuickJS
+PASS  this reader change adds no direct-link encryption or old download migration
+PASS  Gradle mirror distribution URL stays unchanged
+PASS  Round113 is newest announcement and Round112 stays in history
+PASS  Round113 scope and compile limitations are disclosed in the changelog and release notes
+PASS  real EPUB 2.0 fixture: spine, linked CSS, relative image
+PASS  real EPUB 3.0 fixture: spine, linked CSS, relative image, nav metadata
+29/29 Round113 source-contract assertions passed
+12/12 real EPUB fixture structure assertions passed

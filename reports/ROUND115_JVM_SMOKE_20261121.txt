@@ -1,0 +1,24 @@
+Round115 JVM smoke results — 2026-11-21
+
+Command:
+kotlinc app/src/main/java/com/toolbox/allinone/reader/ReaderSelectionMath.kt tools/Round115ReaderSelectionSmoke.kt -include-runtime -d /tmp/round115-selection-smoke.jar
+java -jar /tmp/round115-selection-smoke.jar
+
+Result:
+19/19 Round115 reader selection geometry smoke assertions passed
+
+Covered:
+- Mapping Y coordinates across previous/current/next measured pages.
+- Clamping at first and last page boundaries.
+- Rejecting NaN, zero-height and empty page geometry.
+- Inclusive UTF-16 range merging and multi-unit hit lengths.
+- Leading/trailing edge detection.
+- Bounded positive/negative auto-scroll deltas.
+
+AppVersion syntax check:
+kotlinc <minimal SharedPreferences interface shim> app/src/main/java/com/toolbox/allinone/core/AppVersion.kt -d /tmp/round115-appversion.jar
+
+Result:
+APP_VERSION_KOTLIN_COMPILE_OK (minimal SharedPreferences interface shim)
+
+This is not a complete Android/Compose project compilation.

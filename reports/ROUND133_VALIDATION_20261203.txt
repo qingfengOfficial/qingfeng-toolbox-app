@@ -1,0 +1,46 @@
+清风工具箱 v2.3 Round133 源码静态验证记录
+日期：2026-12-03
+基线：Round132 source archive；Round133 含完整 AI 开发/交接文档和目录归档整理
+
+Round133 视频直链下载专项：
+- tools/test_round133_video_offline_download.py：16/16 PASS
+- tools/test_video_player_layout.py：12/12 PASS
+- tools/test_round42_video_io.py：13/13 PASS
+- tools/test_round51_video_navigation.py：6/6 PASS
+- tools/test_reader_video_motion.py：12/12 PASS
+- tools/test_round66_reader_video_widget_ui.py：18/18 PASS
+- tools/qf_reader_video_ui_regression_check.py：11/11 PASS
+
+全项目离线静态质量门禁：
+- XML 文件：151/151 解析通过
+- Kotlin 源文件扫描：464
+- Compose 导航目标声明：80
+- 重复导航目标：0
+- Android 资源引用检查：159
+- 未解析资源引用：0
+- 静态检查错误：0
+- 静态检查警告：0
+
+Round133 新增功能边界：
+- Android DownloadManager 渐进式单文件视频下载；保存 Movies/清风影厅。
+- 本地媒体、HLS/DASH 清单、未知扩展名和不安全 URL 拒绝。
+- 请求头 8 KiB / 32 项 / 单值 4 KiB；拒绝危险头名和 CR/LF/NUL。
+- 同源视频请求头由 headersForVideo() 控制；跨源不附加已配置凭据。
+
+未执行：
+- 未运行 Gradle Wrapper / :app:compileDebugKotlin / :app:assembleDebug。
+- 未构建 APK、未安装、未做模拟器或真机验证。
+- 未进行真实网络 DownloadManager 任务、通知权限、断网恢复、低空间、OEM 下载行为验证。
+- 未完成 LocalSend 官方应用实机互通、Reader 真实书源站点、YunX 真实平台全链路验收。
+
+说明：以上结果为源码契约/静态检查；不能代表 Android Kotlin 编译、APK 运行或设备验收。按用户分工，Android 编译与真机检查由用户执行。
+
+源码包清理核查：
+- 工程根目录只保留当前项目入口文件；历史 Round 文档已按主题归档至 reports/history。
+- 历史测试快照位于 tools/legacy/round93_snapshot；当前测试入口仍位于 tools/。
+- 未发现 local.properties、签名 keystore、.git/.gradle/.idea/build 目录或 Python 缓存。历史 Gradle 结果日志保留在 reports/ 作为可追溯证据。
+- PACKAGE_FILE_INDEX.sha256 共 1,806 项，已执行 `sha256sum -c`，1,806/1,806 全部匹配。
+- 外层 tar.gz 含 1,807 个普通文件；AI 开发总文档、交接文档、视频下载实现、Round133 验证报告和校验索引均已确认在包内。
+- 归档敏感/本地文件扫描未发现 local.properties、签名 keystore、.git/.gradle/.idea/build 目录、Python 缓存或 javac 临时参数文件。
+- 外层源码归档 SHA-256 单独保存在同名 `.sha256` 文件中。
+- 本地交付目录清理已完成：保留 Round129–Round133 最新 5 份源码归档，删除 Round126–Round128 旧压缩包。

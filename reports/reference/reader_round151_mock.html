@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>清风工具箱 · 阅读器设计 Round151</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background:#E8EAEE;
+    font-family:"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif;
+    padding:44px 48px 40px;
+    color:#1B1F24;
+  }
+  .head { display:flex; align-items:flex-end; gap:16px; margin-bottom:26px; }
+  .head h1 { font-size:22px; font-weight:700; letter-spacing:.3px; }
+  .head .sub { font-size:12px; color:#5C6672; padding-bottom:3px; }
+  .head .tag {
+    margin-left:auto; font-size:11px; color:#0F6E74; background:#D6EDEE;
+    border:1px solid #B7DCDE; border-radius:999px; padding:5px 11px; letter-spacing:.4px;
+  }
+  .row { display:flex; gap:34px; align-items:flex-start; }
+  .col { width:390px; }
+  .cap { margin-top:14px; font-size:12px; color:#3E4650; line-height:1.6; }
+  .cap b { display:block; font-size:13px; color:#12161A; margin-bottom:3px; }
+  .cap span { color:#6A7480; }
+
+  .phone {
+    width:390px; height:844px; border-radius:30px; overflow:hidden;
+    box-shadow:0 18px 40px rgba(20,26,34,.20), 0 2px 0 rgba(255,255,255,.85) inset;
+    position:relative; border:1px solid rgba(0,0,0,.10);
+  }
+
+
+  .ic svg, .action svg { width:19px; height:19px; display:block; margin:0 auto;
+    fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+  .action .g { display:block; height:22px; }
+
+  /* ---------- 纸面（PAPER） ---------- */
+  .paper { background:#F4ECD8; color:#3E3A32; display:flex; flex-direction:column; }
+  .paper .chrome { background:#EAE1CC; }
+  .paper .rule { background:rgba(62,58,50,.08); }
+  .paper .meta { color:rgba(62,58,50,.48); }
+  .paper .furniture { color:rgba(62,58,50,.54); }
+  .paper .furniture .line { background:rgba(62,58,50,.16); }
+  .paper .seektrack { background:rgba(62,58,50,.16); }
+  .paper .seekfill { background:#80552B; }
+  .paper .action { color:rgba(62,58,50,.60); }
+  .paper .action.on { color:#80552B; }
+
+  .topbar { display:flex; align-items:center; gap:10px; padding:12px 10px 10px 12px; }
+  .topbar .back { font-size:17px; opacity:.86; width:22px; }
+  .topbar .titles { flex:1; min-width:0; }
+  .topbar .t1 { font-size:15px; font-weight:600; letter-spacing:.2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .topbar .t2 { font-size:11px; margin-top:3px; }
+  .topbar .ic { width:30px; text-align:center; font-size:15px; opacity:.8; }
+
+  .page { flex:1; padding:0 22px; display:flex; flex-direction:column; }
+  .furniture {
+    font-family:"Noto Serif CJK SC","Songti SC",serif;
+    font-size:11px; letter-spacing:.5px; padding:10px 0 0;
+    display:flex; align-items:baseline; gap:8px;
+  }
+  .furniture .num { margin-left:auto; letter-spacing:1.2px; }
+  .furniture .line { height:1px; width:30px; margin-top:7px; }
+  .body {
+    flex:1; padding-top:16px;
+    font-family:"Noto Serif CJK SC","Songti SC",serif;
+    font-size:17px; line-height:1.78; letter-spacing:.02em; text-align:justify;
+  }
+  .body p { text-indent:2em; margin-bottom:.72em; }
+  .ftr { padding-bottom:9px; }
+  .ftr .furniture { padding-top:0; padding-bottom:6px; }
+  .ftr .furniture .line { margin:0 0 7px auto; }
+  .ftrline { display:flex; align-items:baseline; font-size:11px; letter-spacing:.5px; }
+  .ftrline .mid { margin:0 auto; }
+
+  .bottombar .rule { height:1px; }
+  .chapnav { display:flex; align-items:center; padding:3px 6px; font-size:12px; }
+  .chapnav .btn { padding:7px 8px; opacity:.72; }
+  .chapnav .btn.dim { opacity:.26; }
+  .chapnav .pos { flex:1; text-align:center; font-size:10px; letter-spacing:.3px; }
+  .seek { padding:1px 18px 3px; }
+  .seektrack { height:3px; border-radius:2px; position:relative; }
+  .seekfill { position:absolute; left:0; top:0; bottom:0; width:42%; border-radius:2px; }
+  .seekdot { position:absolute; left:42%; top:50%; width:9px; height:9px; border-radius:50%; background:#80552B; transform:translate(-4.5px,-4.5px); }
+  .actions { display:flex; padding:2px 8px 8px; }
+  .action { flex:1; text-align:center; font-size:10px; }
+  .action .g { font-size:17px; line-height:22px; display:block; }
+  .action.on .g { font-weight:600; }
+
+  /* ---------- 夜间（OLED） ---------- */
+  .night { background:#000; color:#B9B9B9; display:flex; flex-direction:column; }
+  .night .chrome { background:#101014; }
+  .night .rule { background:rgba(255,255,255,.07); }
+  .night .meta { color:rgba(255,255,255,.34); }
+  .night .furniture { color:rgba(217,168,92,.52); }
+  .night .furniture .line { background:rgba(217,168,92,.28); }
+  .night .body { color:#B4B4B4; }
+  .night .seektrack { background:rgba(255,255,255,.16); }
+  .night .seekfill, .night .seekdot { background:#D9A85C; }
+  .night .action { color:rgba(255,255,255,.52); }
+  .night .action.on { color:#D9A85C; }
+  .night .chapnav .pos { color:rgba(255,255,255,.42); }
+
+  /* ---------- 排版面板 ---------- */
+  .sheetwrap { position:absolute; inset:0; background:rgba(28,26,22,.42); display:flex; flex-direction:column; justify-content:flex-end; }
+  .sheet {
+    background:#F6EFDF; border-radius:22px 22px 0 0; padding:12px 18px 18px;
+    box-shadow:0 -12px 30px rgba(0,0,0,.16); color:#3E3A32;
+    font-family:"Noto Sans CJK SC","PingFang SC",sans-serif;
+  }
+  .grab { width:36px; height:4px; border-radius:2px; background:rgba(62,58,50,.22); margin:0 auto 14px; }
+  .sheet h3 { font-size:13px; font-weight:600; letter-spacing:.3px; margin-bottom:10px; }
+  .swatches { display:flex; gap:9px; margin-bottom:16px; }
+  .sw { flex:1; text-align:center; }
+  .sw .dot { height:34px; border-radius:10px; border:1px solid rgba(62,58,50,.14); }
+  .sw.on .dot { border:2px solid #80552B; }
+  .sw .n { font-size:9px; margin-top:4px; color:#6B6357; }
+  .srow { display:flex; align-items:center; font-size:11px; margin:9px 0; color:#544F46; }
+  .srow .lb { width:52px; }
+  .srow .val { margin-left:auto; color:#8B8478; font-size:10px; }
+  .track { flex:1; height:3px; border-radius:2px; background:rgba(62,58,50,.16); position:relative; margin:0 10px; }
+  .track .fill { position:absolute; left:0; top:0; bottom:0; border-radius:2px; background:#80552B; }
+  .track .knob { position:absolute; top:50%; width:9px; height:9px; border-radius:50%; background:#80552B; transform:translate(-4.5px,-4.5px); }
+  .chips { display:flex; gap:8px; margin:4px 0 14px; }
+  .chip {
+    flex:1; text-align:center; font-size:12px; padding:8px 0; border-radius:11px;
+    background:rgba(62,58,50,.07); color:#6B6357; border:1px solid transparent;
+  }
+  .chip.on { background:#80552B; color:#FBF6EA; font-weight:600; }
+  .chip.song { font-family:"Noto Serif CJK SC","Songti SC",serif; }
+  .chip.hei { font-family:"Noto Sans CJK SC","PingFang SC",sans-serif; }
+  .chip.kai { font-family:"Noto Serif CJK SC",serif; font-style:normal; }
+  .chip.mono { font-family:"Noto Sans Mono CJK SC",monospace; }
+  .hint { font-size:9.5px; color:#8B8478; margin:-2px 0 12px; }
+  .fontrow { display:flex; align-items:center; padding:10px 0 2px; border-top:1px solid rgba(62,58,50,.10); }
+  .fontrow .txt { flex:1; }
+  .fontrow .t1 { font-size:12px; font-weight:600; }
+  .fontrow .t2 { font-size:10px; color:#8B8478; margin-top:2px; }
+  .fontrow .act { font-size:11px; color:#80552B; }
+</style>
+</head>
+<body>
+
+<div class="head">
+  <h1>清风工具箱 · 小说阅读器</h1>
+  <span class="sub">Round 151 · 纸面条状 chrome／可拖细进度条／内置字体族</span>
+  <span class="tag">未编译 · 仅设计预览</span>
+</div>
+
+<div class="row">
+
+  <!-- ============ 1. 纸面阅读页 ============ -->
+  <div class="col">
+    <div class="phone paper">
+      <div class="chrome">
+        <div class="topbar">
+          <span class="back">‹</span>
+          <div class="titles">
+            <div class="t1">第七章 夜行</div>
+            <div class="t2 meta">第 7/48 章 · 2,860 字 · 约 9 分钟</div>
+          </div>
+          <span class="ic"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.2 8.2 0 0 1 9.5 4a8.2 8.2 0 1 0 10.5 10.5Z"/></svg></span>
+          <span class="ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.4"/><path d="M15.8 15.8 20.5 20.5"/></svg></span>
+        </div>
+        <div class="rule"></div>
+      </div>
+
+      <div class="page">
+        <div class="furniture">
+          <span>第七章 夜行</span>
+          <span class="num">03 / 12</span>
+        </div>
+        <div class="furniture" style="padding-top:0"><div class="line"></div></div>
+
+        <div class="body">
+          <p>雨是在入夜之后停的。檐角的水珠还在滴，一滴一滴敲在青石板上，声音很轻，却让整条巷子显得更空。</p>
+          <p>他把灯芯挑亮了些，摊开那张已经卷了边的地图。墨迹被潮气泡得发软，几处标记晕成模糊的团，只有右上角那一行小字还清楚：向北三十里，有一座不在地志上的驿站。</p>
+          <p>“真要去？”她站在门口，没有进来。</p>
+          <p>“总得有人去看一眼。”他合上地图，指尖在封皮上停了一瞬，像在确认什么东西还在，然后站起身，把灯递给她。</p>
+          <p>巷口的风带着湿意扑面而来。远处更夫的梆子敲了三下，声音穿过屋脊，散了。</p>
+        </div>
+
+        <div class="ftr">
+          <div class="furniture" style="justify-content:flex-end">
+            <div class="line"></div>
+          </div>
+          <div class="ftrline furniture" style="padding-top:2px">
+            <span>本章 42%</span>
+            <span class="mid">全书 68%</span>
+            <span>21:40 · 82%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="chrome bottombar">
+        <div class="rule"></div>
+        <div class="chapnav">
+          <span class="btn">‹ 上一章</span>
+          <span class="pos">第 3/12 屏 · 42%</span>
+          <span class="btn">下一章 ›</span>
+        </div>
+        <div class="seek">
+          <div class="seektrack">
+            <div class="seekfill"></div>
+            <div class="seekdot"></div>
+          </div>
+        </div>
+        <div class="actions">
+          <div class="action"><span class="g"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span>目录</div>
+          <div class="action"><span class="g"><svg viewBox="0 0 24 24"><path d="M7 4.5h10a1 1 0 0 1 1 1V20l-6-3.6L6 20V5.5a1 1 0 0 1 1-1Z"/></svg></span>书签</div>
+          <div class="action"><span class="g"><svg viewBox="0 0 24 24"><path d="M4 9.6h3l4.2-3.4v11.6L7 14.4H4z"/><path d="M15.6 9a4.2 4.2 0 0 1 0 6M18 6.8a7.4 7.4 0 0 1 0 10.4"/></svg></span>朗读</div>
+          <div class="action on"><span class="g" style="font-family:'Noto Serif CJK SC',serif;font-size:18px;line-height:22px">A</span>排版</div>
+        </div>
+      </div>
+    </div>
+    <div class="cap">
+      <b>① 纸面阅读页</b>
+      顶栏与底栏改成整宽纸面条 + 1px 分隔线，不再浮在正文上；<span>页眉页码改为 03 / 12，分隔线缩成短刻度；底栏去掉 Material Slider，换成 3px 可拖细进度条。</span>
+    </div>
+  </div>
+
+  <!-- ============ 2. 排版面板 ============ -->
+  <div class="col">
+    <div class="phone paper" style="position:relative">
+      <div class="chrome">
+        <div class="topbar">
+          <span class="back">‹</span>
+          <div class="titles">
+            <div class="t1">第七章 夜行</div>
+            <div class="t2 meta">第 7/48 章 · 2,860 字 · 约 9 分钟</div>
+          </div>
+          <span class="ic"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.2 8.2 0 0 1 9.5 4a8.2 8.2 0 1 0 10.5 10.5Z"/></svg></span>
+          <span class="ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.4"/><path d="M15.8 15.8 20.5 20.5"/></svg></span>
+        </div>
+        <div class="rule"></div>
+      </div>
+      <div class="page">
+        <div class="furniture"><span>第七章 夜行</span><span class="num">03 / 12</span></div>
+        <div class="furniture" style="padding-top:0"><div class="line"></div></div>
+        <div class="body" style="opacity:.55">
+          <p>雨是在入夜之后停的。檐角的水珠还在滴，一滴一滴敲在青石板上，声音很轻，却让整条巷子显得更空。</p>
+          <p>他把灯芯挑亮了些，摊开那张已经卷了边的地图。墨迹被潮气泡得发软，几处标记晕成模糊的团。</p>
+          <p>“真要去？”她站在门口，没有进来。</p>
+        </div>
+      </div>
+
+      <div class="sheetwrap">
+        <div class="sheet">
+          <div class="grab"></div>
+          <h3>阅读背景</h3>
+          <div class="swatches">
+            <div class="sw"><div class="dot" style="background:#F6F7F9"></div><div class="n">跟随</div></div>
+            <div class="sw on"><div class="dot" style="background:#F4ECD8"></div><div class="n">纸白</div></div>
+            <div class="sw"><div class="dot" style="background:#EFE3C9"></div><div class="n">羊皮</div></div>
+            <div class="sw"><div class="dot" style="background:#DCE5D2"></div><div class="n">护眼</div></div>
+            <div class="sw"><div class="dot" style="background:#1A1A1E"></div><div class="n">夜间</div></div>
+            <div class="sw"><div class="dot" style="background:#000"></div><div class="n">纯黑</div></div>
+          </div>
+
+          <div class="srow"><span class="lb">字号</span><div class="track"><div class="fill" style="width:32%"></div><div class="knob" style="left:32%"></div></div><span class="val">17 sp</span></div>
+          <div class="srow"><span class="lb">行距</span><div class="track"><div class="fill" style="width:40%"></div><div class="knob" style="left:40%"></div></div><span class="val">1.55</span></div>
+          <div class="srow"><span class="lb">段距</span><div class="track"><div class="fill" style="width:36%"></div><div class="knob" style="left:36%"></div></div><span class="val">0.45</span></div>
+
+          <h3 style="margin-top:6px">字体族</h3>
+          <div class="chips">
+            <div class="chip hei">系统</div>
+            <div class="chip song on">宋体</div>
+            <div class="chip hei">黑体</div>
+            <div class="chip mono">等宽</div>
+          </div>
+          <div class="hint">切换后正文立即重排；已导入字体文件时以文件为准</div>
+
+          <div class="fontrow">
+            <div class="txt">
+              <div class="t1">自定义字体</div>
+              <div class="t2">支持 .ttf / .otf · 单文件 ≤ 5 MB</div>
+            </div>
+            <div class="act">导入 ›</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="cap">
+      <b>② 排版面板</b>
+      面板底色跟着纸面走（不再跳出 Material 白/灰）；<span>新增「字体族」四档内置字族，与导入字体文件互补；滑块、色卡全部取纸面主色。</span>
+    </div>
+  </div>
+
+  <!-- ============ 3. 夜间阅读页 ============ -->
+  <div class="col">
+    <div class="phone night">
+      <div class="chrome">
+        <div class="topbar">
+          <span class="back">‹</span>
+          <div class="titles">
+            <div class="t1">第七章 夜行</div>
+            <div class="t2 meta">第 7/48 章 · 2,860 字 · 约 9 分钟</div>
+          </div>
+          <span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6"/></svg></span>
+          <span class="ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.4"/><path d="M15.8 15.8 20.5 20.5"/></svg></span>
+        </div>
+        <div class="rule"></div>
+      </div>
+
+      <div class="page">
+        <div class="furniture"><span>第七章 夜行</span><span class="num">03 / 12</span></div>
+        <div class="furniture" style="padding-top:0"><div class="line"></div></div>
+        <div class="body">
+          <p>雨是在入夜之后停的。檐角的水珠还在滴，一滴一滴敲在青石板上，声音很轻，却让整条巷子显得更空。</p>
+          <p>他把灯芯挑亮了些，摊开那张已经卷了边的地图。墨迹被潮气泡得发软，几处标记晕成模糊的团，只有右上角那一行小字还清楚：向北三十里，有一座不在地志上的驿站。</p>
+          <p>“真要去？”她站在门口，没有进来。</p>
+          <p>“总得有人去看一眼。”他合上地图，指尖在封皮上停了一瞬，像在确认什么东西还在，然后站起身，把灯递给她。</p>
+        </div>
+        <div class="ftr">
+          <div class="furniture" style="justify-content:flex-end"><div class="line"></div></div>
+          <div class="ftrline furniture" style="padding-top:2px">
+            <span>本章 38%</span>
+            <span class="mid">全书 68%</span>
+            <span>23:12 · 64%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="chrome bottombar">
+        <div class="rule"></div>
+        <div class="chapnav">
+          <span class="btn">‹ 上一章</span>
+          <span class="pos">第 5/14 屏 · 38%</span>
+          <span class="btn">下一章 ›</span>
+        </div>
+        <div class="seek">
+          <div class="seektrack"><div class="seekfill" style="width:38%"></div><div class="seekdot" style="left:38%"></div></div>
+        </div>
+        <div class="actions">
+          <div class="action"><span class="g"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span>目录</div>
+          <div class="action"><span class="g"><svg viewBox="0 0 24 24"><path d="M7 4.5h10a1 1 0 0 1 1 1V20l-6-3.6L6 20V5.5a1 1 0 0 1 1-1Z"/></svg></span>书签</div>
+          <div class="action"><span class="g"><svg viewBox="0 0 24 24"><path d="M4 9.6h3l4.2-3.4v11.6L7 14.4H4z"/><path d="M15.6 9a4.2 4.2 0 0 1 0 6M18 6.8a7.4 7.4 0 0 1 0 10.4"/></svg></span>朗读</div>
+          <div class="action on"><span class="g" style="font-family:'Noto Serif CJK SC',serif;font-size:18px;line-height:22px">A</span>排版</div>
+        </div>
+      </div>
+    </div>
+    <div class="cap">
+      <b>③ 夜间（纯黑）阅读页</b>
+      同一套结构换纸面色：<span>顶栏 #101014、正文 #B4B4B4、强调色 #D9A85C；页眉页脚用暖金细线，避免夜间出现一块浅色控件。</span>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

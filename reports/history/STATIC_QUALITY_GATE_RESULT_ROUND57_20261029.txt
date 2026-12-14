@@ -1,0 +1,9 @@
+Qingfeng Toolbox v2.2 — offline static quality gate
+XML files parsed: 144/144
+Kotlin source files scanned: 376
+Composable destination declarations inspected: 76; duplicate destination routes: 0
+Android resource references inspected: 135; unresolved resource references: 0
+Performance hotspot scan: runBlocking and synchronous sleep sites checked
+Errors: 0; warnings: 1
+WARNING: Blocking sleep should be reviewed: app/src/main/java/com/toolbox/allinone/reader/ReaderJsEngine.kt
+Static checks passed. This does not replace Android/Kotlin compilation or device testing.

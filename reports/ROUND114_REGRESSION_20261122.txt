@@ -1,0 +1,25 @@
+PASS  SAF uses the user-selected document tree and same content provider
+PASS  SAF document must be a descendant of the granted root
+PASS  SAF image references are normalized and traversal-safe
+PASS  SAF image copying is bounded and uses app-private cache
+PASS  SAF folder grant is persisted per book and passed to loader
+PASS  SAF user grants persistable read access and offers detach/relink
+PASS  Replacing a SAF tree releases the previous persisted grant
+PASS  EPUB internal fragment links use private reader scheme
+PASS  EPUB spine anchors map to measured chapter offsets
+PASS  EPUB fragment decoding preserves literal plus signs
+PASS  Vertical mode measures content and draws HTML/images via LazyColumn
+PASS  Vertical page layout keeps actual images/styles instead of flattening to Text
+PASS  Vertical progress and bookmarks use LazyList position
+PASS  Vertical progress resolves character offsets within a partially visible measured page
+PASS  Vertical page navigation handles chapter/stream boundaries
+PASS  Vertical link taps resolve the visible page and local page coordinates
+PASS  Vertical navigation restores by text anchor
+PASS  Settings expose only one SAF directory section
+PASS  Reader runtime remains Rhino-only and music remains isolated
+PASS  No direct-link encryption or legacy download migration was introduced
+PASS  Gradle mirror remains untouched
+PASS  Round114 remains in announcement history below Round116/Round115 and above Round113
+PASS  Round114 limitations and compile boundary appear in release documentation
+PASS  Historical Round113 announcement uses escaped Kotlin line breaks
+24/24 Round114 source-contract assertions passed

@@ -1,0 +1,43 @@
+# Round75 Validation — 2026-11-03
+
+Baseline: ToolboxApp v2.2 Round74
+Upstream reviewed: LX Music Mobile v1.9.2 / versionCode 79 / snapshot commit 0669d1b6d419967822ff52ec06e50b9613bfd136
+
+## Automated regression
+
+- All `tools/test_*.py` scripts: **39/39 exit code 0**.
+- The suite contains 34 `test_round*.py` scripts plus 5 other test scripts. The aggregate shell runner reached its time limit after reporting the first 33 passes; the remaining 6 scripts were then run individually and each exited 0. This records completed per-script verification, not a successful single uninterrupted aggregate run.
+- Round75 focused LX adaptation tests: **9/9 passed**.
+- Round71 music chain/list tests: **18/18 passed**.
+- Round72 LX HTTP transport tests: **13/13 passed**.
+- Round73 MeloX lyrics/queue persistence tests: **32/32 passed**.
+- Round74 MeloX catalog/rankings tests: **27/27 passed**.
+- Video player layout regression: **12/12 passed**.
+
+## Kotlin domain compilation
+
+- `LxQualityPolicy.kt` and `LxMusicMatching.kt` compiled with kotlinc-jvm 1.9.0 against a minimal `LxSearchItem` stub.
+- Runtime check: **9 assertions passed**, covering requested quality selection, source capability fallback, correct same-song match, Live/version mismatch rejection, different-artist rejection, best-candidate selection, and avoiding false `inst` detection in “Instant Crush”.
+
+## Static quality gate
+
+- XML parsed: 151/151.
+- Kotlin source files scanned: 383.
+- Composable destinations inspected: 78; duplicate routes: 0.
+- Android resource references inspected: 157; unresolved references: 0.
+- Errors: 0; warnings: 0.
+
+## Android build / device validation
+
+- `./gradlew :app:compileDebugKotlin --offline --no-daemon` did not reach Kotlin compilation: Gradle Wrapper attempted to obtain Gradle 8.11.1 but the configured mirror host `mirrors.cloud.tencent.com` could not be resolved by DNS.
+- `ANDROID_HOME` and `ANDROID_SDK_ROOT` are not configured in this environment.
+- No APK build, install, emulator test, or physical-device test is claimed.
+- No Gradle mirror, dependency version, or build configuration was changed.
+
+## Known external validation requirements
+
+- Verify actual third-party source handshake IDs and `qualitys` metadata on device.
+- Exercise real HTTP 429 / Retry-After responses with a controllable endpoint.
+- Validate complete-track versus preview detection on chunked transfer, CDN redirects, and missing Content-Length.
+- Validate next-track prefetch timing, Bluetooth/headset controls, shuffle, repeat, and “play next” ordering on a device.
+- Resolve LX supplemental license data-retention terms and the existing GPL/root-license compatibility before public redistribution.

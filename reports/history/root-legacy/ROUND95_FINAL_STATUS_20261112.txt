@@ -1,0 +1,25 @@
+清风工具箱 v2.2 — Round95 final status
+Date: 2026-11-12
+Baseline: Round94
+
+DONE IN SOURCE
+- Cloud LAN share replaces the active Cloud Drive route.
+- SAF-scoped read-only web share service with temporary token, QR, private IPv4 bind, FGS notification, Range downloads and category/search browser UI.
+- LocalSend 1.18.2+64 upstream source, Rust core, Apache-2.0 license and Android MethodChannel bridge templates vendored.
+- Flutter add-to-app preparation/finalization scripts and reflective LocalSend launcher/fallback route added.
+- Reports, update notice, privacy/security/architecture/third-party notices updated.
+
+NOT YET RUNNABLE / NOT CLAIMED COMPLETE
+- Flutter AAR not built; Flutter/Dart/Rust SDKs unavailable in this environment.
+- LocalSend embedded UI not yet available at runtime; current file-share route transparently falls back to the old Kotlin engine until finalizer runs.
+- Android Gradle compile/APK not built; Wrapper download failed with UnknownHostException for the existing Tencent Gradle mirror. Mirror was not changed.
+- No Android device, Wi-Fi/hotspot, screen-off or two-device interoperability tests.
+
+VALIDATION
+- Round95 static checks: 29/29; LocalSend finalizer fixture/idempotency: PASS.
+- AndroidManifest XML parse: PASS.
+- Embedded browser JavaScript node --check: PASS.
+- LocalSend shell scripts bash -n: PASS.
+- Kotlin parser scan: no syntax diagnostics; not a type-check or Android compile.
+
+Read reports/ROUND95_CLOUD_LAN_SHARE_LOCALSEND_INTEGRATION_20261112.md and reports/ROUND95_VALIDATION_LOG_20261112.txt for full details.

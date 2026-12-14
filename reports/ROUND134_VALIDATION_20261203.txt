@@ -1,0 +1,72 @@
+清风工具箱 v2.3 Round134 验证记录
+日期：2026-12-03
+基线：Round133 source archive；Round134 为构建可移植性、JVM 单元测试、CI、文档、YunX schema 导出，以及首次真实编译的编译级修复
+
+构建环境：
+- OS：Linux（隔离构建环境）
+- JDK：17.0.21.1（Temurin）
+- Gradle：9.0.0（项目 Wrapper）
+- Android SDK Platform：36
+- Build-Tools：36.0.0（AGP 另自动安装 35.0.0）
+
+实际执行的 Gradle 命令与结果：
+1. ./gradlew :app:assembleDebug --no-daemon --max-workers=2
+   结果：BUILD SUCCESSFUL，约 5 分 48 秒
+   产物：app/build/outputs/apk/debug/app-debug.apk（约 220 MB）
+   APK 元数据：com.toolbox.allinone，versionCode 5，versionName 2.3
+
+2. ./gradlew :app:testDebugUnitTest --no-daemon --max-workers=2
+   结果：BUILD SUCCESSFUL，约 2 分 45 秒
+   测试：19 tests / 0 failures / 0 errors / 0 skipped
+   - com.toolbox.allinone.update.UpdaterVersionTest：3/3
+   - com.toolbox.allinone.reader.ReaderSourceResponseDecoderTest：10/10
+   - com.toolbox.allinone.media.MusicLogSanitizerTest：6/6
+
+3. ./gradlew :feature-yunx:kspDebugKotlin（编译过程中）
+   结果：通过；生成 feature-yunx/schemas/com.yunx.app.data.db.AppDatabase/24.json
+
+首次编译暴露并修复的阻断项：
+- Kotlin 2.4 将 kotlinOptions 视为错误 -> 迁移 kotlin { compilerOptions }
+- App 与 feature-yunx 的 WRITE_EXTERNAL_STORAGE@maxSdkVersion 冲突 -> App 清单 tools:replace
+- Room 2.6.1 KSP 对 suspend + Unit @Query 抛 unexpected jvm signature V -> Room 2.8.5 + App KSP
+- DownloadLinkDialog.kt 重复 package + formatSize 冲突 -> 删除重复 package、私有函数改名
+- ReaderScreen.kt 局部函数前向引用 + Set.takeLast -> 调整顺序、toList().takeLast
+- LanShareService 缺 setReceiveProgressHandler -> 补 setter
+- ReaderBookSourceRepository ExploreEntry 字段误用 + 常量缺失 -> 修正字段与补常量
+- ReaderHubScreen/ReaderLegadoBookAdapter/ReaderLocalBookLoader 缺失导入与 Map/List 类型不匹配 -> 补齐
+- ReaderPaginatedSurface TextView.textIsSelectable -> setTextIsSelectable(true)
+- WeatherScreenV3 Intent.data 被外层 WeatherData.data 遮蔽 -> this.data
+- AnalyzeByJSoup 向非空 Elements 写 null -> 按索引降序 removeAt
+- LocalSendHostEntryScreen 自动镜像 ArrowBack 未导入 -> 补导入
+- PanResolverViewModel 表达式体赋值 -> 块体
+
+全项目离线静态质量门禁（python3 tools/qf_quality_gate.py）：
+- XML 文件：151/151 解析通过
+- Kotlin 源文件扫描：464（不含 app/src/test）
+- Compose 导航目标声明：80
+- 重复导航目标：0
+- Android 资源引用检查：159
+- 未解析资源引用：0
+- 静态检查错误：0
+- 静态检查警告：0
+
+关键历史回归：
+- tools/test_round133_video_offline_download.py：16/16 PASS
+- tools/test_round121_reader_core_chain.py：8/8 PASS
+
+源码索引：
+- PACKAGE_FILE_INDEX.sha256：1,822 项，sha256sum -c 全部通过。
+
+已执行但未通过：
+- ./gradlew :app:lintDebug：80 errors / 950 warnings（未清零）
+
+未执行：
+- APK 安装、冷启动、10 条主路由冒烟
+- 模拟器/真机/双设备/真实账号验证
+- GitHub Actions 实际运行
+
+说明：本轮已证明 debug 编译与 19 个 JVM 测试通过，但不代表真机功能验收、Room 真实迁移、TLS/传输、真实书源/网盘账号通过。
+
+最终打包：
+- 已按最终工作树重新生成 PACKAGE_FILE_INDEX.sha256（1,822 项，全部校验通过），并重新打出 Round134 源码包。
+- 包内排除 local.properties、build/、.gradle/、.idea/、.git/、.tmp/ 与签名材料，包含 24.json、19 个 JVM 测试与本次编译修复。

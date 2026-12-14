@@ -1,0 +1,413 @@
+===== tools/test_round87_file_transfer.py =====
+PASS SAF folder picker is wired
+PASS folder traversal uses DocumentsContract children
+PASS folder hierarchy is carried as relative path metadata
+PASS receive path sanitizes directory components
+PASS sender transmits source modification time
+PASS receiver restores MediaStore modified timestamp
+PASS network address follows active Network LinkProperties
+PASS outbound sockets bind to active network socket factory
+PASS LocalSend discovery advertises v2.2
+PASS multicast socket enables address reuse before binding
+PASS discovery joins all active LAN interfaces
+PASS discovery sends announcement on every joined interface
+PASS discovery can be restarted after a scan stops
+PASS HTTPS peers are not downgraded to plaintext HTTP
+PASS large-file transfer uses 1 MiB chunks
+PASS upload socket uses a 1 MiB buffered output stream
+PASS multi-device send API is present
+PASS text message endpoint is authenticated
+PASS text message UI is wired
+PASS remote installed-app listing is PIN protected
+PASS remote APK download endpoint is PIN protected
+PASS APK downloads land in visible Downloads folder
+PASS APK listing is scoped to launcher-visible packages
+PASS split APK parts can be downloaded as a bundle
+PASS new PIN values travel in a request header
+PASS per-transfer throughput is measured
+PASS no code starts a local hotspot
+27/27 Round87 file-transfer source assertions passed
+EXIT=0
+===== tools/test_round88_lan_discovery.py =====
+PASS LocalSend protocol version matches upstream 2.2
+PASS Wi-Fi and Ethernet are both eligible LAN transports
+PASS all current LAN interfaces are enumerated
+PASS UDP socket enables address reuse before bind
+PASS multicast group membership is per interface
+PASS membership refreshes after network changes
+PASS announcement is sent on each interface
+PASS discovery stop invalidates previous job generation
+PASS discovery can restart after explicit stop
+PASS peer protocol is parsed and surfaced
+PASS HTTPS peer is gated by explicit certificate pin before API calls
+PASS same fingerprint peer endpoints are merged in UI
+PASS LocalSend license is accurately recorded as Apache 2.0
+PASS no LocalSend application source is claimed as copied
+14/14 Round88 LAN discovery assertions passed
+EXIT=0
+===== tools/test_round89_tls_ipv6.py =====
+PASS IPv6 multicast group matches LocalSend v2.2 ff12::fd3a:e420
+PASS IPv6 discovery uses an INET6 datagram channel
+PASS IPv6 sockets join the multicast group on each interface
+PASS IPv6 multicast interface, TTL and loop are configured
+PASS IPv6 and IPv4 LAN addresses are eligible for interface discovery
+PASS IPv6 announcements are sent and received
+PASS IPv6 channels are closed on discovery stop
+PASS IPv6 Host header uses bracketed literal and escaped zone ID
+PASS TLS identity is backed by Android Keystore
+PASS TLS identity certificate fingerprint uses SHA-256 DER bytes
+PASS Peer trust requires explicit certificate fingerprint binding
+PASS TLS trust manager rejects unpinned certificates
+PASS mTLS server requires client authentication
+PASS optional strict TLS server factory refuses startup without pretrusted client certificates
+PASS discovery device ID and TLS certificate fingerprint remain distinct
+PASS HTTPS peers require an explicit pin and reject plaintext downgrade
+16/16 Round89 TLS/IPv6 assertions passed
+EXIT=0
+===== tools/test_round90_mtls_transport.py =====
+PASS LocalSend v2 fingerprint field is the TLS certificate SHA-256
+PASS TLS listener is advertised only with a valid 64-hex certificate fingerprint
+PASS HTTP browser endpoint and mTLS transfer endpoint use separate ports
+PASS mTLS TLS server requires client certificate authentication
+PASS inbound LocalSend-compatible mTLS accepts valid self-signed client certs
+PASS discovery-only TLS socket is separate from certificate-pinned transfer socket
+PASS TLS discovery verifies announced fingerprint against actual certificate
+PASS outgoing device registration claims our actual certificate fingerprint
+PASS server rejects TLS registration when claimed fingerprint differs from client cert
+PASS prepare-upload binds claimed sender identity to mTLS client certificate
+PASS incoming upload session stores authenticated certificate fingerprint
+PASS each upload chunk request must match session IP and certificate identity
+PASS reverse download session is bound to the same TLS certificate
+PASS all outbound file bytes use the pinned connection connector
+PASS session and control JSON use pinned connector
+PASS APK listing and download use pinned connector
+PASS HTTPS transfer is blocked until user-confirmed pin matches handshake fingerprint
+PASS UI offers explicit trust and revoke actions
+PASS UI shows local certificate fingerprint for out-of-band comparison
+PASS UI shows authenticated sender certificate fingerprint on incoming prompt
+PASS browser URL uses HTTP compatibility port, not secure transfer port
+PASS no HTTPS peer path silently retries plaintext HTTP
+PASS LocalSend PIN is sent in the standard query parameter
+PASS app listing and APK extension normalize PIN locally
+PASS fallback discovery no longer references a response object before creation
+PASS mTLS certificate authorizes LocalSend download GET without repeating PIN
+PASS mTLS certificate authorizes LocalSend cancel without repeating PIN
+PASS plain-HTTP favorites cannot auto-accept a spoofable sender fingerprint
+PASS reverse-download sessions cannot be rebound to another certificate on the same IP
+PASS service documentation accurately describes dual HTTP and mTLS listeners
+PASS client sockets explicitly negotiate HTTP/1.1 with ALPN
+PASS mTLS server explicitly negotiates HTTP/1.1 with ALPN
+32/32 Round90 mTLS transport assertions passed
+EXIT=0
+===== tools/test_round91_lan_transfer_ui.py =====
+PASS duplicate pending approval from the same peer is rejected instead of overwriting its request
+PASS multi-device progress denominator accounts for every destination
+PASS pending approval requests are indexed by source IP and mTLS certificate
+PASS LocalSend cancel without sessionId can cancel a pending approval
+PASS pending peer index is removed after user decision
+PASS pending peer index is cleared when service stops
+PASS discovery callback merges against the latest state holder
+PASS browser share link uses HTTP browser-compatible listener
+PASS device-to-device TLS port remains independent
+PASS transfer panel shows live throughput
+PASS transfer panel exposes per-file progress
+PASS duplicate cancel action removed
+12/12 Round91 assertions passed
+EXIT=0
+===== tools/test_round92_transfer_engine.py =====
+PASS small binary uploads bypass eager JSON body reads
+PASS upload session uses concurrent file map
+PASS per-peer active session reservation is atomic
+PASS active upload sockets are registered per file
+PASS cancel closes active data sockets
+PASS cancel marks session cancelled before cleanup
+PASS receiver checks cancellation during fixed-length copy
+PASS sender cancellation watcher closes blocking socket
+PASS sender preflight hashes and counts bytes in one pass
+PASS sender rejects missing or changed source content
+PASS retry is limited to connection establishment
+PASS failed multi-file session is cancelled
+PASS trace id is logged across sender and receiver
+PASS history persists trace id
+PASS history UI can copy trace id
+PASS receiver removes partial destinations after failed checksum
+PASS completed receive session releases its peer reservation
+PASS receive panel displays real bytes and speed
+PASS service stop closes in-flight upload sockets
+PASS JSON bodies remain bounded separately from streaming binary
+PASS PIN lockout has a finite cooldown instead of permanent IP lockout
+PASS HTTP headers have a small cap and short deadline
+PASS batch upload metadata has an aggregate declared-size cap
+23/23 Round92 assertions passed
+EXIT=0
+===== tools/test_round93_resumable_upload.py =====
+PASS capability endpoint is mTLS-only
+PASS capability explicitly advertises resumable v1
+PASS resumable sender is enabled only for HTTPS peers
+PASS non-supporting peers fall through to unchanged LocalSend prepare-upload
+PASS resume prepare is a separate QF endpoint
+PASS resume chunk is a separate raw streaming endpoint
+PASS chunk size is capped at 4 MiB
+PASS chunk requests require exact Content-Length
+PASS only exact next offset is accepted
+PASS interrupted chunk body rolls back and uses a retryable 408 response
+PASS chunk writes are bounded streaming writes
+PASS chunk data is fsynced before metadata checkpoint
+PASS metadata is atomically replaced
+PASS checkpoint metadata lives in Android no-backup internal storage
+PASS partial payload remains in app-scoped storage
+PASS restart recovery truncates unacknowledged tail
+PASS crash after final rename reconciles completed marker
+PASS commit checks exact size and final SHA-256
+PASS previously committed file is re-hashed before idempotent receipt
+PASS published files are moved without replace-existing semantics
+PASS filename collisions are retried without overwriting user files
+PASS commit publishes to sanitized relative path
+PASS path traversal and private checkpoint folder are excluded
+PASS session quotas are enforced
+PASS retained completed markers are bounded
+PASS resume state expires after 24 hours
+PASS periodic expiry cleanup is started with host
+PASS sender persists client transfer ID across process restarts
+PASS sender refreshes the stable transfer ID lease and retains the previous resume token
+PASS lost chunk ACK re-queries authoritative server offset
+PASS prepare retries only transient server statuses, not user rejection
+PASS chunk retries distinguish transient statuses from fatal auth errors
+PASS commit treats denied/expired sessions as fatal and checksum mismatch as fatal
+PASS sender hashes skipped prefix and uploaded chunks
+PASS sender cancels on source mutation
+PASS fatal resume errors revoke the receiver checkpoint
+PASS resume token is sent in a dedicated header, not a URL query
+PASS chunk endpoint binds ID and offset in path while keeping token out of query
+PASS commit and cancel require token header
+PASS cancel validates token before closing active chunk sockets
+PASS cancel socket close precedes store lock/delete
+PASS sender cancellation attempts remote cleanup
+PASS manual approval timeout exceeds receiver 30s approval window
+PASS resume socket registration is serialized and rechecks authorization
+PASS resume cancellation holds registry lock through checkpoint deletion
+PASS completed receive is not cancelled or orphaned
+PASS incoming approval remains in place for first-time transfers
+PASS receiver progress callback reports durable chunk progress
+PASS same Trace ID crosses resume prepare/chunk/commit
+PASS failed resumed transfers retain the receiver's persisted Trace ID
+PASS commit distinguishes unauthorized and expired session errors
+PASS sender UI distinguishes resumable completion
+PASS UI documents LocalSend compatibility fallback
+PASS service stop closes active resumable sockets but retains checkpoints
+PASS host stop is serialized against late socket registration
+PASS chunk socket finalizer shares registration/cancel lock
+56/56 Round93 source assertions passed
+EXIT=0
+===== tools/test_round94_reader_cloud_drive.py =====
+PASS page-turn modes are modeled
+PASS page-turn preference is persisted and restored
+PASS default page-turn preference is persisted
+PASS tap zones are conditional on selected mode
+PASS horizontal swipe is conditional on selected mode
+PASS horizontal swipe threshold is density-aware
+PASS vertical scroll remains available in the reading body
+PASS page map work is bounded and catches bad layout data
+PASS page index lookup uses binary search
+PASS progress restore has layout failure fallback
+PASS visible character anchor has fallback
+PASS cloud drive is separate from LAN share route
+PASS cloud drive is discoverable from file tools
+PASS cloud login requires HTTPS
+PASS session cookie storage uses Android Keystore AES-GCM
+PASS expired session restores to login state
+PASS CSRF Origin is sent on writes
+PASS upload uses E32 chunked upload endpoint
+PASS upload uses SHA-256 deduplication
+PASS upload resumes server-reported received chunks
+PASS stale local upload marker is checked against remote files
+PASS IPv6 Origin authority is bracketed
+PASS download uses persistent E30 queue
+PASS folder entries can be downloaded as ZIP
+PASS download persists range before ACK
+PASS download verifies final SHA-256
+PASS download lands in Android Downloads collection
+PASS cloud manager has folder creation rename move and deletion
+PASS cloud manager exposes remote files, upload and download UI
+PASS incomplete uploads are displayed as resumable rather than downloadable
+PASS cloud item deletion warns that folder delete is recursive
+31/31 Round94 static assertions passed
+EXIT=0
+===== tools/test_round96_transfer_readiness.py =====
+PASS  upstream LocalSend application source is vendored
+PASS  pinned Flutter and Rust toolchains are enforced
+PASS  upstream app version is validated before mutation
+PASS  AAR POM coordinates are discovered instead of guessed
+PASS  finalizer remains idempotent by marker
+PASS  host routes to upstream Activity when packaged
+PASS  legacy fallback is disclosed, not called upstream
+7/7 Round96 transfer-readiness assertions passed
+EXIT=0
+===== tools/test_round96_reader_context.py =====
+PASS  search creates a Reader-specific source RuleData session
+PASS  search field rules retain source JSON and URL seed
+PASS  explore groups get Reader-specific RuleData sessions
+PASS  TOC and chapter flows pass source context
+PASS  field extraction shares RuleData
+PASS  source JS feature is not mislabeled as disabled
+PASS  import remains permissive
+7/7 Round96 reader-context assertions passed
+EXIT=0
+===== tools/test_round99_reader_pool_lifecycle.py =====
+PASS  application runtime owns one Reader repository
+PASS  application runtime owns one bounded source pool
+PASS  AppContainer exposes Reader-only runtime services
+PASS  ReaderHub uses application-scoped repository
+PASS  ReaderHub does not close shared pool on screen disposal
+PASS  ReaderScreen initial TOC and chapter use shared pool
+PASS  ReaderScreen chapter navigation uses shared pool
+PASS  ReaderScreen prefetch uses shared pool
+PASS  ReaderScreen no longer constructs short-lived source engines
+PASS  pool reference-counts active and queued callers
+PASS  pool bounds idle source runtimes with LRU
+PASS  LRU never evicts entries with active or waiting callers
+PASS  pool close defers active engine cleanup
+13/13 Round99 Reader pool lifecycle assertions passed
+EXIT=0
+===== tools/test_reader_js_lifecycle.py =====
+PASS  reader creates its own RhinoScriptEngine
+PASS  reader evaluation is serialized per source instance
+PASS  source fallback and per-book session values use separate stores
+PASS  standalone JS evaluation binds Reader bridge
+PASS  Java string bridge values are normalized before script return
+PASS  direct eval preserves expression-returning Legado rules
+PASS  Reader ajax is routed through Reader-owned bounded bridge
+PASS  engine close clears source and book sessions
+PASS  same source operations are serialized by pool mutex
+PASS  music QuickJS is absent from Reader runtime
+10/10 Reader Rhino lifecycle assertions passed
+EXIT=0
+===== tools/test_round100_cross_stage_session.py =====
+PASS  evaluator session hooks are optional for non-Reader callers
+PASS  AnalyzeRule java.put persists to injected Reader session
+PASS  AnalyzeRule java.get falls back to injected Reader session
+PASS  AnalyzeUrl java.put/get use the same bridge
+PASS  Reader Rhino bounds value size and total session entries
+PASS  Reader CookieStore retains a source-specific namespace
+PASS  Reader per-book JS sessions use canonical book URL keys
+PASS  book session canonicalization preserves query and removes fragments
+PASS  chapter open and prefetch carry the parent book URL
+PASS  search, explore, TOC, chapter and book readers use Reader RuleData
+PASS  music runtime remains absent from Reader session bridge
+11/11 Round100 cross-stage session assertions passed
+EXIT=0
+===== tools/test_round100_search_request_options.py =====
+PASS  structured Legado options object is parsed
+PASS  conservative parser fallback remains available
+PASS  POST and GET are explicitly restricted
+PASS  request body supports key and page placeholders
+PASS  nested request headers are supported
+PASS  common direct headers and x- custom headers are supported
+PASS  global and per-request headers merge safely
+PASS  header injection and hop-by-hop headers are rejected
+PASS  custom content type is not overwritten for POST
+PASS  diagnostics report the Reader Rhino runtime correctly
+PASS  request options are not executed as source JavaScript
+11/11 Round100 search request assertions passed
+EXIT=0
+===== tools/test_reader_music_boundary.py =====
+PASS  reader package has no imports from music package
+PASS  music package has no imports from reader package
+PASS  reader has its own book-source engine
+PASS  reader runtime is Rhino, not QuickJS
+PASS  reader has per-source engine/session isolation
+PASS  Legado AnalyzeRule supports injected Reader evaluator
+PASS  Legado AnalyzeUrl supports injected Reader evaluator
+PASS  book-source engine injects Reader evaluator and bounded ajax
+PASS  music source runtime remains QuickJS in media package
+PASS  reader rule engine has no music-domain dependency
+10/10 reader/music boundary assertions passed
+EXIT=0
+===== tools/test_round101_reader_transfer_hardening.py =====
+PASS Reader stores source fallback separately from book variables
+PASS book sessions have a bounded LRU count
+PASS new searches clear transient source variables but preserve cookies
+PASS search rows are isolated before canonical URL is known
+PASS explore rows are isolated and bad rows are skipped
+PASS canonical book identity normalizes scheme/host/default port
+PASS canonical book identity retains query identifiers
+PASS TOC and chapter stages activate the same book session
+PASS Reader chapter open and prefetch pass parent book URL
+PASS Reader explore and TOC cancellation is not swallowed
+PASS reader state and runtime remain separate from music QuickJS
+PASS resumable identity matches certificate and stable client ID
+PASS IP rebinding requires the previous transfer token
+PASS peer IP changes only after rebind proof passes
+PASS sender identity is certificate-bound rather than IP-bound
+PASS expired sender ID cannot leak an old migration token into a new transfer
+PASS server rejects expired checkpoints before rebinding
+PASS sender forwards previous token in resume prepare
+PASS sender persists newly issued token before data chunks
+PASS server checks old token before approving peer migration
+PASS chunks recheck authorization after acquiring entry lock
+PASS commit rechecks authorization after acquiring entry lock
+PASS chunk authorization still binds token current IP and certificate
+PASS authorization queries synchronize with peer address migration
+PASS resume migration retains mTLS gate and does not add plaintext fallback
+25/25 Round101 focused assertions passed
+EXIT=0
+===== tools/test_book_source_compatibility.py =====
+PASS  strict validate function removed
+PASS  single and array/nested JSON extraction
+PASS  missing source fields do not block import
+PASS  raw source JSON persisted without normalizing source rules
+PASS  duplicates support skip/update/keep
+PASS  persistent IDs allow duplicate source URLs
+PASS  rule editor no longer validates source schema
+PASS  search engine handles missing rules at search time
+PASS  UI exposes duplicate handling modes
+PASS  import confirmation is not gated by invalid-source count
+PASS  URL import shares mirror fallback
+11/11 permissive-import regression assertions passed
+EXIT=0
+===== tools/test_custom_source_reader_flow.py =====
+PASS  custom search results open through the source reader
+PASS  custom source table of contents is requested from the rule engine
+PASS  chapter bodies are read with ruleContent and source cache
+PASS  chapter selection exposes a reader UI
+PASS  reader has previous/next chapter navigation
+PASS  reading font size can be adjusted
+PASS  chapter changes persist local reading progress
+PASS  saved custom books reopen through source reader instead of raw HTML viewer
+PASS  system Back returns to contents before closing the reader
+PASS  request race guards bind results to source, book URL and chapter index
+PASS  shelf repository preserves chapter index and position
+11/11 custom-source reader regression assertions passed.
+EXIT=0
+===== tools/test_round100_book_source_audit.py =====
+PASS  synthetic array entries parsed
+PASS  all source records remain non-executed metadata
+PASS  all required primary rule groups preserved
+PASS  search URL option object detected
+PASS  nested/direct option keys counted
+PASS  book search fields counted
+PASS  audit contains no network execution hooks
+7/7 Round100 corpus audit assertions passed
+EXIT=0
+Qingfeng Toolbox v2.2 — offline static quality gate
+XML files parsed: 151/151
+Kotlin source files scanned: 398
+Composable destination declarations inspected: 79; duplicate destination routes: 0
+Android resource references inspected: 158; unresolved resource references: 0
+Performance hotspot scan: runBlocking and synchronous sleep sites checked
+Errors: 0; warnings: 0
+Static checks passed. This does not replace Android/Kotlin compilation or device testing.
+Static script failures=0
+Static assertion count=334
+QUALITY_GATE_EXIT=0
+
+===== Round101 汇总 =====
+静态回归脚本：19 组，全部退出码 0。
+静态断言合计：334/334。
+Round101 双专项断言：25/25（已包含在 334 项总数内）。
+Reader Rhino 独立 Kotlin 编译 + JVM 冒烟：14/14，通过真实 app/libs/rhino-1.7.13-1.jar 执行。
+离线质量门禁：XML 151/151；Kotlin 文件 398 个；Composable 路由重复 0；资源引用未解析 0；错误 0；警告 0。
+完整 Android Gradle 编译：未启动。Gradle Wrapper 下载 gradle-8.11.1-all.zip 时，mirrors.cloud.tencent.com DNS UnknownHostException。
+Gradle 镜像配置：与 Round100 基线 SHA-256 一致，未修改。
+APK 构建、Android 真机测试、两台设备实际局域网互传：未完成。
+Gradle wrapper properties SHA-256 unchanged: 387ff74b2414575ecf304912af4c94a8386a73d9fcbfd19e4f926c7704541efb

@@ -1,0 +1,9 @@
+Qingfeng Toolbox v2.2 — offline static quality gate
+XML files parsed: 151/151
+Kotlin source files scanned: 380
+Composable destination declarations inspected: 76; duplicate destination routes: 0
+Android resource references inspected: 157; unresolved resource references: 0
+Performance hotspot scan: runBlocking and synchronous sleep sites checked
+Errors: 0; warnings: 0
+Static checks passed. This does not replace Android/Kotlin compilation or device testing.
+EXIT_CODE=0
