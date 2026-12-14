@@ -25,3 +25,6 @@ __pycache__/
 # 本地配置备份与临时签名
 local.properties.*
 *.bak.*
+
+# 内部任务状态
+.long-task/
