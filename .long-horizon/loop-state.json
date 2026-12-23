@@ -1,0 +1,103 @@
+{
+  "version": "2.0",
+  "loop": {
+    "status": "complete",
+    "task_id": "task-20261224-r77all",
+    "task_description": "清风工具箱 v2.6 R77：将 Voyage 1.1.4 开源清单剩余 B/C/D/E 组（#34 SMB、#35 SSH/SFTP、#39 POI、#42 Compose 小件、#43 vico、#44 mocharealm lyrics、#45 luaj、#46 telephoto）全部完成源码/依赖/路由/许可/文档移植（不运行 Gradle 编译/打包）",
+    "started_at": "2026-12-24T10:00:00",
+    "iteration": 12,
+    "max_iterations": 100,
+    "subtasks": [
+      {
+        "id": 1,
+        "description": "初始化 .long-horizon 循环状态与图谱",
+        "status": "done"
+      },
+      {
+        "id": 2,
+        "description": "下载并核对 #34/#35/#39/#42/#43/#44/#45/#46 上游 jar/pom/sources 与许可证",
+        "status": "done"
+      },
+      {
+        "id": 3,
+        "description": "#34 SMB：依赖、引擎封装、工具页、路由",
+        "status": "done"
+      },
+      {
+        "id": 4,
+        "description": "#35 SSH/SFTP：依赖、引擎封装、工具页、路由",
+        "status": "done"
+      },
+      {
+        "id": 5,
+        "description": "#39 Apache POI：依赖、Office 读取/生成引擎、工具页、路由",
+        "status": "done"
+      },
+      {
+        "id": 6,
+        "description": "#42 Compose 小件：calendar + reorderable 接入",
+        "status": "done"
+      },
+      {
+        "id": 7,
+        "description": "#43 vico 图表接入阅读统计",
+        "status": "done"
+      },
+      {
+        "id": 8,
+        "description": "#44 mocharealm lyrics 接入音乐歌词",
+        "status": "done"
+      },
+      {
+        "id": 9,
+        "description": "#45 luaj 脚本工具接入",
+        "status": "done"
+      },
+      {
+        "id": 10,
+        "description": "#46 telephoto 图片缩放接入",
+        "status": "done"
+      },
+      {
+        "id": 11,
+        "description": "依赖、9 份许可、开源页、公告、README、候选清单、CHANGELOG、报告、经验文档",
+        "status": "done"
+      },
+      {
+        "id": 12,
+        "description": "静态核对（javap 方法签名、括号、导入、计数）与完成门禁",
+        "status": "done"
+      }
+    ],
+    "completed_subtasks": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "blocked_subtasks": [],
+    "completion_criteria": [
+      "8 个候选编号均有直接上游依赖声明与源码接入（未编译）",
+      "每个候选有对应工具页或现有功能接线，路由白名单完整",
+      "许可副本、THIRD_PARTY_NOTICES、OpenSourceScreen、公告、README、候选清单、CHANGELOG、报告齐全",
+      "静态核对通过且未运行任何 Gradle 构建"
+    ],
+    "completion_pct": 100,
+    "last_action": "完成 8 个候选源码/依赖/路由/9 份许可/开源页/公告/README/候选清单/CHANGELOG/报告/经验文档，并通过静态核对；未运行 Gradle",
+    "last_action_at": "2026-12-24T16:30:00",
+    "errors": [],
+    "should_continue": false
+  },
+  "memory_queue": {
+    "pending_nodes": [],
+    "pending_edges": []
+  }
+}

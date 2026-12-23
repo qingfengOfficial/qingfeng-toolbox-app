@@ -1,0 +1,131 @@
+{
+  "version": "2.0",
+  "root_node": "context-20261224-qfroot",
+  "nodes": {
+    "context-20261224-qfroot": {
+      "type": "context",
+      "title": "清风工具箱 R77 全量移植",
+      "file": "brain/context/context-20261224-qfroot.md",
+      "edges_out": [
+        "task-20261224-r77all"
+      ],
+      "edges_in": [
+        "decision-20261224-ec69f9",
+        "milestone-20261224-3f1235"
+      ],
+      "tags": [
+        "清风工具箱",
+        "R77"
+      ],
+      "weight": 1.0
+    },
+    "task-20261224-r77all": {
+      "type": "task",
+      "title": "R77 剩余候选全量移植",
+      "file": "brain/tasks/task-20261224-r77all.md",
+      "edges_out": [
+        "decision-20261224-ec69f9",
+        "milestone-20261224-3f1235"
+      ],
+      "edges_in": [
+        "context-20261224-qfroot",
+        "lesson-20261224-693378",
+        "milestone-20261224-3f1235"
+      ],
+      "tags": [
+        "R77",
+        "移植"
+      ],
+      "weight": 0.9
+    },
+    "decision-20261224-ec69f9": {
+      "type": "decision",
+      "title": "R77 版本锁定与不编译边界",
+      "file": "brain/decisions/decision-20261224-ec69f9.md",
+      "edges_out": [
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "pattern-20261224-c11d49",
+        "task-20261224-r77all"
+      ]
+    },
+    "lesson-20261224-693378": {
+      "type": "lesson",
+      "title": "R77 静态报告必须回读源码再写 API 细节",
+      "file": "brain/lessons/lesson-20261224-693378.md",
+      "edges_out": [
+        "task-20261224-r77all"
+      ],
+      "edges_in": []
+    },
+    "milestone-20261224-3f1235": {
+      "type": "milestone",
+      "title": "R77 剩余 8 项源码与文档全量落地（未编译）",
+      "file": "brain/milestones/milestone-20261224-3f1235.md",
+      "edges_out": [
+        "task-20261224-r77all",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261224-r77all"
+      ]
+    },
+    "pattern-20261224-c11d49": {
+      "type": "pattern",
+      "title": "R77 AAR metadata 先行判定版本兼容",
+      "file": "brain/patterns/pattern-20261224-c11d49.md",
+      "edges_out": [
+        "decision-20261224-ec69f9"
+      ],
+      "edges_in": []
+    }
+  },
+  "edges": [
+    {
+      "source": "context-20261224-qfroot",
+      "target": "task-20261224-r77all",
+      "relation": "related"
+    },
+    {
+      "source": "decision-20261224-ec69f9",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "lesson-20261224-693378",
+      "target": "task-20261224-r77all",
+      "relation": "learned_from"
+    },
+    {
+      "source": "milestone-20261224-3f1235",
+      "target": "task-20261224-r77all",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261224-3f1235",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "pattern-20261224-c11d49",
+      "target": "decision-20261224-ec69f9",
+      "relation": "related"
+    },
+    {
+      "source": "task-20261224-r77all",
+      "target": "decision-20261224-ec69f9",
+      "relation": "implements"
+    },
+    {
+      "source": "task-20261224-r77all",
+      "target": "milestone-20261224-3f1235",
+      "relation": "leads_to"
+    }
+  ],
+  "stats": {
+    "total_nodes": 6,
+    "total_edges": 8,
+    "last_updated": "2026-12-24T16:30:00"
+  }
+}
