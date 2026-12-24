@@ -30,7 +30,10 @@
         "task-20261224-r83drama",
         "decision-20261224-e83a01",
         "pattern-20261224-g83c03",
-        "milestone-20261224-h83d04"
+        "milestone-20261224-h83d04",
+        "task-20261225-r86daily",
+        "decision-20261225-e86a01",
+        "milestone-20261225-h86d04"
       ],
       "tags": [
         "清风工具箱",
@@ -793,6 +796,88 @@
         "未编译"
       ],
       "weight": 0.9
+    },
+    "task-20261225-r86daily": {
+      "type": "task",
+      "title": "R86 Voyage 1.1.5 音乐每日推荐（本地口味画像）",
+      "file": "brain/tasks/task-20261225-r86daily.md",
+      "edges_out": [
+        "decision-20261225-e86a01",
+        "milestone-20261225-h86d04",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "milestone-20261225-h86d04"
+      ],
+      "tags": [
+        "R86",
+        "Voyage",
+        "每日推荐",
+        "口味画像",
+        "音乐",
+        "Compose",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "decision-20261225-e86a01": {
+      "type": "decision",
+      "title": "R86 以本地口味画像落地 music_daily_*，不硬做 MusicFree 插件",
+      "file": "brain/decisions/decision-20261225-e86a01.md",
+      "edges_out": [
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261225-r86daily",
+        "pattern-20261225-g86c03"
+      ],
+      "tags": [
+        "R86",
+        "Voyage",
+        "每日推荐",
+        "口味画像",
+        "取舍",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "pattern-20261225-g86c03": {
+      "type": "pattern",
+      "title": "本地每日推荐：候选归一 + 画像加权 + 主池/探索分池 + 可解释理由",
+      "file": "brain/patterns/pattern-20261225-g86c03.md",
+      "edges_out": [
+        "decision-20261225-e86a01"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R86",
+        "模式",
+        "Compose",
+        "本地推荐",
+        "口味画像",
+        "每日推荐",
+        "未编译"
+      ],
+      "weight": 0.8
+    },
+    "milestone-20261225-h86d04": {
+      "type": "milestone",
+      "title": "R86 音乐每日推荐源码与文档落地（未编译）",
+      "file": "brain/milestones/milestone-20261225-h86d04.md",
+      "edges_out": [
+        "task-20261225-r86daily",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R86",
+        "里程碑",
+        "Voyage",
+        "每日推荐",
+        "口味画像",
+        "未编译"
+      ],
+      "weight": 0.9
     }
   },
   "edges": [
@@ -1120,11 +1205,46 @@
       "source": "milestone-20261224-h85d04",
       "target": "context-20261224-qfroot",
       "relation": "related"
+    },
+    {
+      "source": "task-20261225-r86daily",
+      "target": "decision-20261225-e86a01",
+      "relation": "implements"
+    },
+    {
+      "source": "task-20261225-r86daily",
+      "target": "milestone-20261225-h86d04",
+      "relation": "leads_to"
+    },
+    {
+      "source": "task-20261225-r86daily",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "decision-20261225-e86a01",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "pattern-20261225-g86c03",
+      "target": "decision-20261225-e86a01",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261225-h86d04",
+      "target": "task-20261225-r86daily",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261225-h86d04",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
     }
   ],
   "stats": {
-    "total_nodes": 41,
-    "total_edges": 65,
-    "last_updated": "2026-12-24T23:55:00"
+    "total_nodes": 45,
+    "total_edges": 72,
+    "last_updated": "2026-12-25T00:40:00"
   }
 }

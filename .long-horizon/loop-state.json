@@ -2,66 +2,67 @@
   "version": "2.0",
   "loop": {
     "status": "complete",
-    "task_id": "task-20261224-r85radio",
-    "task_description": "清风工具箱 v2.6 R85：按 Voyage 1.1.5 radio_floating_ball_* 落地自有在线电台模块与页面内电台悬浮球（公开 Radio Browser 目录 + 本机收藏/最近/自定义 + 单一 ExoPlayer + 定时关闭），不运行 Gradle 编译/打包",
-    "started_at": "2026-12-24T23:50:00",
-    "iteration": 4,
+    "task_id": "task-20261225-r86daily",
+    "task_description": "清风工具箱 v2.6 R86：参考 Voyage 1.1.5 music_daily_* 落地自有音乐每日推荐（本地收听历史/收藏/本地曲库生成今日歌曲 + 口味画像 + 风格偏好 + 推荐理由 + 换一批 + 不感兴趣反馈 + 发现页/我的页入口），不运行 Gradle 编译/打包、不使用平台浏览器",
+    "started_at": "2026-12-25T00:25:00",
+    "iteration": 1,
     "max_iterations": 100,
     "subtasks": [
       {
         "id": 1,
-        "description": "新增 media/RadioStations.kt：电台模型、URL 校验、Radio Browser 三镜像客户端、SharedPreferences 收藏/最近/自定义存储（100/30/50）",
+        "description": "新增 media/MusicDailyPicks.kt：偏好模型与存储、候选曲目合并、口味画像、关键词风格估算、本地每日推荐生成与理由模板",
         "status": "done"
       },
       {
         "id": 2,
-        "description": "新增 media/RadioFloatingBall.kt 与 media/RadioScreen.kt：四条悬浮球文案、拖拽夹紧、268dp 面板、单一 ExoPlayer、五分段、搜索、自定义电台、定时关闭、迷你条与悬浮球接线",
+        "description": "新增 media/MusicDailyScreen.kt：每日推荐页（今日推荐/推荐列表/反馈菜单/口味画像/风格偏好/推荐设置/风格识别/清除确认）与发现页入口横幅",
         "status": "done"
       },
       {
         "id": 3,
-        "description": "接线 QfRoutes.TOOL_RADIO、ToolsScreen 在线电台（124→125）、MainScreen 路由；编写 tools/test_round315_radio_voyage.py 并做词法与回归静态核对",
+        "description": "接线 QfRoutes.MUSIC_DAILY、MainScreen、MusicMineScreen 与 MusicDiscoverScreen；编写 tools/test_round316_music_daily_picks.py 并做静态与回归核对",
         "status": "done"
       },
       {
         "id": 4,
-        "description": "更新 CHANGELOG_v2.6_R85、ROUND315 报告、README、AppVersion 公告、OpenSourceScreen 分组、经验文件与 .long-horizon 节点/门禁提交（不编译）",
+        "description": "更新 CHANGELOG/ROUND316 报告/README/AppVersion 公告/OpenSourceScreen 分组/经验文件与 .long-horizon 节点/门禁（不编译）",
         "status": "done"
       }
     ],
-    "completed_subtasks": [1, 2, 3, 4],
+    "completed_subtasks": [
+      1,
+      2,
+      3,
+      4
+    ],
     "blocked_subtasks": [],
     "completion_criteria": [
-      "RadioStations.kt 提供真实公开 Radio Browser 目录客户端（de1/nl1/at1 回退，国内 countrycode=CN，名称搜索 URL 编码，url_resolved 回退 url，按流去重上限 60，仅 http/https 校验）与本机收藏/最近/自定义存储（上限 100/30/50，损坏 JSON 容错）；不调用 Voyage 在线接口",
-      "RadioFloatingBall.kt 四条文案逐字对应 Voyage 1.1.5 行 10005–10008；58dp 圆形球可拖动并复用 clampFloatingBallDrag，展开 268dp 面板，支持收回悬浮球 / 展开播放控制 / 打开播放器 / 关闭悬浮球与播放暂停，不持有或新建 ExoPlayer",
-      "RadioScreen.kt 页面内仅一个 ExoPlayer 且在 DisposableEffect 中释放；支持国内/国际/收藏/最近/自定义五分段、搜索、空态与错误重试、自定义电台新增校验与删除确认、收藏与最近持久化、15/30/60 分钟定时关闭、迷你条与悬浮球叠层、返回键面板→悬浮球→退出页面；离开页面即停止，不申请系统悬浮窗",
-      "工具中心新增在线电台（124→125）并注册 tool_radio 全屏路由；版本保持 2.6/26，未新增依赖/权限/Service/资产；静态核对通过且未运行 Gradle：tools/test_round315_radio_voyage.py 与 test_round314 回归通过、8 个改动 Kotlin 词法配平；CHANGELOG_v2.6_R85、ROUND315 报告、README、AppVersion 公告、OpenSourceScreen 分组、经验文件与 .long-horizon 节点/门禁完成"
+      "MusicDailyPicks.kt 提供本地每日推荐：合并本地曲库/收藏/播放历史候选，生成口味画像与确定性今日推荐，输出逐字理由文案，支持每日数量 10/20/30、探索比例 0/20/40、风格喜欢/不推荐、不推荐歌手/曲目、换一批与清除学习结果；偏好 JSON 存储损坏可回退默认值且不联网",
+      "MusicDailyScreen.kt 提供每日推荐页与发现页入口横幅：今日推荐主卡（播放/换一批）、推荐列表与反馈菜单、口味画像、风格偏好三态、立即识别（关键词估算并明确非声学识别）、推荐设置与清除确认；本地歌曲可入队播放，在线收藏单曲经 MusicPlaybackController 取链，无权限时引导授权且不崩溃",
+      "路由 QfRoutes.MUSIC_DAILY 在 MainScreen 以音乐配色注册，MusicMineScreen 与 MusicDiscoverScreen 均有入口；工具中心仍 125 项、版本仍 2.6/26；不新增依赖/权限/资产/Service，不调用 Voyage 在线接口；静态测试 tools/test_round316_music_daily_picks.py 与 R85 回归通过，改动 Kotlin 文件括号配平",
+      "CHANGELOG_v2.6_R86.md、ROUND316 报告、README、AppVersion R86 公告、OpenSourceScreen R86 分组、经验文件与 .long-horizon 任务/决策/模式/里程碑节点完成，门禁与 lh validate、索引校验通过，仅提交 .long-horizon/"
     ],
     "completion_pct": 100,
-    "last_action": "R85 在线电台 + 电台悬浮球源码、静态契约与镜像测试、文档/公告/经验/长程图谱完成；悬浮球仅限电台页面内；未运行 Gradle 编译/打包/真机，未使用平台浏览器",
-    "last_action_at": "2026-12-24T23:58:00",
+    "last_action": "R86 完成：MusicDailyPicks.kt/MusicDailyScreen.kt 落地，发现页/我的页入口、公告/开源分组/README/CHANGELOG/ROUND316/经验文件与四节点完成，test_round316 与 R85 回归通过，未编译",
+    "last_action_at": "2026-12-25T00:45:00",
     "errors": [],
     "should_continue": false,
     "completion_checks": [
       {
-        "criterion": "RadioStations.kt 提供真实公开 Radio Browser 目录客户端（de1/nl1/at1 回退，国内 countrycode=CN，名称搜索 URL 编码，url_resolved 回退 url，按流去重上限 60，仅 http/https 校验）与本机收藏/最近/自定义存储（上限 100/30/50，损坏 JSON 容错）；不调用 Voyage 在线接口",
-        "passed": true,
-        "evidence": "RadioStations.kt 244 行：RadioCatalog.search / fetchJson / parseStations；apiHosts de1/nl1/at1；countrycode=CN；URLEncoder.encode(keyword, \"UTF-8\") 追加 name=；url_resolved 空回退 url；isValidRadioStreamUrl 仅 http/https 且长度>8；stations.distinctBy { it.streamUrl }.take(60)；RadioStationStore 键 favorites/recents/custom，上限 100/30/50，runCatching 容错；test_round315 全部断言通过；Python urllib 实测 de1 返回真实 CN/BBC 条目"
+        "criterion": "MusicDailyPicks.kt 提供本地每日推荐：合并本地曲库/收藏/播放历史候选，生成口味画像与确定性今日推荐，输出逐字理由文案，支持每日数量 10/20/30、探索比例 0/20/40、风格喜欢/不推荐、不推荐歌手/曲目、换一批与清除学习结果；偏好 JSON 存储损坏可回退默认值且不联网",
+        "passed": true
       },
       {
-        "criterion": "RadioFloatingBall.kt 四条文案逐字对应 Voyage 1.1.5 行 10005–10008；58dp 圆形球可拖动并复用 clampFloatingBallDrag，展开 268dp 面板，支持收回悬浮球 / 展开播放控制 / 打开播放器 / 关闭悬浮球与播放暂停，不持有或新建 ExoPlayer",
-        "passed": true,
-        "evidence": "RadioFloatingBall.kt 295 行：常量 CLOSE/COLLAPSE/EXPAND/OPEN 与 Voyage 资源行 10005–10008 逐字一致（test 校验）；58dp 圆形球 + detectDragGestures + change.consume + clampFloatingBallDrag（82/230/96dp）；268dp 面板；onExpandedChange/onToggle/onOpen/onClose；无 ExoPlayer；rememberSaveable 偏移与动效开关；test_round315 断言通过"
+        "criterion": "MusicDailyScreen.kt 提供每日推荐页与发现页入口横幅：今日推荐主卡（播放/换一批）、推荐列表与反馈菜单、口味画像、风格偏好三态、立即识别（关键词估算并明确非声学识别）、推荐设置与清除确认；本地歌曲可入队播放，在线收藏单曲经 MusicPlaybackController 取链，无权限时引导授权且不崩溃",
+        "passed": true
       },
       {
-        "criterion": "RadioScreen.kt 页面内仅一个 ExoPlayer 且在 DisposableEffect 中释放；支持国内/国际/收藏/最近/自定义五分段、搜索、空态与错误重试、自定义电台新增校验与删除确认、收藏与最近持久化、15/30/60 分钟定时关闭、迷你条与悬浮球叠层、返回键面板→悬浮球→退出页面；离开页面即停止，不申请系统悬浮窗",
-        "passed": true,
-        "evidence": "RadioScreen.kt 983 行：110 行唯一 ExoPlayer.Builder(context).build()，DisposableEffect 注册 Listener 并在 onDispose release；RadioTab 五分段；LaunchedEffect(tab, submittedQuery, refreshToken)；空态/错误重试；saveCustomFromForm 校验与 pendingDelete 确认；store.toggleFavorite/recordRecent；sleepMinutes 0→15→30→60 与到点 player.pause；RadioMiniPlayer 收回悬浮球；RadioFloatingBall 叠层；BackHandler 面板→球→popBackStack；无 SYSTEM_ALERT_WINDOW / RadioService；test_round315 断言通过"
+        "criterion": "路由 QfRoutes.MUSIC_DAILY 在 MainScreen 以音乐配色注册，MusicMineScreen 与 MusicDiscoverScreen 均有入口；工具中心仍 125 项、版本仍 2.6/26；不新增依赖/权限/资产/Service，不调用 Voyage 在线接口；静态测试 tools/test_round316_music_daily_picks.py 与 R85 回归通过，改动 Kotlin 文件括号配平",
+        "passed": true
       },
       {
-        "criterion": "工具中心新增在线电台（124→125）并注册 tool_radio 全屏路由；版本保持 2.6/26，未新增依赖/权限/Service/资产；静态核对通过且未运行 Gradle：tools/test_round315_radio_voyage.py 与 test_round314 回归通过、8 个改动 Kotlin 词法配平；CHANGELOG_v2.6_R85、ROUND315 报告、README、AppVersion 公告、OpenSourceScreen 分组、经验文件与 .long-horizon 节点/门禁完成",
-        "passed": true,
-        "evidence": "QfRoutes.TOOL_RADIO=\"tool_radio\"；ToolsScreen 工具清单 125（test 计数）；MainScreen composable(TOOL_RADIO) { RadioScreen(navController) }；versionName 2.6 / versionCode 26 未变；manifest 无 SYSTEM_ALERT_WINDOW / FOREGROUND_SERVICE_MEDIA_PROJECTION，Gradle 无 radio-browser 依赖；test_round315 与 test_round314 均通过；8 个 Kotlin 文件括号配平 OK；CHANGELOG_v2.6_R85.md / ROUND315 报告 / README / AppVersion R85 / OpenSource R85 / experience/qingfeng-toolbox-r85-radio-floating-ball.md / .long-horizon 4 节点 7 边已写入"
+        "criterion": "CHANGELOG_v2.6_R86.md、ROUND316 报告、README、AppVersion R86 公告、OpenSourceScreen R86 分组、经验文件与 .long-horizon 任务/决策/模式/里程碑节点完成，门禁与 lh validate、索引校验通过，仅提交 .long-horizon/",
+        "passed": true
       }
     ]
   },
