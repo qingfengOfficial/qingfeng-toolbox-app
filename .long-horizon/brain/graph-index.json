@@ -19,7 +19,10 @@
         "milestone-20261224-h79d04",
         "task-20261224-r80netlife",
         "decision-20261224-e80a01",
-        "milestone-20261224-h80d04"
+        "milestone-20261224-h80d04",
+        "task-20261224-r81lyricio",
+        "decision-20261224-e81a01",
+        "milestone-20261224-h81d04"
       ],
       "tags": [
         "清风工具箱",
@@ -377,6 +380,89 @@
         "未编译"
       ],
       "weight": 0.9
+    },
+    "task-20261224-r81lyricio": {
+      "type": "task",
+      "title": "R81 Voyage 1.1.5 歌词导出 / 导入校验",
+      "file": "brain/tasks/task-20261224-r81lyricio.md",
+      "edges_out": [
+        "decision-20261224-e81a01",
+        "milestone-20261224-h81d04",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "milestone-20261224-h81d04"
+      ],
+      "tags": [
+        "R81",
+        "Voyage",
+        "歌词导出",
+        "歌词导入",
+        "LRC",
+        "SAF",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "decision-20261224-e81a01": {
+      "type": "decision",
+      "title": "R81 以共享 LyricTransfer 层落地歌词导出与导入校验",
+      "file": "brain/decisions/decision-20261224-e81a01.md",
+      "edges_out": [
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "pattern-20261224-g81c03",
+        "task-20261224-r81lyricio"
+      ],
+      "tags": [
+        "R81",
+        "Voyage",
+        "歌词",
+        "SAF",
+        "导入校验",
+        "LRC",
+        "取舍"
+      ],
+      "weight": 0.9
+    },
+    "pattern-20261224-g81c03": {
+      "type": "pattern",
+      "title": "歌词文件 SAF 导出 / 导入校验可复用模式",
+      "file": "brain/patterns/pattern-20261224-g81c03.md",
+      "edges_out": [
+        "decision-20261224-e81a01"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R81",
+        "模式",
+        "Compose",
+        "SAF",
+        "歌词",
+        "LRC",
+        "导入校验"
+      ],
+      "weight": 0.8
+    },
+    "milestone-20261224-h81d04": {
+      "type": "milestone",
+      "title": "R81 歌词导出 / 导入校验源码与文档落地（未编译）",
+      "file": "brain/milestones/milestone-20261224-h81d04.md",
+      "edges_out": [
+        "task-20261224-r81lyricio",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R81",
+        "里程碑",
+        "Voyage",
+        "歌词导出",
+        "导入校验",
+        "未编译"
+      ],
+      "weight": 0.9
     }
   },
   "edges": [
@@ -529,11 +615,46 @@
       "source": "milestone-20261224-h80d04",
       "target": "context-20261224-qfroot",
       "relation": "related"
+    },
+    {
+      "source": "task-20261224-r81lyricio",
+      "target": "decision-20261224-e81a01",
+      "relation": "implements"
+    },
+    {
+      "source": "task-20261224-r81lyricio",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "task-20261224-r81lyricio",
+      "target": "milestone-20261224-h81d04",
+      "relation": "leads_to"
+    },
+    {
+      "source": "decision-20261224-e81a01",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "pattern-20261224-g81c03",
+      "target": "decision-20261224-e81a01",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261224-h81d04",
+      "target": "task-20261224-r81lyricio",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261224-h81d04",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
     }
   ],
   "stats": {
-    "total_nodes": 21,
-    "total_edges": 30,
-    "last_updated": "2026-12-24T22:50:00"
+    "total_nodes": 25,
+    "total_edges": 37,
+    "last_updated": "2026-12-24T23:50:00"
   }
 }

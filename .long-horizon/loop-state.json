@@ -2,40 +2,30 @@
   "version": "2.0",
   "loop": {
     "status": "complete",
-    "task_id": "task-20261224-r80netlife",
-    "task_description": "清风工具箱 v2.6 R80：按官方最新 Voyage 1.1.5 继续移植剩余生活在线功能（60s API 五项 + 12306 铁路余票），不使用平台浏览器、不运行 Gradle 编译/打包",
-    "started_at": "2026-12-24T22:05:00",
-    "iteration": 8,
+    "task_id": "task-20261224-r81lyricio",
+    "task_description": "清风工具箱 v2.6 R81：按 Voyage 1.1.5 新增串移植歌词导出/导入闭环（播放页 + 歌词工坊 SAF 导入导出与导入校验），不运行 Gradle 编译/打包",
+    "started_at": "2026-12-24T23:10:00",
+    "iteration": 6,
     "max_iterations": 100,
     "subtasks": [
       {
         "id": 1,
-        "description": "通过官方页面公开接口下载并校验 Voyage 1.1.5，核对 1.1.4→1.1.5 差异",
+        "description": "新增 media/LyricTransfer.kt：LRC 导出构建、导入校验、SAF 读写、安全文件名与提示文案",
         "status": "done"
       },
       {
         "id": 2,
-        "description": "落盘 12306 站名表、60s MIT 许可并搭建 LifeWeb 网络/缓存层",
+        "description": "播放页歌词页接入导出（含空态提示）与本地歌词导入校验/反馈",
         "status": "done"
       },
       {
         "id": 3,
-        "description": "实现每日简报/历史上的今天/今日热榜三个 60s 页面",
+        "description": "歌词工坊接入 SAF 导入/导出按钮、自动解析与状态提示",
         "status": "done"
       },
       {
         "id": 4,
-        "description": "实现金价行情/今日油价/铁路余票三个页面与 12306 只读查询",
-        "status": "done"
-      },
-      {
-        "id": 5,
-        "description": "完成路由/白名单/工具中心接线与 R79 漏逗号修复、静态核对",
-        "status": "done"
-      },
-      {
-        "id": 6,
-        "description": "更新 CHANGELOG/ROUND310/README/公告/开源页/THIRD_PARTY_NOTICES/经验/长程图谱并提交交付",
+        "description": "静态核对、文档/公告/README/经验/.long-horizon 更新、门禁与索引校验（不编译）",
         "status": "done"
       }
     ],
@@ -43,48 +33,40 @@
       1,
       2,
       3,
-      4,
-      5,
-      6
+      4
     ],
     "blocked_subtasks": [],
     "completion_criteria": [
-      "已通过公开 HTTP 接口下载并校验官方最新 Voyage 1.1.5 APK，完成 1.1.4→1.1.5 资源与资产差异核对",
-      "新增每日简报、历史上的今天、今日热榜、金价行情、今日油价、铁路余票 6 个生活页面与数据层，均调用真实公开数据源并具备缓存/失败提示",
-      "12306 离线站名表（3,423 站）与 60s MIT 许可落盘，来源/许可/空数据边界写入 THIRD_PARTY_NOTICES 与 UI",
-      "QfRoutes/MainScreen/LifeVoyageScreen/ToolsScreen/MainActivity 白名单接线一致，修复 R79 漏逗号，ToolItem 总数 124，静态核对通过；未授权不运行 Gradle",
-      "CHANGELOG_v2.6_R80、ROUND310 报告、README、AppVersion 公告、OpenSourceScreen、经验与 .long-horizon 已更新并提交，文档通过 present_files 交付"
+      "LyricTransfer.kt 提供 buildLrc/parseImport/readImport/writeExport/suggestedFileName，空歌词/无识别歌词/成功/失败文案与 Voyage 1.1.5 对应",
+      "播放页歌词页可导出当前歌词为 .lrc，空歌词提示“这首歌没有可导出的歌词”；导入本地歌词先校验，无法识别提示并保留原歌词绑定",
+      "歌词工坊可导入本地歌词自动解析、导出当前文本、处理空输入与错误提示",
+      "静态核对通过且未运行 Gradle；CHANGELOG_v2.6_R81、ROUND311 报告、README、AppVersion 公告、OpenSourceScreen、经验文件与 .long-horizon 节点/提交/门禁完成"
     ],
     "completion_pct": 100,
-    "last_action": "R80 6 项生活在线功能源码/资产/接线/文档/经验/图谱完成；静态核对与 60s/12306 样例实测通过，未运行 Gradle 编译/打包/真机（未授权）",
-    "last_action_at": "2026-12-24T22:50:00",
+    "last_action": "R81 歌词导出/导入校验源码、静态核对、文档/公告/经验/长程图谱完成；未运行 Gradle 编译/打包/真机，未使用平台浏览器",
+    "last_action_at": "2026-12-24T23:55:00",
     "errors": [],
     "should_continue": false,
     "completion_checks": [
       {
-        "criterion": "已通过公开 HTTP 接口下载并校验官方最新 Voyage 1.1.5 APK，完成 1.1.4→1.1.5 资源与资产差异核对",
+        "criterion": "LyricTransfer.kt 提供 buildLrc/parseImport/readImport/writeExport/suggestedFileName，空歌词/无识别歌词/成功/失败文案与 Voyage 1.1.5 对应",
         "passed": true,
-        "evidence": "官方 1.1.5 APK 223,353,247B SHA-256 7ab71033...104c10（versionName 1.1.5/versionCode 1010599）；strings +17/-0、assets 无新增；下载仅用 curl HTTP API 未用平台浏览器"
+        "evidence": "LyricTransfer.kt 93 行实现 buildLrc/parseImport/readImport/writeExport/suggestedFileName 与 5 个文案常量；Voyage 1.1.5 strings.xml 行 7130-7132/7145 逐字一致；Python 镜像测试 LRC 时间格式/空串/负时间/换行/文件名替换与截断通过"
       },
       {
-        "criterion": "新增每日简报、历史上的今天、今日热榜、金价行情、今日油价、铁路余票 6 个生活页面与数据层，均调用真实公开数据源并具备缓存/失败提示",
+        "criterion": "播放页歌词页可导出当前歌词为 .lrc，空歌词提示“这首歌没有可导出的歌词”；导入本地歌词先校验，无法识别提示并保留原歌词绑定",
         "passed": true,
-        "evidence": "LifeWeb/DailyBrief/HistoryToday/HotBoard/Market/Gold+Oil/Railway 共 6 文件 1,861 行；60s 各端点与 12306 余票样例实测成功；SharedPreferences 缓存+错误提示+重试"
+        "evidence": "MediaPlayerScreen.kt 歌词页新增 requestExportLyrics/lyricExporter/CreateDocument 导出与空态 EXPORT_EMPTY；lyricPicker 先 readImport 校验，失败 Toast IMPORT_EMPTY 并 return 不改绑定，成功才 bind + IMPORTED"
       },
       {
-        "criterion": "12306 离线站名表（3,423 站）与 60s MIT 许可落盘，来源/许可/空数据边界写入 THIRD_PARTY_NOTICES 与 UI",
+        "criterion": "歌词工坊可导入本地歌词自动解析、导出当前文本、处理空输入与错误提示",
         "passed": true,
-        "evidence": "railway_stations.json 3,423 站 294,355B sha 78aa0e51...652cbf；60s-API-MIT 双份副本 sha 787fca05...；THIRD_PARTY_NOTICES 第四十一节与 OpenSourceScreen 已记录来源/许可/空数据提示"
+        "evidence": "LyricsStudioScreen.kt 新增导入/导出按钮、OpenDocument/CreateDocument、导入后自动 parse(text)、错误/成功提示条；parse(text) 显式参数；265 行括号配平 OK"
       },
       {
-        "criterion": "QfRoutes/MainScreen/LifeVoyageScreen/ToolsScreen/MainActivity 白名单接线一致，修复 R79 漏逗号，ToolItem 总数 124，静态核对通过；未授权不运行 Gradle",
+        "criterion": "静态核对通过且未运行 Gradle；CHANGELOG_v2.6_R81、ROUND311 报告、README、AppVersion 公告、OpenSourceScreen、经验文件与 .long-horizon 节点/提交/门禁完成",
         "passed": true,
-        "evidence": "LIFE_VOYAGE_TOOL_IDS 19 项，6 id 四处接线一致；ToolItem 计数 124；R79 生活百宝箱漏逗号已补；10 文件括号词法检查 OK；未运行任何 Gradle 任务"
-      },
-      {
-        "criterion": "CHANGELOG_v2.6_R80、ROUND310 报告、README、AppVersion 公告、OpenSourceScreen、经验与 .long-horizon 已更新并提交，文档通过 present_files 交付",
-        "passed": true,
-        "evidence": "文档、公告、README、OpenSourceScreen、THIRD_PARTY_NOTICES、经验文件与 .long-horizon 5 节点/8 边已写入；git 仅提交 .long-horizon/；present_files 交付 CHANGELOG 与 ROUND310 报告"
+        "evidence": "5 个改动 Kotlin 文件词法/括号检查 OK；接线与公告置顶 grep 核对通过；CHANGELOG_v2.6_R81/ROUND311/README/AppVersion/OpenSourceScreen/经验文件已更新；.long-horizon 4 节点/7 边 graph-index 25 节点 37 边；未运行任何 Gradle 任务"
       }
     ]
   },
