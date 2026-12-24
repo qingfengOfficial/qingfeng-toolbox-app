@@ -2,30 +2,30 @@
   "version": "2.0",
   "loop": {
     "status": "complete",
-    "task_id": "task-20261224-r83drama",
-    "task_description": "清风工具箱 v2.6 R83：按 Voyage 1.1.5 短剧预约 / 更新文案落地本地短剧预约与上线提醒（详情弹窗 + 竖屏页），不运行 Gradle 编译/打包",
-    "started_at": "2026-12-24T23:15:00",
+    "task_id": "task-20261224-r84video",
+    "task_description": "清风工具箱 v2.6 R84：按 Voyage 1.1.5 floating_window_* 五条文案在清风影厅落地页面内可拖动视频小窗（复用同一 ExoPlayer），不运行 Gradle 编译/打包",
+    "started_at": "2026-12-24T23:40:00",
     "iteration": 4,
     "max_iterations": 100,
     "subtasks": [
       {
         "id": 1,
-        "description": "新增 media/ShortDramaReservations.kt：本地预约存储、片名标准化、单线路集数基线、上线判定、通知与撤回",
+        "description": "新增 media/VideoFloatingWindow.kt：五条文案常量、边界/夹紧纯函数、同一 ExoPlayer 的 PlayerView 复用、拖动、放大/恢复、控件显隐、播放/暂停、返回/关闭",
         "status": "done"
       },
       {
         "id": 2,
-        "description": "VideoCmsDetail 接入预约按钮、上线横幅与首集播放；VideoShortDramaScreen 接入预约胶囊、摘要胶囊、已上线列表弹窗与当前剧横幅",
+        "description": "VideoCenterScreen 接入小窗状态、播放页条件、两处入口、Box 叠层、返回键与关闭保存进度（不重载媒体）",
         "status": "done"
       },
       {
         "id": 3,
-        "description": "静态核对（括号配平、grep 接线/文案、Python 镜像状态机与通知 ID）并修正通知覆盖/集数求和/横幅遮挡",
+        "description": "静态核对（词法括号配平、grep 接线/文案、Python 镜像边界与夹紧）并编写 tools/test_round314_video_floating_window.py",
         "status": "done"
       },
       {
         "id": 4,
-        "description": "更新 CHANGELOG_v2.6_R83、ROUND313 报告、README、AppVersion 公告、OpenSourceScreen、经验文件与 .long-horizon 节点/门禁提交（不编译）",
+        "description": "更新 CHANGELOG_v2.6_R84、ROUND314 报告、README、AppVersion 公告、OpenSourceScreen、经验文件与 .long-horizon 节点/门禁提交（不编译）",
         "status": "done"
       }
     ],
@@ -37,36 +37,36 @@
     ],
     "blocked_subtasks": [],
     "completion_criteria": [
-      "ShortDramaReservations.kt 提供本地短剧预约、片名标准化、单线路最大集数基线、集数增长上线判定与确认/撤回，文案与 Voyage 1.1.5 三条新增串及更新渠道描述一致",
-      "VideoCmsDetailDialog 与 VideoShortDramaScreen 均支持预约/取消、显示已上线文案（已上线，共 N 集 / N 部预约的短剧已上线 / 已上线，去看看）并可确认提醒，两处预约 key 剧名一致",
-      "已有通知权限时可发「短剧更新」本地通知并支持按剧名撤回；未授权时静默保留应用内提醒；未新增依赖/权限/工具，版本仍 2.6 / 26",
-      "静态核对通过且未运行 Gradle；CHANGELOG_v2.6_R83、ROUND313 报告、README、AppVersion 公告、OpenSourceScreen、经验文件与 .long-horizon 节点/提交/门禁完成"
+      "VideoFloatingWindow.kt 提供五条 Voyage 1.1.5 视频小窗文案、可拖动小窗、放大/恢复默认大小、隐藏/显示控制、播放/暂停、返回播放页与关闭，并复用传入的同一 ExoPlayer（无新建播放器）",
+      "VideoCenterScreen.kt 在普通控制行与全屏底栏均提供视频小窗入口；进入小窗时隐藏播放页而保留 currentEntry 与浏览页（不重载媒体），Box 叠层位于浏览 Scaffold 之后并避让底栏；返回键按全屏→小窗→退出播放处理，关闭小窗保存进度并暂停",
+      "未新增依赖、权限、Service 或工具（工具中心仍 124），版本仍 2.6 / 26；未申请 SYSTEM_ALERT_WINDOW 或修改既有系统画中画；小窗仅限影厅页面内且文档如实说明限制",
+      "静态核对通过且未运行 Gradle：tools/test_round314_video_floating_window.py 通过、4 个改动 Kotlin 文件词法配平；CHANGELOG_v2.6_R84、ROUND314 报告、README、AppVersion 公告、OpenSourceScreen 分组、经验文件与 .long-horizon 节点/门禁/提交完成"
     ],
     "completion_pct": 100,
-    "last_action": "R83 短剧预约/上线提醒源码、静态核对、文档/公告/经验/长程图谱完成；明确为本地集数增长触发而非真实上映日程；未运行 Gradle 编译/打包/真机，未使用平台浏览器",
-    "last_action_at": "2026-12-24T23:30:54",
+    "last_action": "R84 视频小窗源码、静态契约与镜像测试、文档/公告/经验/长程图谱完成；仅影厅页面内小窗；未运行 Gradle 编译/打包/真机，未使用平台浏览器",
+    "last_action_at": "2026-12-24T23:50:00",
     "errors": [],
     "should_continue": false,
     "completion_checks": [
       {
-        "criterion": "ShortDramaReservations.kt 提供本地短剧预约、片名标准化、单线路最大集数基线、集数增长上线判定与确认/撤回，文案与 Voyage 1.1.5 三条新增串及更新渠道描述一致",
+        "criterion": "VideoFloatingWindow.kt 提供五条 Voyage 1.1.5 视频小窗文案、可拖动小窗、放大/恢复默认大小、隐藏/显示控制、播放/暂停、返回播放页与关闭，并复用传入的同一 ExoPlayer（无新建播放器）",
         "passed": true,
-        "evidence": "ShortDramaReservations.kt 281 行：qf_short_drama_reservations_v1 JSON 最多 60 条；normalizeShortDramaTitle；shortDramaEpisodeCount 取 maxOfOrNull；toggle/checkAndMarkReleased/markSeen/markAllSeen/released；通知渠道与 1.1.5 行 10947–10952 文案逐字一致；Python 镜像状态机与格式化断言通过"
+        "evidence": "VideoFloatingWindow.kt 324 行：五条常量与 1.1.5 行 3776–3780 逐字一致；player: ExoPlayer 传入、PlayerView useController=false/RESIZE_MODE_FIT/SHOW_BUFFERING_WHEN_PLAYING、onIsPlayingChanged 监听；detectDragGestures + change.consume；默认 184dp/放大 288dp；播放/暂停、放大/恢复、隐藏/显示、onRestoreFull/onClose；test_round314 静态断言通过"
       },
       {
-        "criterion": "VideoCmsDetailDialog 与 VideoShortDramaScreen 均支持预约/取消、显示已上线文案（已上线，共 N 集 / N 部预约的短剧已上线 / 已上线，去看看）并可确认提醒，两处预约 key 剧名一致",
+        "criterion": "VideoCenterScreen.kt 在普通控制行与全屏底栏均提供视频小窗入口；进入小窗时隐藏播放页而保留 currentEntry 与浏览页（不重载媒体），Box 叠层位于浏览 Scaffold 之后并避让底栏；返回键按全屏→小窗→退出播放处理，关闭小窗保存进度并暂停",
         "passed": true,
-        "evidence": "VideoCmsDetail.kt 496 行：预约胶囊、说明、已上线横幅 + QfTextButton 首集播放；VideoShortDramaScreen.kt 919 行：顶部预约胶囊、摘要胶囊、AlertDialog 列表、当前剧横幅与 markSeen/markAllSeen；两处 seriesTitle 同为 cmsSeriesTitle.ifBlank { title }（VideoCenterScreen 约 1313 行 encodeShortDramaTitle）"
+        "evidence": "VideoCenterScreen.kt 约 383 行状态、535 行 play 复位、1404 行 !videoFloatingWindow 条件、1425 行回调、2445–2464 行 Box 叠层与关闭 saveCurrentProgress；3835/4013 两处入口；1281 行 BackHandler when 与 1423 行 onBack 复位；保留 currentEntry 使 427 行加载 Effect 不重启、459 行轮询继续"
       },
       {
-        "criterion": "已有通知权限时可发「短剧更新」本地通知并支持按剧名撤回；未授权时静默保留应用内提醒；未新增依赖/权限/工具，版本仍 2.6 / 26",
+        "criterion": "未新增依赖、权限、Service 或工具（工具中心仍 124），版本仍 2.6 / 26；未申请 SYSTEM_ALERT_WINDOW 或修改既有系统画中画；小窗仅限影厅页面内且文档如实说明限制",
         "passed": true,
-        "evidence": "notifyReleased API 33+ 检查 POST_NOTIFICATIONS，未授权返回 false；shortDramaNotificationId 4320–5343（and 0x3FF）防覆盖；toggle 取消 / markSeen / markAllSeen 调 cancelNotification；无新增依赖/权限/工具（仍 124 项）；versionName 2.6 / versionCode 26 未变"
+        "evidence": "test_round314 断言无 SYSTEM_ALERT_WINDOW / FOREGROUND_SERVICE_MEDIA_PROJECTION，既有 supportsPictureInPicture 不变；versionName 2.6 / versionCode 26 未变；未新增依赖/工具（仍 124）；README/CHANGELOG/ROUND314 报告写明仅影厅页面内、离开即释放、不替代系统画中画、不作用于短剧竖屏独立播放器"
       },
       {
-        "criterion": "静态核对通过且未运行 Gradle；CHANGELOG_v2.6_R83、ROUND313 报告、README、AppVersion 公告、OpenSourceScreen、经验文件与 .long-horizon 节点/提交/门禁完成",
+        "criterion": "静态核对通过且未运行 Gradle：tools/test_round314_video_floating_window.py 通过、4 个改动 Kotlin 文件词法配平；CHANGELOG_v2.6_R84、ROUND314 报告、README、AppVersion 公告、OpenSourceScreen 分组、经验文件与 .long-horizon 节点/门禁/提交完成",
         "passed": true,
-        "evidence": "5 个改动 Kotlin 文件括号配平 OK；grep 核对定义/调用/文案；Python 镜像测试 5 组通过；CHANGELOG_v2.6_R83.md / ROUND313 报告 / README / AppVersion R83 公告 / OpenSourceScreen R83 分组 / 经验 qingfeng-toolbox-r83-short-drama-reservations.md 已写入；.long-horizon 新增 4 节点与 7 边（33 节点 51 边）并提交；未运行任何 Gradle 任务"
+        "evidence": "python3 tools/test_round314_video_floating_window.py 通过；4 个 Kotlin 文件词法匹配 OK；CHANGELOG_v2.6_R84.md / ROUND314 报告 / README / AppVersion R84 公告 / OpenSourceScreen R84 分组 / experience/qingfeng-toolbox-r84-video-floating-window.md 已写入；.long-horizon 新增 4 节点 7 边并提交；未运行任何 Gradle 任务；未使用平台浏览器"
       }
     ]
   },

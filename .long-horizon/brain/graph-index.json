@@ -629,6 +629,85 @@
         "未编译"
       ],
       "weight": 0.9
+    },
+    "task-20261224-r84video": {
+      "type": "task",
+      "title": "R84 Voyage 1.1.5 视频小窗",
+      "file": "brain/tasks/task-20261224-r84video.md",
+      "edges_out": [
+        "decision-20261224-e84a01",
+        "milestone-20261224-h84d04",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "milestone-20261224-h84d04"
+      ],
+      "tags": [
+        "R84",
+        "Voyage",
+        "视频小窗",
+        "Compose",
+        "ExoPlayer",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "decision-20261224-e84a01": {
+      "type": "decision",
+      "title": "R84 以影厅页面内小窗落地 Voyage 视频小窗，不引入系统悬浮窗",
+      "file": "brain/decisions/decision-20261224-e84a01.md",
+      "edges_out": [
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "pattern-20261224-g84c03",
+        "task-20261224-r84video"
+      ],
+      "tags": [
+        "R84",
+        "Voyage",
+        "视频小窗",
+        "页面内小窗",
+        "取舍",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "pattern-20261224-g84c03": {
+      "type": "pattern",
+      "title": "单一 ExoPlayer 在宽播放页与页面内小窗之间切 PlayerView 宿主",
+      "file": "brain/patterns/pattern-20261224-g84c03.md",
+      "edges_out": [
+        "decision-20261224-e84a01"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R84",
+        "模式",
+        "Compose",
+        "ExoPlayer",
+        "视频小窗",
+        "未编译"
+      ],
+      "weight": 0.8
+    },
+    "milestone-20261224-h84d04": {
+      "type": "milestone",
+      "title": "R84 视频小窗源码与文档落地（未编译）",
+      "file": "brain/milestones/milestone-20261224-h84d04.md",
+      "edges_out": [
+        "task-20261224-r84video",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R84",
+        "里程碑",
+        "Voyage",
+        "视频小窗",
+        "未编译"
+      ],
+      "weight": 0.9
     }
   },
   "edges": [
@@ -886,11 +965,46 @@
       "source": "milestone-20261224-h83d04",
       "target": "context-20261224-qfroot",
       "relation": "related"
+    },
+    {
+      "source": "task-20261224-r84video",
+      "target": "decision-20261224-e84a01",
+      "relation": "implements"
+    },
+    {
+      "source": "task-20261224-r84video",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "task-20261224-r84video",
+      "target": "milestone-20261224-h84d04",
+      "relation": "leads_to"
+    },
+    {
+      "source": "decision-20261224-e84a01",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "pattern-20261224-g84c03",
+      "target": "decision-20261224-e84a01",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261224-h84d04",
+      "target": "task-20261224-r84video",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261224-h84d04",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
     }
   ],
   "stats": {
-    "total_nodes": 33,
-    "total_edges": 51,
-    "last_updated": "2026-12-24T23:30:54"
+    "total_nodes": 37,
+    "total_edges": 58,
+    "last_updated": "2026-12-24T23:50:00"
   }
 }
