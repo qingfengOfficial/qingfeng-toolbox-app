@@ -878,6 +878,87 @@
         "未编译"
       ],
       "weight": 0.9
+    },
+    "task-20261225-r87lyrics": {
+      "type": "task",
+      "title": "R87 Voyage 1.1.5 歌词偏移持久化（单曲 + 全局）",
+      "file": "brain/tasks/task-20261225-r87lyrics.md",
+      "edges_out": [
+        "decision-20261225-e87a01",
+        "milestone-20261225-h87d04",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "milestone-20261225-h87d04"
+      ],
+      "tags": [
+        "R87",
+        "Voyage",
+        "歌词偏移",
+        "持久化",
+        "音乐",
+        "Compose",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "decision-20261225-e87a01": {
+      "type": "decision",
+      "title": "R87 以「全局 + 单曲」两层偏移持久化落地 music_lyrics_offset_*",
+      "file": "brain/decisions/decision-20261225-e87a01.md",
+      "edges_out": [
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261225-r87lyrics",
+        "pattern-20261225-g87c03"
+      ],
+      "tags": [
+        "R87",
+        "Voyage",
+        "歌词偏移",
+        "取舍",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "pattern-20261225-g87c03": {
+      "type": "pattern",
+      "title": "播放器本地设置持久化：两层叠加 + 键归一化 + 损坏回退 + UI 弹窗管理",
+      "file": "brain/patterns/pattern-20261225-g87c03.md",
+      "edges_out": [
+        "decision-20261225-e87a01"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R87",
+        "模式",
+        "Compose",
+        "SharedPreferences",
+        "歌词偏移",
+        "持久化",
+        "未编译"
+      ],
+      "weight": 0.8
+    },
+    "milestone-20261225-h87d04": {
+      "type": "milestone",
+      "title": "R87 歌词偏移持久化源码与文档落地（未编译）",
+      "file": "brain/milestones/milestone-20261225-h87d04.md",
+      "edges_out": [
+        "task-20261225-r87lyrics",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R87",
+        "里程碑",
+        "Voyage",
+        "歌词偏移",
+        "持久化",
+        "未编译"
+      ],
+      "weight": 0.9
     }
   },
   "edges": [
@@ -1240,11 +1321,46 @@
       "source": "milestone-20261225-h86d04",
       "target": "context-20261224-qfroot",
       "relation": "related"
+    },
+    {
+      "source": "task-20261225-r87lyrics",
+      "target": "decision-20261225-e87a01",
+      "relation": "implements"
+    },
+    {
+      "source": "task-20261225-r87lyrics",
+      "target": "milestone-20261225-h87d04",
+      "relation": "leads_to"
+    },
+    {
+      "source": "task-20261225-r87lyrics",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "decision-20261225-e87a01",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "pattern-20261225-g87c03",
+      "target": "decision-20261225-e87a01",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261225-h87d04",
+      "target": "task-20261225-r87lyrics",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261225-h87d04",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
     }
   ],
   "stats": {
-    "total_nodes": 45,
-    "total_edges": 72,
-    "last_updated": "2026-12-25T00:40:00"
+    "total_nodes": 49,
+    "total_edges": 79,
+    "last_updated": "2026-12-25T00:44:00"
   }
 }

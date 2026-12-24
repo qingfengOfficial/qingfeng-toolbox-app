@@ -2,30 +2,30 @@
   "version": "2.0",
   "loop": {
     "status": "complete",
-    "task_id": "task-20261225-r86daily",
-    "task_description": "清风工具箱 v2.6 R86：参考 Voyage 1.1.5 music_daily_* 落地自有音乐每日推荐（本地收听历史/收藏/本地曲库生成今日歌曲 + 口味画像 + 风格偏好 + 推荐理由 + 换一批 + 不感兴趣反馈 + 发现页/我的页入口），不运行 Gradle 编译/打包、不使用平台浏览器",
-    "started_at": "2026-12-25T00:25:00",
+    "task_id": "task-20261225-r87lyrics",
+    "task_description": "清风工具箱 v2.6 R87：参考 Voyage 1.1.5 music_lyrics_offset_* 把播放页歌词偏移升级为本机持久化（全部歌曲偏移 + 单曲偏移 + 偏移设置弹窗 + 清除全部单曲偏移二次确认），不运行 Gradle 编译/打包、不使用平台浏览器",
+    "started_at": "2026-12-25T00:44:00",
     "iteration": 1,
     "max_iterations": 100,
     "subtasks": [
       {
         "id": 1,
-        "description": "新增 media/MusicDailyPicks.kt：偏好模型与存储、候选曲目合并、口味画像、关键词风格估算、本地每日推荐生成与理由模板",
+        "description": "新增 media/LyricsOffsetStore.kt：Voyage 文案常量、全局/单曲偏移模型与清洗、单曲键归一化、格式化、SharedPreferences JSON 存储与损坏回退",
         "status": "done"
       },
       {
         "id": 2,
-        "description": "新增 media/MusicDailyScreen.kt：每日推荐页（今日推荐/推荐列表/反馈菜单/口味画像/风格偏好/推荐设置/风格识别/清除确认）与发现页入口横幅",
+        "description": "修改 media/MediaPlayerScreen.kt：LyricsPage 移除旧内存态偏移，接入持久化加载/保存、快捷行摘要行与 LyricsOffsetSettingsDialog/LyricsOffsetAdjustBlock 及清除全部单曲偏移确认",
         "status": "done"
       },
       {
         "id": 3,
-        "description": "接线 QfRoutes.MUSIC_DAILY、MainScreen、MusicMineScreen 与 MusicDiscoverScreen；编写 tools/test_round316_music_daily_picks.py 并做静态与回归核对",
+        "description": "编写 tools/test_round317_lyrics_offset.py 并做静态与 R86/R85 回归核对；放宽 R86 测试 README 标题断言以适配 R87 标题",
         "status": "done"
       },
       {
         "id": 4,
-        "description": "更新 CHANGELOG/ROUND316 报告/README/AppVersion 公告/OpenSourceScreen 分组/经验文件与 .long-horizon 节点/门禁（不编译）",
+        "description": "更新 CHANGELOG/ROUND317 报告/README/AppVersion 公告/OpenSourceScreen 分组/经验文件与 .long-horizon 节点/门禁（不编译）",
         "status": "done"
       }
     ],
@@ -37,31 +37,31 @@
     ],
     "blocked_subtasks": [],
     "completion_criteria": [
-      "MusicDailyPicks.kt 提供本地每日推荐：合并本地曲库/收藏/播放历史候选，生成口味画像与确定性今日推荐，输出逐字理由文案，支持每日数量 10/20/30、探索比例 0/20/40、风格喜欢/不推荐、不推荐歌手/曲目、换一批与清除学习结果；偏好 JSON 存储损坏可回退默认值且不联网",
-      "MusicDailyScreen.kt 提供每日推荐页与发现页入口横幅：今日推荐主卡（播放/换一批）、推荐列表与反馈菜单、口味画像、风格偏好三态、立即识别（关键词估算并明确非声学识别）、推荐设置与清除确认；本地歌曲可入队播放，在线收藏单曲经 MusicPlaybackController 取链，无权限时引导授权且不崩溃",
-      "路由 QfRoutes.MUSIC_DAILY 在 MainScreen 以音乐配色注册，MusicMineScreen 与 MusicDiscoverScreen 均有入口；工具中心仍 125 项、版本仍 2.6/26；不新增依赖/权限/资产/Service，不调用 Voyage 在线接口；静态测试 tools/test_round316_music_daily_picks.py 与 R85 回归通过，改动 Kotlin 文件括号配平",
-      "CHANGELOG_v2.6_R86.md、ROUND316 报告、README、AppVersion R86 公告、OpenSourceScreen R86 分组、经验文件与 .long-horizon 任务/决策/模式/里程碑节点完成，门禁与 lh validate、索引校验通过，仅提交 .long-horizon/"
+      "LyricsOffsetStore.kt 提供本机持久化歌词偏移：全部歌曲偏移 + 单曲偏移叠加并夹紧 ±10 秒，支持 ±0.2s 调整、单曲/全部清除（保留全局）、单曲键本地 URI/在线归一化「歌名|歌手」、格式化「提前/延后/未调整/已调整 N 首」，SharedPreferences JSON 损坏回退默认且不联网",
+      "MediaPlayerScreen.kt 歌词页移除旧内存态 lyricOffsetMs，改为加载/保存持久化设置并按有效偏移渲染与回传 onInfo；保留 -0.2s/+0.2s/归零（只清单曲），新增摘要行与「偏移设置」弹窗（全局/单曲调整、已调整 N 首、本曲生效偏移）、「清除全部单曲偏移？」二次确认只清单曲并保留全局",
+      "工具中心仍 125 项、版本仍 2.6/26，不新增依赖/权限/Service/资产/路由，不调用 Voyage 在线接口、不复制 APK 代码/资源；静态测试 tools/test_round317_lyrics_offset.py 与 R86/R85 回归通过，改动 Kotlin 文件括号配平，未运行 Gradle 与平台浏览器",
+      "CHANGELOG_v2.6_R87.md、ROUND317 报告、README、AppVersion R87 公告、OpenSourceScreen R87 分组、经验文件与 .long-horizon 任务/决策/模式/里程碑节点完成，门禁与 lh validate、索引校验通过，仅提交 .long-horizon/"
     ],
     "completion_pct": 100,
-    "last_action": "R86 完成：MusicDailyPicks.kt/MusicDailyScreen.kt 落地，发现页/我的页入口、公告/开源分组/README/CHANGELOG/ROUND316/经验文件与四节点完成，test_round316 与 R85 回归通过，未编译",
-    "last_action_at": "2026-12-25T00:45:00",
+    "last_action": "R87 完成：LyricsOffsetStore.kt/MediaPlayerScreen.kt 落地歌词偏移持久化（全局+单曲）与偏移设置弹窗，公告/开源分组/README/CHANGELOG/ROUND317/经验文件与四节点完成，test_round317 与 R86/R85 回归通过，lh validate 49 节点/79 边通过，未编译",
+    "last_action_at": "2026-12-25T00:48:00",
     "errors": [],
     "should_continue": false,
     "completion_checks": [
       {
-        "criterion": "MusicDailyPicks.kt 提供本地每日推荐：合并本地曲库/收藏/播放历史候选，生成口味画像与确定性今日推荐，输出逐字理由文案，支持每日数量 10/20/30、探索比例 0/20/40、风格喜欢/不推荐、不推荐歌手/曲目、换一批与清除学习结果；偏好 JSON 存储损坏可回退默认值且不联网",
+        "criterion": "LyricsOffsetStore.kt 提供本机持久化歌词偏移：全部歌曲偏移 + 单曲偏移叠加并夹紧 ±10 秒，支持 ±0.2s 调整、单曲/全部清除（保留全局）、单曲键本地 URI/在线归一化「歌名|歌手」、格式化「提前/延后/未调整/已调整 N 首」，SharedPreferences JSON 损坏回退默认且不联网",
         "passed": true
       },
       {
-        "criterion": "MusicDailyScreen.kt 提供每日推荐页与发现页入口横幅：今日推荐主卡（播放/换一批）、推荐列表与反馈菜单、口味画像、风格偏好三态、立即识别（关键词估算并明确非声学识别）、推荐设置与清除确认；本地歌曲可入队播放，在线收藏单曲经 MusicPlaybackController 取链，无权限时引导授权且不崩溃",
+        "criterion": "MediaPlayerScreen.kt 歌词页移除旧内存态 lyricOffsetMs，改为加载/保存持久化设置并按有效偏移渲染与回传 onInfo；保留 -0.2s/+0.2s/归零（只清单曲），新增摘要行与「偏移设置」弹窗（全局/单曲调整、已调整 N 首、本曲生效偏移）、「清除全部单曲偏移？」二次确认只清单曲并保留全局",
         "passed": true
       },
       {
-        "criterion": "路由 QfRoutes.MUSIC_DAILY 在 MainScreen 以音乐配色注册，MusicMineScreen 与 MusicDiscoverScreen 均有入口；工具中心仍 125 项、版本仍 2.6/26；不新增依赖/权限/资产/Service，不调用 Voyage 在线接口；静态测试 tools/test_round316_music_daily_picks.py 与 R85 回归通过，改动 Kotlin 文件括号配平",
+        "criterion": "工具中心仍 125 项、版本仍 2.6/26，不新增依赖/权限/Service/资产/路由，不调用 Voyage 在线接口、不复制 APK 代码/资源；静态测试 tools/test_round317_lyrics_offset.py 与 R86/R85 回归通过，改动 Kotlin 文件括号配平，未运行 Gradle 与平台浏览器",
         "passed": true
       },
       {
-        "criterion": "CHANGELOG_v2.6_R86.md、ROUND316 报告、README、AppVersion R86 公告、OpenSourceScreen R86 分组、经验文件与 .long-horizon 任务/决策/模式/里程碑节点完成，门禁与 lh validate、索引校验通过，仅提交 .long-horizon/",
+        "criterion": "CHANGELOG_v2.6_R87.md、ROUND317 报告、README、AppVersion R87 公告、OpenSourceScreen R87 分组、经验文件与 .long-horizon 任务/决策/模式/里程碑节点完成，门禁与 lh validate、索引校验通过，仅提交 .long-horizon/",
         "passed": true
       }
     ]
