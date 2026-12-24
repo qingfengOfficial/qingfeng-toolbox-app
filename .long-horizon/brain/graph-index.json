@@ -22,7 +22,11 @@
         "milestone-20261224-h80d04",
         "task-20261224-r81lyricio",
         "decision-20261224-e81a01",
-        "milestone-20261224-h81d04"
+        "milestone-20261224-h81d04",
+        "task-20261224-r82float",
+        "decision-20261224-e82a01",
+        "pattern-20261224-g82c03",
+        "milestone-20261224-h82d04"
       ],
       "tags": [
         "清风工具箱",
@@ -463,6 +467,85 @@
         "未编译"
       ],
       "weight": 0.9
+    },
+    "task-20261224-r82float": {
+      "type": "task",
+      "title": "R82 Voyage 1.1.5 音乐悬浮球（收回 / 展开播放控制）",
+      "file": "brain/tasks/task-20261224-r82float.md",
+      "edges_out": [
+        "decision-20261224-e82a01",
+        "milestone-20261224-h82d04",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "milestone-20261224-h82d04"
+      ],
+      "tags": [
+        "R82",
+        "Voyage",
+        "音乐悬浮球",
+        "拖动",
+        "Compose",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "decision-20261224-e82a01": {
+      "type": "decision",
+      "title": "R82 以音乐模块内悬浮球落地 1.1.5 悬浮球字符串",
+      "file": "brain/decisions/decision-20261224-e82a01.md",
+      "edges_out": [
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "pattern-20261224-g82c03",
+        "task-20261224-r82float"
+      ],
+      "tags": [
+        "R82",
+        "Voyage",
+        "音乐悬浮球",
+        "取舍",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "pattern-20261224-g82c03": {
+      "type": "pattern",
+      "title": "模块内音乐悬浮球与窄迷你条角标入口模式",
+      "file": "brain/patterns/pattern-20261224-g82c03.md",
+      "edges_out": [
+        "decision-20261224-e82a01"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R82",
+        "模式",
+        "Compose",
+        "悬浮球",
+        "拖拽",
+        "窄布局",
+        "未编译"
+      ],
+      "weight": 0.8
+    },
+    "milestone-20261224-h82d04": {
+      "type": "milestone",
+      "title": "R82 音乐悬浮球源码与文档落地（未编译）",
+      "file": "brain/milestones/milestone-20261224-h82d04.md",
+      "edges_out": [
+        "task-20261224-r82float",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R82",
+        "里程碑",
+        "Voyage",
+        "音乐悬浮球",
+        "未编译"
+      ],
+      "weight": 0.9
     }
   },
   "edges": [
@@ -650,11 +733,46 @@
       "source": "milestone-20261224-h81d04",
       "target": "context-20261224-qfroot",
       "relation": "related"
+    },
+    {
+      "source": "task-20261224-r82float",
+      "target": "decision-20261224-e82a01",
+      "relation": "implements"
+    },
+    {
+      "source": "task-20261224-r82float",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "task-20261224-r82float",
+      "target": "milestone-20261224-h82d04",
+      "relation": "leads_to"
+    },
+    {
+      "source": "decision-20261224-e82a01",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "pattern-20261224-g82c03",
+      "target": "decision-20261224-e82a01",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261224-h82d04",
+      "target": "task-20261224-r82float",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261224-h82d04",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
     }
   ],
   "stats": {
-    "total_nodes": 25,
-    "total_edges": 37,
-    "last_updated": "2026-12-24T23:50:00"
+    "total_nodes": 29,
+    "total_edges": 44,
+    "last_updated": "2026-12-24T23:08:00"
   }
 }

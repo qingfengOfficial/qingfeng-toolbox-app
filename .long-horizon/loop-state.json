@@ -2,25 +2,25 @@
   "version": "2.0",
   "loop": {
     "status": "complete",
-    "task_id": "task-20261224-r81lyricio",
-    "task_description": "清风工具箱 v2.6 R81：按 Voyage 1.1.5 新增串移植歌词导出/导入闭环（播放页 + 歌词工坊 SAF 导入导出与导入校验），不运行 Gradle 编译/打包",
-    "started_at": "2026-12-24T23:10:00",
-    "iteration": 6,
+    "task_id": "task-20261224-r82float",
+    "task_description": "清风工具箱 v2.6 R82：按 Voyage 1.1.5 新增串移植音乐悬浮球（迷你条收回 / 圆形球拖动 / 展开播放控制面板），不运行 Gradle 编译/打包",
+    "started_at": "2026-12-24T23:00:00",
+    "iteration": 4,
     "max_iterations": 100,
     "subtasks": [
       {
         "id": 1,
-        "description": "新增 media/LyricTransfer.kt：LRC 导出构建、导入校验、SAF 读写、安全文件名与提示文案",
+        "description": "新增 media/MusicFloatingBall.kt：圆形悬浮球、展开控制面板、拖动边界纯函数与动效",
         "status": "done"
       },
       {
         "id": 2,
-        "description": "播放页歌词页接入导出（含空态提示）与本地歌词导入校验/反馈",
+        "description": "MediaMiniPlayer / MusicVoyageMiniPlayer 新增「收回悬浮球」入口（Voyage 行内按钮、其他主题封面角标）",
         "status": "done"
       },
       {
         "id": 3,
-        "description": "歌词工坊接入 SAF 导入/导出按钮、自动解析与状态提示",
+        "description": "MusicHomeScreen 接入悬浮球状态、显示切换、共享 requestNext、返回键分层与复位",
         "status": "done"
       },
       {
@@ -37,36 +37,36 @@
     ],
     "blocked_subtasks": [],
     "completion_criteria": [
-      "LyricTransfer.kt 提供 buildLrc/parseImport/readImport/writeExport/suggestedFileName，空歌词/无识别歌词/成功/失败文案与 Voyage 1.1.5 对应",
-      "播放页歌词页可导出当前歌词为 .lrc，空歌词提示“这首歌没有可导出的歌词”；导入本地歌词先校验，无法识别提示并保留原歌词绑定",
-      "歌词工坊可导入本地歌词自动解析、导出当前文本、处理空输入与错误提示",
-      "静态核对通过且未运行 Gradle；CHANGELOG_v2.6_R81、ROUND311 报告、README、AppVersion 公告、OpenSourceScreen、经验文件与 .long-horizon 节点/提交/门禁完成"
+      "MusicFloatingBall.kt 提供圆形可拖动悬浮球（展开播放控制）与紧凑控制面板（收回悬浮球），文案与 Voyage 1.1.5 两条新增串一致",
+      "MediaMiniPlayer 与 MusicVoyageMiniPlayer 均有「收回悬浮球」入口，且不破坏标准主题迷你条标题布局",
+      "MusicHomeScreen 可收起为悬浮球、展开控制、播放/暂停/下一首/打开播放器/关闭，返回键与无播放自动复位正确",
+      "静态核对通过且未运行 Gradle；CHANGELOG_v2.6_R82、ROUND312 报告、README、AppVersion 公告、OpenSourceScreen、经验文件与 .long-horizon 节点/提交/门禁完成"
     ],
     "completion_pct": 100,
-    "last_action": "R81 歌词导出/导入校验源码、静态核对、文档/公告/经验/长程图谱完成；未运行 Gradle 编译/打包/真机，未使用平台浏览器",
-    "last_action_at": "2026-12-24T23:55:00",
+    "last_action": "R82 音乐悬浮球源码、静态核对、文档/公告/经验/长程图谱完成；未运行 Gradle 编译/打包/真机，未使用平台浏览器",
+    "last_action_at": "2026-12-24T23:08:00",
     "errors": [],
     "should_continue": false,
     "completion_checks": [
       {
-        "criterion": "LyricTransfer.kt 提供 buildLrc/parseImport/readImport/writeExport/suggestedFileName，空歌词/无识别歌词/成功/失败文案与 Voyage 1.1.5 对应",
+        "criterion": "MusicFloatingBall.kt 提供圆形可拖动悬浮球（展开播放控制）与紧凑控制面板（收回悬浮球），文案与 Voyage 1.1.5 两条新增串一致",
         "passed": true,
-        "evidence": "LyricTransfer.kt 93 行实现 buildLrc/parseImport/readImport/writeExport/suggestedFileName 与 5 个文案常量；Voyage 1.1.5 strings.xml 行 7130-7132/7145 逐字一致；Python 镜像测试 LRC 时间格式/空串/负时间/换行/文件名替换与截断通过"
+        "evidence": "MusicFloatingBall.kt 309 行：58dp 圆球语义/onClickLabel 展开播放控制、268dp 面板右上角收回悬浮球、clampFloatingBallDrag 边界函数、AnimatedContent 动效；Voyage strings.xml 行 6691/6693 逐字一致"
       },
       {
-        "criterion": "播放页歌词页可导出当前歌词为 .lrc，空歌词提示“这首歌没有可导出的歌词”；导入本地歌词先校验，无法识别提示并保留原歌词绑定",
+        "criterion": "MediaMiniPlayer 与 MusicVoyageMiniPlayer 均有「收回悬浮球」入口，且不破坏标准主题迷你条标题布局",
         "passed": true,
-        "evidence": "MediaPlayerScreen.kt 歌词页新增 requestExportLyrics/lyricExporter/CreateDocument 导出与空态 EXPORT_EMPTY；lyricPicker 先 readImport 校验，失败 Toast IMPORT_EMPTY 并 return 不改绑定，成功才 bind + IMPORTED"
+        "evidence": "MediaMiniPlayer.kt 新增 onCollapseToBall 并通过 onCollapse 传 MusicVoyageMiniPlayer 的 26dp 行内按钮；标准/玻璃/iOS 分支改为封面 TopEnd 26dp 角标，操作行宽度不变；MusicVoyageComponents.kt onCollapse?.let 按钮"
       },
       {
-        "criterion": "歌词工坊可导入本地歌词自动解析、导出当前文本、处理空输入与错误提示",
+        "criterion": "MusicHomeScreen 可收起为悬浮球、展开控制、播放/暂停/下一首/打开播放器/关闭，返回键与无播放自动复位正确",
         "passed": true,
-        "evidence": "LyricsStudioScreen.kt 新增导入/导出按钮、OpenDocument/CreateDocument、导入后自动 parse(text)、错误/成功提示条；parse(text) 显式参数；265 行括号配平 OK"
+        "evidence": "MusicHomeScreen.kt：musicFloatingBall/musicFloatingExpanded rememberSaveable；AnimatedVisibility 条件切换；requestNext 共享；onToggle/onNext/onOpen/onClose 接线；LaunchedEffect(hasMiniPlayer) 复位；BackHandler 面板→球→迷你条→退出"
       },
       {
-        "criterion": "静态核对通过且未运行 Gradle；CHANGELOG_v2.6_R81、ROUND311 报告、README、AppVersion 公告、OpenSourceScreen、经验文件与 .long-horizon 节点/提交/门禁完成",
+        "criterion": "静态核对通过且未运行 Gradle；CHANGELOG_v2.6_R82、ROUND312 报告、README、AppVersion 公告、OpenSourceScreen、经验文件与 .long-horizon 节点/提交/门禁完成",
         "passed": true,
-        "evidence": "5 个改动 Kotlin 文件词法/括号检查 OK；接线与公告置顶 grep 核对通过；CHANGELOG_v2.6_R81/ROUND311/README/AppVersion/OpenSourceScreen/经验文件已更新；.long-horizon 4 节点/7 边 graph-index 25 节点 37 边；未运行任何 Gradle 任务"
+        "evidence": "4 个改动 Kotlin 文件及 AppVersion/OpenSourceScreen 括号配平 OK；grep 核对定义/调用/文案；Python 镜像 clampFloatingBallDrag 5 组断言通过；CHANGELOG_v2.6_R82/ROUND312/README/AppVersion/OpenSourceScreen/经验文件已写入；.long-horizon 4 节点/7 边、graph-index 29 节点 44 边；未运行任何 Gradle 任务"
       }
     ]
   },
