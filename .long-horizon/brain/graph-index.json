@@ -33,7 +33,10 @@
         "milestone-20261224-h83d04",
         "task-20261225-r86daily",
         "decision-20261225-e86a01",
-        "milestone-20261225-h86d04"
+        "milestone-20261225-h86d04",
+        "task-20261225-r88report",
+        "decision-20261225-e88a01",
+        "milestone-20261225-h88d04"
       ],
       "tags": [
         "清风工具箱",
@@ -959,6 +962,88 @@
         "未编译"
       ],
       "weight": 0.9
+    },
+    "task-20261225-r88report": {
+      "type": "task",
+      "title": "R88 Voyage 1.1.5 听歌报告（周 / 月 / 年 + 本地分享图）",
+      "file": "brain/tasks/task-20261225-r88report.md",
+      "edges_out": [
+        "decision-20261225-e88a01",
+        "milestone-20261225-h88d04",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "milestone-20261225-h88d04"
+      ],
+      "tags": [
+        "R88",
+        "Voyage",
+        "听歌报告",
+        "音乐",
+        "Room",
+        "Compose",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "decision-20261225-e88a01": {
+      "type": "decision",
+      "title": "R88 以本机播放会话 + 本地 Canvas 分享图落地 music_report_*",
+      "file": "brain/decisions/decision-20261225-e88a01.md",
+      "edges_out": [
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261225-r88report",
+        "pattern-20261225-g88c03"
+      ],
+      "tags": [
+        "R88",
+        "Voyage",
+        "听歌报告",
+        "取舍",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "pattern-20261225-g88c03": {
+      "type": "pattern",
+      "title": "本地数据报告：只读 Room 投影 + 纯 Kotlin 聚合 + Canvas 卡片 + 既有 FileProvider 分享",
+      "file": "brain/patterns/pattern-20261225-g88c03.md",
+      "edges_out": [
+        "decision-20261225-e88a01"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R88",
+        "模式",
+        "Room",
+        "Canvas",
+        "FileProvider",
+        "听歌报告",
+        "未编译"
+      ],
+      "weight": 0.8
+    },
+    "milestone-20261225-h88d04": {
+      "type": "milestone",
+      "title": "R88 听歌报告（周 / 月 / 年 + 本地分享图）源码与文档落地（未编译）",
+      "file": "brain/milestones/milestone-20261225-h88d04.md",
+      "edges_out": [
+        "task-20261225-r88report",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261225-r88report"
+      ],
+      "tags": [
+        "R88",
+        "里程碑",
+        "Voyage",
+        "听歌报告",
+        "未编译"
+      ],
+      "weight": 0.9
     }
   },
   "edges": [
@@ -1356,11 +1441,46 @@
       "source": "milestone-20261225-h87d04",
       "target": "context-20261224-qfroot",
       "relation": "related"
+    },
+    {
+      "source": "task-20261225-r88report",
+      "target": "decision-20261225-e88a01",
+      "relation": "implements"
+    },
+    {
+      "source": "task-20261225-r88report",
+      "target": "milestone-20261225-h88d04",
+      "relation": "leads_to"
+    },
+    {
+      "source": "task-20261225-r88report",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "decision-20261225-e88a01",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "pattern-20261225-g88c03",
+      "target": "decision-20261225-e88a01",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261225-h88d04",
+      "target": "task-20261225-r88report",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261225-h88d04",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
     }
   ],
   "stats": {
-    "total_nodes": 49,
-    "total_edges": 79,
-    "last_updated": "2026-12-25T00:44:00"
+    "total_nodes": 53,
+    "total_edges": 86,
+    "last_updated": "2026-12-25T00:59:15"
   }
 }

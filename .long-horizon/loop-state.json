@@ -2,30 +2,30 @@
   "version": "2.0",
   "loop": {
     "status": "complete",
-    "task_id": "task-20261225-r87lyrics",
-    "task_description": "清风工具箱 v2.6 R87：参考 Voyage 1.1.5 music_lyrics_offset_* 把播放页歌词偏移升级为本机持久化（全部歌曲偏移 + 单曲偏移 + 偏移设置弹窗 + 清除全部单曲偏移二次确认），不运行 Gradle 编译/打包、不使用平台浏览器",
-    "started_at": "2026-12-25T00:44:00",
+    "task_id": "task-20261225-r88report",
+    "task_description": "清风工具箱 v2.6 R88：按 Voyage 1.1.5 music_report_*（33 条）落地本机听歌报告（周/月/年 + 本地 Canvas 分享图），复用 Room preview_usage 只读会话，不运行 Gradle、不使用平台浏览器",
+    "started_at": "2026-12-25T00:59:15",
     "iteration": 1,
     "max_iterations": 100,
     "subtasks": [
       {
         "id": 1,
-        "description": "新增 media/LyricsOffsetStore.kt：Voyage 文案常量、全局/单曲偏移模型与清洗、单曲键归一化、格式化、SharedPreferences JSON 存储与损坏回退",
+        "description": "新增 media/MusicReport.kt：Voyage music_report_* 文本常量、周/月/年区间、偏移夹紧、聚合模型与上期对比",
         "status": "done"
       },
       {
         "id": 2,
-        "description": "修改 media/MediaPlayerScreen.kt：LyricsPage 移除旧内存态偏移，接入持久化加载/保存、快捷行摘要行与 LyricsOffsetSettingsDialog/LyricsOffsetAdjustBlock 及清除全部单曲偏移确认",
+        "description": "新增 media/MusicReportImage.kt：本地 Canvas 1080x1440 分享图与既有 FileProvider 分享 Intent",
         "status": "done"
       },
       {
         "id": 3,
-        "description": "编写 tools/test_round317_lyrics_offset.py 并做静态与 R86/R85 回归核对；放宽 R86 测试 README 标题断言以适配 R87 标题",
+        "description": "新增 media/MusicReportScreen.kt 并接线 PreviewUsageDao/Repository/Gateway、QfRoutes、MainScreen、MusicMineScreen",
         "status": "done"
       },
       {
         "id": 4,
-        "description": "更新 CHANGELOG/ROUND317 报告/README/AppVersion 公告/OpenSourceScreen 分组/经验文件与 .long-horizon 节点/门禁（不编译）",
+        "description": "编写 tools/test_round318_music_report.py、放宽 R87 README 标题断言、更新文档/公告/开源分组/经验与 .long-horizon 收尾（不编译）",
         "status": "done"
       }
     ],
@@ -37,31 +37,31 @@
     ],
     "blocked_subtasks": [],
     "completion_criteria": [
-      "LyricsOffsetStore.kt 提供本机持久化歌词偏移：全部歌曲偏移 + 单曲偏移叠加并夹紧 ±10 秒，支持 ±0.2s 调整、单曲/全部清除（保留全局）、单曲键本地 URI/在线归一化「歌名|歌手」、格式化「提前/延后/未调整/已调整 N 首」，SharedPreferences JSON 损坏回退默认且不联网",
-      "MediaPlayerScreen.kt 歌词页移除旧内存态 lyricOffsetMs，改为加载/保存持久化设置并按有效偏移渲染与回传 onInfo；保留 -0.2s/+0.2s/归零（只清单曲），新增摘要行与「偏移设置」弹窗（全局/单曲调整、已调整 N 首、本曲生效偏移）、「清除全部单曲偏移？」二次确认只清单曲并保留全局",
-      "工具中心仍 125 项、版本仍 2.6/26，不新增依赖/权限/Service/资产/路由，不调用 Voyage 在线接口、不复制 APK 代码/资源；静态测试 tools/test_round317_lyrics_offset.py 与 R86/R85 回归通过，改动 Kotlin 文件括号配平，未运行 Gradle 与平台浏览器",
-      "CHANGELOG_v2.6_R87.md、ROUND317 报告、README、AppVersion R87 公告、OpenSourceScreen R87 分组、经验文件与 .long-horizon 任务/决策/模式/里程碑节点完成，门禁与 lh validate、索引校验通过，仅提交 .long-horizon/"
+      "MusicReport.kt 按 Voyage 1.1.5 music_report_*（实读 33 条）落地文本与纯 Kotlin 聚合：周/月/年周期、周一为周起点、offset -600..0 夹紧、跨年周标签、播放次数/分钟向上取整/活跃天数/歌曲/歌手/新歌/新歌手、Top 5 歌曲与歌手、第一首/听得最多的一天/最晚的一次/单曲循环、时段 6 段/星期 7 段/月份 12 段、上期 up/down/flat 对比、空态，不联网不调用 Voyage 接口",
+      "MusicReportScreen.kt / MusicReportImage.kt 与接线落地：复用 preview_usage 的 media 会话（新只读 DAO/Gateway 投影，不改 schema/DB 版本）与 PlayHistory 歌手回填；周/月/年切换、上下期边界、加载/失败/空态/有数据；MusicMine 入口与 MainScreen 路由；Canvas 1080x1440 PNG 写入 cache/logs/music_report 并复用既有 FileProvider 分享；工具中心仍 125 项、版本仍 2.6/26，未新增依赖/权限/Service/资产，未复制 APK 代码/资源",
+      "tools/test_round318_music_report.py 全部通过（Voyage 33 条逐字、静态契约、Python 镜像聚合、Room/页面/分享图/文档/节点检查）；R87/R86/R85 回归通过；改动 Kotlin 文件词法括号配平；未运行 Gradle 编译/单测/打包、未真机、未使用平台浏览器",
+      "CHANGELOG_v2.6_R88.md、reports/ROUND318_R88_VOYAGE_MUSIC_REPORT_20261225.md、README、AppVersion R88 公告、OpenSourceScreen R88 分组、经验文件与 .long-horizon 四节点/graph-index/loop-state 完成；lh validate、长任务门禁 --can-stop、校验索引.py 通过；仅提交 .long-horizon/"
     ],
     "completion_pct": 100,
-    "last_action": "R87 完成：LyricsOffsetStore.kt/MediaPlayerScreen.kt 落地歌词偏移持久化（全局+单曲）与偏移设置弹窗，公告/开源分组/README/CHANGELOG/ROUND317/经验文件与四节点完成，test_round317 与 R86/R85 回归通过，lh validate 49 节点/79 边通过，未编译",
-    "last_action_at": "2026-12-25T00:48:00",
+    "last_action": "R88 完成：MusicReport/MusicReportImage/MusicReportScreen 与 Room 只读投影、路由/入口、公告/开源分组/README/CHANGELOG/ROUND318/经验文件与四节点完成；test_round318 与 R87/R86/R85 回归通过；lh validate 53 节点/86 边通过；校验索引通过；未编译",
+    "last_action_at": "2026-12-25T01:00:00",
     "errors": [],
     "should_continue": false,
     "completion_checks": [
       {
-        "criterion": "LyricsOffsetStore.kt 提供本机持久化歌词偏移：全部歌曲偏移 + 单曲偏移叠加并夹紧 ±10 秒，支持 ±0.2s 调整、单曲/全部清除（保留全局）、单曲键本地 URI/在线归一化「歌名|歌手」、格式化「提前/延后/未调整/已调整 N 首」，SharedPreferences JSON 损坏回退默认且不联网",
+        "criterion": "MusicReport.kt 按 Voyage 1.1.5 music_report_*（实读 33 条）落地文本与纯 Kotlin 聚合：周/月/年周期、周一为周起点、offset -600..0 夹紧、跨年周标签、播放次数/分钟向上取整/活跃天数/歌曲/歌手/新歌/新歌手、Top 5 歌曲与歌手、第一首/听得最多的一天/最晚的一次/单曲循环、时段 6 段/星期 7 段/月份 12 段、上期 up/down/flat 对比、空态，不联网不调用 Voyage 接口",
         "passed": true
       },
       {
-        "criterion": "MediaPlayerScreen.kt 歌词页移除旧内存态 lyricOffsetMs，改为加载/保存持久化设置并按有效偏移渲染与回传 onInfo；保留 -0.2s/+0.2s/归零（只清单曲），新增摘要行与「偏移设置」弹窗（全局/单曲调整、已调整 N 首、本曲生效偏移）、「清除全部单曲偏移？」二次确认只清单曲并保留全局",
+        "criterion": "MusicReportScreen.kt / MusicReportImage.kt 与接线落地：复用 preview_usage 的 media 会话（新只读 DAO/Gateway 投影，不改 schema/DB 版本）与 PlayHistory 歌手回填；周/月/年切换、上下期边界、加载/失败/空态/有数据；MusicMine 入口与 MainScreen 路由；Canvas 1080x1440 PNG 写入 cache/logs/music_report 并复用既有 FileProvider 分享；工具中心仍 125 项、版本仍 2.6/26，未新增依赖/权限/Service/资产，未复制 APK 代码/资源",
         "passed": true
       },
       {
-        "criterion": "工具中心仍 125 项、版本仍 2.6/26，不新增依赖/权限/Service/资产/路由，不调用 Voyage 在线接口、不复制 APK 代码/资源；静态测试 tools/test_round317_lyrics_offset.py 与 R86/R85 回归通过，改动 Kotlin 文件括号配平，未运行 Gradle 与平台浏览器",
+        "criterion": "tools/test_round318_music_report.py 全部通过（Voyage 33 条逐字、静态契约、Python 镜像聚合、Room/页面/分享图/文档/节点检查）；R87/R86/R85 回归通过；改动 Kotlin 文件词法括号配平；未运行 Gradle 编译/单测/打包、未真机、未使用平台浏览器",
         "passed": true
       },
       {
-        "criterion": "CHANGELOG_v2.6_R87.md、ROUND317 报告、README、AppVersion R87 公告、OpenSourceScreen R87 分组、经验文件与 .long-horizon 任务/决策/模式/里程碑节点完成，门禁与 lh validate、索引校验通过，仅提交 .long-horizon/",
+        "criterion": "CHANGELOG_v2.6_R88.md、reports/ROUND318_R88_VOYAGE_MUSIC_REPORT_20261225.md、README、AppVersion R88 公告、OpenSourceScreen R88 分组、经验文件与 .long-horizon 四节点/graph-index/loop-state 完成；lh validate、长任务门禁 --can-stop、校验索引.py 通过；仅提交 .long-horizon/",
         "passed": true
       }
     ]
