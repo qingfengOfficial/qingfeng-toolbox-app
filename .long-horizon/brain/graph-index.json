@@ -36,7 +36,10 @@
         "milestone-20261225-h86d04",
         "task-20261225-r88report",
         "decision-20261225-e88a01",
-        "milestone-20261225-h88d04"
+        "milestone-20261225-h88d04",
+        "task-20261225-r89sleep",
+        "decision-20261225-e89a01",
+        "milestone-20261225-h89d04"
       ],
       "tags": [
         "清风工具箱",
@@ -1044,6 +1047,88 @@
         "未编译"
       ],
       "weight": 0.9
+    },
+    "task-20261225-r89sleep": {
+      "type": "task",
+      "title": "R89 Voyage 1.1.5 睡眠定时增强（渐弱 / 结束前提醒 / 延长与重新定时）",
+      "file": "brain/tasks/task-20261225-r89sleep.md",
+      "edges_out": [
+        "decision-20261225-e89a01",
+        "milestone-20261225-h89d04",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "milestone-20261225-h89d04"
+      ],
+      "tags": [
+        "R89",
+        "Voyage",
+        "睡眠定时",
+        "渐弱",
+        "通知",
+        "Compose",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "decision-20261225-e89a01": {
+      "type": "decision",
+      "title": "R89 以进程内计时器增强 + 既有通知渠道落地 music_sleep_*",
+      "file": "brain/decisions/decision-20261225-e89a01.md",
+      "edges_out": [
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261225-r89sleep",
+        "pattern-20261225-g89c03"
+      ],
+      "tags": [
+        "R89",
+        "Voyage",
+        "睡眠定时",
+        "取舍",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "pattern-20261225-g89c03": {
+      "type": "pattern",
+      "title": "播放器本地计时增强：纯 Kotlin 模型 + @Volatile 动态终点 + 既有通知渠道 + 旧重载兼容",
+      "file": "brain/patterns/pattern-20261225-g89c03.md",
+      "edges_out": [
+        "decision-20261225-e89a01"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R89",
+        "模式",
+        "Compose",
+        "计时器",
+        "通知",
+        "睡眠定时",
+        "未编译"
+      ],
+      "weight": 0.8
+    },
+    "milestone-20261225-h89d04": {
+      "type": "milestone",
+      "title": "R89 睡眠定时增强（渐弱 / 结束前提醒 / 延长与重新定时）源码与文档落地（未编译）",
+      "file": "brain/milestones/milestone-20261225-h89d04.md",
+      "edges_out": [
+        "task-20261225-r89sleep",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261225-r89sleep"
+      ],
+      "tags": [
+        "R89",
+        "里程碑",
+        "Voyage",
+        "睡眠定时",
+        "未编译"
+      ],
+      "weight": 0.9
     }
   },
   "edges": [
@@ -1476,11 +1561,46 @@
       "source": "milestone-20261225-h88d04",
       "target": "context-20261224-qfroot",
       "relation": "related"
+    },
+    {
+      "source": "task-20261225-r89sleep",
+      "target": "decision-20261225-e89a01",
+      "relation": "implements"
+    },
+    {
+      "source": "task-20261225-r89sleep",
+      "target": "milestone-20261225-h89d04",
+      "relation": "leads_to"
+    },
+    {
+      "source": "task-20261225-r89sleep",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "decision-20261225-e89a01",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "pattern-20261225-g89c03",
+      "target": "decision-20261225-e89a01",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261225-h89d04",
+      "target": "task-20261225-r89sleep",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261225-h89d04",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
     }
   ],
   "stats": {
-    "total_nodes": 53,
-    "total_edges": 86,
-    "last_updated": "2026-12-25T00:59:15"
+    "total_nodes": 57,
+    "total_edges": 93,
+    "last_updated": "2026-12-25T01:21:30"
   }
 }
