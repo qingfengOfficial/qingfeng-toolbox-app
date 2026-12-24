@@ -8,13 +8,15 @@
       "file": "brain/context/context-20261224-qfroot.md",
       "edges_out": [
         "task-20261224-r77all",
-        "task-20261224-r78life"
+        "task-20261224-r78life",
+        "task-20261224-r79life"
       ],
       "edges_in": [
         "decision-20261224-ec69f9",
         "milestone-20261224-3f1235",
         "decision-20261224-a78c01",
-        "milestone-20261224-c78c03"
+        "milestone-20261224-c78c03",
+        "milestone-20261224-h79d04"
       ],
       "tags": [
         "清风工具箱",
@@ -168,6 +170,109 @@
         "Voyage"
       ],
       "weight": 0.9
+    },
+    "task-20261224-r79life": {
+      "type": "task",
+      "title": "R79 GitHub 开源清单生活技能直移",
+      "file": "brain/tasks/task-20261224-r79life.md",
+      "edges_out": [
+        "decision-20261224-e79a01",
+        "milestone-20261224-h79d04"
+      ],
+      "edges_in": [
+        "context-20261224-qfroot",
+        "lesson-20261224-f79b02"
+      ],
+      "tags": [
+        "R79",
+        "开源清单",
+        "生活技能",
+        "iztro",
+        "najia",
+        "FoodGuard",
+        "opencosmetics",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "decision-20261224-e79a01": {
+      "type": "decision",
+      "title": "R79 只从 GitHub 开源清单直移，不搬 Voyage 在线接口",
+      "file": "brain/decisions/decision-20261224-e79a01.md",
+      "edges_out": [
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261224-r79life",
+        "pattern-20261224-g79c03"
+      ],
+      "tags": [
+        "R79",
+        "开源清单",
+        "直移上游",
+        "离线",
+        "边界",
+        "不编译"
+      ],
+      "weight": 0.9
+    },
+    "lesson-20261224-f79b02": {
+      "type": "lesson",
+      "title": "R79 跨语言移植要逐项核对数值表与语义",
+      "file": "brain/lessons/lesson-20261224-f79b02.md",
+      "edges_out": [
+        "task-20261224-r79life"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R79",
+        "踩坑",
+        "FoodGuard",
+        "NOVA",
+        "静态核对",
+        "Kotlin",
+        "QuickJS"
+      ],
+      "weight": 0.8
+    },
+    "pattern-20261224-g79c03": {
+      "type": "pattern",
+      "title": "未编译跨语言移植的四件套验证配方",
+      "file": "brain/patterns/pattern-20261224-g79c03.md",
+      "edges_out": [
+        "decision-20261224-e79a01"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R79",
+        "验证配方",
+        "Kotlin",
+        "镜像测试",
+        "SQLite",
+        "QuickJS",
+        "静态核对"
+      ],
+      "weight": 0.8
+    },
+    "milestone-20261224-h79d04": {
+      "type": "milestone",
+      "title": "R79 三项开源生活技能源码与文档落地（未编译）",
+      "file": "brain/milestones/milestone-20261224-h79d04.md",
+      "edges_out": [
+        "task-20261224-r79life",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261224-r79life"
+      ],
+      "tags": [
+        "R79",
+        "里程碑",
+        "开源清单",
+        "生活技能",
+        "未编译"
+      ],
+      "weight": 0.9
     }
   },
   "edges": [
@@ -245,11 +350,46 @@
       "source": "task-20261224-r78life",
       "target": "milestone-20261224-c78c03",
       "relation": "leads_to"
+    },
+    {
+      "source": "context-20261224-qfroot",
+      "target": "task-20261224-r79life",
+      "relation": "related"
+    },
+    {
+      "source": "task-20261224-r79life",
+      "target": "decision-20261224-e79a01",
+      "relation": "implements"
+    },
+    {
+      "source": "task-20261224-r79life",
+      "target": "milestone-20261224-h79d04",
+      "relation": "leads_to"
+    },
+    {
+      "source": "milestone-20261224-h79d04",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "lesson-20261224-f79b02",
+      "target": "task-20261224-r79life",
+      "relation": "learned_from"
+    },
+    {
+      "source": "pattern-20261224-g79c03",
+      "target": "decision-20261224-e79a01",
+      "relation": "related"
+    },
+    {
+      "source": "decision-20261224-e79a01",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
     }
   ],
   "stats": {
-    "total_nodes": 11,
-    "total_edges": 15,
-    "last_updated": "2026-12-24T12:40:00"
+    "total_nodes": 16,
+    "total_edges": 22,
+    "last_updated": "2026-12-24T14:10:00"
   }
 }

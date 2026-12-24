@@ -2,40 +2,40 @@
   "version": "2.0",
   "loop": {
     "status": "complete",
-    "task_id": "task-20261224-r78life",
-    "task_description": "清风工具箱 v2.6 R78：按 Voyage 1.1.4 生活分类与旧版生活清单，移植离线核心生活功能（经期/BMI/木鱼/人生小格/黄历/万年历/亲戚/弹幕/计分/订阅/秒表/菜谱/生活百宝箱），不运行 Gradle 编译/打包",
-    "started_at": "2026-12-24T09:20:00",
-    "iteration": 2,
+    "task_id": "task-20261224-r79lifeskill",
+    "task_description": "清风工具箱 v2.6 R79：按 Voyage 1.1.4 GitHub 开源项目清单，直接移植生活技能：iztro 紫微斗数、bopo/najia 六爻纳甲、FoodGuard/opencosmetics 配料成分分析；不运行 Gradle 编译/打包",
+    "started_at": "2026-12-24T12:48:00",
+    "iteration": 12,
     "max_iterations": 100,
     "subtasks": [
       {
         "id": 1,
-        "description": "盘点 Voyage 1.1.4 LIFE 分类、旧版生活清单与清风缺口",
+        "description": "清点并落盘 iztro/najia/FoodGuard/opencosmetics 上游资产与许可证",
         "status": "done"
       },
       {
         "id": 2,
-        "description": "建立 LifeCommon 本地存储/页面骨架与 HowToCook 离线菜谱资产",
+        "description": "实现 iztro 2.6.5 QuickJS 引擎与紫微斗数页面",
         "status": "done"
       },
       {
         "id": 3,
-        "description": "实现经期/BMI/木鱼/人生小格/黄历/万年历页面",
+        "description": "按 bopo/najia 源码移植六爻纳甲引擎与页面",
         "status": "done"
       },
       {
         "id": 4,
-        "description": "实现亲戚称谓/手持弹幕/计分板/订阅/秒表/菜谱/百宝箱页面",
+        "description": "移植 FoodGuard/opencosmetics 配料成分分析与页面",
         "status": "done"
       },
       {
         "id": 5,
-        "description": "路由、工具中心、快捷工具与白名单接线并静态核对",
+        "description": "完成路由/工具中心/白名单接线与静态核对",
         "status": "done"
       },
       {
         "id": 6,
-        "description": "更新 CHANGELOG/README/公告/报告/经验与长程图谱，交付文档",
+        "description": "更新 CHANGELOG/README/公告/开源页/THIRD_PARTY_NOTICES/报告/经验/长程图谱",
         "status": "done"
       }
     ],
@@ -49,42 +49,42 @@
     ],
     "blocked_subtasks": [],
     "completion_criteria": [
-      "至少 12 组生活功能页面有真实本地逻辑与持久化，不造假数据",
-      "HowToCook 374 条菜谱离线资产打包至 assets/life 并可解析展示",
-      "QfRoutes/MainScreen/MainActivity/ToolsScreen 四处接线一致",
-      "所有新增 Kotlin 通过括号/词法静态核对；未授权不运行 Gradle，报告如实标注静态核对不能替代编译",
-      "CHANGELOG/README/公告/报告/经验/.long-horizon 已更新并交付文档链接"
+      "新增紫微斗数、六爻纳甲、配料成分分析 3 个生活技能入口与页面，均有真实离线核心逻辑",
+      "iztro 2.6.5 UMD 脚本、FoodGuard DB、opencosmetics INCI 映射、najia 卦辞资产已打包且许可证成对落盘",
+      "QfRoutes/MainScreen/MainActivity/ToolsScreen 四处接线一致，LifeSkillScreen 可调度 3 个工具",
+      "所有新增 Kotlin 通过括号/词法静态核对，Node/Python 抽样验证上游算法；未授权不运行 Gradle，报告如实注明静态核对不能替代编译",
+      "CHANGELOG_v2.6_R79、ROUND309 报告、README、AppVersion 公告、OpenSourceScreen、THIRD_PARTY_NOTICES、经验与 .long-horizon 已更新并交付"
     ],
     "completion_pct": 100,
-    "last_action": "R78 收尾：13 组生活工具源码与本地持久化、HowToCook 374 条离线资产、四处路由接线、许可证/CHANGELOG/报告/公告/README/开源页/经验/图谱全部完成；静态词法、路由一致性与 lunar/图标 API 核对通过，未运行 Gradle。",
-    "last_action_at": "2026-12-24T12:45:00",
+    "last_action": "R79 三项生活技能源码/资产/接线/文档/经验/图谱完成；静态核对通过，未运行 Gradle 编译/打包/真机（未授权）",
+    "last_action_at": "2026-12-24T14:15:00",
     "errors": [],
     "should_continue": false,
     "completion_checks": [
       {
-        "criterion": "至少 12 组生活功能页面有真实本地逻辑与持久化，不造假数据",
+        "criterion": "新增紫微斗数、六爻纳甲、配料成分分析 3 个生活技能入口与页面，均有真实离线核心逻辑",
         "passed": true,
-        "evidence": "life/ 13 个工具入口 + LifeCommon/LifeVoyageScreen；SharedPreferences/JSON 本地逻辑，未编译"
+        "evidence": "ZiweiEngine/Screen(QuickJS+iztro 2.6.5 UMD)、NajiaEngine/Screen(逐函数移植 najia 2.0.1)、IngredientEngine/Screen(FoodGuard SQLite+opencosmetics INCI)、LifeSkillScreen 调度；Node/Python 真实运行验证"
       },
       {
-        "criterion": "HowToCook 374 条菜谱离线资产打包至 assets/life 并可解析展示",
+        "criterion": "iztro 2.6.5 UMD 脚本、FoodGuard DB、opencosmetics INCI 映射、najia 卦辞资产已打包且许可证成对落盘",
         "passed": true,
-        "evidence": "assets/life/howtocook_recipes.json 374 条 476292 bytes 10 分类，SHA-256 41e61cb8...；RecipeScreen assets.open 解析"
+        "evidence": "assets/life 4 个资产与 licenses/＋assets/licenses/ 四组 MIT 成对落盘；行数/字节/SHA-256 已核"
       },
       {
-        "criterion": "QfRoutes/MainScreen/MainActivity/ToolsScreen 四处接线一致",
+        "criterion": "QfRoutes/MainScreen/MainActivity/ToolsScreen 四处接线一致，LifeSkillScreen 可调度 3 个工具",
         "passed": true,
-        "evidence": "QfRoutes 13 常量 + MainScreen 13 composable + ToolsScreen 13 ToolItem + MainActivity life_voyage 白名单；脚本检查一致，ToolItem 115"
+        "evidence": "QfRoutes LIFE_SKILL_PREFIX+3 常量+IDs；MainScreen 3 composable；MainActivity isLifeSkill；ToolsScreen 118 个 ToolItem 且路由去重 118"
       },
       {
-        "criterion": "所有新增 Kotlin 通过括号/词法静态核对；未授权不运行 Gradle，报告如实标注静态核对不能替代编译",
+        "criterion": "所有新增 Kotlin 通过括号/词法静态核对，Node/Python 抽样验证上游算法；未授权不运行 Gradle，报告如实注明静态核对不能替代编译",
         "passed": true,
-        "evidence": "14 文件括号配对通过；修复 LifeChip 尾随 lambda、items 遮蔽、LazyColumn fillMaxSize；lunar jar/图标类核对；未运行 Gradle"
+        "evidence": "7 个新 Kotlin 文件去字符串/注释括号配平通过；najia 4096 组镜像对齐、iztro Node 实测、FoodGuard schema/常量核对并修 NOVA 扣分与 ruleAdjust、INCI 抽样；未运行 Gradle，文档已注明静态核对不能替代编译"
       },
       {
-        "criterion": "CHANGELOG/README/公告/报告/经验/.long-horizon 已更新并交付文档链接",
+        "criterion": "CHANGELOG_v2.6_R79、ROUND309 报告、README、AppVersion 公告、OpenSourceScreen、THIRD_PARTY_NOTICES、经验与 .long-horizon 已更新并交付",
         "passed": true,
-        "evidence": "CHANGELOG_v2.6_R78.md、ROUND308 报告、README、AppVersion 公告、OpenSourceScreen、THIRD_PARTY_NOTICES 39、experience、图谱 5 节点已更新"
+        "evidence": "CHANGELOG_v2.6_R79.md、ROUND309_R79 报告、README、AppVersion R79 公告、OpenSourceScreen R79 分组、THIRD_PARTY_NOTICES 第四十节、experience/qingfeng-toolbox-r79-life-skill-open-source-port.md、.long-horizon 5 节点+7 边；待 present_files 交付"
       }
     ]
   },
