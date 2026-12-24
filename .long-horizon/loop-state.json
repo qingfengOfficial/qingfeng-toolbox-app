@@ -2,71 +2,66 @@
   "version": "2.0",
   "loop": {
     "status": "complete",
-    "task_id": "task-20261224-r84video",
-    "task_description": "清风工具箱 v2.6 R84：按 Voyage 1.1.5 floating_window_* 五条文案在清风影厅落地页面内可拖动视频小窗（复用同一 ExoPlayer），不运行 Gradle 编译/打包",
-    "started_at": "2026-12-24T23:40:00",
+    "task_id": "task-20261224-r85radio",
+    "task_description": "清风工具箱 v2.6 R85：按 Voyage 1.1.5 radio_floating_ball_* 落地自有在线电台模块与页面内电台悬浮球（公开 Radio Browser 目录 + 本机收藏/最近/自定义 + 单一 ExoPlayer + 定时关闭），不运行 Gradle 编译/打包",
+    "started_at": "2026-12-24T23:50:00",
     "iteration": 4,
     "max_iterations": 100,
     "subtasks": [
       {
         "id": 1,
-        "description": "新增 media/VideoFloatingWindow.kt：五条文案常量、边界/夹紧纯函数、同一 ExoPlayer 的 PlayerView 复用、拖动、放大/恢复、控件显隐、播放/暂停、返回/关闭",
+        "description": "新增 media/RadioStations.kt：电台模型、URL 校验、Radio Browser 三镜像客户端、SharedPreferences 收藏/最近/自定义存储（100/30/50）",
         "status": "done"
       },
       {
         "id": 2,
-        "description": "VideoCenterScreen 接入小窗状态、播放页条件、两处入口、Box 叠层、返回键与关闭保存进度（不重载媒体）",
+        "description": "新增 media/RadioFloatingBall.kt 与 media/RadioScreen.kt：四条悬浮球文案、拖拽夹紧、268dp 面板、单一 ExoPlayer、五分段、搜索、自定义电台、定时关闭、迷你条与悬浮球接线",
         "status": "done"
       },
       {
         "id": 3,
-        "description": "静态核对（词法括号配平、grep 接线/文案、Python 镜像边界与夹紧）并编写 tools/test_round314_video_floating_window.py",
+        "description": "接线 QfRoutes.TOOL_RADIO、ToolsScreen 在线电台（124→125）、MainScreen 路由；编写 tools/test_round315_radio_voyage.py 并做词法与回归静态核对",
         "status": "done"
       },
       {
         "id": 4,
-        "description": "更新 CHANGELOG_v2.6_R84、ROUND314 报告、README、AppVersion 公告、OpenSourceScreen、经验文件与 .long-horizon 节点/门禁提交（不编译）",
+        "description": "更新 CHANGELOG_v2.6_R85、ROUND315 报告、README、AppVersion 公告、OpenSourceScreen 分组、经验文件与 .long-horizon 节点/门禁提交（不编译）",
         "status": "done"
       }
     ],
-    "completed_subtasks": [
-      1,
-      2,
-      3,
-      4
-    ],
+    "completed_subtasks": [1, 2, 3, 4],
     "blocked_subtasks": [],
     "completion_criteria": [
-      "VideoFloatingWindow.kt 提供五条 Voyage 1.1.5 视频小窗文案、可拖动小窗、放大/恢复默认大小、隐藏/显示控制、播放/暂停、返回播放页与关闭，并复用传入的同一 ExoPlayer（无新建播放器）",
-      "VideoCenterScreen.kt 在普通控制行与全屏底栏均提供视频小窗入口；进入小窗时隐藏播放页而保留 currentEntry 与浏览页（不重载媒体），Box 叠层位于浏览 Scaffold 之后并避让底栏；返回键按全屏→小窗→退出播放处理，关闭小窗保存进度并暂停",
-      "未新增依赖、权限、Service 或工具（工具中心仍 124），版本仍 2.6 / 26；未申请 SYSTEM_ALERT_WINDOW 或修改既有系统画中画；小窗仅限影厅页面内且文档如实说明限制",
-      "静态核对通过且未运行 Gradle：tools/test_round314_video_floating_window.py 通过、4 个改动 Kotlin 文件词法配平；CHANGELOG_v2.6_R84、ROUND314 报告、README、AppVersion 公告、OpenSourceScreen 分组、经验文件与 .long-horizon 节点/门禁/提交完成"
+      "RadioStations.kt 提供真实公开 Radio Browser 目录客户端（de1/nl1/at1 回退，国内 countrycode=CN，名称搜索 URL 编码，url_resolved 回退 url，按流去重上限 60，仅 http/https 校验）与本机收藏/最近/自定义存储（上限 100/30/50，损坏 JSON 容错）；不调用 Voyage 在线接口",
+      "RadioFloatingBall.kt 四条文案逐字对应 Voyage 1.1.5 行 10005–10008；58dp 圆形球可拖动并复用 clampFloatingBallDrag，展开 268dp 面板，支持收回悬浮球 / 展开播放控制 / 打开播放器 / 关闭悬浮球与播放暂停，不持有或新建 ExoPlayer",
+      "RadioScreen.kt 页面内仅一个 ExoPlayer 且在 DisposableEffect 中释放；支持国内/国际/收藏/最近/自定义五分段、搜索、空态与错误重试、自定义电台新增校验与删除确认、收藏与最近持久化、15/30/60 分钟定时关闭、迷你条与悬浮球叠层、返回键面板→悬浮球→退出页面；离开页面即停止，不申请系统悬浮窗",
+      "工具中心新增在线电台（124→125）并注册 tool_radio 全屏路由；版本保持 2.6/26，未新增依赖/权限/Service/资产；静态核对通过且未运行 Gradle：tools/test_round315_radio_voyage.py 与 test_round314 回归通过、8 个改动 Kotlin 词法配平；CHANGELOG_v2.6_R85、ROUND315 报告、README、AppVersion 公告、OpenSourceScreen 分组、经验文件与 .long-horizon 节点/门禁完成"
     ],
     "completion_pct": 100,
-    "last_action": "R84 视频小窗源码、静态契约与镜像测试、文档/公告/经验/长程图谱完成；仅影厅页面内小窗；未运行 Gradle 编译/打包/真机，未使用平台浏览器",
-    "last_action_at": "2026-12-24T23:50:00",
+    "last_action": "R85 在线电台 + 电台悬浮球源码、静态契约与镜像测试、文档/公告/经验/长程图谱完成；悬浮球仅限电台页面内；未运行 Gradle 编译/打包/真机，未使用平台浏览器",
+    "last_action_at": "2026-12-24T23:58:00",
     "errors": [],
     "should_continue": false,
     "completion_checks": [
       {
-        "criterion": "VideoFloatingWindow.kt 提供五条 Voyage 1.1.5 视频小窗文案、可拖动小窗、放大/恢复默认大小、隐藏/显示控制、播放/暂停、返回播放页与关闭，并复用传入的同一 ExoPlayer（无新建播放器）",
+        "criterion": "RadioStations.kt 提供真实公开 Radio Browser 目录客户端（de1/nl1/at1 回退，国内 countrycode=CN，名称搜索 URL 编码，url_resolved 回退 url，按流去重上限 60，仅 http/https 校验）与本机收藏/最近/自定义存储（上限 100/30/50，损坏 JSON 容错）；不调用 Voyage 在线接口",
         "passed": true,
-        "evidence": "VideoFloatingWindow.kt 324 行：五条常量与 1.1.5 行 3776–3780 逐字一致；player: ExoPlayer 传入、PlayerView useController=false/RESIZE_MODE_FIT/SHOW_BUFFERING_WHEN_PLAYING、onIsPlayingChanged 监听；detectDragGestures + change.consume；默认 184dp/放大 288dp；播放/暂停、放大/恢复、隐藏/显示、onRestoreFull/onClose；test_round314 静态断言通过"
+        "evidence": "RadioStations.kt 244 行：RadioCatalog.search / fetchJson / parseStations；apiHosts de1/nl1/at1；countrycode=CN；URLEncoder.encode(keyword, \"UTF-8\") 追加 name=；url_resolved 空回退 url；isValidRadioStreamUrl 仅 http/https 且长度>8；stations.distinctBy { it.streamUrl }.take(60)；RadioStationStore 键 favorites/recents/custom，上限 100/30/50，runCatching 容错；test_round315 全部断言通过；Python urllib 实测 de1 返回真实 CN/BBC 条目"
       },
       {
-        "criterion": "VideoCenterScreen.kt 在普通控制行与全屏底栏均提供视频小窗入口；进入小窗时隐藏播放页而保留 currentEntry 与浏览页（不重载媒体），Box 叠层位于浏览 Scaffold 之后并避让底栏；返回键按全屏→小窗→退出播放处理，关闭小窗保存进度并暂停",
+        "criterion": "RadioFloatingBall.kt 四条文案逐字对应 Voyage 1.1.5 行 10005–10008；58dp 圆形球可拖动并复用 clampFloatingBallDrag，展开 268dp 面板，支持收回悬浮球 / 展开播放控制 / 打开播放器 / 关闭悬浮球与播放暂停，不持有或新建 ExoPlayer",
         "passed": true,
-        "evidence": "VideoCenterScreen.kt 约 383 行状态、535 行 play 复位、1404 行 !videoFloatingWindow 条件、1425 行回调、2445–2464 行 Box 叠层与关闭 saveCurrentProgress；3835/4013 两处入口；1281 行 BackHandler when 与 1423 行 onBack 复位；保留 currentEntry 使 427 行加载 Effect 不重启、459 行轮询继续"
+        "evidence": "RadioFloatingBall.kt 295 行：常量 CLOSE/COLLAPSE/EXPAND/OPEN 与 Voyage 资源行 10005–10008 逐字一致（test 校验）；58dp 圆形球 + detectDragGestures + change.consume + clampFloatingBallDrag（82/230/96dp）；268dp 面板；onExpandedChange/onToggle/onOpen/onClose；无 ExoPlayer；rememberSaveable 偏移与动效开关；test_round315 断言通过"
       },
       {
-        "criterion": "未新增依赖、权限、Service 或工具（工具中心仍 124），版本仍 2.6 / 26；未申请 SYSTEM_ALERT_WINDOW 或修改既有系统画中画；小窗仅限影厅页面内且文档如实说明限制",
+        "criterion": "RadioScreen.kt 页面内仅一个 ExoPlayer 且在 DisposableEffect 中释放；支持国内/国际/收藏/最近/自定义五分段、搜索、空态与错误重试、自定义电台新增校验与删除确认、收藏与最近持久化、15/30/60 分钟定时关闭、迷你条与悬浮球叠层、返回键面板→悬浮球→退出页面；离开页面即停止，不申请系统悬浮窗",
         "passed": true,
-        "evidence": "test_round314 断言无 SYSTEM_ALERT_WINDOW / FOREGROUND_SERVICE_MEDIA_PROJECTION，既有 supportsPictureInPicture 不变；versionName 2.6 / versionCode 26 未变；未新增依赖/工具（仍 124）；README/CHANGELOG/ROUND314 报告写明仅影厅页面内、离开即释放、不替代系统画中画、不作用于短剧竖屏独立播放器"
+        "evidence": "RadioScreen.kt 983 行：110 行唯一 ExoPlayer.Builder(context).build()，DisposableEffect 注册 Listener 并在 onDispose release；RadioTab 五分段；LaunchedEffect(tab, submittedQuery, refreshToken)；空态/错误重试；saveCustomFromForm 校验与 pendingDelete 确认；store.toggleFavorite/recordRecent；sleepMinutes 0→15→30→60 与到点 player.pause；RadioMiniPlayer 收回悬浮球；RadioFloatingBall 叠层；BackHandler 面板→球→popBackStack；无 SYSTEM_ALERT_WINDOW / RadioService；test_round315 断言通过"
       },
       {
-        "criterion": "静态核对通过且未运行 Gradle：tools/test_round314_video_floating_window.py 通过、4 个改动 Kotlin 文件词法配平；CHANGELOG_v2.6_R84、ROUND314 报告、README、AppVersion 公告、OpenSourceScreen 分组、经验文件与 .long-horizon 节点/门禁/提交完成",
+        "criterion": "工具中心新增在线电台（124→125）并注册 tool_radio 全屏路由；版本保持 2.6/26，未新增依赖/权限/Service/资产；静态核对通过且未运行 Gradle：tools/test_round315_radio_voyage.py 与 test_round314 回归通过、8 个改动 Kotlin 词法配平；CHANGELOG_v2.6_R85、ROUND315 报告、README、AppVersion 公告、OpenSourceScreen 分组、经验文件与 .long-horizon 节点/门禁完成",
         "passed": true,
-        "evidence": "python3 tools/test_round314_video_floating_window.py 通过；4 个 Kotlin 文件词法匹配 OK；CHANGELOG_v2.6_R84.md / ROUND314 报告 / README / AppVersion R84 公告 / OpenSourceScreen R84 分组 / experience/qingfeng-toolbox-r84-video-floating-window.md 已写入；.long-horizon 新增 4 节点 7 边并提交；未运行任何 Gradle 任务；未使用平台浏览器"
+        "evidence": "QfRoutes.TOOL_RADIO=\"tool_radio\"；ToolsScreen 工具清单 125（test 计数）；MainScreen composable(TOOL_RADIO) { RadioScreen(navController) }；versionName 2.6 / versionCode 26 未变；manifest 无 SYSTEM_ALERT_WINDOW / FOREGROUND_SERVICE_MEDIA_PROJECTION，Gradle 无 radio-browser 依赖；test_round315 与 test_round314 均通过；8 个 Kotlin 文件括号配平 OK；CHANGELOG_v2.6_R85.md / ROUND315 报告 / README / AppVersion R85 / OpenSource R85 / experience/qingfeng-toolbox-r85-radio-floating-ball.md / .long-horizon 4 节点 7 边已写入"
       }
     ]
   },

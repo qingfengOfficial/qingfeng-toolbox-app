@@ -708,6 +708,91 @@
         "未编译"
       ],
       "weight": 0.9
+    },
+    "task-20261224-r85radio": {
+      "type": "task",
+      "title": "R85 Voyage 1.1.5 电台 + 电台悬浮球",
+      "file": "brain/tasks/task-20261224-r85radio.md",
+      "edges_out": [
+        "decision-20261224-e85a01",
+        "milestone-20261224-h85d04",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "milestone-20261224-h85d04"
+      ],
+      "tags": [
+        "R85",
+        "Voyage",
+        "电台",
+        "Radio Browser",
+        "电台悬浮球",
+        "Compose",
+        "ExoPlayer",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "decision-20261224-e85a01": {
+      "type": "decision",
+      "title": "R85 以公开 Radio Browser 目录 + 页面内悬浮球落地 1.1.5 剩余电台串",
+      "file": "brain/decisions/decision-20261224-e85a01.md",
+      "edges_out": [
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261224-r85radio",
+        "pattern-20261224-g85c03"
+      ],
+      "tags": [
+        "R85",
+        "Voyage",
+        "电台",
+        "Radio Browser",
+        "页面内悬浮球",
+        "取舍",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "pattern-20261224-g85c03": {
+      "type": "pattern",
+      "title": "页面内电台播放：单一 ExoPlayer + 本机存储 + 可收起悬浮球",
+      "file": "brain/patterns/pattern-20261224-g85c03.md",
+      "edges_out": [
+        "decision-20261224-e85a01"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R85",
+        "模式",
+        "Compose",
+        "ExoPlayer",
+        "电台",
+        "电台悬浮球",
+        "Radio Browser",
+        "未编译"
+      ],
+      "weight": 0.8
+    },
+    "milestone-20261224-h85d04": {
+      "type": "milestone",
+      "title": "R85 电台 + 电台悬浮球源码与文档落地（未编译）",
+      "file": "brain/milestones/milestone-20261224-h85d04.md",
+      "edges_out": [
+        "task-20261224-r85radio",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R85",
+        "里程碑",
+        "Voyage",
+        "电台",
+        "电台悬浮球",
+        "未编译"
+      ],
+      "weight": 0.9
     }
   },
   "edges": [
@@ -1000,11 +1085,46 @@
       "source": "milestone-20261224-h84d04",
       "target": "context-20261224-qfroot",
       "relation": "related"
+    },
+    {
+      "source": "task-20261224-r85radio",
+      "target": "decision-20261224-e85a01",
+      "relation": "implements"
+    },
+    {
+      "source": "task-20261224-r85radio",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "task-20261224-r85radio",
+      "target": "milestone-20261224-h85d04",
+      "relation": "leads_to"
+    },
+    {
+      "source": "decision-20261224-e85a01",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "pattern-20261224-g85c03",
+      "target": "decision-20261224-e85a01",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261224-h85d04",
+      "target": "task-20261224-r85radio",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261224-h85d04",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
     }
   ],
   "stats": {
-    "total_nodes": 37,
-    "total_edges": 58,
-    "last_updated": "2026-12-24T23:50:00"
+    "total_nodes": 41,
+    "total_edges": 65,
+    "last_updated": "2026-12-24T23:55:00"
   }
 }
