@@ -7,11 +7,14 @@
       "title": "清风工具箱 R77 全量移植",
       "file": "brain/context/context-20261224-qfroot.md",
       "edges_out": [
-        "task-20261224-r77all"
+        "task-20261224-r77all",
+        "task-20261224-r78life"
       ],
       "edges_in": [
         "decision-20261224-ec69f9",
-        "milestone-20261224-3f1235"
+        "milestone-20261224-3f1235",
+        "decision-20261224-a78c01",
+        "milestone-20261224-c78c03"
       ],
       "tags": [
         "清风工具箱",
@@ -79,6 +82,92 @@
         "decision-20261224-ec69f9"
       ],
       "edges_in": []
+    },
+    "task-20261224-r78life": {
+      "type": "task",
+      "title": "R78 Voyage 生活功能离线移植",
+      "file": "brain/tasks/task-20261224-r78life.md",
+      "edges_out": [
+        "decision-20261224-a78c01",
+        "milestone-20261224-c78c03"
+      ],
+      "edges_in": [
+        "context-20261224-qfroot",
+        "lesson-20261224-b78c02"
+      ],
+      "tags": [
+        "R78",
+        "Voyage",
+        "生活功能",
+        "离线移植"
+      ],
+      "weight": 0.9
+    },
+    "decision-20261224-a78c01": {
+      "type": "decision",
+      "title": "R78 只做离线核心、在线项不伪造",
+      "file": "brain/decisions/decision-20261224-a78c01.md",
+      "edges_out": [
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261224-r78life",
+        "pattern-20261224-d78c04"
+      ],
+      "tags": [
+        "R78",
+        "Voyage",
+        "范围判定"
+      ],
+      "weight": 0.9
+    },
+    "lesson-20261224-b78c02": {
+      "type": "lesson",
+      "title": "R78 未编译时 Compose 静态核对要查尾随 lambda 与布局修饰符",
+      "file": "brain/lessons/lesson-20261224-b78c02.md",
+      "edges_out": [
+        "task-20261224-r78life"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R78",
+        "静态核对",
+        "踩坑"
+      ],
+      "weight": 0.8
+    },
+    "pattern-20261224-d78c04": {
+      "type": "pattern",
+      "title": "按 DEX 定义定位类，再清洗离线菜谱资产",
+      "file": "brain/patterns/pattern-20261224-d78c04.md",
+      "edges_out": [
+        "decision-20261224-a78c01"
+      ],
+      "edges_in": [],
+      "tags": [
+        "Voyage",
+        "反编译",
+        "HowToCook"
+      ],
+      "weight": 0.8
+    },
+    "milestone-20261224-c78c03": {
+      "type": "milestone",
+      "title": "R78 13 组生活工具源码与文档落地（未编译）",
+      "file": "brain/milestones/milestone-20261224-c78c03.md",
+      "edges_out": [
+        "task-20261224-r78life",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261224-r78life"
+      ],
+      "tags": [
+        "R78",
+        "里程碑",
+        "Voyage"
+      ],
+      "weight": 0.9
     }
   },
   "edges": [
@@ -121,11 +210,46 @@
       "source": "task-20261224-r77all",
       "target": "milestone-20261224-3f1235",
       "relation": "leads_to"
+    },
+    {
+      "source": "context-20261224-qfroot",
+      "target": "task-20261224-r78life",
+      "relation": "related"
+    },
+    {
+      "source": "task-20261224-r78life",
+      "target": "decision-20261224-a78c01",
+      "relation": "implements"
+    },
+    {
+      "source": "lesson-20261224-b78c02",
+      "target": "task-20261224-r78life",
+      "relation": "learned_from"
+    },
+    {
+      "source": "milestone-20261224-c78c03",
+      "target": "task-20261224-r78life",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261224-c78c03",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "pattern-20261224-d78c04",
+      "target": "decision-20261224-a78c01",
+      "relation": "related"
+    },
+    {
+      "source": "task-20261224-r78life",
+      "target": "milestone-20261224-c78c03",
+      "relation": "leads_to"
     }
   ],
   "stats": {
-    "total_nodes": 6,
-    "total_edges": 8,
-    "last_updated": "2026-12-24T16:30:00"
+    "total_nodes": 11,
+    "total_edges": 15,
+    "last_updated": "2026-12-24T12:40:00"
   }
 }

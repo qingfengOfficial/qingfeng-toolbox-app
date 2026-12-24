@@ -2,70 +2,40 @@
   "version": "2.0",
   "loop": {
     "status": "complete",
-    "task_id": "task-20261224-r77all",
-    "task_description": "清风工具箱 v2.6 R77：将 Voyage 1.1.4 开源清单剩余 B/C/D/E 组（#34 SMB、#35 SSH/SFTP、#39 POI、#42 Compose 小件、#43 vico、#44 mocharealm lyrics、#45 luaj、#46 telephoto）全部完成源码/依赖/路由/许可/文档移植（不运行 Gradle 编译/打包）",
-    "started_at": "2026-12-24T10:00:00",
-    "iteration": 12,
+    "task_id": "task-20261224-r78life",
+    "task_description": "清风工具箱 v2.6 R78：按 Voyage 1.1.4 生活分类与旧版生活清单，移植离线核心生活功能（经期/BMI/木鱼/人生小格/黄历/万年历/亲戚/弹幕/计分/订阅/秒表/菜谱/生活百宝箱），不运行 Gradle 编译/打包",
+    "started_at": "2026-12-24T09:20:00",
+    "iteration": 2,
     "max_iterations": 100,
     "subtasks": [
       {
         "id": 1,
-        "description": "初始化 .long-horizon 循环状态与图谱",
+        "description": "盘点 Voyage 1.1.4 LIFE 分类、旧版生活清单与清风缺口",
         "status": "done"
       },
       {
         "id": 2,
-        "description": "下载并核对 #34/#35/#39/#42/#43/#44/#45/#46 上游 jar/pom/sources 与许可证",
+        "description": "建立 LifeCommon 本地存储/页面骨架与 HowToCook 离线菜谱资产",
         "status": "done"
       },
       {
         "id": 3,
-        "description": "#34 SMB：依赖、引擎封装、工具页、路由",
+        "description": "实现经期/BMI/木鱼/人生小格/黄历/万年历页面",
         "status": "done"
       },
       {
         "id": 4,
-        "description": "#35 SSH/SFTP：依赖、引擎封装、工具页、路由",
+        "description": "实现亲戚称谓/手持弹幕/计分板/订阅/秒表/菜谱/百宝箱页面",
         "status": "done"
       },
       {
         "id": 5,
-        "description": "#39 Apache POI：依赖、Office 读取/生成引擎、工具页、路由",
+        "description": "路由、工具中心、快捷工具与白名单接线并静态核对",
         "status": "done"
       },
       {
         "id": 6,
-        "description": "#42 Compose 小件：calendar + reorderable 接入",
-        "status": "done"
-      },
-      {
-        "id": 7,
-        "description": "#43 vico 图表接入阅读统计",
-        "status": "done"
-      },
-      {
-        "id": 8,
-        "description": "#44 mocharealm lyrics 接入音乐歌词",
-        "status": "done"
-      },
-      {
-        "id": 9,
-        "description": "#45 luaj 脚本工具接入",
-        "status": "done"
-      },
-      {
-        "id": 10,
-        "description": "#46 telephoto 图片缩放接入",
-        "status": "done"
-      },
-      {
-        "id": 11,
-        "description": "依赖、9 份许可、开源页、公告、README、候选清单、CHANGELOG、报告、经验文档",
-        "status": "done"
-      },
-      {
-        "id": 12,
-        "description": "静态核对（javap 方法签名、括号、导入、计数）与完成门禁",
+        "description": "更新 CHANGELOG/README/公告/报告/经验与长程图谱，交付文档",
         "status": "done"
       }
     ],
@@ -75,26 +45,48 @@
       3,
       4,
       5,
-      6,
-      7,
-      8,
-      9,
-      10,
-      11,
-      12
+      6
     ],
     "blocked_subtasks": [],
     "completion_criteria": [
-      "8 个候选编号均有直接上游依赖声明与源码接入（未编译）",
-      "每个候选有对应工具页或现有功能接线，路由白名单完整",
-      "许可副本、THIRD_PARTY_NOTICES、OpenSourceScreen、公告、README、候选清单、CHANGELOG、报告齐全",
-      "静态核对通过且未运行任何 Gradle 构建"
+      "至少 12 组生活功能页面有真实本地逻辑与持久化，不造假数据",
+      "HowToCook 374 条菜谱离线资产打包至 assets/life 并可解析展示",
+      "QfRoutes/MainScreen/MainActivity/ToolsScreen 四处接线一致",
+      "所有新增 Kotlin 通过括号/词法静态核对；未授权不运行 Gradle，报告如实标注静态核对不能替代编译",
+      "CHANGELOG/README/公告/报告/经验/.long-horizon 已更新并交付文档链接"
     ],
     "completion_pct": 100,
-    "last_action": "完成 8 个候选源码/依赖/路由/9 份许可/开源页/公告/README/候选清单/CHANGELOG/报告/经验文档，并通过静态核对；未运行 Gradle",
-    "last_action_at": "2026-12-24T16:30:00",
+    "last_action": "R78 收尾：13 组生活工具源码与本地持久化、HowToCook 374 条离线资产、四处路由接线、许可证/CHANGELOG/报告/公告/README/开源页/经验/图谱全部完成；静态词法、路由一致性与 lunar/图标 API 核对通过，未运行 Gradle。",
+    "last_action_at": "2026-12-24T12:45:00",
     "errors": [],
-    "should_continue": false
+    "should_continue": false,
+    "completion_checks": [
+      {
+        "criterion": "至少 12 组生活功能页面有真实本地逻辑与持久化，不造假数据",
+        "passed": true,
+        "evidence": "life/ 13 个工具入口 + LifeCommon/LifeVoyageScreen；SharedPreferences/JSON 本地逻辑，未编译"
+      },
+      {
+        "criterion": "HowToCook 374 条菜谱离线资产打包至 assets/life 并可解析展示",
+        "passed": true,
+        "evidence": "assets/life/howtocook_recipes.json 374 条 476292 bytes 10 分类，SHA-256 41e61cb8...；RecipeScreen assets.open 解析"
+      },
+      {
+        "criterion": "QfRoutes/MainScreen/MainActivity/ToolsScreen 四处接线一致",
+        "passed": true,
+        "evidence": "QfRoutes 13 常量 + MainScreen 13 composable + ToolsScreen 13 ToolItem + MainActivity life_voyage 白名单；脚本检查一致，ToolItem 115"
+      },
+      {
+        "criterion": "所有新增 Kotlin 通过括号/词法静态核对；未授权不运行 Gradle，报告如实标注静态核对不能替代编译",
+        "passed": true,
+        "evidence": "14 文件括号配对通过；修复 LifeChip 尾随 lambda、items 遮蔽、LazyColumn fillMaxSize；lunar jar/图标类核对；未运行 Gradle"
+      },
+      {
+        "criterion": "CHANGELOG/README/公告/报告/经验/.long-horizon 已更新并交付文档链接",
+        "passed": true,
+        "evidence": "CHANGELOG_v2.6_R78.md、ROUND308 报告、README、AppVersion 公告、OpenSourceScreen、THIRD_PARTY_NOTICES 39、experience、图谱 5 节点已更新"
+      }
+    ]
   },
   "memory_queue": {
     "pending_nodes": [],
