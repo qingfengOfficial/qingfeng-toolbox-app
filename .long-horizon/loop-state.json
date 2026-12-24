@@ -2,30 +2,30 @@
   "version": "2.0",
   "loop": {
     "status": "complete",
-    "task_id": "task-20261224-r82float",
-    "task_description": "清风工具箱 v2.6 R82：按 Voyage 1.1.5 新增串移植音乐悬浮球（迷你条收回 / 圆形球拖动 / 展开播放控制面板），不运行 Gradle 编译/打包",
-    "started_at": "2026-12-24T23:00:00",
+    "task_id": "task-20261224-r83drama",
+    "task_description": "清风工具箱 v2.6 R83：按 Voyage 1.1.5 短剧预约 / 更新文案落地本地短剧预约与上线提醒（详情弹窗 + 竖屏页），不运行 Gradle 编译/打包",
+    "started_at": "2026-12-24T23:15:00",
     "iteration": 4,
     "max_iterations": 100,
     "subtasks": [
       {
         "id": 1,
-        "description": "新增 media/MusicFloatingBall.kt：圆形悬浮球、展开控制面板、拖动边界纯函数与动效",
+        "description": "新增 media/ShortDramaReservations.kt：本地预约存储、片名标准化、单线路集数基线、上线判定、通知与撤回",
         "status": "done"
       },
       {
         "id": 2,
-        "description": "MediaMiniPlayer / MusicVoyageMiniPlayer 新增「收回悬浮球」入口（Voyage 行内按钮、其他主题封面角标）",
+        "description": "VideoCmsDetail 接入预约按钮、上线横幅与首集播放；VideoShortDramaScreen 接入预约胶囊、摘要胶囊、已上线列表弹窗与当前剧横幅",
         "status": "done"
       },
       {
         "id": 3,
-        "description": "MusicHomeScreen 接入悬浮球状态、显示切换、共享 requestNext、返回键分层与复位",
+        "description": "静态核对（括号配平、grep 接线/文案、Python 镜像状态机与通知 ID）并修正通知覆盖/集数求和/横幅遮挡",
         "status": "done"
       },
       {
         "id": 4,
-        "description": "静态核对、文档/公告/README/经验/.long-horizon 更新、门禁与索引校验（不编译）",
+        "description": "更新 CHANGELOG_v2.6_R83、ROUND313 报告、README、AppVersion 公告、OpenSourceScreen、经验文件与 .long-horizon 节点/门禁提交（不编译）",
         "status": "done"
       }
     ],
@@ -37,36 +37,36 @@
     ],
     "blocked_subtasks": [],
     "completion_criteria": [
-      "MusicFloatingBall.kt 提供圆形可拖动悬浮球（展开播放控制）与紧凑控制面板（收回悬浮球），文案与 Voyage 1.1.5 两条新增串一致",
-      "MediaMiniPlayer 与 MusicVoyageMiniPlayer 均有「收回悬浮球」入口，且不破坏标准主题迷你条标题布局",
-      "MusicHomeScreen 可收起为悬浮球、展开控制、播放/暂停/下一首/打开播放器/关闭，返回键与无播放自动复位正确",
-      "静态核对通过且未运行 Gradle；CHANGELOG_v2.6_R82、ROUND312 报告、README、AppVersion 公告、OpenSourceScreen、经验文件与 .long-horizon 节点/提交/门禁完成"
+      "ShortDramaReservations.kt 提供本地短剧预约、片名标准化、单线路最大集数基线、集数增长上线判定与确认/撤回，文案与 Voyage 1.1.5 三条新增串及更新渠道描述一致",
+      "VideoCmsDetailDialog 与 VideoShortDramaScreen 均支持预约/取消、显示已上线文案（已上线，共 N 集 / N 部预约的短剧已上线 / 已上线，去看看）并可确认提醒，两处预约 key 剧名一致",
+      "已有通知权限时可发「短剧更新」本地通知并支持按剧名撤回；未授权时静默保留应用内提醒；未新增依赖/权限/工具，版本仍 2.6 / 26",
+      "静态核对通过且未运行 Gradle；CHANGELOG_v2.6_R83、ROUND313 报告、README、AppVersion 公告、OpenSourceScreen、经验文件与 .long-horizon 节点/提交/门禁完成"
     ],
     "completion_pct": 100,
-    "last_action": "R82 音乐悬浮球源码、静态核对、文档/公告/经验/长程图谱完成；未运行 Gradle 编译/打包/真机，未使用平台浏览器",
-    "last_action_at": "2026-12-24T23:08:00",
+    "last_action": "R83 短剧预约/上线提醒源码、静态核对、文档/公告/经验/长程图谱完成；明确为本地集数增长触发而非真实上映日程；未运行 Gradle 编译/打包/真机，未使用平台浏览器",
+    "last_action_at": "2026-12-24T23:30:54",
     "errors": [],
     "should_continue": false,
     "completion_checks": [
       {
-        "criterion": "MusicFloatingBall.kt 提供圆形可拖动悬浮球（展开播放控制）与紧凑控制面板（收回悬浮球），文案与 Voyage 1.1.5 两条新增串一致",
+        "criterion": "ShortDramaReservations.kt 提供本地短剧预约、片名标准化、单线路最大集数基线、集数增长上线判定与确认/撤回，文案与 Voyage 1.1.5 三条新增串及更新渠道描述一致",
         "passed": true,
-        "evidence": "MusicFloatingBall.kt 309 行：58dp 圆球语义/onClickLabel 展开播放控制、268dp 面板右上角收回悬浮球、clampFloatingBallDrag 边界函数、AnimatedContent 动效；Voyage strings.xml 行 6691/6693 逐字一致"
+        "evidence": "ShortDramaReservations.kt 281 行：qf_short_drama_reservations_v1 JSON 最多 60 条；normalizeShortDramaTitle；shortDramaEpisodeCount 取 maxOfOrNull；toggle/checkAndMarkReleased/markSeen/markAllSeen/released；通知渠道与 1.1.5 行 10947–10952 文案逐字一致；Python 镜像状态机与格式化断言通过"
       },
       {
-        "criterion": "MediaMiniPlayer 与 MusicVoyageMiniPlayer 均有「收回悬浮球」入口，且不破坏标准主题迷你条标题布局",
+        "criterion": "VideoCmsDetailDialog 与 VideoShortDramaScreen 均支持预约/取消、显示已上线文案（已上线，共 N 集 / N 部预约的短剧已上线 / 已上线，去看看）并可确认提醒，两处预约 key 剧名一致",
         "passed": true,
-        "evidence": "MediaMiniPlayer.kt 新增 onCollapseToBall 并通过 onCollapse 传 MusicVoyageMiniPlayer 的 26dp 行内按钮；标准/玻璃/iOS 分支改为封面 TopEnd 26dp 角标，操作行宽度不变；MusicVoyageComponents.kt onCollapse?.let 按钮"
+        "evidence": "VideoCmsDetail.kt 496 行：预约胶囊、说明、已上线横幅 + QfTextButton 首集播放；VideoShortDramaScreen.kt 919 行：顶部预约胶囊、摘要胶囊、AlertDialog 列表、当前剧横幅与 markSeen/markAllSeen；两处 seriesTitle 同为 cmsSeriesTitle.ifBlank { title }（VideoCenterScreen 约 1313 行 encodeShortDramaTitle）"
       },
       {
-        "criterion": "MusicHomeScreen 可收起为悬浮球、展开控制、播放/暂停/下一首/打开播放器/关闭，返回键与无播放自动复位正确",
+        "criterion": "已有通知权限时可发「短剧更新」本地通知并支持按剧名撤回；未授权时静默保留应用内提醒；未新增依赖/权限/工具，版本仍 2.6 / 26",
         "passed": true,
-        "evidence": "MusicHomeScreen.kt：musicFloatingBall/musicFloatingExpanded rememberSaveable；AnimatedVisibility 条件切换；requestNext 共享；onToggle/onNext/onOpen/onClose 接线；LaunchedEffect(hasMiniPlayer) 复位；BackHandler 面板→球→迷你条→退出"
+        "evidence": "notifyReleased API 33+ 检查 POST_NOTIFICATIONS，未授权返回 false；shortDramaNotificationId 4320–5343（and 0x3FF）防覆盖；toggle 取消 / markSeen / markAllSeen 调 cancelNotification；无新增依赖/权限/工具（仍 124 项）；versionName 2.6 / versionCode 26 未变"
       },
       {
-        "criterion": "静态核对通过且未运行 Gradle；CHANGELOG_v2.6_R82、ROUND312 报告、README、AppVersion 公告、OpenSourceScreen、经验文件与 .long-horizon 节点/提交/门禁完成",
+        "criterion": "静态核对通过且未运行 Gradle；CHANGELOG_v2.6_R83、ROUND313 报告、README、AppVersion 公告、OpenSourceScreen、经验文件与 .long-horizon 节点/提交/门禁完成",
         "passed": true,
-        "evidence": "4 个改动 Kotlin 文件及 AppVersion/OpenSourceScreen 括号配平 OK；grep 核对定义/调用/文案；Python 镜像 clampFloatingBallDrag 5 组断言通过；CHANGELOG_v2.6_R82/ROUND312/README/AppVersion/OpenSourceScreen/经验文件已写入；.long-horizon 4 节点/7 边、graph-index 29 节点 44 边；未运行任何 Gradle 任务"
+        "evidence": "5 个改动 Kotlin 文件括号配平 OK；grep 核对定义/调用/文案；Python 镜像测试 5 组通过；CHANGELOG_v2.6_R83.md / ROUND313 报告 / README / AppVersion R83 公告 / OpenSourceScreen R83 分组 / 经验 qingfeng-toolbox-r83-short-drama-reservations.md 已写入；.long-horizon 新增 4 节点与 7 边（33 节点 51 边）并提交；未运行任何 Gradle 任务"
       }
     ]
   },

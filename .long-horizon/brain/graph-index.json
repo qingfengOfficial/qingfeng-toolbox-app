@@ -26,7 +26,11 @@
         "task-20261224-r82float",
         "decision-20261224-e82a01",
         "pattern-20261224-g82c03",
-        "milestone-20261224-h82d04"
+        "milestone-20261224-h82d04",
+        "task-20261224-r83drama",
+        "decision-20261224-e83a01",
+        "pattern-20261224-g83c03",
+        "milestone-20261224-h83d04"
       ],
       "tags": [
         "清风工具箱",
@@ -546,6 +550,85 @@
         "未编译"
       ],
       "weight": 0.9
+    },
+    "task-20261224-r83drama": {
+      "type": "task",
+      "title": "R83 Voyage 1.1.5 短剧预约 / 上线提醒",
+      "file": "brain/tasks/task-20261224-r83drama.md",
+      "edges_out": [
+        "decision-20261224-e83a01",
+        "milestone-20261224-h83d04",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "milestone-20261224-h83d04"
+      ],
+      "tags": [
+        "R83",
+        "Voyage",
+        "短剧预约",
+        "上线提醒",
+        "Compose",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "decision-20261224-e83a01": {
+      "type": "decision",
+      "title": "R83 以本地集数基线增长落地短剧预约 / 上线提醒",
+      "file": "brain/decisions/decision-20261224-e83a01.md",
+      "edges_out": [
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "pattern-20261224-g83c03",
+        "task-20261224-r83drama"
+      ],
+      "tags": [
+        "R83",
+        "Voyage",
+        "短剧预约",
+        "本地基线",
+        "取舍",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "pattern-20261224-g83c03": {
+      "type": "pattern",
+      "title": "短剧预约跨详情/竖屏双入口 + 按剧名通知 ID 与撤回模式",
+      "file": "brain/patterns/pattern-20261224-g83c03.md",
+      "edges_out": [
+        "decision-20261224-e83a01"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R83",
+        "模式",
+        "Compose",
+        "短剧预约",
+        "通知",
+        "未编译"
+      ],
+      "weight": 0.8
+    },
+    "milestone-20261224-h83d04": {
+      "type": "milestone",
+      "title": "R83 短剧预约 / 上线提醒源码与文档落地（未编译）",
+      "file": "brain/milestones/milestone-20261224-h83d04.md",
+      "edges_out": [
+        "task-20261224-r83drama",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R83",
+        "里程碑",
+        "Voyage",
+        "短剧预约",
+        "未编译"
+      ],
+      "weight": 0.9
     }
   },
   "edges": [
@@ -768,11 +851,46 @@
       "source": "milestone-20261224-h82d04",
       "target": "context-20261224-qfroot",
       "relation": "related"
+    },
+    {
+      "source": "task-20261224-r83drama",
+      "target": "decision-20261224-e83a01",
+      "relation": "implements"
+    },
+    {
+      "source": "task-20261224-r83drama",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "task-20261224-r83drama",
+      "target": "milestone-20261224-h83d04",
+      "relation": "leads_to"
+    },
+    {
+      "source": "decision-20261224-e83a01",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "pattern-20261224-g83c03",
+      "target": "decision-20261224-e83a01",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261224-h83d04",
+      "target": "task-20261224-r83drama",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261224-h83d04",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
     }
   ],
   "stats": {
-    "total_nodes": 29,
-    "total_edges": 44,
-    "last_updated": "2026-12-24T23:08:00"
+    "total_nodes": 33,
+    "total_edges": 51,
+    "last_updated": "2026-12-24T23:30:54"
   }
 }
