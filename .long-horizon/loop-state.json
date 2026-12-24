@@ -2,40 +2,40 @@
   "version": "2.0",
   "loop": {
     "status": "complete",
-    "task_id": "task-20261224-r79lifeskill",
-    "task_description": "清风工具箱 v2.6 R79：按 Voyage 1.1.4 GitHub 开源项目清单，直接移植生活技能：iztro 紫微斗数、bopo/najia 六爻纳甲、FoodGuard/opencosmetics 配料成分分析；不运行 Gradle 编译/打包",
-    "started_at": "2026-12-24T12:48:00",
-    "iteration": 12,
+    "task_id": "task-20261224-r80netlife",
+    "task_description": "清风工具箱 v2.6 R80：按官方最新 Voyage 1.1.5 继续移植剩余生活在线功能（60s API 五项 + 12306 铁路余票），不使用平台浏览器、不运行 Gradle 编译/打包",
+    "started_at": "2026-12-24T22:05:00",
+    "iteration": 8,
     "max_iterations": 100,
     "subtasks": [
       {
         "id": 1,
-        "description": "清点并落盘 iztro/najia/FoodGuard/opencosmetics 上游资产与许可证",
+        "description": "通过官方页面公开接口下载并校验 Voyage 1.1.5，核对 1.1.4→1.1.5 差异",
         "status": "done"
       },
       {
         "id": 2,
-        "description": "实现 iztro 2.6.5 QuickJS 引擎与紫微斗数页面",
+        "description": "落盘 12306 站名表、60s MIT 许可并搭建 LifeWeb 网络/缓存层",
         "status": "done"
       },
       {
         "id": 3,
-        "description": "按 bopo/najia 源码移植六爻纳甲引擎与页面",
+        "description": "实现每日简报/历史上的今天/今日热榜三个 60s 页面",
         "status": "done"
       },
       {
         "id": 4,
-        "description": "移植 FoodGuard/opencosmetics 配料成分分析与页面",
+        "description": "实现金价行情/今日油价/铁路余票三个页面与 12306 只读查询",
         "status": "done"
       },
       {
         "id": 5,
-        "description": "完成路由/工具中心/白名单接线与静态核对",
+        "description": "完成路由/白名单/工具中心接线与 R79 漏逗号修复、静态核对",
         "status": "done"
       },
       {
         "id": 6,
-        "description": "更新 CHANGELOG/README/公告/开源页/THIRD_PARTY_NOTICES/报告/经验/长程图谱",
+        "description": "更新 CHANGELOG/ROUND310/README/公告/开源页/THIRD_PARTY_NOTICES/经验/长程图谱并提交交付",
         "status": "done"
       }
     ],
@@ -49,42 +49,42 @@
     ],
     "blocked_subtasks": [],
     "completion_criteria": [
-      "新增紫微斗数、六爻纳甲、配料成分分析 3 个生活技能入口与页面，均有真实离线核心逻辑",
-      "iztro 2.6.5 UMD 脚本、FoodGuard DB、opencosmetics INCI 映射、najia 卦辞资产已打包且许可证成对落盘",
-      "QfRoutes/MainScreen/MainActivity/ToolsScreen 四处接线一致，LifeSkillScreen 可调度 3 个工具",
-      "所有新增 Kotlin 通过括号/词法静态核对，Node/Python 抽样验证上游算法；未授权不运行 Gradle，报告如实注明静态核对不能替代编译",
-      "CHANGELOG_v2.6_R79、ROUND309 报告、README、AppVersion 公告、OpenSourceScreen、THIRD_PARTY_NOTICES、经验与 .long-horizon 已更新并交付"
+      "已通过公开 HTTP 接口下载并校验官方最新 Voyage 1.1.5 APK，完成 1.1.4→1.1.5 资源与资产差异核对",
+      "新增每日简报、历史上的今天、今日热榜、金价行情、今日油价、铁路余票 6 个生活页面与数据层，均调用真实公开数据源并具备缓存/失败提示",
+      "12306 离线站名表（3,423 站）与 60s MIT 许可落盘，来源/许可/空数据边界写入 THIRD_PARTY_NOTICES 与 UI",
+      "QfRoutes/MainScreen/LifeVoyageScreen/ToolsScreen/MainActivity 白名单接线一致，修复 R79 漏逗号，ToolItem 总数 124，静态核对通过；未授权不运行 Gradle",
+      "CHANGELOG_v2.6_R80、ROUND310 报告、README、AppVersion 公告、OpenSourceScreen、经验与 .long-horizon 已更新并提交，文档通过 present_files 交付"
     ],
     "completion_pct": 100,
-    "last_action": "R79 三项生活技能源码/资产/接线/文档/经验/图谱完成；静态核对通过，未运行 Gradle 编译/打包/真机（未授权）",
-    "last_action_at": "2026-12-24T14:15:00",
+    "last_action": "R80 6 项生活在线功能源码/资产/接线/文档/经验/图谱完成；静态核对与 60s/12306 样例实测通过，未运行 Gradle 编译/打包/真机（未授权）",
+    "last_action_at": "2026-12-24T22:50:00",
     "errors": [],
     "should_continue": false,
     "completion_checks": [
       {
-        "criterion": "新增紫微斗数、六爻纳甲、配料成分分析 3 个生活技能入口与页面，均有真实离线核心逻辑",
+        "criterion": "已通过公开 HTTP 接口下载并校验官方最新 Voyage 1.1.5 APK，完成 1.1.4→1.1.5 资源与资产差异核对",
         "passed": true,
-        "evidence": "ZiweiEngine/Screen(QuickJS+iztro 2.6.5 UMD)、NajiaEngine/Screen(逐函数移植 najia 2.0.1)、IngredientEngine/Screen(FoodGuard SQLite+opencosmetics INCI)、LifeSkillScreen 调度；Node/Python 真实运行验证"
+        "evidence": "官方 1.1.5 APK 223,353,247B SHA-256 7ab71033...104c10（versionName 1.1.5/versionCode 1010599）；strings +17/-0、assets 无新增；下载仅用 curl HTTP API 未用平台浏览器"
       },
       {
-        "criterion": "iztro 2.6.5 UMD 脚本、FoodGuard DB、opencosmetics INCI 映射、najia 卦辞资产已打包且许可证成对落盘",
+        "criterion": "新增每日简报、历史上的今天、今日热榜、金价行情、今日油价、铁路余票 6 个生活页面与数据层，均调用真实公开数据源并具备缓存/失败提示",
         "passed": true,
-        "evidence": "assets/life 4 个资产与 licenses/＋assets/licenses/ 四组 MIT 成对落盘；行数/字节/SHA-256 已核"
+        "evidence": "LifeWeb/DailyBrief/HistoryToday/HotBoard/Market/Gold+Oil/Railway 共 6 文件 1,861 行；60s 各端点与 12306 余票样例实测成功；SharedPreferences 缓存+错误提示+重试"
       },
       {
-        "criterion": "QfRoutes/MainScreen/MainActivity/ToolsScreen 四处接线一致，LifeSkillScreen 可调度 3 个工具",
+        "criterion": "12306 离线站名表（3,423 站）与 60s MIT 许可落盘，来源/许可/空数据边界写入 THIRD_PARTY_NOTICES 与 UI",
         "passed": true,
-        "evidence": "QfRoutes LIFE_SKILL_PREFIX+3 常量+IDs；MainScreen 3 composable；MainActivity isLifeSkill；ToolsScreen 118 个 ToolItem 且路由去重 118"
+        "evidence": "railway_stations.json 3,423 站 294,355B sha 78aa0e51...652cbf；60s-API-MIT 双份副本 sha 787fca05...；THIRD_PARTY_NOTICES 第四十一节与 OpenSourceScreen 已记录来源/许可/空数据提示"
       },
       {
-        "criterion": "所有新增 Kotlin 通过括号/词法静态核对，Node/Python 抽样验证上游算法；未授权不运行 Gradle，报告如实注明静态核对不能替代编译",
+        "criterion": "QfRoutes/MainScreen/LifeVoyageScreen/ToolsScreen/MainActivity 白名单接线一致，修复 R79 漏逗号，ToolItem 总数 124，静态核对通过；未授权不运行 Gradle",
         "passed": true,
-        "evidence": "7 个新 Kotlin 文件去字符串/注释括号配平通过；najia 4096 组镜像对齐、iztro Node 实测、FoodGuard schema/常量核对并修 NOVA 扣分与 ruleAdjust、INCI 抽样；未运行 Gradle，文档已注明静态核对不能替代编译"
+        "evidence": "LIFE_VOYAGE_TOOL_IDS 19 项，6 id 四处接线一致；ToolItem 计数 124；R79 生活百宝箱漏逗号已补；10 文件括号词法检查 OK；未运行任何 Gradle 任务"
       },
       {
-        "criterion": "CHANGELOG_v2.6_R79、ROUND309 报告、README、AppVersion 公告、OpenSourceScreen、THIRD_PARTY_NOTICES、经验与 .long-horizon 已更新并交付",
+        "criterion": "CHANGELOG_v2.6_R80、ROUND310 报告、README、AppVersion 公告、OpenSourceScreen、经验与 .long-horizon 已更新并提交，文档通过 present_files 交付",
         "passed": true,
-        "evidence": "CHANGELOG_v2.6_R79.md、ROUND309_R79 报告、README、AppVersion R79 公告、OpenSourceScreen R79 分组、THIRD_PARTY_NOTICES 第四十节、experience/qingfeng-toolbox-r79-life-skill-open-source-port.md、.long-horizon 5 节点+7 边；待 present_files 交付"
+        "evidence": "文档、公告、README、OpenSourceScreen、THIRD_PARTY_NOTICES、经验文件与 .long-horizon 5 节点/8 边已写入；git 仅提交 .long-horizon/；present_files 交付 CHANGELOG 与 ROUND310 报告"
       }
     ]
   },

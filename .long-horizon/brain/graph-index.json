@@ -16,7 +16,10 @@
         "milestone-20261224-3f1235",
         "decision-20261224-a78c01",
         "milestone-20261224-c78c03",
-        "milestone-20261224-h79d04"
+        "milestone-20261224-h79d04",
+        "task-20261224-r80netlife",
+        "decision-20261224-e80a01",
+        "milestone-20261224-h80d04"
       ],
       "tags": [
         "清风工具箱",
@@ -273,6 +276,107 @@
         "未编译"
       ],
       "weight": 0.9
+    },
+    "task-20261224-r80netlife": {
+      "type": "task",
+      "title": "R80 Voyage 1.1.5 剩余生活在线功能（60s API / 12306）",
+      "file": "brain/tasks/task-20261224-r80netlife.md",
+      "edges_out": [
+        "decision-20261224-e80a01",
+        "milestone-20261224-h80d04",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "lesson-20261224-f80b02",
+        "milestone-20261224-h80d04"
+      ],
+      "tags": [
+        "R80",
+        "Voyage",
+        "生活工具",
+        "60s API",
+        "12306",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "decision-20261224-e80a01": {
+      "type": "decision",
+      "title": "R80 以 60s API + 12306 官方公开接口落地 6 项 LIFE 工具并缓存降级",
+      "file": "brain/decisions/decision-20261224-e80a01.md",
+      "edges_out": [
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "pattern-20261224-g80c03"
+      ],
+      "tags": [
+        "R80",
+        "Voyage",
+        "数据源",
+        "60s API",
+        "12306",
+        "缓存",
+        "降级"
+      ],
+      "weight": 0.9
+    },
+    "lesson-20261224-f80b02": {
+      "type": "lesson",
+      "title": "R80 踩坑：ToolItem 漏逗号、LazyListScope 扩展递归、Long/LocalDate 比较与 12306 会话",
+      "file": "brain/lessons/lesson-20261224-f80b02.md",
+      "edges_out": [
+        "task-20261224-r80netlife"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R80",
+        "踩坑",
+        "Kotlin",
+        "Compose",
+        "12306",
+        "ToolsScreen",
+        "静态核对"
+      ],
+      "weight": 0.8
+    },
+    "pattern-20261224-g80c03": {
+      "type": "pattern",
+      "title": "R80 生活在线工具可复用模式：LifeWeb + 缓存 + 加载/错误/来源说明",
+      "file": "brain/patterns/pattern-20261224-g80c03.md",
+      "edges_out": [
+        "decision-20261224-e80a01"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R80",
+        "模式",
+        "Compose",
+        "OkHttp",
+        "缓存",
+        "生活工具"
+      ],
+      "weight": 0.8
+    },
+    "milestone-20261224-h80d04": {
+      "type": "milestone",
+      "title": "R80 Voyage 1.1.5 剩余生活在线功能源码与文档落地（未编译）",
+      "file": "brain/milestones/milestone-20261224-h80d04.md",
+      "edges_out": [
+        "task-20261224-r80netlife",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R80",
+        "里程碑",
+        "Voyage",
+        "生活工具",
+        "60s API",
+        "12306",
+        "未编译"
+      ],
+      "weight": 0.9
     }
   },
   "edges": [
@@ -385,11 +489,51 @@
       "source": "decision-20261224-e79a01",
       "target": "context-20261224-qfroot",
       "relation": "related"
+    },
+    {
+      "source": "task-20261224-r80netlife",
+      "target": "decision-20261224-e80a01",
+      "relation": "implements"
+    },
+    {
+      "source": "task-20261224-r80netlife",
+      "target": "milestone-20261224-h80d04",
+      "relation": "leads_to"
+    },
+    {
+      "source": "task-20261224-r80netlife",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "decision-20261224-e80a01",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "lesson-20261224-f80b02",
+      "target": "task-20261224-r80netlife",
+      "relation": "learned_from"
+    },
+    {
+      "source": "pattern-20261224-g80c03",
+      "target": "decision-20261224-e80a01",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261224-h80d04",
+      "target": "task-20261224-r80netlife",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261224-h80d04",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
     }
   ],
   "stats": {
-    "total_nodes": 16,
-    "total_edges": 22,
-    "last_updated": "2026-12-24T14:10:00"
+    "total_nodes": 21,
+    "total_edges": 30,
+    "last_updated": "2026-12-24T22:50:00"
   }
 }
