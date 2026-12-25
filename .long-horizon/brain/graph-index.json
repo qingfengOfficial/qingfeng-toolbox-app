@@ -39,7 +39,10 @@
         "milestone-20261225-h88d04",
         "task-20261225-r89sleep",
         "decision-20261225-e89a01",
-        "milestone-20261225-h89d04"
+        "milestone-20261225-h89d04",
+        "task-20261225-r90queues",
+        "decision-20261225-e90a01",
+        "milestone-20261225-h90d04"
       ],
       "tags": [
         "清风工具箱",
@@ -1129,6 +1132,86 @@
         "未编译"
       ],
       "weight": 0.9
+    },
+    "task-20261225-r90queues": {
+      "type": "task",
+      "title": "R90 Voyage 1.1.5 播放列表（多播放队列管理）",
+      "file": "brain/tasks/task-20261225-r90queues.md",
+      "edges_out": [
+        "decision-20261225-e90a01",
+        "milestone-20261225-h90d04",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "milestone-20261225-h90d04"
+      ],
+      "tags": [
+        "R90",
+        "Voyage",
+        "播放列表",
+        "多播放队列",
+        "Compose",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "decision-20261225-e90a01": {
+      "type": "decision",
+      "title": "R90 以独立多播放列表存储 + 播放页同步落地 music_queues_*",
+      "file": "brain/decisions/decision-20261225-e90a01.md",
+      "edges_out": [
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261225-r90queues",
+        "pattern-20261225-g90c03"
+      ],
+      "tags": [
+        "R90",
+        "Voyage",
+        "播放列表",
+        "取舍",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "pattern-20261225-g90c03": {
+      "type": "pattern",
+      "title": "多播放列表本机增强：纯模型 + 独立 JSON 存储 + 只按播放器队列 key 同步 + 空队列保护",
+      "file": "brain/patterns/pattern-20261225-g90c03.md",
+      "edges_out": [
+        "decision-20261225-e90a01"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R90",
+        "模式",
+        "Compose",
+        "播放列表",
+        "队列同步",
+        "未编译"
+      ],
+      "weight": 0.8
+    },
+    "milestone-20261225-h90d04": {
+      "type": "milestone",
+      "title": "R90 播放列表（多播放队列管理）源码与文档落地（未编译）",
+      "file": "brain/milestones/milestone-20261225-h90d04.md",
+      "edges_out": [
+        "task-20261225-r90queues",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261225-r90queues"
+      ],
+      "tags": [
+        "R90",
+        "里程碑",
+        "Voyage",
+        "播放列表",
+        "未编译"
+      ],
+      "weight": 0.9
     }
   },
   "edges": [
@@ -1596,11 +1679,46 @@
       "source": "milestone-20261225-h89d04",
       "target": "context-20261224-qfroot",
       "relation": "related"
+    },
+    {
+      "source": "task-20261225-r90queues",
+      "target": "decision-20261225-e90a01",
+      "relation": "implements"
+    },
+    {
+      "source": "task-20261225-r90queues",
+      "target": "milestone-20261225-h90d04",
+      "relation": "leads_to"
+    },
+    {
+      "source": "task-20261225-r90queues",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "decision-20261225-e90a01",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "pattern-20261225-g90c03",
+      "target": "decision-20261225-e90a01",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261225-h90d04",
+      "target": "task-20261225-r90queues",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261225-h90d04",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
     }
   ],
   "stats": {
-    "total_nodes": 57,
-    "total_edges": 93,
-    "last_updated": "2026-12-25T01:21:30"
+    "total_nodes": 61,
+    "total_edges": 100,
+    "last_updated": "2026-12-25T12:27:13"
   }
 }
