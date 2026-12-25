@@ -51,7 +51,10 @@
         "milestone-20261225-h92d04",
         "task-20261225-r93cache",
         "decision-20261225-e93a01",
-        "milestone-20261225-h93d04"
+        "milestone-20261225-h93d04",
+        "task-20261225-r94focus",
+        "decision-20261225-e94a01",
+        "milestone-20261225-h94d04"
       ],
       "tags": [
         "清风工具箱",
@@ -1463,6 +1466,87 @@
         "未编译"
       ],
       "weight": 0.9
+    },
+    "task-20261225-r94focus": {
+      "type": "task",
+      "title": "R94 Voyage 1.1.5 播放方式（与其他应用一起播放 / 打断与恢复）",
+      "file": "brain/tasks/task-20261225-r94focus.md",
+      "edges_out": [
+        "decision-20261225-e94a01",
+        "milestone-20261225-h94d04",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "milestone-20261225-h94d04"
+      ],
+      "tags": [
+        "R94",
+        "Voyage",
+        "音乐焦点",
+        "AudioFocusRequest",
+        "Compose",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "decision-20261225-e94a01": {
+      "type": "decision",
+      "title": "R94 选 music_focus_*，关闭 Media3 内置焦点改由自有 AudioFocusRequest 控制器统一管理",
+      "file": "brain/decisions/decision-20261225-e94a01.md",
+      "edges_out": [
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261225-r94focus",
+        "pattern-20261225-g94c03"
+      ],
+      "tags": [
+        "R94",
+        "Voyage",
+        "音乐焦点",
+        "AudioFocusRequest",
+        "取舍",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "pattern-20261225-g94c03": {
+      "type": "pattern",
+      "title": "R94 自有音频焦点状态机：关内置焦点 + 三事件分流 + 通话 mode 强制暂停 + 轮询恢复 + 防音量冲突",
+      "file": "brain/patterns/pattern-20261225-g94c03.md",
+      "edges_out": [
+        "decision-20261225-e94a01"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R94",
+        "模式",
+        "AudioFocusRequest",
+        "AudioManager",
+        "Compose",
+        "未编译"
+      ],
+      "weight": 0.8
+    },
+    "milestone-20261225-h94d04": {
+      "type": "milestone",
+      "title": "R94 播放方式（与其他应用一起播放 / 打断与恢复）源码与文档落地（未编译）",
+      "file": "brain/milestones/milestone-20261225-h94d04.md",
+      "edges_out": [
+        "task-20261225-r94focus",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261225-r94focus"
+      ],
+      "tags": [
+        "R94",
+        "里程碑",
+        "Voyage",
+        "音乐焦点",
+        "未编译"
+      ],
+      "weight": 0.9
     }
   },
   "edges": [
@@ -2070,11 +2154,46 @@
       "source": "milestone-20261225-h93d04",
       "target": "context-20261224-qfroot",
       "relation": "related"
+    },
+    {
+      "source": "task-20261225-r94focus",
+      "target": "decision-20261225-e94a01",
+      "relation": "implements"
+    },
+    {
+      "source": "task-20261225-r94focus",
+      "target": "milestone-20261225-h94d04",
+      "relation": "leads_to"
+    },
+    {
+      "source": "task-20261225-r94focus",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "decision-20261225-e94a01",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "pattern-20261225-g94c03",
+      "target": "decision-20261225-e94a01",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261225-h94d04",
+      "target": "task-20261225-r94focus",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261225-h94d04",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
     }
   ],
   "stats": {
-    "total_nodes": 73,
-    "total_edges": 121,
-    "last_updated": "2026-12-25T22:20:00"
+    "total_nodes": 77,
+    "total_edges": 128,
+    "last_updated": "2026-12-25T23:10:00"
   }
 }
