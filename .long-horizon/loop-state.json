@@ -2,25 +2,25 @@
   "version": "2.0",
   "loop": {
     "status": "complete",
-    "task_id": "task-20261226-r107search",
-    "task_description": "清风工具箱 v2.6 R107：按 Voyage 1.1.5 移植 music_search_*（11 条）做音乐搜索增强（资料库中/全部平台/相关搜索），自有 Kotlin/Compose 实现，不新增依赖/权限/Service/资产，不运行 Gradle、不使用平台浏览器",
-    "started_at": "2026-12-26T11:30:00",
+    "task_id": "task-20261226-r108bundled",
+    "task_description": "清风工具箱 v2.6 R108：内置音源清单（星澜 4.0.2 / 墨澜 2.4.0 / 墨澜 2.3.0），一键安装走既有 LX 链路，不运行 Gradle、不使用平台浏览器、不复制 APK",
+    "started_at": "2026-12-26T12:40:00",
     "iteration": 3,
     "max_iterations": 100,
     "subtasks": [
       {
         "id": 1,
-        "description": "R107 文案与规则：MusicSearchText.kt（11 条）、MusicSearch.kt（MusicSearchLocalHit / MusicSearchRules）",
+        "description": "候选脚本可用性实测（Node 22 模拟 LX 沙箱 + 真实网络：握手 / QQ / 酷狗 / 网易云）并落资产与许可",
         "status": "done"
       },
       {
         "id": 2,
-        "description": "MusicSearchScreen.kt 接线：资料库中本机曲库分区、全部平台快捷筛选与空态重搜、相关搜索词片、提示/收起/清除/搜索标题文案",
+        "description": "MusicBundledSource.kt 清单模型 + MusicSourceStore.installBundledScript 通用化 + MusicEcosystemSheet 列表化 + OpenSource/AppVersion 接线",
         "status": "done"
       },
       {
         "id": 3,
-        "description": "静态测试 test_round337、CHANGELOG_R107、ROUND337、公告、OpenSource、README、经验文件与 .long-horizon 四节点收尾门禁",
+        "description": "静态测试 test_round338 + CHANGELOG/ROUND338/README + 经验文件 + .long-horizon 四节点与门禁收尾",
         "status": "done"
       }
     ],
@@ -31,21 +31,30 @@
     ],
     "blocked_subtasks": [],
     "completion_criteria": [
-      "R107（music_search_* 11 条）文案全覆盖（MusicSearchText.kt 11 常量），MusicSearch.kt（MusicSearchLocalHit/MusicSearchRules）与 MusicSearchScreen.kt 接线（资料库中/全部平台/相关搜索/空态/提示/清除/收起）落地，静态测试 test_round337_music_search.py 通过；本机曲库仅读 MediaStore，相关搜索仅本地历史/热搜，不新增接口/工具/依赖/权限/Service/资产，工具 125、版本 2.6/26",
-      "文档/公告/OpenSource/README/CHANGELOG/ROUND/经验齐全，R99–R107 九轮静态测试回归通过，.long-horizon 新增 4 节点 7 边（总 129 节点 219 边），lh validate/长任务门禁/校验索引.py 通过；未运行 Gradle/打包、未使用平台浏览器、未复制 APK、未接入参考在线接口"
+      "三条内置源全部落地：assets 两份新脚本字节数与 SHA-256 与清单/NOTICE/报告一致；MusicBundledSource.kt（清单 + 状态 + compareVersion）、MusicSourceStore.installBundledScript（固定 id + closeEngine）、MusicEcosystemSheet 清单卡片（状态/单条安装中/设为主源）接线完成；tools/test_round338_builtin_sources.py 通过",
+      "文档与合规齐全：CHANGELOG_v2.6_R108.md、reports/ROUND338_R108_BUILTIN_SOURCES_20261226.md、README、AppVersion 公告、OpenSourceScreen 两条、STELLARWAVE_MIT/NOTICE、MOLAN_2.4.0_NOTICE、经验 qingfeng-toolbox-r108-builtin-sources.md；可用性结论（仅 QQ 可用）在五处一致声明",
+      "门禁：lh validate、长任务门禁 --can-stop、校验索引.py 通过；未新增依赖/权限/Service/工具（125 项），版本 2.6 / versionCode 26；未运行 Gradle/未打包/未使用平台浏览器/未复制 APK"
     ],
     "completion_pct": 100,
-    "last_action": "R107 音乐搜索增强完成：MusicSearchText/MusicSearch/MusicSearchScreen 接线、文档、静态测试、经验与 4 个图节点落地；R99–R107 九轮静态测试通过；未编译",
-    "last_action_at": "2026-12-26T12:00:00",
-    "errors": [],
+    "last_action": "R108 内置音源清单落地：三源资产 + 清单模型 + 通用安装入口 + 面板列表化 + 文档/公告/静态测试四件套；实测当日仅 QQ 可取链，酷狗/网易云全失败并如实声明；未编译",
+    "last_action_at": "2026-12-26T13:20:00",
+    "errors": [
+      "墨澜 2.4.0 QQ 返回 QMCv2 对象，与 __lx_call_async__ 只接受字符串冲突，本轮不改桥接",
+      "星澜酷狗 11 后端 / 网易云 9 后端当日全失败，第三方后端问题，不在本应用侧",
+      "星澜脚本内含上游公开共享卡密，已在 NOTICE 如实披露"
+    ],
     "should_continue": false,
     "completion_checks": [
       {
-        "criterion": "R107（music_search_* 11 条）文案全覆盖（MusicSearchText.kt 11 常量），MusicSearch.kt（MusicSearchLocalHit/MusicSearchRules）与 MusicSearchScreen.kt 接线（资料库中/全部平台/相关搜索/空态/提示/清除/收起）落地，静态测试 test_round337_music_search.py 通过；本机曲库仅读 MediaStore，相关搜索仅本地历史/热搜，不新增接口/工具/依赖/权限/Service/资产，工具 125、版本 2.6/26",
+        "criterion": "三条内置源全部落地：assets 两份新脚本字节数与 SHA-256 与清单/NOTICE/报告一致；MusicBundledSource.kt（清单 + 状态 + compareVersion）、MusicSourceStore.installBundledScript（固定 id + closeEngine）、MusicEcosystemSheet 清单卡片（状态/单条安装中/设为主源）接线完成；tools/test_round338_builtin_sources.py 通过",
         "passed": true
       },
       {
-        "criterion": "文档/公告/OpenSource/README/CHANGELOG/ROUND/经验齐全，R99–R107 九轮静态测试回归通过，.long-horizon 新增 4 节点 7 边（总 129 节点 219 边），lh validate/长任务门禁/校验索引.py 通过；未运行 Gradle/打包、未使用平台浏览器、未复制 APK、未接入参考在线接口",
+        "criterion": "文档与合规齐全：CHANGELOG_v2.6_R108.md、reports/ROUND338_R108_BUILTIN_SOURCES_20261226.md、README、AppVersion 公告、OpenSourceScreen 两条、STELLARWAVE_MIT/NOTICE、MOLAN_2.4.0_NOTICE、经验 qingfeng-toolbox-r108-builtin-sources.md；可用性结论（仅 QQ 可用）在五处一致声明",
+        "passed": true
+      },
+      {
+        "criterion": "门禁：lh validate、长任务门禁 --can-stop、校验索引.py 通过；未新增依赖/权限/Service/工具（125 项），版本 2.6 / versionCode 26；未运行 Gradle/未打包/未使用平台浏览器/未复制 APK",
         "passed": true
       }
     ]

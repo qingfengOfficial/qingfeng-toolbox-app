@@ -93,7 +93,11 @@
         "milestone-20261226-h106d04",
         "decision-20261226-e107a01",
         "task-20261226-r107search",
-        "milestone-20261226-h107d04"
+        "milestone-20261226-h107d04",
+        "task-20261226-r108bundled",
+        "decision-20261226-e108a01",
+        "lesson-20261226-l108b02",
+        "milestone-20261226-h108d04"
       ],
       "tags": [
         "清风工具箱",
@@ -2524,6 +2528,76 @@
         "未编译"
       ],
       "weight": 0.9
+    },
+    "task-20261226-r108bundled": {
+      "type": "task",
+      "title": "R108 内置音源清单（星澜 4.0.2 / 墨澜 2.4.0 / 墨澜 2.3.0）",
+      "file": "brain/tasks/task-20261226-r108bundled.md",
+      "edges_out": [
+        "decision-20261226-e108a01",
+        "milestone-20261226-h108d04",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "lesson-20261226-l108b02",
+        "decision-20261226-e108a01"
+      ],
+      "tags": [
+        "R108",
+        "内置音源",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "decision-20261226-e108a01": {
+      "type": "decision",
+      "title": "内置音源做「多条清单」而不是「换一条更好的脚本」",
+      "file": "brain/decisions/decision-20261226-e108a01.md",
+      "edges_out": [
+        "task-20261226-r108bundled",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261226-r108bundled"
+      ],
+      "tags": [
+        "R108",
+        "决策",
+        "内置音源"
+      ],
+      "weight": 0.9
+    },
+    "lesson-20261226-l108b02": {
+      "type": "lesson",
+      "title": "内置 LX 脚本的两个硬坑：QMCv2 对象返回与第三方共享卡密",
+      "file": "brain/lessons/lesson-20261226-l108b02.md",
+      "edges_out": [
+        "task-20261226-r108bundled",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R108",
+        "踩坑",
+        "QMCv2",
+        "卡密"
+      ],
+      "weight": 0.85
+    },
+    "milestone-20261226-h108d04": {
+      "type": "milestone",
+      "title": "R108 内置音源清单交付（静态，未编译）",
+      "file": "brain/milestones/milestone-20261226-h108d04.md",
+      "edges_out": [
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R108",
+        "milestone",
+        "未编译"
+      ],
+      "weight": 0.95
     }
   },
   "edges": [
@@ -3621,11 +3695,51 @@
       "source": "milestone-20261226-h107d04",
       "target": "context-20261224-qfroot",
       "relation": "related"
+    },
+    {
+      "source": "task-20261226-r108bundled",
+      "target": "decision-20261226-e108a01",
+      "relation": "implements"
+    },
+    {
+      "source": "task-20261226-r108bundled",
+      "target": "milestone-20261226-h108d04",
+      "relation": "leads_to"
+    },
+    {
+      "source": "task-20261226-r108bundled",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "decision-20261226-e108a01",
+      "target": "task-20261226-r108bundled",
+      "relation": "leads_to"
+    },
+    {
+      "source": "decision-20261226-e108a01",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "lesson-20261226-l108b02",
+      "target": "task-20261226-r108bundled",
+      "relation": "learned_from"
+    },
+    {
+      "source": "lesson-20261226-l108b02",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261226-h108d04",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
     }
   ],
   "stats": {
-    "total_nodes": 129,
-    "total_edges": 219,
-    "last_updated": "2026-12-26T12:00:00"
+    "total_nodes": 133,
+    "total_edges": 227,
+    "last_updated": "2026-12-26T13:20:00"
   }
 }
