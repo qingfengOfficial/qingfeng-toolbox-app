@@ -2,30 +2,30 @@
   "version": "2.0",
   "loop": {
     "status": "complete",
-    "task_id": "task-20261225-r92queue",
-    "task_description": "清风工具箱 v2.6 R92：按 Voyage 1.1.5 music_queue_*（18 条）升级播放队列侧栏（查找 / 分组 / 定位 / 可调宽 / 上限 / 全部收藏 / 存为歌单），纯本机，不运行 Gradle、不使用平台浏览器",
-    "started_at": "2026-12-25T12:40:00",
+    "task_id": "task-20261225-r93cache",
+    "task_description": "清风工具箱 v2.6 R93：按 Voyage 1.1.5 music_cache_*（13 条）升级音乐缓存设置（边听边缓存 / 动态上限 / 无上限与清理），纯本机，不运行 Gradle、不使用平台浏览器",
+    "started_at": "2026-12-25T22:05:00",
     "iteration": 1,
     "max_iterations": 100,
     "subtasks": [
       {
         "id": 1,
-        "description": "新增 media/MusicQueuePanel.kt：Voyage music_queue_* 18 条文案、QueueBucket/QueueEntry/QueueGroups/LimitedQueue、MusicQueueRules（白名单上限、appendCapacity、canSelectLimit、limitQueue 保留当前曲、查找匹配与四分组、locateRow、宽度钳制）与 MusicQueueFillStatus",
+        "description": "新增 media/MusicCache.kt（13 条文案、64 MB–2 GB 校验、字节格式化、无上限保留 512 MB 公式与运行时配置）与 media/MusicCacheEvictor.kt（不重建 SimpleCache 的动态 LRU CacheEvictor）",
         "status": "done"
       },
       {
         "id": 2,
-        "description": "新增 media/MusicQueuePanelSheet.kt：Dialog 可调宽右侧侧栏、MusicQueueLimitStore、favoriteQueueSongs、查找/定位/上限/清空确认/3 秒撤销移除/拖拽排序/全部收藏/存为自建歌单；替换 MediaPlayerScreen 旧内联 QueueSheet 并接入 MediaPlaybackRepository / MusicQueuePrefetcher 上限裁剪与补链失败状态",
+        "description": "改造 MediaPlaybackRepository / MediaRepository 接入动态上限、开关门控 DataSource.Factory 与按 key 裁剪；新增 MusicCacheSheet（开关/上限网格/自定义/占用/清除确认）并在 MusicMineScreen 加入口、安全修正旧清理逻辑",
         "status": "done"
       },
       {
         "id": 3,
-        "description": "编写 tools/test_round322_music_queue_panel.py、CHANGELOG_v2.6_R92.md、reports/ROUND322_R92_VOYAGE_MUSIC_QUEUE_PANEL_20261225.md，更新 README/AppVersion/OpenSourceScreen 与经验文件",
+        "description": "编写 tools/test_round323_music_cache.py、CHANGELOG_v2.6_R93.md、reports/ROUND323_R93_VOYAGE_MUSIC_CACHE_20261225.md，更新 README/AppVersion/OpenSourceScreen 与经验文件",
         "status": "done"
       },
       {
         "id": 4,
-        "description": "完成 .long-horizon 四节点、graph-index 追加与 loop-state 收尾，运行 R92/R91–R88 静态测试、lh validate、门禁与索引校验，仅提交 .long-horizon/（不编译）",
+        "description": "完成 .long-horizon 四节点、graph-index 追加与 loop-state 收尾，运行 R93/R92–R88 静态测试、lh validate、门禁与索引校验，仅提交 .long-horizon/（不编译）",
         "status": "done"
       }
     ],
@@ -37,31 +37,31 @@
     ],
     "blocked_subtasks": [],
     "completion_criteria": [
-      "MusicQueuePanel.kt 按 Voyage 1.1.5 music_queue_*（18 条）逐条落地文案与纯 Kotlin 模型：MusicQueueText（17 常量 + limitReached 模板，占位符 $ 转义）、QueueBucket/QueueEntry/QueueGroups/LimitedQueue、MusicQueueRules（ALLOWED_LIMITS 0/50/100/200/500、normalizeLimit、appendCapacity、canSelectLimit、limitQueue 保留当前曲并平移 startIndex、matches、entries 四分组、locateRow、clampPanelWidth/defaultPanelWidthDp、label）与 MusicQueueFillStatus；仅 java.util.Locale 与 Flow、无 Android import、不联网、无参考品牌",
-      "MusicQueuePanelSheet.kt 以 Dialog(usePlatformDefaultWidth=false) 实现右侧可调宽侧栏（18dp 拖动条、宽度持久化、防遮罩点击穿透）、队列内查找、定位当前播放、清空确认、上限五档与过小拦截、上限/补链失败提示、四分组列表、长按拖拽与上下箭头、3 秒撤销移除、全部收藏（本机 qf_media + 可反查在线 ID 去重合并）与存为自建歌单；MediaPlayerScreen 删除旧 QueueSheet 并调用新侧栏；MediaPlaybackRepository.setQueue/appendQueue 与 MusicQueuePrefetcher 接入上限裁剪、状态重置与失败判定；工具中心仍 125 项、版本仍 2.6/26，未新增依赖/权限/Service/资产/Manifest 组件，未复制 APK 代码/资源",
-      "tools/test_round322_music_queue_panel.py 全部通过（Voyage 18 条逐字、Python 镜像规则与分组边界、模型/侧栏/仓库/预取/播放页契约、旧 QueueSheet 移除、新文件无 Android/品牌、文档/公告/开源/README/版本/工具数/Manifest/Gradle/括号平衡）；R91–R88 回归通过；未运行 Gradle 编译/单测/打包、未编译、未真机、未使用平台浏览器",
-      "CHANGELOG_v2.6_R92.md、reports/ROUND322_R92_VOYAGE_MUSIC_QUEUE_PANEL_20261225.md、README、AppVersion R92 公告、OpenSourceScreen R92 分组、经验文件与 .long-horizon 四节点/graph-index（69 节点 114 边）/loop-state 完成；lh validate、长任务门禁 --can-stop、校验索引.py、.tmp 检查通过；仅提交 .long-horizon/"
+      "MusicCache.kt 按 Voyage 1.1.5 music_cache_*（13 条）逐条落地文案与纯 Kotlin 规则：MusicCacheText（9 常量 + range/reserve/tooLarge/tooSmall 模板，%1\\$s 转义）、MusicCacheConfig 默认开启/512MB、MusicCacheRules（64MB–2GB、预设 128/256/512/1024MB、normalize/parse/validate/formatBytes/errorMessage/range/reserve/effectiveLimitBytes 无上限保留 512MB）、MusicCacheRuntime（@Volatile）；仅 java.util.Locale 与 kotlin.math，无 Android import、不联网、无参考品牌",
+      "MusicCacheEvictor.kt 以 DynamicMusicCacheEvictor 实现 Media3 1.5.1 CacheEvictor（requiresCacheSpanTouches=true、TreeSet 按 lastTouchTimestamp 排序、onStartFile/onSpanAdded/onSpanTouched 超限驱逐、实时 maxBytesProvider，不重建 SimpleCache）；MusicCacheSheet.kt 实现 qf_music_cache 存储、开关、上限网格、自定义校验弹窗、当前占用、二次确认清除与缓存已清除提示；MediaPlaybackRepository 用动态驱逐器 + DataSource.Factory 开关门控 + refreshMusicCachePolicy 按 key 裁剪，MediaRepository 默认方法，MusicMineScreen 新增缓存设置入口并让旧清理先安全清音频缓存且跳过 music_cache；工具中心仍 125、版本 2.6/26，无新依赖/权限/Service/资产",
+      "tools/test_round323_music_cache.py 全部通过（13 条逐字、Python 镜像规则与格式化/校验/无上限公式、模型/驱逐器/面板/仓库/我的页契约、旧固定驱逐器与旧递归删除移除、文档/公告/开源/README/版本/工具数/Manifest/Gradle/括号平衡）；R92–R88 回归通过；未运行 Gradle、未编译、未真机、未使用平台浏览器",
+      "CHANGELOG_v2.6_R93.md、reports/ROUND323_R93_VOYAGE_MUSIC_CACHE_20261225.md、README、AppVersion R93 公告、OpenSourceScreen R93 分组、经验文件与 .long-horizon 四节点/graph-index（73 节点 121 边）/loop-state 完成；lh validate、长任务门禁 --can-stop、校验索引.py、.tmp 检查通过；仅提交 .long-horizon/"
     ],
     "completion_pct": 100,
-    "last_action": "R92 完成：MusicQueuePanel/MusicQueuePanelSheet 新增与 MediaPlayerScreen/MediaPlaybackRepository/MusicQueuePrefetcher 接线，公告/开源分组/README/CHANGELOG/ROUND322/经验与四节点完成；test_round322 与 R91–R88 回归通过；未编译",
-    "last_action_at": "2026-12-25T12:55:00",
+    "last_action": "R93 完成：MusicCache/MusicCacheEvictor/MusicCacheSheet 新增与 MediaPlaybackRepository/MediaRepository/MusicMineScreen 接线，公告/开源分组/README/CHANGELOG/ROUND323/经验与四节点完成；test_round323 与 R92–R88 回归通过；未编译",
+    "last_action_at": "2026-12-25T22:20:00",
     "errors": [],
     "should_continue": false,
     "completion_checks": [
       {
-        "criterion": "MusicQueuePanel.kt 按 Voyage 1.1.5 music_queue_*（18 条）逐条落地文案与纯 Kotlin 模型（17 常量 + limitReached 模板、四分组、查找、上限裁剪保留当前曲、宽度钳制、补链状态），仅 java.util.Locale 与 Flow、无 Android import、无品牌词",
+        "criterion": "MusicCache.kt 按 Voyage 1.1.5 music_cache_*（13 条）逐条落地文案与纯 Kotlin 规则（9 常量 + 4 模板、默认开启/512MB、64MB–2GB 校验、字节格式化、无上限保留 512MB 公式、@Volatile 运行时），仅 java.util.Locale 与 kotlin.math，无 Android import、无品牌词",
         "passed": true
       },
       {
-        "criterion": "MusicQueuePanelSheet.kt 可调宽 Dialog 侧栏 + MusicQueueLimitStore + favoriteQueueSongs + 清空/查找/定位/上限/分组/拖拽/3 秒撤销/全部收藏/存歌单；MediaPlayerScreen 删除旧 QueueSheet 并接线；MediaPlaybackRepository 与 MusicQueuePrefetcher 接入上限与补链失败状态；版本 2.6/26、工具 125、无新依赖/权限/Service/资产",
+        "criterion": "DynamicMusicCacheEvictor 动态 LRU（不重建 SimpleCache），MusicCacheSheet 开关/上限/自定义/占用/清除确认，MediaPlaybackRepository 动态上限 + DataSource.Factory 门控 + 按 key 裁剪，MediaRepository 默认方法，MusicMineScreen 入口与安全清理；版本 2.6/26、工具 125、无新依赖/权限/Service/资产",
         "passed": true
       },
       {
-        "criterion": "tools/test_round322_music_queue_panel.py 与 R91–R88 回归全部通过，改动 Kotlin 文件括号配平；未运行 Gradle、未编译、未真机、未使用平台浏览器",
+        "criterion": "tools/test_round323_music_cache.py 与 R92–R88 回归全部通过，改动 Kotlin 文件括号配平；未运行 Gradle、未编译、未真机、未使用平台浏览器",
         "passed": true
       },
       {
-        "criterion": "CHANGELOG/ROUND322/README/AppVersion/OpenSourceScreen/经验与 .long-horizon 四节点、graph-index（69/114）、loop-state 完成；lh validate、门禁 --can-stop、校验索引.py、.tmp 检查通过；仅提交 .long-horizon/",
+        "criterion": "CHANGELOG/ROUND323/README/AppVersion/OpenSourceScreen/经验与 .long-horizon 四节点、graph-index（73/121）、loop-state 完成；lh validate、门禁 --can-stop、校验索引.py、.tmp 检查通过；仅提交 .long-horizon/",
         "passed": true
       }
     ]
