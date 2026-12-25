@@ -2,30 +2,30 @@
   "version": "2.0",
   "loop": {
     "status": "complete",
-    "task_id": "task-20261225-r95music",
-    "task_description": "清风工具箱 v2.6 R95–R98：按用户确认的「全部」推进 Voyage 1.1.5 音乐四组 music_reminder_*（18）/ music_import_*（16）/ music_background_*（20）/ music_status_*（25），自有 Kotlin/Compose 实现，不新增依赖/权限/Service/资产，不运行 Gradle、不使用平台浏览器",
-    "started_at": "2026-12-25T23:20:00",
+    "task_id": "task-20261225-r99music",
+    "task_description": "清风工具箱 v2.6 R99–R102：按用户已确认的四组推进 Voyage 1.1.5 music_local_*（112）/ music_sound_*（94）/ music_lx_*（107）/ music_account_*（81），自有 Kotlin/Compose 实现，不新增依赖/权限/Service/资产，不运行 Gradle、不使用平台浏览器",
+    "started_at": "2026-12-25T23:50:00",
     "iteration": 4,
     "max_iterations": 100,
     "subtasks": [
       {
         "id": 1,
-        "description": "R95 收听提醒：MusicReminder.kt / MusicReminderStore.kt / MusicReminderSheet.kt，PlaylistScreen / MusicMineScreen / BootReceiver / Manifest 接线，test_round325、CHANGELOG_R95、ROUND325、公告、OpenSource、README、经验",
+        "description": "R99 本机音乐库：MusicLocalText.kt / MusicLocal.kt / MusicLocalStore.kt / MusicLocalSheet.kt，MusicLibraryScreen 接线，test_round329、CHANGELOG_R99、ROUND329、公告、OpenSource、README、经验",
         "status": "done"
       },
       {
         "id": 2,
-        "description": "R96 导入歌单：MusicImport.kt / MusicImportRepository.kt / MusicImportSheet.kt，PlaylistScreen / MusicMineScreen 接线，test_round326、CHANGELOG_R96、ROUND326、公告、OpenSource、README、经验",
+        "description": "R100 音效增强：MusicSoundText.kt / MusicSound.kt / MusicSoundSheet.kt，MusicEqualizerSheet 接线与系统均衡器桥接，test_round330、CHANGELOG_R100、ROUND330、公告、OpenSource、README、经验",
         "status": "done"
       },
       {
         "id": 3,
-        "description": "R97 后台播放：MusicBackground.kt / MusicBackgroundController.kt / MusicBackgroundSheet.kt，公开 MusicPlaybackService.CHANNEL_ID、MusicMineScreen 接线，test_round327、CHANGELOG_R97、ROUND327、公告、OpenSource、README、经验",
+        "description": "R101 自定义音源：MusicLxText.kt / MusicLx.kt / MusicLxSheet.kt，MusicEcosystemSheet 接线，test_round331、CHANGELOG_R101、ROUND331、公告、OpenSource、README、经验",
         "status": "done"
       },
       {
         "id": 4,
-        "description": "R98 状态栏歌词：MusicStatus.kt / MusicStatusStore.kt / MusicStatusController.kt / MusicStatusSheet.kt，MediaPlaybackRepository / MediaPlayerScreen / MusicMineScreen 接线，test_round328、CHANGELOG_R98、ROUND328、公告、OpenSource、README、经验；四轮节点与门禁收尾",
+        "description": "R102 平台账号：MusicAccountText.kt / MusicAccount.kt / MusicAccountSheet.kt，MusicAccountCenterSheet 接线，test_round332、CHANGELOG_R102、ROUND332、公告、OpenSource、README、经验；四轮节点与门禁收尾",
         "status": "done"
       }
     ],
@@ -37,31 +37,31 @@
     ],
     "blocked_subtasks": [],
     "completion_criteria": [
-      "R95（music_reminder_* 18 条）与 R96（music_import_* 16 条）文案逐字、模型/存储/面板/接线与静态测试 test_round325/test_round326 全部通过；酷狗错误含「暂不支持此类溪语歌单链接，请使用歌单编号」，网易云公开歌单 200 首上限与账号桥接边界写入文档；不新增权限/依赖/Service/资产",
-      "R97（music_background_* 20 条）与 R98（music_status_* 25 条）文案逐字、模型/存储/面板/接线与静态测试 test_round327/test_round328 全部通过；通知通道与 1002 独立歌词通知、SuperLyric 只读探测、偏移/投放边界写入公告/README/CHANGELOG/ROUND 报告",
-      "R94–R98 全部静态测试回归通过，工具中心仍 125 项、版本仍 2.6 / versionCode 26；未运行 Gradle 编译/测试/打包，未使用平台浏览器，未复制 APK 代码/资源、未接入参考在线接口",
-      "四轮 CHANGELOG/ROUND 报告/公告/OpenSource/README/经验文件齐全，.long-horizon 新增 16 节点（总 93 节点 156 边），loop-state 完成，lh validate、长任务门禁 --can-stop、校验索引.py 通过"
+      "R99（music_local_* 112 条）文案全覆盖、模型/存储/面板/接线与静态测试 test_round329 通过；最短时长与隐藏文件夹真实过滤，SAF/写标签/自动补全/自动扫描边界写入文档；工具 125、版本 2.6/26，不新增权限/依赖/Service/资产",
+      "R100（music_sound_* 94 条）与 R101（music_lx_* 107 条，sealed_value 非逐字唯一例外）文案/模型/面板/接线与静态测试 test_round330/test_round331 通过；EQ 预设真实桥接系统均衡器，压限/环绕只保存并标注；LX 检测只握手不取链、音质格待测不伪造；边界写入公告/README/CHANGELOG/ROUND",
+      "R102（music_account_* 81 条）文案/模型/面板/接线与静态测试 test_round332 通过；核实登录走 forceRefreshProfile、Cookie 三格式解析+主机/登录标记+复用 Keystore 仓库，扫码/短信未接入并写明；R94–R102 全部静态测试回归通过；未运行 Gradle/打包，未使用平台浏览器，未复制 APK、未接参考在线接口",
+      "四轮 CHANGELOG/ROUND 报告/公告/OpenSource/README/经验文件齐全，.long-horizon 新增 16 节点（总 109 节点 184 边），loop-state 完成，lh validate、长任务门禁 --can-stop、校验索引.py 通过"
     ],
     "completion_pct": 100,
-    "last_action": "R95–R98 全部完成：收听提醒/导入歌单/后台播放/状态栏歌词源码、文档、静态测试、经验与 16 个图节点落地；R94–R98 测试回归通过；未编译",
-    "last_action_at": "2026-12-25T23:45:00",
+    "last_action": "R99–R102 全部完成：本机音乐库/音效增强/自定义音源检测/平台账号工具源码、文档、静态测试、经验与 16 个图节点落地；R94–R102 测试回归通过；未编译",
+    "last_action_at": "2026-12-26T00:00:00",
     "errors": [],
     "should_continue": false,
     "completion_checks": [
       {
-        "criterion": "R95（music_reminder_* 18 条）与 R96（music_import_* 16 条）文案逐字、模型/存储/面板/接线与静态测试 test_round325/test_round326 全部通过；酷狗错误含「暂不支持此类溪语歌单链接，请使用歌单编号」，网易云公开歌单 200 首上限与账号桥接边界写入文档；不新增权限/依赖/Service/资产",
+        "criterion": "R99（music_local_* 112 条）文案全覆盖、模型/存储/面板/接线与静态测试 test_round329 通过；最短时长与隐藏文件夹真实过滤，SAF/写标签/自动补全/自动扫描边界写入文档；工具 125、版本 2.6/26，不新增权限/依赖/Service/资产",
         "passed": true
       },
       {
-        "criterion": "R97（music_background_* 20 条）与 R98（music_status_* 25 条）文案逐字、模型/存储/面板/接线与静态测试 test_round327/test_round328 全部通过；通知通道与 1002 独立歌词通知、SuperLyric 只读探测、偏移/投放边界写入公告/README/CHANGELOG/ROUND 报告",
+        "criterion": "R100（music_sound_* 94 条）与 R101（music_lx_* 107 条，sealed_value 非逐字唯一例外）文案/模型/面板/接线与静态测试 test_round330/test_round331 通过；EQ 预设真实桥接系统均衡器，压限/环绕只保存并标注；LX 检测只握手不取链、音质格待测不伪造；边界写入公告/README/CHANGELOG/ROUND",
         "passed": true
       },
       {
-        "criterion": "R94–R98 全部静态测试回归通过，工具中心仍 125 项、版本仍 2.6 / versionCode 26；未运行 Gradle 编译/测试/打包，未使用平台浏览器，未复制 APK 代码/资源、未接入参考在线接口",
+        "criterion": "R102（music_account_* 81 条）文案/模型/面板/接线与静态测试 test_round332 通过；核实登录走 forceRefreshProfile、Cookie 三格式解析+主机/登录标记+复用 Keystore 仓库，扫码/短信未接入并写明；R94–R102 全部静态测试回归通过；未运行 Gradle/打包，未使用平台浏览器，未复制 APK、未接参考在线接口",
         "passed": true
       },
       {
-        "criterion": "四轮 CHANGELOG/ROUND 报告/公告/OpenSource/README/经验文件齐全，.long-horizon 新增 16 节点（总 93 节点 156 边），loop-state 完成，lh validate、长任务门禁 --can-stop、校验索引.py 通过",
+        "criterion": "四轮 CHANGELOG/ROUND 报告/公告/OpenSource/README/经验文件齐全，.long-horizon 新增 16 节点（总 109 节点 184 边），loop-state 完成，lh validate、长任务门禁 --can-stop、校验索引.py 通过",
         "passed": true
       }
     ]

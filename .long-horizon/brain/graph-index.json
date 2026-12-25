@@ -66,7 +66,19 @@
         "milestone-20261225-h97d04",
         "task-20261225-r98status",
         "decision-20261225-e98a01",
-        "milestone-20261225-h98d04"
+        "milestone-20261225-h98d04",
+        "task-20261225-r99local",
+        "decision-20261225-e99a01",
+        "milestone-20261225-h99d04",
+        "task-20261225-r100sound",
+        "decision-20261225-e100a01",
+        "milestone-20261225-h100d04",
+        "task-20261225-r101lx",
+        "decision-20261225-e101a01",
+        "milestone-20261225-h101d04",
+        "task-20261225-r102account",
+        "decision-20261225-e102a01",
+        "milestone-20261225-h102d04"
       ],
       "tags": [
         "清风工具箱",
@@ -1859,6 +1871,294 @@
         "未编译"
       ],
       "weight": 0.9
+    },
+    "task-20261225-r99local": {
+      "type": "task",
+      "title": "R99 Voyage 1.1.5 本机音乐库（扫描设置 / 最短时长 / 隐藏文件夹）",
+      "file": "brain/tasks/task-20261225-r99local.md",
+      "edges_out": [
+        "decision-20261225-e99a01",
+        "milestone-20261225-h99d04",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "milestone-20261225-h99d04"
+      ],
+      "tags": [
+        "R99",
+        "Voyage",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "decision-20261225-e99a01": {
+      "type": "decision",
+      "title": "R99 选 music_local_*：复用 MediaStore 扫描，仅落设置面板与最短时长/隐藏文件夹过滤，不新增 SAF/权限",
+      "file": "brain/decisions/decision-20261225-e99a01.md",
+      "edges_out": [
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261225-r99local",
+        "pattern-20261225-g99c03"
+      ],
+      "tags": [
+        "R99",
+        "Voyage",
+        "取舍",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "pattern-20261225-g99c03": {
+      "type": "pattern",
+      "title": "R99 本机音乐库模式：112 条文案脚本生成 + 纯规则 MusicLocalRules + qf_music_local 持久化 + filtered 统一过滤",
+      "file": "brain/patterns/pattern-20261225-g99c03.md",
+      "edges_out": [
+        "decision-20261225-e99a01"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R99",
+        "模式",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "milestone-20261225-h99d04": {
+      "type": "milestone",
+      "title": "R99 本机音乐库（music_local_* 112 条）源码与文档落地（未编译）",
+      "file": "brain/milestones/milestone-20261225-h99d04.md",
+      "edges_out": [
+        "task-20261225-r99local",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261225-r99local"
+      ],
+      "tags": [
+        "R99",
+        "里程碑",
+        "Voyage",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "task-20261225-r100sound": {
+      "type": "task",
+      "title": "R100 Voyage 1.1.5 音效增强（十段均衡预设 / 压限与环绕配置）",
+      "file": "brain/tasks/task-20261225-r100sound.md",
+      "edges_out": [
+        "decision-20261225-e100a01",
+        "milestone-20261225-h100d04",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "milestone-20261225-h100d04"
+      ],
+      "tags": [
+        "R100",
+        "Voyage",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "decision-20261225-e100a01": {
+      "type": "decision",
+      "title": "R100 选 music_sound_*：十段 EQ 预设真实桥接系统 Equalizer，压缩/限幅/环绕只保存并标注部分效果不支持",
+      "file": "brain/decisions/decision-20261225-e100a01.md",
+      "edges_out": [
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261225-r100sound",
+        "pattern-20261225-g100c03"
+      ],
+      "tags": [
+        "R100",
+        "Voyage",
+        "取舍",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "pattern-20261225-g100c03": {
+      "type": "pattern",
+      "title": "R100 音效增强模式：预设增益对齐 10 频点 + 写 PRESET_CUSTOM 后 MusicEqualizerHub.reapply + 估算函数与边界提示",
+      "file": "brain/patterns/pattern-20261225-g100c03.md",
+      "edges_out": [
+        "decision-20261225-e100a01"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R100",
+        "模式",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "milestone-20261225-h100d04": {
+      "type": "milestone",
+      "title": "R100 音效增强（music_sound_* 94 条）源码与文档落地（未编译）",
+      "file": "brain/milestones/milestone-20261225-h100d04.md",
+      "edges_out": [
+        "task-20261225-r100sound",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261225-r100sound"
+      ],
+      "tags": [
+        "R100",
+        "里程碑",
+        "Voyage",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "task-20261225-r101lx": {
+      "type": "task",
+      "title": "R101 Voyage 1.1.5 自定义音源检测（优选模式 / 握手矩阵 / 运行日志）",
+      "file": "brain/tasks/task-20261225-r101lx.md",
+      "edges_out": [
+        "decision-20261225-e101a01",
+        "milestone-20261225-h101d04",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "milestone-20261225-h101d04"
+      ],
+      "tags": [
+        "R101",
+        "Voyage",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "decision-20261225-e101a01": {
+      "type": "decision",
+      "title": "R101 选 music_lx_*：只调用既有 LxRuntime 握手做检测，不搜索不取链；矩阵待测不伪造通过，sealed_value 去品牌为例外",
+      "file": "brain/decisions/decision-20261225-e101a01.md",
+      "edges_out": [
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261225-r101lx",
+        "pattern-20261225-g101c03"
+      ],
+      "tags": [
+        "R101",
+        "Voyage",
+        "取舍",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "pattern-20261225-g101c03": {
+      "type": "pattern",
+      "title": "R101 自定义音源模式：sealed_value 品牌例外 + 优选池/指纹过期 + 握手→待测矩阵 + 日志脱敏环形 + 源存储复用",
+      "file": "brain/patterns/pattern-20261225-g101c03.md",
+      "edges_out": [
+        "decision-20261225-e101a01"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R101",
+        "模式",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "milestone-20261225-h101d04": {
+      "type": "milestone",
+      "title": "R101 自定义音源检测（music_lx_* 107 条）源码与文档落地（未编译）",
+      "file": "brain/milestones/milestone-20261225-h101d04.md",
+      "edges_out": [
+        "task-20261225-r101lx",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261225-r101lx"
+      ],
+      "tags": [
+        "R101",
+        "里程碑",
+        "Voyage",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "task-20261225-r102account": {
+      "type": "task",
+      "title": "R102 Voyage 1.1.5 平台账号工具（核实登录 / Cookie 导入 / 错误映射）",
+      "file": "brain/tasks/task-20261225-r102account.md",
+      "edges_out": [
+        "decision-20261225-e102a01",
+        "milestone-20261225-h102d04",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "milestone-20261225-h102d04"
+      ],
+      "tags": [
+        "R102",
+        "Voyage",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "decision-20261225-e102a01": {
+      "type": "decision",
+      "title": "R102 选 music_account_*：核实走 forceRefreshProfile、Cookie 走三格式解析+仓库 Keystore 加密，扫码/短信不接入并如实说明",
+      "file": "brain/decisions/decision-20261225-e102a01.md",
+      "edges_out": [
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261225-r102account",
+        "pattern-20261225-g102c03"
+      ],
+      "tags": [
+        "R102",
+        "Voyage",
+        "取舍",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "pattern-20261225-g102c03": {
+      "type": "pattern",
+      "title": "R102 平台账号模式：纯规则解析 Cookie + 主机/登录标记校验 + 复用 Keystore 仓库 + qf_music_account 只存状态与首选方式",
+      "file": "brain/patterns/pattern-20261225-g102c03.md",
+      "edges_out": [
+        "decision-20261225-e102a01"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R102",
+        "模式",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "milestone-20261225-h102d04": {
+      "type": "milestone",
+      "title": "R102 平台账号工具（music_account_* 81 条）源码与文档落地（未编译）",
+      "file": "brain/milestones/milestone-20261225-h102d04.md",
+      "edges_out": [
+        "task-20261225-r102account",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261225-r102account"
+      ],
+      "tags": [
+        "R102",
+        "里程碑",
+        "Voyage",
+        "未编译"
+      ],
+      "weight": 0.9
     }
   },
   "edges": [
@@ -2641,11 +2941,151 @@
       "source": "milestone-20261225-h98d04",
       "target": "context-20261224-qfroot",
       "relation": "related"
+    },
+    {
+      "source": "task-20261225-r99local",
+      "target": "decision-20261225-e99a01",
+      "relation": "implements"
+    },
+    {
+      "source": "task-20261225-r99local",
+      "target": "milestone-20261225-h99d04",
+      "relation": "leads_to"
+    },
+    {
+      "source": "task-20261225-r99local",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "decision-20261225-e99a01",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "pattern-20261225-g99c03",
+      "target": "decision-20261225-e99a01",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261225-h99d04",
+      "target": "task-20261225-r99local",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261225-h99d04",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "task-20261225-r100sound",
+      "target": "decision-20261225-e100a01",
+      "relation": "implements"
+    },
+    {
+      "source": "task-20261225-r100sound",
+      "target": "milestone-20261225-h100d04",
+      "relation": "leads_to"
+    },
+    {
+      "source": "task-20261225-r100sound",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "decision-20261225-e100a01",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "pattern-20261225-g100c03",
+      "target": "decision-20261225-e100a01",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261225-h100d04",
+      "target": "task-20261225-r100sound",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261225-h100d04",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "task-20261225-r101lx",
+      "target": "decision-20261225-e101a01",
+      "relation": "implements"
+    },
+    {
+      "source": "task-20261225-r101lx",
+      "target": "milestone-20261225-h101d04",
+      "relation": "leads_to"
+    },
+    {
+      "source": "task-20261225-r101lx",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "decision-20261225-e101a01",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "pattern-20261225-g101c03",
+      "target": "decision-20261225-e101a01",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261225-h101d04",
+      "target": "task-20261225-r101lx",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261225-h101d04",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "task-20261225-r102account",
+      "target": "decision-20261225-e102a01",
+      "relation": "implements"
+    },
+    {
+      "source": "task-20261225-r102account",
+      "target": "milestone-20261225-h102d04",
+      "relation": "leads_to"
+    },
+    {
+      "source": "task-20261225-r102account",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "decision-20261225-e102a01",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "pattern-20261225-g102c03",
+      "target": "decision-20261225-e102a01",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261225-h102d04",
+      "target": "task-20261225-r102account",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261225-h102d04",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
     }
   ],
   "stats": {
-    "total_nodes": 93,
-    "total_edges": 156,
-    "last_updated": "2026-12-25T23:40:00"
+    "total_nodes": 109,
+    "total_edges": 184,
+    "last_updated": "2026-12-25T23:59:00"
   }
 }
