@@ -2,25 +2,25 @@
   "version": "2.0",
   "loop": {
     "status": "complete",
-    "task_id": "task-20261226-r108bundled",
-    "task_description": "清风工具箱 v2.6 R108：内置音源清单（星澜 4.0.2 / 墨澜 2.4.0 / 墨澜 2.3.0），一键安装走既有 LX 链路，不运行 Gradle、不使用平台浏览器、不复制 APK",
-    "started_at": "2026-12-26T12:40:00",
+    "task_id": "task-20261226-r110accel",
+    "task_description": "清风工具箱 v2.6 R110：GitHub 加速下载独立成功能（并发探活选最快线路再下载），软件更新同设计，新增本地更新包并把网站更新降为附属渠道；不运行 Gradle、不用平台浏览器、不复制 APK",
+    "started_at": "2026-12-26T15:30:00",
     "iteration": 3,
     "max_iterations": 100,
     "subtasks": [
       {
         "id": 1,
-        "description": "候选脚本可用性实测（Node 22 模拟 LX 沙箱 + 真实网络：握手 / QQ / 酷狗 / 网易云）并落资产与许可",
+        "description": "新增 update/GithubAccel.kt（候选/探活排序/缓存/invalidate），Updater 委托并在下载前探活，UpdateDownloader 与 AutoUpdateDialog 接线",
         "status": "done"
       },
       {
         "id": 2,
-        "description": "MusicBundledSource.kt 清单模型 + MusicSourceStore.installBundledScript 通用化 + MusicEcosystemSheet 列表化 + OpenSource/AppVersion 接线",
+        "description": "新增 update/LocalUpdate.kt + LocalUpdateDialog.kt（扫描/同包名同签名/versionCode 分类/系统安装器），SettingsScreen 本地入口与附属渠道文案",
         "status": "done"
       },
       {
         "id": 3,
-        "description": "静态测试 test_round338 + CHANGELOG/ROUND338/README + 经验文件 + .long-horizon 四节点与门禁收尾",
+        "description": "云端音源改用同一加速层 + 探活逻辑 Python 探针实测（7 条线路耗时/429）+ test_round340 + 文档/公告/开源致谢/README/经验/long-horizon 收尾",
         "status": "done"
       }
     ],
@@ -31,30 +31,30 @@
     ],
     "blocked_subtasks": [],
     "completion_criteria": [
-      "三条内置源全部落地：assets 两份新脚本字节数与 SHA-256 与清单/NOTICE/报告一致；MusicBundledSource.kt（清单 + 状态 + compareVersion）、MusicSourceStore.installBundledScript（固定 id + closeEngine）、MusicEcosystemSheet 清单卡片（状态/单条安装中/设为主源）接线完成；tools/test_round338_builtin_sources.py 通过",
-      "文档与合规齐全：CHANGELOG_v2.6_R108.md、reports/ROUND338_R108_BUILTIN_SOURCES_20261226.md、README、AppVersion 公告、OpenSourceScreen 两条、STELLARWAVE_MIT/NOTICE、MOLAN_2.4.0_NOTICE、经验 qingfeng-toolbox-r108-builtin-sources.md；可用性结论（仅 QQ 可用）在五处一致声明",
-      "门禁：lh validate、长任务门禁 --can-stop、校验索引.py 通过；未新增依赖/权限/Service/工具（125 项），版本 2.6 / versionCode 26；未运行 Gradle/未打包/未使用平台浏览器/未复制 APK"
+      "加速下载独立成功能：update/GithubAccel.kt 提供候选生成（ACCEL_MIRRORS 6 前缀 + 官方直连，非 GitHub 地址不加前缀）、并发探活（Range 1KB、429/403/空响应判不可用、可用按首包耗时升序、失败排末尾不剔除）、10 分钟缓存与 invalidate；Updater.downloadSources 委托、新增 orderedDownloadSources，UpdateDownloader 下载前先探测并用排序结果；tools/test_round340 通过",
+      "本地更新优先、网站附属：update/LocalUpdate.kt 扫描 files/updates、files/local_updates、外部 qingfeng-updates，按同包名+同签名+versionCode 分类 NEWER/SAME/OLDER/FOREIGN；LocalUpdateDialog 支持列表/刷新/选包/安装/权限引导；SettingsScreen 新增本地更新包入口并把检查更新标注为网站·附属渠道，关于页更新通道与加速下载说明同步；云端音源改用同一加速层",
+      "文档与门禁：CHANGELOG_v2.6_R110.md、reports/ROUND340_R110_ACCEL_LOCAL_UPDATE_20261226.md、README R110、AppVersion R110 公告、OpenSource R110 分组、经验 qingfeng-toolbox-r110-github-accel-local-update.md 齐全；R109 文档与测试同步到新实现；lh validate、长任务门禁 --can-stop、校验索引 通过；未新增依赖/权限/Service/工具（125 项）、2.6/26；未运行 Gradle、未用平台浏览器、未复制 APK"
     ],
     "completion_pct": 100,
-    "last_action": "R108 内置音源清单落地：三源资产 + 清单模型 + 通用安装入口 + 面板列表化 + 文档/公告/静态测试四件套；实测当日仅 QQ 可取链，酷狗/网易云全失败并如实声明；未编译",
-    "last_action_at": "2026-12-26T13:20:00",
+    "last_action": "R110 落地：加速下载抽成 GithubAccel（先探活最快再下载，软件更新与云端音源共用），新增本地更新包与本地优先/网站附属入口；Python 探针实测顺序由 640ms 直连 → 2395ms 前缀、geekertao 429；未编译",
+    "last_action_at": "2026-12-26T16:20:00",
     "errors": [
-      "墨澜 2.4.0 QQ 返回 QMCv2 对象，与 __lx_call_async__ 只接受字符串冲突，本轮不改桥接",
-      "星澜酷狗 11 后端 / 网易云 9 后端当日全失败，第三方后端问题，不在本应用侧",
-      "星澜脚本内含上游公开共享卡密，已在 NOTICE 如实披露"
+      "GitHub API 未认证限额 60 次/小时，故 fetchLatest 只复用缓存排序、不主动探活 API",
+      "下载中不换线（会破坏断点续传），只做开始前选一次最快",
+      "探活、APK 安装、FileProvider 授权均需真机验收；未获允许未运行 Gradle"
     ],
     "should_continue": false,
     "completion_checks": [
       {
-        "criterion": "三条内置源全部落地：assets 两份新脚本字节数与 SHA-256 与清单/NOTICE/报告一致；MusicBundledSource.kt（清单 + 状态 + compareVersion）、MusicSourceStore.installBundledScript（固定 id + closeEngine）、MusicEcosystemSheet 清单卡片（状态/单条安装中/设为主源）接线完成；tools/test_round338_builtin_sources.py 通过",
+        "criterion": "加速下载独立成功能：update/GithubAccel.kt 提供候选生成（ACCEL_MIRRORS 6 前缀 + 官方直连，非 GitHub 地址不加前缀）、并发探活（Range 1KB、429/403/空响应判不可用、可用按首包耗时升序、失败排末尾不剔除）、10 分钟缓存与 invalidate；Updater.downloadSources 委托、新增 orderedDownloadSources，UpdateDownloader 下载前先探测并用排序结果；tools/test_round340 通过",
         "passed": true
       },
       {
-        "criterion": "文档与合规齐全：CHANGELOG_v2.6_R108.md、reports/ROUND338_R108_BUILTIN_SOURCES_20261226.md、README、AppVersion 公告、OpenSourceScreen 两条、STELLARWAVE_MIT/NOTICE、MOLAN_2.4.0_NOTICE、经验 qingfeng-toolbox-r108-builtin-sources.md；可用性结论（仅 QQ 可用）在五处一致声明",
+        "criterion": "本地更新优先、网站附属：update/LocalUpdate.kt 扫描 files/updates、files/local_updates、外部 qingfeng-updates，按同包名+同签名+versionCode 分类 NEWER/SAME/OLDER/FOREIGN；LocalUpdateDialog 支持列表/刷新/选包/安装/权限引导；SettingsScreen 新增本地更新包入口并把检查更新标注为网站·附属渠道，关于页更新通道与加速下载说明同步；云端音源改用同一加速层",
         "passed": true
       },
       {
-        "criterion": "门禁：lh validate、长任务门禁 --can-stop、校验索引.py 通过；未新增依赖/权限/Service/工具（125 项），版本 2.6 / versionCode 26；未运行 Gradle/未打包/未使用平台浏览器/未复制 APK",
+        "criterion": "文档与门禁：CHANGELOG_v2.6_R110.md、reports/ROUND340_R110_ACCEL_LOCAL_UPDATE_20261226.md、README R110、AppVersion R110 公告、OpenSource R110 分组、经验 qingfeng-toolbox-r110-github-accel-local-update.md 齐全；R109 文档与测试同步到新实现；lh validate、长任务门禁 --can-stop、校验索引 通过；未新增依赖/权限/Service/工具（125 项）、2.6/26；未运行 Gradle、未用平台浏览器、未复制 APK",
         "passed": true
       }
     ]
