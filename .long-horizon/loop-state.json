@@ -2,30 +2,30 @@
   "version": "2.0",
   "loop": {
     "status": "complete",
-    "task_id": "task-20261225-r94focus",
-    "task_description": "清风工具箱 v2.6 R94：按 Voyage 1.1.5 music_focus_*（27 条）落地播放方式（与其他应用一起播放 / 打断与恢复）音频焦点设置与焦点控制器，纯本机，不运行 Gradle、不使用平台浏览器",
-    "started_at": "2026-12-25T22:40:00",
-    "iteration": 1,
+    "task_id": "task-20261225-r95music",
+    "task_description": "清风工具箱 v2.6 R95–R98：按用户确认的「全部」推进 Voyage 1.1.5 音乐四组 music_reminder_*（18）/ music_import_*（16）/ music_background_*（20）/ music_status_*（25），自有 Kotlin/Compose 实现，不新增依赖/权限/Service/资产，不运行 Gradle、不使用平台浏览器",
+    "started_at": "2026-12-25T23:20:00",
+    "iteration": 4,
     "max_iterations": 100,
     "subtasks": [
       {
         "id": 1,
-        "description": "新增 media/MusicFocus.kt（27 条文案、Config 默认兼容、5–80% duck / 1–30 分钟窗口 / 四态摘要 / 恢复判定规则与 @Volatile Runtime）与 media/MusicFocusController.kt（AudioFocusRequest 三种 gain、关闭 willPauseWhenDucked、三类打断响应、通话 mode 强制暂停、其他应用停止轮询恢复）",
+        "description": "R95 收听提醒：MusicReminder.kt / MusicReminderStore.kt / MusicReminderSheet.kt，PlaylistScreen / MusicMineScreen / BootReceiver / Manifest 接线，test_round325、CHANGELOG_R95、ROUND325、公告、OpenSource、README、经验",
         "status": "done"
       },
       {
         "id": 2,
-        "description": "新增 media/MusicFocusSheet.kt（qf_music_focus 10 键存储、saveAndApplyMusicFocusConfig、开关/摘要/音量/三项响应/通话锁定/恢复与时限/耳机断开面板）；改造 MediaPlaybackRepository/MediaRepository/MusicPlaybackService/MusicMineScreen 完成焦点控制器全链路接线与「播放方式」入口",
+        "description": "R96 导入歌单：MusicImport.kt / MusicImportRepository.kt / MusicImportSheet.kt，PlaylistScreen / MusicMineScreen 接线，test_round326、CHANGELOG_R96、ROUND326、公告、OpenSource、README、经验",
         "status": "done"
       },
       {
         "id": 3,
-        "description": "编写 tools/test_round324_music_focus.py、CHANGELOG_v2.6_R94.md、reports/ROUND324_R94_VOYAGE_MUSIC_FOCUS_20261225.md，更新 README/AppVersion/OpenSourceScreen 与经验文件，放宽 R93 测试的未来轮次兼容",
+        "description": "R97 后台播放：MusicBackground.kt / MusicBackgroundController.kt / MusicBackgroundSheet.kt，公开 MusicPlaybackService.CHANNEL_ID、MusicMineScreen 接线，test_round327、CHANGELOG_R97、ROUND327、公告、OpenSource、README、经验",
         "status": "done"
       },
       {
         "id": 4,
-        "description": "完成 .long-horizon 四节点、graph-index 追加（77 节点 128 边）与 loop-state 收尾，运行 R94/R93–R88 静态测试、lh validate、门禁与索引校验，仅提交 .long-horizon/（不编译）",
+        "description": "R98 状态栏歌词：MusicStatus.kt / MusicStatusStore.kt / MusicStatusController.kt / MusicStatusSheet.kt，MediaPlaybackRepository / MediaPlayerScreen / MusicMineScreen 接线，test_round328、CHANGELOG_R98、ROUND328、公告、OpenSource、README、经验；四轮节点与门禁收尾",
         "status": "done"
       }
     ],
@@ -37,31 +37,31 @@
     ],
     "blocked_subtasks": [],
     "completion_criteria": [
-      "MusicFocus.kt 按 Voyage 1.1.5 music_focus_*（27 条）逐条落地文案与纯 Kotlin 规则：27 条逐字（含 RESUME_OTHERS_DESC 的 %1\\$d 模板）+ 3 条自有文案、MusicFocusReaction/MusicFocusMode、MusicFocusConfig 默认对齐旧行为、MusicFocusRules（5–80% duck、1–30 分钟窗口、预设、四态摘要、duckScale/labels/reactionOptions/shouldPauseOnNoisy/shouldResumeAfterInterruption/shouldAutoResumeOthers、1s 轮询常量）、MusicFocusRuntime（@Volatile + private set）；无 Android import、不联网、无参考品牌",
-      "MusicFocusController.kt 以 AudioFocusRequest 管理焦点：MIX 不申请、PAUSE_OTHERS 用 AUDIOFOCUS_GAIN、DUCK_OTHERS/MIX_DUCK 用 AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK、setWillPauseWhenDucked(false)、主线程处理 LOSS/LOSS_TRANSIENT/LOSS_TRANSIENT_CAN_DUCK 按设置暂停/duck/照常播放、AudioManager.mode 通话/响铃强制暂停、resumeAfterOthers 在时限内每秒轮询 mode==NORMAL && !isMusicActive 后重申请焦点；MusicFocusSheet.kt 实现 qf_music_focus 10 键存储与完整面板；MediaPlaybackRepository 关闭 Media3 内置焦点、play 与网络恢复门控 onUserPlay、pause/stop/release/ENDED 通知、refreshMusicFocusPolicy、onAudioBecomingNoisy、睡眠渐弱 duck 保护；MediaRepository 默认方法、MusicPlaybackService 耳机断开委托、MusicMineScreen「播放方式」入口；工具中心仍 125、版本 2.6/26，无新依赖/权限/Service/资产",
-      "tools/test_round324_music_focus.py 全部通过（27 条逐字、Python 镜像规则与边界、模型/控制器/面板/仓库/服务/我的页契约、旧内置焦点未恢复启用、文档/公告/开源/README/版本/工具数/Manifest/Gradle/括号平衡）；R93–R88 回归通过；未运行 Gradle、未编译、未真机、未使用平台浏览器",
-      "CHANGELOG_v2.6_R94.md、reports/ROUND324_R94_VOYAGE_MUSIC_FOCUS_20261225.md、README、AppVersion R94 公告、OpenSourceScreen R94 分组、经验文件与 .long-horizon 四节点/graph-index（77 节点 128 边）/loop-state 完成；lh validate、长任务门禁 --can-stop、校验索引.py、.tmp 检查通过；仅提交 .long-horizon/"
+      "R95（music_reminder_* 18 条）与 R96（music_import_* 16 条）文案逐字、模型/存储/面板/接线与静态测试 test_round325/test_round326 全部通过；酷狗错误含「暂不支持此类溪语歌单链接，请使用歌单编号」，网易云公开歌单 200 首上限与账号桥接边界写入文档；不新增权限/依赖/Service/资产",
+      "R97（music_background_* 20 条）与 R98（music_status_* 25 条）文案逐字、模型/存储/面板/接线与静态测试 test_round327/test_round328 全部通过；通知通道与 1002 独立歌词通知、SuperLyric 只读探测、偏移/投放边界写入公告/README/CHANGELOG/ROUND 报告",
+      "R94–R98 全部静态测试回归通过，工具中心仍 125 项、版本仍 2.6 / versionCode 26；未运行 Gradle 编译/测试/打包，未使用平台浏览器，未复制 APK 代码/资源、未接入参考在线接口",
+      "四轮 CHANGELOG/ROUND 报告/公告/OpenSource/README/经验文件齐全，.long-horizon 新增 16 节点（总 93 节点 156 边），loop-state 完成，lh validate、长任务门禁 --can-stop、校验索引.py 通过"
     ],
     "completion_pct": 100,
-    "last_action": "R94 完成：MusicFocus/MusicFocusController/MusicFocusSheet 新增与 MediaPlaybackRepository/MediaRepository/MusicPlaybackService/MusicMineScreen 接线，公告/开源分组/README/CHANGELOG/ROUND324/经验与四节点完成；test_round324 与 R93–R88 回归通过；未编译",
-    "last_action_at": "2026-12-25T23:15:00",
+    "last_action": "R95–R98 全部完成：收听提醒/导入歌单/后台播放/状态栏歌词源码、文档、静态测试、经验与 16 个图节点落地；R94–R98 测试回归通过；未编译",
+    "last_action_at": "2026-12-25T23:45:00",
     "errors": [],
     "should_continue": false,
     "completion_checks": [
       {
-        "criterion": "MusicFocus.kt 按 Voyage 1.1.5 music_focus_*（27 条）逐条落地文案与纯 Kotlin 规则（含模板转义、默认配置兼容、5–80% duck、1–30 分钟窗口、四态摘要与摘要文案、duckScale/labels/reactionOptions/恢复判定、@Volatile Runtime），无 Android import、无参考品牌",
+        "criterion": "R95（music_reminder_* 18 条）与 R96（music_import_* 16 条）文案逐字、模型/存储/面板/接线与静态测试 test_round325/test_round326 全部通过；酷狗错误含「暂不支持此类溪语歌单链接，请使用歌单编号」，网易云公开歌单 200 首上限与账号桥接边界写入文档；不新增权限/依赖/Service/资产",
         "passed": true
       },
       {
-        "criterion": "MusicFocusController 以 AudioFocusRequest 关闭内置焦点并完成三种 gain/三类打断/通话 mode 强制暂停/其他应用停止轮询恢复；MusicFocusSheet 用 qf_music_focus 10 键与完整面板；MediaPlaybackRepository 全链路接线、网络恢复门控、refreshMusicFocusPolicy、onAudioBecomingNoisy 与睡眠渐弱 duck 保护；MediaRepository/MusicPlaybackService/MusicMineScreen 接线；版本 2.6/26、工具 125、无新依赖/权限/Service/资产",
+        "criterion": "R97（music_background_* 20 条）与 R98（music_status_* 25 条）文案逐字、模型/存储/面板/接线与静态测试 test_round327/test_round328 全部通过；通知通道与 1002 独立歌词通知、SuperLyric 只读探测、偏移/投放边界写入公告/README/CHANGELOG/ROUND 报告",
         "passed": true
       },
       {
-        "criterion": "tools/test_round324_music_focus.py 与 R93–R88 回归全部通过，改动 Kotlin 文件括号配平；未运行 Gradle、未编译、未真机、未使用平台浏览器",
+        "criterion": "R94–R98 全部静态测试回归通过，工具中心仍 125 项、版本仍 2.6 / versionCode 26；未运行 Gradle 编译/测试/打包，未使用平台浏览器，未复制 APK 代码/资源、未接入参考在线接口",
         "passed": true
       },
       {
-        "criterion": "CHANGELOG/ROUND324/README/AppVersion/OpenSourceScreen/经验与 .long-horizon 四节点、graph-index（77/128）、loop-state 完成；lh validate、门禁 --can-stop、校验索引.py、.tmp 检查通过；仅提交 .long-horizon/",
+        "criterion": "四轮 CHANGELOG/ROUND 报告/公告/OpenSource/README/经验文件齐全，.long-horizon 新增 16 节点（总 93 节点 156 边），loop-state 完成，lh validate、长任务门禁 --can-stop、校验索引.py 通过",
         "passed": true
       }
     ]

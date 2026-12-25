@@ -54,7 +54,19 @@
         "milestone-20261225-h93d04",
         "task-20261225-r94focus",
         "decision-20261225-e94a01",
-        "milestone-20261225-h94d04"
+        "milestone-20261225-h94d04",
+        "task-20261225-r95remind",
+        "decision-20261225-e95a01",
+        "milestone-20261225-h95d04",
+        "task-20261225-r96import",
+        "decision-20261225-e96a01",
+        "milestone-20261225-h96d04",
+        "task-20261225-r97background",
+        "decision-20261225-e97a01",
+        "milestone-20261225-h97d04",
+        "task-20261225-r98status",
+        "decision-20261225-e98a01",
+        "milestone-20261225-h98d04"
       ],
       "tags": [
         "清风工具箱",
@@ -1547,6 +1559,306 @@
         "未编译"
       ],
       "weight": 0.9
+    },
+    "task-20261225-r95remind": {
+      "type": "task",
+      "title": "R95 Voyage 1.1.5 收听提醒（歌单定时 / 重复 / 提前通知）",
+      "file": "brain/tasks/task-20261225-r95remind.md",
+      "edges_out": [
+        "decision-20261225-e95a01",
+        "milestone-20261225-h95d04",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "milestone-20261225-h95d04"
+      ],
+      "tags": [
+        "R95",
+        "Voyage",
+        "音乐",
+        "Compose",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "decision-20261225-e95a01": {
+      "type": "decision",
+      "title": "R95 选 music_reminder_*：用 AlarmManager 独立提醒 + 本机 qf_music_reminders，不新增权限/Service",
+      "file": "brain/decisions/decision-20261225-e95a01.md",
+      "edges_out": [
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261225-r95remind",
+        "pattern-20261225-g95c03"
+      ],
+      "tags": [
+        "R95",
+        "Voyage",
+        "取舍",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "pattern-20261225-g95c03": {
+      "type": "pattern",
+      "title": "R95 收听提醒模式：纯规则算下一次触发 + 受控精确/回退闹钟 + 开机重排 + 通知路由歌单",
+      "file": "brain/patterns/pattern-20261225-g95c03.md",
+      "edges_out": [
+        "decision-20261225-e95a01"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R95",
+        "模式",
+        "Compose",
+        "未编译"
+      ],
+      "weight": 0.8
+    },
+    "milestone-20261225-h95d04": {
+      "type": "milestone",
+      "title": "R95 收听提醒（music_reminder_* 18 条）源码与文档落地（未编译）",
+      "file": "brain/milestones/milestone-20261225-h95d04.md",
+      "edges_out": [
+        "task-20261225-r95remind",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261225-r95remind"
+      ],
+      "tags": [
+        "R95",
+        "里程碑",
+        "Voyage",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "task-20261225-r96import": {
+      "type": "task",
+      "title": "R96 Voyage 1.1.5 导入歌单（分享链接识别 / 跨平台编号 / 打开与更新）",
+      "file": "brain/tasks/task-20261225-r96import.md",
+      "edges_out": [
+        "decision-20261225-e96a01",
+        "milestone-20261225-h96d04",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "milestone-20261225-h96d04"
+      ],
+      "tags": [
+        "R96",
+        "Voyage",
+        "音乐",
+        "Compose",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "decision-20261225-e96a01": {
+      "type": "decision",
+      "title": "R96 选 music_import_*：导入歌单独立 qf_music_imports，不塞本地歌单 URI 列表；网易云公开接口 + 其它平台账号桥接",
+      "file": "brain/decisions/decision-20261225-e96a01.md",
+      "edges_out": [
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261225-r96import",
+        "pattern-20261225-g96c03"
+      ],
+      "tags": [
+        "R96",
+        "Voyage",
+        "取舍",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "pattern-20261225-g96c03": {
+      "type": "pattern",
+      "title": "R96 导入歌单模式：纯解析镜像测试 + 30×500 独立存储 + 先原生 ID 后归一化搜索解析音源",
+      "file": "brain/patterns/pattern-20261225-g96c03.md",
+      "edges_out": [
+        "decision-20261225-e96a01"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R96",
+        "模式",
+        "Compose",
+        "未编译"
+      ],
+      "weight": 0.8
+    },
+    "milestone-20261225-h96d04": {
+      "type": "milestone",
+      "title": "R96 导入歌单（music_import_* 16 条）源码与文档落地（未编译）",
+      "file": "brain/milestones/milestone-20261225-h96d04.md",
+      "edges_out": [
+        "task-20261225-r96import",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261225-r96import"
+      ],
+      "tags": [
+        "R96",
+        "里程碑",
+        "Voyage",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "task-20261225-r97background": {
+      "type": "task",
+      "title": "R97 Voyage 1.1.5 后台播放（播放通知 / 忽略电池优化 / 省电策略 / 自启动检查）",
+      "file": "brain/tasks/task-20261225-r97background.md",
+      "edges_out": [
+        "decision-20261225-e97a01",
+        "milestone-20261225-h97d04",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "milestone-20261225-h97d04"
+      ],
+      "tags": [
+        "R97",
+        "Voyage",
+        "音乐",
+        "Compose",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "decision-20261225-e97a01": {
+      "type": "decision",
+      "title": "R97 选 music_background_*：只读系统状态 + 跳设置页，不申请电池优化豁免权限、不伪造自启动直达",
+      "file": "brain/decisions/decision-20261225-e97a01.md",
+      "edges_out": [
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261225-r97background",
+        "pattern-20261225-g97c03"
+      ],
+      "tags": [
+        "R97",
+        "Voyage",
+        "取舍",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "pattern-20261225-g97c03": {
+      "type": "pattern",
+      "title": "R97 后台播放检查模式：系统 API 全 runCatching + 四态健康判定 + 设置页跳转回退",
+      "file": "brain/patterns/pattern-20261225-g97c03.md",
+      "edges_out": [
+        "decision-20261225-e97a01"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R97",
+        "模式",
+        "Compose",
+        "未编译"
+      ],
+      "weight": 0.8
+    },
+    "milestone-20261225-h97d04": {
+      "type": "milestone",
+      "title": "R97 后台播放（music_background_* 20 条）源码与文档落地（未编译）",
+      "file": "brain/milestones/milestone-20261225-h97d04.md",
+      "edges_out": [
+        "task-20261225-r97background",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261225-r97background"
+      ],
+      "tags": [
+        "R97",
+        "里程碑",
+        "Voyage",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "task-20261225-r98status": {
+      "type": "task",
+      "title": "R98 Voyage 1.1.5 状态栏歌词（常驻通知歌词 / 逐字与制作信息过滤 / SuperLyric 探测）",
+      "file": "brain/tasks/task-20261225-r98status.md",
+      "edges_out": [
+        "decision-20261225-e98a01",
+        "milestone-20261225-h98d04",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "milestone-20261225-h98d04"
+      ],
+      "tags": [
+        "R98",
+        "Voyage",
+        "音乐",
+        "Compose",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "decision-20261225-e98a01": {
+      "type": "decision",
+      "title": "R98 选 music_status_*：用独立常驻通知做状态栏歌词，SuperLyric 仅反射只读探测，不引 AIDL/依赖",
+      "file": "brain/decisions/decision-20261225-e98a01.md",
+      "edges_out": [
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261225-r98status",
+        "pattern-20261225-g98c03"
+      ],
+      "tags": [
+        "R98",
+        "Voyage",
+        "取舍",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "pattern-20261225-g98c03": {
+      "type": "pattern",
+      "title": "R98 状态栏歌词模式：500ms tick 前刷新 + 签名去重 + position-offset 匹配 + 逐字前缀 + 诚实边界",
+      "file": "brain/patterns/pattern-20261225-g98c03.md",
+      "edges_out": [
+        "decision-20261225-e98a01"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R98",
+        "模式",
+        "Compose",
+        "未编译"
+      ],
+      "weight": 0.8
+    },
+    "milestone-20261225-h98d04": {
+      "type": "milestone",
+      "title": "R98 状态栏歌词（music_status_* 25 条）源码与文档落地（未编译）",
+      "file": "brain/milestones/milestone-20261225-h98d04.md",
+      "edges_out": [
+        "task-20261225-r98status",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261225-r98status"
+      ],
+      "tags": [
+        "R98",
+        "里程碑",
+        "Voyage",
+        "未编译"
+      ],
+      "weight": 0.9
     }
   },
   "edges": [
@@ -2189,11 +2501,151 @@
       "source": "milestone-20261225-h94d04",
       "target": "context-20261224-qfroot",
       "relation": "related"
+    },
+    {
+      "source": "task-20261225-r95remind",
+      "target": "decision-20261225-e95a01",
+      "relation": "implements"
+    },
+    {
+      "source": "task-20261225-r95remind",
+      "target": "milestone-20261225-h95d04",
+      "relation": "leads_to"
+    },
+    {
+      "source": "task-20261225-r95remind",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "decision-20261225-e95a01",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "pattern-20261225-g95c03",
+      "target": "decision-20261225-e95a01",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261225-h95d04",
+      "target": "task-20261225-r95remind",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261225-h95d04",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "task-20261225-r96import",
+      "target": "decision-20261225-e96a01",
+      "relation": "implements"
+    },
+    {
+      "source": "task-20261225-r96import",
+      "target": "milestone-20261225-h96d04",
+      "relation": "leads_to"
+    },
+    {
+      "source": "task-20261225-r96import",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "decision-20261225-e96a01",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "pattern-20261225-g96c03",
+      "target": "decision-20261225-e96a01",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261225-h96d04",
+      "target": "task-20261225-r96import",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261225-h96d04",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "task-20261225-r97background",
+      "target": "decision-20261225-e97a01",
+      "relation": "implements"
+    },
+    {
+      "source": "task-20261225-r97background",
+      "target": "milestone-20261225-h97d04",
+      "relation": "leads_to"
+    },
+    {
+      "source": "task-20261225-r97background",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "decision-20261225-e97a01",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "pattern-20261225-g97c03",
+      "target": "decision-20261225-e97a01",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261225-h97d04",
+      "target": "task-20261225-r97background",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261225-h97d04",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "task-20261225-r98status",
+      "target": "decision-20261225-e98a01",
+      "relation": "implements"
+    },
+    {
+      "source": "task-20261225-r98status",
+      "target": "milestone-20261225-h98d04",
+      "relation": "leads_to"
+    },
+    {
+      "source": "task-20261225-r98status",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "decision-20261225-e98a01",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "pattern-20261225-g98c03",
+      "target": "decision-20261225-e98a01",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261225-h98d04",
+      "target": "task-20261225-r98status",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261225-h98d04",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
     }
   ],
   "stats": {
-    "total_nodes": 77,
-    "total_edges": 128,
-    "last_updated": "2026-12-25T23:10:00"
+    "total_nodes": 93,
+    "total_edges": 156,
+    "last_updated": "2026-12-25T23:40:00"
   }
 }
