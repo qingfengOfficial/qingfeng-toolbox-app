@@ -45,7 +45,10 @@
         "milestone-20261225-h90d04",
         "task-20261225-r91playlists",
         "decision-20261225-e91a01",
-        "milestone-20261225-h91d04"
+        "milestone-20261225-h91d04",
+        "task-20261225-r92queue",
+        "decision-20261225-e92a01",
+        "milestone-20261225-h92d04"
       ],
       "tags": [
         "清风工具箱",
@@ -1295,6 +1298,86 @@
         "未编译"
       ],
       "weight": 0.9
+    },
+    "task-20261225-r92queue": {
+      "type": "task",
+      "title": "R92 Voyage 1.1.5 播放队列面板（查找 / 分组 / 上限 / 收藏存歌单）",
+      "file": "brain/tasks/task-20261225-r92queue.md",
+      "edges_out": [
+        "decision-20261225-e92a01",
+        "milestone-20261225-h92d04",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "milestone-20261225-h92d04"
+      ],
+      "tags": [
+        "R92",
+        "Voyage",
+        "播放队列",
+        "QueueSheet",
+        "Compose",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "decision-20261225-e92a01": {
+      "type": "decision",
+      "title": "R92 选 music_queue_* 升级既有播放队列侧栏，避开缓存实例重建、通知权限与在线链接依赖",
+      "file": "brain/decisions/decision-20261225-e92a01.md",
+      "edges_out": [
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261225-r92queue",
+        "pattern-20261225-g92c03"
+      ],
+      "tags": [
+        "R92",
+        "Voyage",
+        "播放队列",
+        "取舍",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "pattern-20261225-g92c03": {
+      "type": "pattern",
+      "title": "R92 既有播放队列升级为可调宽 Dialog 侧栏：纯规则模型 + 分组查找 + 上限裁剪 + 状态流",
+      "file": "brain/patterns/pattern-20261225-g92c03.md",
+      "edges_out": [
+        "decision-20261225-e92a01"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R92",
+        "模式",
+        "Compose",
+        "Dialog",
+        "播放队列",
+        "未编译"
+      ],
+      "weight": 0.8
+    },
+    "milestone-20261225-h92d04": {
+      "type": "milestone",
+      "title": "R92 播放队列面板（查找 / 分组 / 上限 / 收藏存歌单）源码与文档落地（未编译）",
+      "file": "brain/milestones/milestone-20261225-h92d04.md",
+      "edges_out": [
+        "task-20261225-r92queue",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261225-r92queue"
+      ],
+      "tags": [
+        "R92",
+        "里程碑",
+        "Voyage",
+        "播放队列",
+        "未编译"
+      ],
+      "weight": 0.9
     }
   },
   "edges": [
@@ -1832,11 +1915,46 @@
       "source": "milestone-20261225-h91d04",
       "target": "context-20261224-qfroot",
       "relation": "related"
+    },
+    {
+      "source": "task-20261225-r92queue",
+      "target": "decision-20261225-e92a01",
+      "relation": "implements"
+    },
+    {
+      "source": "task-20261225-r92queue",
+      "target": "milestone-20261225-h92d04",
+      "relation": "leads_to"
+    },
+    {
+      "source": "task-20261225-r92queue",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "decision-20261225-e92a01",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "pattern-20261225-g92c03",
+      "target": "decision-20261225-e92a01",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261225-h92d04",
+      "target": "task-20261225-r92queue",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261225-h92d04",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
     }
   ],
   "stats": {
-    "total_nodes": 65,
-    "total_edges": 107,
-    "last_updated": "2026-12-25T13:05:00"
+    "total_nodes": 69,
+    "total_edges": 114,
+    "last_updated": "2026-12-25T12:55:00"
   }
 }
