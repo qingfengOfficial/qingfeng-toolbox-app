@@ -78,7 +78,19 @@
         "milestone-20261225-h101d04",
         "task-20261225-r102account",
         "decision-20261225-e102a01",
-        "milestone-20261225-h102d04"
+        "milestone-20261225-h102d04",
+        "task-20261226-r103lyrics",
+        "decision-20261226-e103a01",
+        "milestone-20261226-h103d04",
+        "task-20261226-r104taste",
+        "decision-20261226-e104a01",
+        "milestone-20261226-h104d04",
+        "task-20261226-r105feedback",
+        "decision-20261226-e105a01",
+        "milestone-20261226-h105d04",
+        "task-20261226-r106profile",
+        "decision-20261226-e106a01",
+        "milestone-20261226-h106d04"
       ],
       "tags": [
         "清风工具箱",
@@ -2159,6 +2171,286 @@
         "未编译"
       ],
       "weight": 0.9
+    },
+    "task-20261226-r103lyrics": {
+      "type": "task",
+      "title": "R103 Voyage 1.1.5 歌词样式（music_lyrics_* 69 条）",
+      "file": "brain/tasks/task-20261226-r103lyrics.md",
+      "edges_out": [
+        "decision-20261226-e103a01",
+        "milestone-20261226-h103d04",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "milestone-20261226-h103d04"
+      ],
+      "tags": [
+        "R103",
+        "Voyage",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "decision-20261226-e103a01": {
+      "type": "decision",
+      "title": "R103 选 lyrics 样式：新增纯本地样式模型与字体私有目录校验，不新增存储权限；跨平台逐字歌词请求与真实和声行不落地，只保留开关/字号并写明边界",
+      "file": "brain/decisions/decision-20261226-e103a01.md",
+      "edges_out": [
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261226-r103lyrics",
+        "pattern-20261226-g103c03"
+      ],
+      "tags": [
+        "R103",
+        "Voyage",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "pattern-20261226-g103c03": {
+      "type": "pattern",
+      "title": "R103 歌词模式：样式统一经 MusicLyricsRules.sanitize，字体经 Typeface.createFromFile 校验后复制到私有 lyrics-fonts，大文件插入渲染需注意 palette/displayedLyrics 声明顺序",
+      "file": "brain/patterns/pattern-20261226-g103c03.md",
+      "edges_out": [
+        "decision-20261226-e103a01"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R103",
+        "Voyage",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "milestone-20261226-h103d04": {
+      "type": "milestone",
+      "title": "R103 歌词样式（music_lyrics_* 69 条）源码与文档落地（未编译）",
+      "file": "brain/milestones/milestone-20261226-h103d04.md",
+      "edges_out": [
+        "task-20261226-r103lyrics",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261226-r103lyrics"
+      ],
+      "tags": [
+        "R103",
+        "Voyage",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "task-20261226-r104taste": {
+      "type": "task",
+      "title": "R104 Voyage 1.1.5 推荐偏好与首次引导（music_taste_* 9 + music_onboarding_* 8 条）",
+      "file": "brain/tasks/task-20261226-r104taste.md",
+      "edges_out": [
+        "decision-20261226-e104a01",
+        "milestone-20261226-h104d04",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "milestone-20261226-h104d04"
+      ],
+      "tags": [
+        "R104",
+        "Voyage",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "decision-20261226-e104a01": {
+      "type": "decision",
+      "title": "R104 选推荐偏好：偏好仅本机 qf_music_taste JSON，语种按关键词估算不引入离线模型/音频识别；首次每日推荐自动弹引导、跳过标记完成不清偏好，QfRoutes.MUSIC_PROFILE 交由 R106 补齐",
+      "file": "brain/decisions/decision-20261226-e104a01.md",
+      "edges_out": [
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261226-r104taste",
+        "pattern-20261226-g104c03"
+      ],
+      "tags": [
+        "R104",
+        "Voyage",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "pattern-20261226-g104c03": {
+      "type": "pattern",
+      "title": "R104 偏好模式：MusicTasteRules.mergeIntoDaily 合并时剔除 blockedArtists；MusicDailyStore.save 改 commit 返回 Boolean；新文件避免引用带参考品牌字样的既有组件（改用本地 TastePrimaryButton）",
+      "file": "brain/patterns/pattern-20261226-g104c03.md",
+      "edges_out": [
+        "decision-20261226-e104a01"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R104",
+        "Voyage",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "milestone-20261226-h104d04": {
+      "type": "milestone",
+      "title": "R104 推荐偏好与首次引导（music_taste_* 9 + music_onboarding_* 8 条）源码与文档落地（未编译）",
+      "file": "brain/milestones/milestone-20261226-h104d04.md",
+      "edges_out": [
+        "task-20261226-r104taste",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261226-r104taste"
+      ],
+      "tags": [
+        "R104",
+        "Voyage",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "task-20261226-r105feedback": {
+      "type": "task",
+      "title": "R105 Voyage 1.1.5 不感兴趣原因与反馈管理（music_dislike_* 9 + music_feedback_* 9 条）",
+      "file": "brain/tasks/task-20261226-r105feedback.md",
+      "edges_out": [
+        "decision-20261226-e105a01",
+        "milestone-20261226-h105d04",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "milestone-20261226-h105d04"
+      ],
+      "tags": [
+        "R105",
+        "Voyage",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "decision-20261226-e105a01": {
+      "type": "decision",
+      "title": "R105 选原因反馈：歌曲给 5 个原因、歌手给专属原因；有效期 7/30/90 天到期自动恢复，仅带反馈记录的屏蔽项可到期，存量无记录屏蔽保留；同步 blockedTracks/blockedArtists 与 likedArtists",
+      "file": "brain/decisions/decision-20261226-e105a01.md",
+      "edges_out": [
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261226-r105feedback",
+        "pattern-20261226-g105c03"
+      ],
+      "tags": [
+        "R105",
+        "Voyage",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "pattern-20261226-g105c03": {
+      "type": "pattern",
+      "title": "R105 反馈模式：MusicFeedbackController.add/undo/reconcile 统一同步每日偏好与品味，防止多处写状态；选「不喜欢这位歌手」时转成 ARTIST 记录；清学习记录同时清空反馈",
+      "file": "brain/patterns/pattern-20261226-g105c03.md",
+      "edges_out": [
+        "decision-20261226-e105a01"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R105",
+        "Voyage",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "milestone-20261226-h105d04": {
+      "type": "milestone",
+      "title": "R105 不感兴趣原因与反馈管理（music_dislike_* 9 + music_feedback_* 9 条）源码与文档落地（未编译）",
+      "file": "brain/milestones/milestone-20261226-h105d04.md",
+      "edges_out": [
+        "task-20261226-r105feedback",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261226-r105feedback"
+      ],
+      "tags": [
+        "R105",
+        "Voyage",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "task-20261226-r106profile": {
+      "type": "task",
+      "title": "R106 Voyage 1.1.5 听歌画像（music_profile_* 25 条）",
+      "file": "brain/tasks/task-20261226-r106profile.md",
+      "edges_out": [
+        "decision-20261226-e106a01",
+        "milestone-20261226-h106d04",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "milestone-20261226-h106d04"
+      ],
+      "tags": [
+        "R106",
+        "Voyage",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "decision-20261226-e106a01": {
+      "type": "decision",
+      "title": "R106 选本机画像：复用 Room preview_usage media 会话与 PlayHistory，不接入账户/服务器；clearMediaSessions 只删 media 类型并默认 false 失败返回，Room 删除成功后才清理最近播放/反馈/偏好",
+      "file": "brain/decisions/decision-20261226-e106a01.md",
+      "edges_out": [
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261226-r106profile",
+        "pattern-20261226-g106c03"
+      ],
+      "tags": [
+        "R106",
+        "Voyage",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "pattern-20261226-g106c03": {
+      "type": "pattern",
+      "title": "R106 画像模式：模型命名 MusicPortrait 避开 MusicMineScreen 既有 object MusicProfile；日期键用 uuuuMMdd 解析连续天数；清除确认文案附加本机模式说明，不伪造服务器结果",
+      "file": "brain/patterns/pattern-20261226-g106c03.md",
+      "edges_out": [
+        "decision-20261226-e106a01"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R106",
+        "Voyage",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "milestone-20261226-h106d04": {
+      "type": "milestone",
+      "title": "R106 听歌画像（music_profile_* 25 条）源码与文档落地（未编译）",
+      "file": "brain/milestones/milestone-20261226-h106d04.md",
+      "edges_out": [
+        "task-20261226-r106profile",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261226-r106profile"
+      ],
+      "tags": [
+        "R106",
+        "Voyage",
+        "未编译"
+      ],
+      "weight": 0.9
     }
   },
   "edges": [
@@ -3081,11 +3373,151 @@
       "source": "milestone-20261225-h102d04",
       "target": "context-20261224-qfroot",
       "relation": "related"
+    },
+    {
+      "source": "task-20261226-r103lyrics",
+      "target": "decision-20261226-e103a01",
+      "relation": "implements"
+    },
+    {
+      "source": "task-20261226-r103lyrics",
+      "target": "milestone-20261226-h103d04",
+      "relation": "leads_to"
+    },
+    {
+      "source": "task-20261226-r103lyrics",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "decision-20261226-e103a01",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "pattern-20261226-g103c03",
+      "target": "decision-20261226-e103a01",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261226-h103d04",
+      "target": "task-20261226-r103lyrics",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261226-h103d04",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "task-20261226-r104taste",
+      "target": "decision-20261226-e104a01",
+      "relation": "implements"
+    },
+    {
+      "source": "task-20261226-r104taste",
+      "target": "milestone-20261226-h104d04",
+      "relation": "leads_to"
+    },
+    {
+      "source": "task-20261226-r104taste",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "decision-20261226-e104a01",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "pattern-20261226-g104c03",
+      "target": "decision-20261226-e104a01",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261226-h104d04",
+      "target": "task-20261226-r104taste",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261226-h104d04",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "task-20261226-r105feedback",
+      "target": "decision-20261226-e105a01",
+      "relation": "implements"
+    },
+    {
+      "source": "task-20261226-r105feedback",
+      "target": "milestone-20261226-h105d04",
+      "relation": "leads_to"
+    },
+    {
+      "source": "task-20261226-r105feedback",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "decision-20261226-e105a01",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "pattern-20261226-g105c03",
+      "target": "decision-20261226-e105a01",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261226-h105d04",
+      "target": "task-20261226-r105feedback",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261226-h105d04",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "task-20261226-r106profile",
+      "target": "decision-20261226-e106a01",
+      "relation": "implements"
+    },
+    {
+      "source": "task-20261226-r106profile",
+      "target": "milestone-20261226-h106d04",
+      "relation": "leads_to"
+    },
+    {
+      "source": "task-20261226-r106profile",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "decision-20261226-e106a01",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "pattern-20261226-g106c03",
+      "target": "decision-20261226-e106a01",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261226-h106d04",
+      "target": "task-20261226-r106profile",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261226-h106d04",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
     }
   ],
   "stats": {
-    "total_nodes": 109,
-    "total_edges": 184,
-    "last_updated": "2026-12-25T23:59:00"
+    "total_nodes": 125,
+    "total_edges": 212,
+    "last_updated": "2026-12-26T00:15:00"
   }
 }
