@@ -105,7 +105,8 @@
     "task-20261226-r110accel",
     "decision-20261226-r110probe",
     "lesson-20261226-r110norace",
-    "milestone-20261226-r110done"
+    "milestone-20261226-r110done",
+    "decision-20261226-sourcesrepo"
    ],
    "tags": [
     "清风工具箱",
@@ -2731,6 +2732,22 @@
     "未编译"
    ],
    "weight": 0.9
+  },
+  "decision-20261226-sourcesrepo": {
+   "type": "decision",
+   "title": "清单仓库独立于安装包仓库",
+   "file": "brain/decisions/decision-20261226-sourcesrepo.md",
+   "edges_out": [
+    "context-20261224-qfroot"
+   ],
+   "edges_in": [],
+   "tags": [
+    "R109",
+    "仓库",
+    "清单",
+    "发布"
+   ],
+   "weight": 0.85
   }
  },
  "edges": [
@@ -3908,11 +3925,16 @@
    "source": "milestone-20261226-r110done",
    "target": "context-20261224-qfroot",
    "relation": "related"
+  },
+  {
+   "source": "decision-20261226-sourcesrepo",
+   "target": "context-20261224-qfroot",
+   "relation": "related"
   }
  ],
  "stats": {
-  "total_nodes": 141,
-  "total_edges": 235,
-  "last_updated": "2026-12-26T16:20:00"
+  "total_nodes": 142,
+  "total_edges": 236,
+  "last_updated": "2026-12-26T17:05:00"
  }
 }
