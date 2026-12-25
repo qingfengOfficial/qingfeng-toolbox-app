@@ -2,25 +2,25 @@
   "version": "2.0",
   "loop": {
     "status": "complete",
-    "task_id": "task-20261226-r110accel",
-    "task_description": "清风工具箱 v2.6 R110：GitHub 加速下载独立成功能（并发探活选最快线路再下载），软件更新同设计，新增本地更新包并把网站更新降为附属渠道；不运行 Gradle、不用平台浏览器、不复制 APK",
-    "started_at": "2026-12-26T15:30:00",
-    "iteration": 3,
+    "task_id": "task-20261226-r111integrity",
+    "task_description": "清风工具箱 v2.6 R111：把云端音源清单落到独立仓库（qingfeng-music-sources），清单加 sha256 并在安装前校验，LxJsEngine 识别加密地址（encrypted_unsupported）；不运行 Gradle",
+    "started_at": "2026-12-26T17:30:00",
+    "iteration": 4,
     "max_iterations": 100,
     "subtasks": [
       {
         "id": 1,
-        "description": "新增 update/GithubAccel.kt（候选/探活排序/缓存/invalidate），Updater 委托并在下载前探活，UpdateDownloader 与 AutoUpdateDialog 接线",
+        "description": "建仓库、上传清单与 README、实测 raw/jsDelivr/三前缀字节一致",
         "status": "done"
       },
       {
         "id": 2,
-        "description": "新增 update/LocalUpdate.kt + LocalUpdateDialog.kt（扫描/同包名同签名/versionCode 分类/系统安装器），SettingsScreen 本地入口与附属渠道文案",
+        "description": "应用侧：CATALOG_URLS 切换 + 清单走加速层 + sha256 字段/校验/卡片文案",
         "status": "done"
       },
       {
         "id": 3,
-        "description": "云端音源改用同一加速层 + 探活逻辑 Python 探针实测（7 条线路耗时/429）+ test_round340 + 文档/公告/开源致谢/README/经验/long-horizon 收尾",
+        "description": "LxJsEngine 对象返回兼容与加密识别 + 文档/公告/开源致谢/测试/经验/门禁收尾",
         "status": "done"
       }
     ],
@@ -31,30 +31,30 @@
     ],
     "blocked_subtasks": [],
     "completion_criteria": [
-      "加速下载独立成功能：update/GithubAccel.kt 提供候选生成（ACCEL_MIRRORS 6 前缀 + 官方直连，非 GitHub 地址不加前缀）、并发探活（Range 1KB、429/403/空响应判不可用、可用按首包耗时升序、失败排末尾不剔除）、10 分钟缓存与 invalidate；Updater.downloadSources 委托、新增 orderedDownloadSources，UpdateDownloader 下载前先探测并用排序结果；tools/test_round340 通过",
-      "本地更新优先、网站附属：update/LocalUpdate.kt 扫描 files/updates、files/local_updates、外部 qingfeng-updates，按同包名+同签名+versionCode 分类 NEWER/SAME/OLDER/FOREIGN；LocalUpdateDialog 支持列表/刷新/选包/安装/权限引导；SettingsScreen 新增本地更新包入口并把检查更新标注为网站·附属渠道，关于页更新通道与加速下载说明同步；云端音源改用同一加速层",
-      "文档与门禁：CHANGELOG_v2.6_R110.md、reports/ROUND340_R110_ACCEL_LOCAL_UPDATE_20261226.md、README R110、AppVersion R110 公告、OpenSource R110 分组、经验 qingfeng-toolbox-r110-github-accel-local-update.md 齐全；R109 文档与测试同步到新实现；lh validate、长任务门禁 --can-stop、校验索引 通过；未新增依赖/权限/Service/工具（125 项）、2.6/26；未运行 Gradle、未用平台浏览器、未复制 APK"
+      "清单真上线：新建 public 仓库 qingfengOfficial/qingfeng-music-sources（music-sources.json + README，不托管脚本），CATALOG_URLS = 新 raw → 新 jsDelivr → 旧 qingfeng-kit 路径 → FALLBACK，主地址读取前过 GithubAccel；清单 2436 B、含 3 条 sha256，经 jsDelivr（purge 后）与 gh-proxy.com/gh-proxy.org/ghproxy.net 取值字节一致",
+      "内容可约束：MusicCloudSource.sha256 + parseCatalog 读取 + install 在 parseLxJs 之前比对（不符换线路并报「内容校验失败（上游可能已改动）」），FALLBACK 三条内置哈希，卡片 meta 显示校验前 8 位/未声明校验值",
+      "加密源分类：LxJsEngine JS 侧把 {url,ekey,qmc2_ekey} 打包为 {url,encrypted}，原生 normalizeUrlResult/isEncryptedUrlResult 拒播并记 encrypted_unsupported；文档/公告/开源致谢/README/经验/报表齐全；test_round341 与 339/340、325–337 回归 PASS；lh validate / 门禁 --can-stop / 校验索引通过；未运行 Gradle、版本 2.6/26、工具 125 项"
     ],
     "completion_pct": 100,
-    "last_action": "R110 落地：加速下载抽成 GithubAccel（先探活最快再下载，软件更新与云端音源共用），新增本地更新包与本地优先/网站附属入口；Python 探针实测顺序由 640ms 直连 → 2395ms 前缀、geekertao 429；未编译",
-    "last_action_at": "2026-12-26T16:20:00",
+    "last_action": "R111 落地：清单仓库上线并实测取值、清单 sha256 校验链、QMCv2 加密地址识别；raw 边缘缓存存在数分钟滞后（已记录）",
+    "last_action_at": "2026-12-26T17:55:00",
     "errors": [
-      "GitHub API 未认证限额 60 次/小时，故 fetchLatest 只复用缓存排序、不主动探活 API",
-      "下载中不换线（会破坏断点续传），只做开始前选一次最快",
-      "探活、APK 安装、FileProvider 授权均需真机验收；未获允许未运行 Gradle"
+      "PUT contents 更新已存在文件必须带 sha（auto_init 生成的 README 会踩）",
+      "raw.githubusercontent 边缘缓存改完仍返旧清单数分钟；jsDelivr @main 最长 12h，需 purge",
+      "GitHub API 限额敏感，清单读取只探活主地址、不做 API 探测"
     ],
     "should_continue": false,
     "completion_checks": [
       {
-        "criterion": "加速下载独立成功能：update/GithubAccel.kt 提供候选生成（ACCEL_MIRRORS 6 前缀 + 官方直连，非 GitHub 地址不加前缀）、并发探活（Range 1KB、429/403/空响应判不可用、可用按首包耗时升序、失败排末尾不剔除）、10 分钟缓存与 invalidate；Updater.downloadSources 委托、新增 orderedDownloadSources，UpdateDownloader 下载前先探测并用排序结果；tools/test_round340 通过",
+        "criterion": "清单真上线：新建 public 仓库 qingfengOfficial/qingfeng-music-sources（music-sources.json + README，不托管脚本），CATALOG_URLS = 新 raw → 新 jsDelivr → 旧 qingfeng-kit 路径 → FALLBACK，主地址读取前过 GithubAccel；清单 2436 B、含 3 条 sha256，经 jsDelivr（purge 后）与 gh-proxy.com/gh-proxy.org/ghproxy.net 取值字节一致",
         "passed": true
       },
       {
-        "criterion": "本地更新优先、网站附属：update/LocalUpdate.kt 扫描 files/updates、files/local_updates、外部 qingfeng-updates，按同包名+同签名+versionCode 分类 NEWER/SAME/OLDER/FOREIGN；LocalUpdateDialog 支持列表/刷新/选包/安装/权限引导；SettingsScreen 新增本地更新包入口并把检查更新标注为网站·附属渠道，关于页更新通道与加速下载说明同步；云端音源改用同一加速层",
+        "criterion": "内容可约束：MusicCloudSource.sha256 + parseCatalog 读取 + install 在 parseLxJs 之前比对（不符换线路并报「内容校验失败（上游可能已改动）」），FALLBACK 三条内置哈希，卡片 meta 显示校验前 8 位/未声明校验值",
         "passed": true
       },
       {
-        "criterion": "文档与门禁：CHANGELOG_v2.6_R110.md、reports/ROUND340_R110_ACCEL_LOCAL_UPDATE_20261226.md、README R110、AppVersion R110 公告、OpenSource R110 分组、经验 qingfeng-toolbox-r110-github-accel-local-update.md 齐全；R109 文档与测试同步到新实现；lh validate、长任务门禁 --can-stop、校验索引 通过；未新增依赖/权限/Service/工具（125 项）、2.6/26；未运行 Gradle、未用平台浏览器、未复制 APK",
+        "criterion": "加密源分类：LxJsEngine JS 侧把 {url,ekey,qmc2_ekey} 打包为 {url,encrypted}，原生 normalizeUrlResult/isEncryptedUrlResult 拒播并记 encrypted_unsupported；文档/公告/开源致谢/README/经验/报表齐全；test_round341 与 339/340、325–337 回归 PASS；lh validate / 门禁 --can-stop / 校验索引通过；未运行 Gradle、版本 2.6/26、工具 125 项",
         "passed": true
       }
     ]

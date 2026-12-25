@@ -106,7 +106,8 @@
     "decision-20261226-r110probe",
     "lesson-20261226-r110norace",
     "milestone-20261226-r110done",
-    "decision-20261226-sourcesrepo"
+    "decision-20261226-sourcesrepo",
+    "milestone-20261226-r111done"
    ],
    "tags": [
     "清风工具箱",
@@ -2748,6 +2749,23 @@
     "发布"
    ],
    "weight": 0.85
+  },
+  "milestone-20261226-r111done": {
+   "type": "milestone",
+   "title": "R111 落地（未编译）",
+   "file": "brain/milestones/milestone-20261226-r111done.md",
+   "edges_out": [
+    "context-20261224-qfroot"
+   ],
+   "edges_in": [],
+   "tags": [
+    "R111",
+    "sha256",
+    "清单仓库",
+    "加密源",
+    "未编译"
+   ],
+   "weight": 0.9
   }
  },
  "edges": [
@@ -3930,11 +3948,16 @@
    "source": "decision-20261226-sourcesrepo",
    "target": "context-20261224-qfroot",
    "relation": "related"
+  },
+  {
+   "source": "milestone-20261226-r111done",
+   "target": "context-20261224-qfroot",
+   "relation": "related"
   }
  ],
  "stats": {
-  "total_nodes": 142,
-  "total_edges": 236,
-  "last_updated": "2026-12-26T17:05:00"
+  "total_nodes": 143,
+  "total_edges": 237,
+  "last_updated": "2026-12-26T17:55:00"
  }
 }
