@@ -2,30 +2,30 @@
   "version": "2.0",
   "loop": {
     "status": "complete",
-    "task_id": "task-20261225-r90queues",
-    "task_description": "清风工具箱 v2.6 R90：按 Voyage 1.1.5 music_queues_*（21 条）实现播放列表（多播放队列管理：默认/新建空白/复制当前/在新列表播放/切换/重命名/删除顺延），纯本机，不运行 Gradle、不使用平台浏览器",
-    "started_at": "2026-12-25T12:05:00",
+    "task_id": "task-20261225-r91playlists",
+    "task_description": "清风工具箱 v2.6 R91：按 Voyage 1.1.5 music_playlist_*（37 条）升级本机歌单管理（编辑名称/简介/封面、整理歌曲、批量选歌添加、以所选歌曲创建、另存为自建歌单），纯本机，不运行 Gradle、不使用平台浏览器",
+    "started_at": "2026-12-25T12:31:00",
     "iteration": 1,
     "max_iterations": 100,
     "subtasks": [
       {
         "id": 1,
-        "description": "新增 media/MusicQueues.kt：Voyage music_queues_* 21 条文案、MusicQueueProfile/MusicQueuesState 与默认/清洗/编号/新建空白/复制/重命名/切换/删除/同步纯函数（含空队列保护）",
+        "description": "新增 media/MusicPlaylist.kt：Voyage music_playlist_* 37 条文案、MusicPlaylistDraft/PlaylistAddStatus/PlaylistAddOutcome 与 MusicPlaylistRules（URI 校验、清洗、默认名、编辑/新建脏检查、增删、重排、倒序、添加结果判定）",
         "status": "done"
       },
       {
         "id": 2,
-        "description": "新增 media/MusicQueueStore.kt：qf_music_queues_v1/state_json 本机 JSON 持久化，version=1、activeId、queues[] 与 QueueSong 全字段，load 回退默认列表、decode 容错",
+        "description": "升级 media/LocalPlaylistRepository.kt：旧的 local_playlists/playlist_ 记录向后兼容，扩展 description/coverUri/updatedAt 与 update/addSongs/removeSongs/replaceSongs/moveSong/reverseSongs/copy",
         "status": "done"
       },
       {
         "id": 3,
-        "description": "新增 media/MusicQueuesSheet.kt 并接线 MediaPlayerScreen.kt（queuesState/LaunchedEffect 同步/helper/QueueSheet 底部「播放列表」入口）",
+        "description": "新增 media/MusicPlaylistEditorSheet.kt、MusicPlaylistSongPickerSheet.kt 并改造 PlaylistScreen.kt / MusicVoyageComponents.kt（列表批量选歌/以所选歌曲创建、详情编辑/添加歌曲/整理歌曲/另存为、统一 addSongsToPlaylist、卡片可选简介封面）",
         "status": "done"
       },
       {
         "id": 4,
-        "description": "编写 tools/test_round320_music_queues.py、放宽 R89 README 标题与 loop-state task_id 断言、更新文档/公告/开源分组/README/经验与 .long-horizon 收尾（不编译）",
+        "description": "编写 tools/test_round321_music_playlists.py、放宽 R90 README 标题与 loop-state task_id 断言、更新文档/公告/开源分组/README/经验与 .long-horizon 收尾（不编译）",
         "status": "done"
       }
     ],
@@ -37,31 +37,31 @@
     ],
     "blocked_subtasks": [],
     "completion_criteria": [
-      "MusicQueues.kt 按 Voyage 1.1.5 music_queues_*（第 7454–7474 行，实读 21 条）逐条落地文案与纯 Kotlin 模型：MusicQueueProfile/MusicQueuesState、DEFAULT_ID=default、MAX_QUEUES=10、defaultState/sanitize/nextQueueNumber/addBlank/addCopy/rename/switchTo/delete（当前列表顺延、末尾回第一、至少保留一个）/syncActive（空队列不覆盖）、模板占位符转义；无 Android import、不联网、无参考品牌",
-      "MusicQueueStore.kt（qf_music_queues_v1/state_json，version=1，activeId，queues[] 与 QueueSong 8 字段，load 回退默认列表、decode runCatching）、MusicQueuesSheet.kt（管理/新建、上限/保底提示、切换/重命名/删除确认/notice）与 MediaPlayerScreen.kt 接线完成（queuesState、LaunchedEffect(state.queue,state.queueIndex) 同步、helper、QueueSheet 底部「播放列表」入口）；不持久化播放进度；删除 pendingQueueLoadId 守卫；工具中心仍 125 项、版本仍 2.6/26，未新增依赖/权限/Service/资产，未复制 APK 代码/资源",
-      "tools/test_round320_music_queues.py 全部通过（Voyage 21 条逐字、Python 镜像纯函数与状态机、Store/Sheet/Screen 契约、文档/公告/开源/README/版本/工具数/Manifest/Gradle/括号平衡、节点检查）；R89/R88/R87/R86/R85 回归通过；未运行 Gradle 编译/单测/打包、未真机、未使用平台浏览器",
-      "CHANGELOG_v2.6_R90.md、reports/ROUND320_R90_VOYAGE_MUSIC_QUEUES_20261225.md、README、AppVersion R90 公告、OpenSourceScreen R90 分组、经验文件与 .long-horizon 四节点/graph-index/loop-state 完成；lh validate、长任务门禁 --can-stop、校验索引.py、.tmp 检查通过；仅提交 .long-horizon/"
+      "MusicPlaylist.kt 按 Voyage 1.1.5 music_playlist_*（第 7313–7349 行，实读 37 条）逐条落地文案与纯 Kotlin 模型：MusicPlaylistText（33 常量 + added/created/defaultName/removed 模板函数）、MusicPlaylistDraft/PlaylistAddStatus/PlaylistAddOutcome、MusicPlaylistRules（URI 仅 content/file/http/https、清洗去重、默认名、isEditDirty/isCreateDirty(initialName,draft)、addSongs/removeSongs/reorder/reverse、resolveAddOutcome/failedOutcome）；模板占位符 `$` 转义；仅 java.util.Locale、无 Android import、不联网、无参考品牌",
+      "LocalPlaylistRepository.kt 向后兼容扩展 description/coverUri/updatedAt 与 create 扩展/update/addSongs/removeSongs/replaceSongs/moveSong/reverseSongs/copy，旧 local_playlists/playlist_ 记录可读取；新增 MusicPlaylistEditorSheet.kt（名称/简介/封面 OpenDocument + 未保存确认）与 MusicPlaylistSongPickerSheet.kt（选择目标歌单 + scanAudioLibrary 本地多选、已在歌单禁用），PlaylistScreen.kt 完成列表/详情接线（全部添加到歌单/以所选歌曲创建/添加歌曲/整理歌曲/上移下移/倒序/从歌单移除/另存为自建歌单）与统一 addSongsToPlaylist；MusicVoyagePlaylistCard 追加可选 description/coverUri；工具中心仍 125 项、版本仍 2.6/26，未新增依赖/权限/Service/资产，未复制 APK 代码/资源",
+      "tools/test_round321_music_playlists.py 全部通过（Voyage 37 条逐字、Python 镜像纯函数与添加结果状态/文案、仓库/弹层/列表/卡片契约、33 常量引用、新文件品牌词检查、文档/公告/开源/README/版本/工具数/Manifest/Gradle/括号平衡、节点检查）；R90/R89/R88 回归通过；未运行 Gradle 编译/单测/打包、未真机、未使用平台浏览器",
+      "CHANGELOG_v2.6_R91.md、reports/ROUND321_R91_VOYAGE_MUSIC_PLAYLISTS_20261225.md、README、AppVersion R91 公告、OpenSourceScreen R91 分组、经验文件与 .long-horizon 四节点/graph-index/loop-state 完成；lh validate、长任务门禁 --can-stop、校验索引.py、.tmp 检查通过；仅提交 .long-horizon/"
     ],
     "completion_pct": 100,
-    "last_action": "R90 完成：MusicQueues/MusicQueueStore/MusicQueuesSheet 与播放页接线、公告/开源分组/README/CHANGELOG/ROUND320/经验文件与四节点完成；test_round320 与 R89–R85 回归通过；lh validate 61 节点/100 边通过；校验索引通过；未编译",
-    "last_action_at": "2026-12-25T12:28:30",
+    "last_action": "R91 完成：MusicPlaylist/MusicPlaylistEditorSheet/MusicPlaylistSongPickerSheet、LocalPlaylistRepository 兼容扩展、PlaylistScreen/MusicVoyageComponents 接线、公告/开源分组/README/CHANGELOG/ROUND321/经验文件与四节点完成；test_round321 与 R90–R88 回归通过；lh validate 65 节点/107 边通过；校验索引通过；未编译",
+    "last_action_at": "2026-12-25T13:05:00",
     "errors": [],
     "should_continue": false,
     "completion_checks": [
       {
-        "criterion": "MusicQueues.kt 按 Voyage 1.1.5 music_queues_*（第 7454–7474 行，实读 21 条）逐条落地文案与纯 Kotlin 模型：MusicQueueProfile/MusicQueuesState、DEFAULT_ID=default、MAX_QUEUES=10、defaultState/sanitize/nextQueueNumber/addBlank/addCopy/rename/switchTo/delete（当前列表顺延、末尾回第一、至少保留一个）/syncActive（空队列不覆盖）、模板占位符转义；无 Android import、不联网、无参考品牌",
+        "criterion": "MusicPlaylist.kt 按 Voyage 1.1.5 music_playlist_*（第 7313–7349 行，实读 37 条）逐条落地文案与纯 Kotlin 模型：MusicPlaylistText（33 常量 + added/created/defaultName/removed 模板函数）、MusicPlaylistDraft/PlaylistAddStatus/PlaylistAddOutcome、MusicPlaylistRules（URI 仅 content/file/http/https、清洗去重、默认名、isEditDirty/isCreateDirty(initialName,draft)、addSongs/removeSongs/reorder/reverse、resolveAddOutcome/failedOutcome）；模板占位符 `$` 转义；仅 java.util.Locale、无 Android import、不联网、无参考品牌",
         "passed": true
       },
       {
-        "criterion": "MusicQueueStore.kt（qf_music_queues_v1/state_json，version=1，activeId，queues[] 与 QueueSong 8 字段，load 回退默认列表、decode runCatching）、MusicQueuesSheet.kt（管理/新建、上限/保底提示、切换/重命名/删除确认/notice）与 MediaPlayerScreen.kt 接线完成（queuesState、LaunchedEffect(state.queue,state.queueIndex) 同步、helper、QueueSheet 底部「播放列表」入口）；不持久化播放进度；删除 pendingQueueLoadId 守卫；工具中心仍 125 项、版本仍 2.6/26，未新增依赖/权限/Service/资产，未复制 APK 代码/资源",
+        "criterion": "LocalPlaylistRepository.kt 向后兼容扩展 description/coverUri/updatedAt 与 create 扩展/update/addSongs/removeSongs/replaceSongs/moveSong/reverseSongs/copy，旧 local_playlists/playlist_ 记录可读取；新增 MusicPlaylistEditorSheet.kt（名称/简介/封面 OpenDocument + 未保存确认）与 MusicPlaylistSongPickerSheet.kt（选择目标歌单 + scanAudioLibrary 本地多选、已在歌单禁用），PlaylistScreen.kt 完成列表/详情接线（全部添加到歌单/以所选歌曲创建/添加歌曲/整理歌曲/上移下移/倒序/从歌单移除/另存为自建歌单）与统一 addSongsToPlaylist；MusicVoyagePlaylistCard 追加可选 description/coverUri；工具中心仍 125 项、版本仍 2.6/26，未新增依赖/权限/Service/资产，未复制 APK 代码/资源",
         "passed": true
       },
       {
-        "criterion": "tools/test_round320_music_queues.py 全部通过（Voyage 21 条逐字、Python 镜像纯函数与状态机、Store/Sheet/Screen 契约、文档/公告/开源/README/版本/工具数/Manifest/Gradle/括号平衡、节点检查）；R89/R88/R87/R86/R85 回归通过；未运行 Gradle 编译/单测/打包、未真机、未使用平台浏览器",
+        "criterion": "tools/test_round321_music_playlists.py 全部通过（Voyage 37 条逐字、Python 镜像纯函数与添加结果状态/文案、仓库/弹层/列表/卡片契约、33 常量引用、新文件品牌词检查、文档/公告/开源/README/版本/工具数/Manifest/Gradle/括号平衡、节点检查）；R90/R89/R88 回归通过；未运行 Gradle 编译/单测/打包、未真机、未使用平台浏览器",
         "passed": true
       },
       {
-        "criterion": "CHANGELOG_v2.6_R90.md、reports/ROUND320_R90_VOYAGE_MUSIC_QUEUES_20261225.md、README、AppVersion R90 公告、OpenSourceScreen R90 分组、经验文件与 .long-horizon 四节点/graph-index/loop-state 完成；lh validate、长任务门禁 --can-stop、校验索引.py、.tmp 检查通过；仅提交 .long-horizon/",
+        "criterion": "CHANGELOG_v2.6_R91.md、reports/ROUND321_R91_VOYAGE_MUSIC_PLAYLISTS_20261225.md、README、AppVersion R91 公告、OpenSourceScreen R91 分组、经验文件与 .long-horizon 四节点/graph-index/loop-state 完成；lh validate、长任务门禁 --can-stop、校验索引.py、.tmp 检查通过；仅提交 .long-horizon/",
         "passed": true
       }
     ]

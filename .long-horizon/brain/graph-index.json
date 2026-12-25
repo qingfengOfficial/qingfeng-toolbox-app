@@ -42,7 +42,10 @@
         "milestone-20261225-h89d04",
         "task-20261225-r90queues",
         "decision-20261225-e90a01",
-        "milestone-20261225-h90d04"
+        "milestone-20261225-h90d04",
+        "task-20261225-r91playlists",
+        "decision-20261225-e91a01",
+        "milestone-20261225-h91d04"
       ],
       "tags": [
         "清风工具箱",
@@ -1212,6 +1215,86 @@
         "未编译"
       ],
       "weight": 0.9
+    },
+    "task-20261225-r91playlists": {
+      "type": "task",
+      "title": "R91 Voyage 1.1.5 歌单管理（编辑 / 整理 / 批量选歌）",
+      "file": "brain/tasks/task-20261225-r91playlists.md",
+      "edges_out": [
+        "decision-20261225-e91a01",
+        "milestone-20261225-h91d04",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "milestone-20261225-h91d04"
+      ],
+      "tags": [
+        "R91",
+        "Voyage",
+        "歌单",
+        "Playlist",
+        "Compose",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "decision-20261225-e91a01": {
+      "type": "decision",
+      "title": "R91 升级既有本机歌单仓库与界面落地 music_playlist_*，不碰播放器缓存与在线导入",
+      "file": "brain/decisions/decision-20261225-e91a01.md",
+      "edges_out": [
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261225-r91playlists",
+        "pattern-20261225-g91c03"
+      ],
+      "tags": [
+        "R91",
+        "Voyage",
+        "歌单",
+        "取舍",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "pattern-20261225-g91c03": {
+      "type": "pattern",
+      "title": "本机歌单管理增强：纯规则模型 + 向后兼容仓库扩展 + 复用 SongCoverImage/scanAudioLibrary + 统一 addSongsToPlaylist",
+      "file": "brain/patterns/pattern-20261225-g91c03.md",
+      "edges_out": [
+        "decision-20261225-e91a01"
+      ],
+      "edges_in": [],
+      "tags": [
+        "R91",
+        "模式",
+        "Compose",
+        "歌单",
+        "SharedPreferences",
+        "未编译"
+      ],
+      "weight": 0.8
+    },
+    "milestone-20261225-h91d04": {
+      "type": "milestone",
+      "title": "R91 歌单管理（编辑 / 整理 / 批量选歌）源码与文档落地（未编译）",
+      "file": "brain/milestones/milestone-20261225-h91d04.md",
+      "edges_out": [
+        "task-20261225-r91playlists",
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "task-20261225-r91playlists"
+      ],
+      "tags": [
+        "R91",
+        "里程碑",
+        "Voyage",
+        "歌单",
+        "未编译"
+      ],
+      "weight": 0.9
     }
   },
   "edges": [
@@ -1714,11 +1797,46 @@
       "source": "milestone-20261225-h90d04",
       "target": "context-20261224-qfroot",
       "relation": "related"
+    },
+    {
+      "source": "task-20261225-r91playlists",
+      "target": "decision-20261225-e91a01",
+      "relation": "implements"
+    },
+    {
+      "source": "task-20261225-r91playlists",
+      "target": "milestone-20261225-h91d04",
+      "relation": "leads_to"
+    },
+    {
+      "source": "task-20261225-r91playlists",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "decision-20261225-e91a01",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "pattern-20261225-g91c03",
+      "target": "decision-20261225-e91a01",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261225-h91d04",
+      "target": "task-20261225-r91playlists",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261225-h91d04",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
     }
   ],
   "stats": {
-    "total_nodes": 61,
-    "total_edges": 100,
-    "last_updated": "2026-12-25T12:27:13"
+    "total_nodes": 65,
+    "total_edges": 107,
+    "last_updated": "2026-12-25T13:05:00"
   }
 }
