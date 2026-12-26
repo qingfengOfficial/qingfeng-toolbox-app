@@ -3152,6 +3152,83 @@
         "长程执行"
       ],
       "weight": 1
+    },
+    "task-20261226-r118selfheal": {
+      "type": "task",
+      "title": "R118 首选源自愈（过期 + 连续失败撤销）",
+      "file": "brain/tasks/task-20261226-r118selfheal.md",
+      "edges_out": [
+        "context-20261224-qfroot",
+        "task-20261226-r117pick",
+        "decision-20261226-r118selfhealcond",
+        "lesson-20261226-r118silentexpiry",
+        "milestone-20261226-r118selfheal"
+      ],
+      "edges_in": [
+        "context-20261224-qfroot",
+        "task-20261226-r117pick",
+        "decision-20261226-r118selfhealcond"
+      ],
+      "tags": [
+        "R118",
+        "首选源",
+        "自愈",
+        "未编译"
+      ],
+      "weight": 0.88
+    },
+    "decision-20261226-r118selfhealcond": {
+      "type": "decision",
+      "title": "失效条件=7天时效+首选连续2次失败，只记首选",
+      "file": "brain/decisions/decision-20261226-r118selfhealcond.md",
+      "edges_out": [
+        "task-20261226-r118selfheal",
+        "decision-20261226-r117schedulerlayer"
+      ],
+      "edges_in": [
+        "task-20261226-r118selfheal"
+      ],
+      "tags": [
+        "R118",
+        "阈值",
+        "解耦"
+      ],
+      "weight": 0.88
+    },
+    "lesson-20261226-r118silentexpiry": {
+      "type": "lesson",
+      "title": "静默失效更糟 / Kotlin 拼接吃括号",
+      "file": "brain/lessons/lesson-20261226-r118silentexpiry.md",
+      "edges_out": [
+        "task-20261226-r118selfheal"
+      ],
+      "edges_in": [
+        "task-20261226-r118selfheal"
+      ],
+      "tags": [
+        "R118",
+        "可解释",
+        "Kotlin拼接"
+      ],
+      "weight": 0.8
+    },
+    "milestone-20261226-r118selfheal": {
+      "type": "milestone",
+      "title": "R118 完成：学到的偏好会自己失效",
+      "file": "brain/milestones/milestone-20261226-r118selfheal.md",
+      "edges_out": [
+        "task-20261226-r118selfheal",
+        "milestone-20261226-r117pick"
+      ],
+      "edges_in": [
+        "task-20261226-r118selfheal"
+      ],
+      "tags": [
+        "R118",
+        "里程碑",
+        "未编译"
+      ],
+      "weight": 0.88
     }
   },
   "edges": [
@@ -4469,11 +4546,41 @@
       "source": "task-20261226-r116matrix",
       "target": "task-20261226-r117pick",
       "relation": "caused_by"
+    },
+    {
+      "source": "context-20261224-qfroot",
+      "target": "task-20261226-r118selfheal",
+      "relation": "related"
+    },
+    {
+      "source": "task-20261226-r117pick",
+      "target": "task-20261226-r118selfheal",
+      "relation": "caused_by"
+    },
+    {
+      "source": "decision-20261226-r118selfhealcond",
+      "target": "task-20261226-r118selfheal",
+      "relation": "leads_to"
+    },
+    {
+      "source": "task-20261226-r118selfheal",
+      "target": "lesson-20261226-r118silentexpiry",
+      "relation": "learned_from"
+    },
+    {
+      "source": "task-20261226-r118selfheal",
+      "target": "milestone-20261226-r118selfheal",
+      "relation": "leads_to"
+    },
+    {
+      "source": "task-20261226-r118selfheal",
+      "target": "decision-20261226-r118selfhealcond",
+      "relation": "implements"
     }
   ],
   "stats": {
-    "total_nodes": 159,
-    "total_edges": 263,
-    "last_updated": "2026-12-26T16:33:55"
+    "total_nodes": 163,
+    "total_edges": 269,
+    "last_updated": "2026-12-26T16:37:30"
   }
 }

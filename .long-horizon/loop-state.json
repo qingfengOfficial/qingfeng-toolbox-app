@@ -2,34 +2,29 @@
   "version": "2.0",
   "loop": {
     "status": "complete",
-    "task_id": "task-20261226-r117pick",
-    "task_description": "R117 每平台首选源（矩阵结论 → 播放调度偏好）",
-    "started_at": "2026-12-26T22:50:00",
+    "task_id": "task-20261226-r118selfheal",
+    "task_description": "R118 首选源自愈（7 天过期 + 首选连续 2 次失败撤销）",
+    "started_at": "2026-12-26T23:40:00",
     "iteration": 1,
     "max_iterations": 100,
     "subtasks": [
       {
         "id": 1,
-        "description": "SelfCheckOutcome 增 resolveMs；PlatformPick/picks/summarizePicks",
+        "description": "偏好过期（MAX_AGE_MS/rawBest/isStale）",
         "status": "done"
       },
       {
         "id": 2,
-        "description": "MusicSourcePreference（record/best/rankOf/scriptNameOf/summary/clear）",
+        "description": "连续失败撤销（noteFailure/noteSuccess/expiredNotes，只记首选）",
         "status": "done"
       },
       {
         "id": 3,
-        "description": "MusicSourceScheduler 排序链加 scriptRank + trace 标记",
+        "description": "调度器接线 + 撤销 trace + 面板红字",
         "status": "done"
       },
       {
         "id": 4,
-        "description": "面板接线：矩阵后自动落偏好、首选行、清空",
-        "status": "done"
-      },
-      {
-        "id": 5,
         "description": "公告/README/CHANGELOG/ROUND/致谢/测试/经验/长程节点",
         "status": "done"
       }
@@ -38,35 +33,34 @@
       1,
       2,
       3,
-      4,
-      5
+      4
     ],
     "blocked_subtasks": [],
     "completion_criteria": [
-      "矩阵跑完能把「每平台取链最快的源」落成持久偏好，且无可用源的平台清掉旧键",
-      "播放调度在同一平台内按首选脚本排序，且排序位在平台健康度与熔断冷却之后、到达顺序之前",
-      "面板可见首选源、可清空；静态测试与 R109–R116 回归全 PASS"
+      "首选源满 7 天自动失效，回到按到达顺序",
+      "首选脚本连续 2 次失败自动撤销该平台偏好，一次成功即清零，且不影响候选集合",
+      "撤销可解释（面板红字 + trace）；静态测试含状态机复刻，R109–R117 回归全 PASS"
     ],
     "completion_pct": 100,
-    "last_action": "R117 完成：resolveMs 取链计时、picks 逐平台首选、MusicSourcePreference 持久化、scheduler 同平台 scriptRank 排序、面板自动学习与清空，静态测试与回归全 PASS（未编译）",
-    "last_action_at": "2026-12-26T16:33:55",
+    "last_action": "R118 完成：7 天过期、首选连续失败 2 次撤销、成功清零、面板红字与 revoked trace、四例状态机复刻，测试与回归全 PASS（未编译）",
+    "last_action_at": "2026-12-26T16:37:30",
     "errors": [
-      "未编译未真机：排序链多一位是唯一改播放热路径处，真机需看 trace (pref) 与首选源不可用时的回退",
-      "偏好不会自动过期，只存 learned_at 供显示；上游恢复或劣化后需重跑矩阵",
-      "矩阵只跑单曲「晴天」，结论是「此刻相对快慢」而非长期质量评分"
+      "未编译未真机：recordProbeFailure 热路径多一次 SharedPreferences 读+写，需真机确认失败密集时不掉帧",
+      "面板失效提示非实时（composable 求值），播放中撤销需下次打开面板才可见",
+      "撤销后不自动重学，只回到到达顺序；7 天阈值为经验值，无数据支撑"
     ],
     "should_continue": false,
     "completion_checks": [
       {
-        "criterion": "矩阵跑完能把「每平台取链最快的源」落成持久偏好，且无可用源的平台清掉旧键",
+        "criterion": "首选源满 7 天自动失效，回到按到达顺序",
         "passed": true
       },
       {
-        "criterion": "播放调度在同一平台内按首选脚本排序，且排序位在平台健康度与熔断冷却之后、到达顺序之前",
+        "criterion": "首选脚本连续 2 次失败自动撤销该平台偏好，一次成功即清零，且不影响候选集合",
         "passed": true
       },
       {
-        "criterion": "面板可见首选源、可清空；静态测试与 R109–R116 回归全 PASS",
+        "criterion": "撤销可解释（面板红字 + trace）；静态测试含状态机复刻，R109–R117 回归全 PASS",
         "passed": true
       }
     ],
