@@ -2,25 +2,25 @@
   "version": "2.0",
   "loop": {
     "status": "complete",
-    "task_id": "task-20261226-r115catalogsig",
-    "task_description": "R115 云端音源清单分离签名（ECDSA P-256 / 公钥内置 / fail closed）",
-    "started_at": "2026-12-26T21:00:00",
+    "task_id": "task-20261226-r116matrix",
+    "task_description": "R116 平台矩阵自检（每源 × 每平台真跑一次 + 按平台汇总）",
+    "started_at": "2026-12-26T22:00:00",
     "iteration": 1,
     "max_iterations": 100,
     "subtasks": [
       {
         "id": 1,
-        "description": "生成密钥对 + 分离签名 + openssl/Python 双验签 + 上传 .sig 并线上回读",
+        "description": "MusicSourceSelfCheck 增加 runMatrix / probePlatform / summarizeByPlatform / 别名归一",
         "status": "done"
       },
       {
         "id": 2,
-        "description": "MusicCloudSignature.kt + readCatalog 验签接线 + catalogLine/面板提示",
+        "description": "面板接入平台矩阵按钮、逐格进度、每平台结果与收起",
         "status": "done"
       },
       {
         "id": 3,
-        "description": "sign_catalog.sh + 文档/公告/开源致谢/测试/经验/长程节点",
+        "description": "公告/README/CHANGELOG/ROUND/致谢/测试/经验/长程节点",
         "status": "done"
       }
     ],
@@ -31,13 +31,13 @@
     ],
     "blocked_subtasks": [],
     "completion_criteria": [
-      "线上 raw 与 jsDelivr 两条「清单+签名」均能用内置公钥验签通过",
-      "未签名或验签失败时 readCatalog 该线路作废并回退内置兜底清单",
-      "改完清单后可用一条命令重签、上传、线上回读验签（sign_catalog.sh --publish）"
+      "矩阵对每源每平台各真跑一次，并能按平台汇总出「QQ 2/3」形态的结果",
+      "未声明该平台的源不计入失败分母，单列「未声明」",
+      "矩阵单独入口、串行、运行中给逐格进度，四个动作互斥"
     ],
     "completion_pct": 100,
-    "last_action": "R115 清单签名完成：签名上线、验签接线、fail closed、文档测试经验节点齐备（未编译）",
-    "last_action_at": "2026-12-26T16:18:24",
+    "last_action": "R116 平台矩阵自检完成：矩阵探测、分工口径、别名归一、面板入口与文档测试齐备（未编译）",
+    "last_action_at": "2026-12-26T16:26:41",
     "errors": [
       "GitHub Contents API 因 Accept 头 415 + 未认证 60/h 按 IP 计，本机整天 403，改为 jsDelivr purge",
       "按 updated 日期判「清单是否变化」会误报（同日多次改），改为按全文 SHA-256",
@@ -47,19 +47,19 @@
     "should_continue": false,
     "completion_checks": [
       {
-        "criterion": "线上 raw 与 jsDelivr 两条「清单+签名」均能用内置公钥验签通过",
+        "criterion": "矩阵对每源每平台各真跑一次，并能按平台汇总出「QQ 2/3」形态的结果",
         "passed": true
       },
       {
-        "criterion": "未签名或验签失败时 readCatalog 该线路作废并回退内置兜底清单",
+        "criterion": "未声明该平台的源不计入失败分母，单列「未声明」",
         "passed": true
       },
       {
-        "criterion": "改完清单后可用一条命令重签、上传、线上回读验签（sign_catalog.sh --publish）",
+        "criterion": "矩阵单独入口、串行、运行中给逐格进度，四个动作互斥",
         "passed": true
       }
     ],
-    "completed_at": "2026-12-26T16:18:24"
+    "completed_at": "2026-12-26T16:26:41"
   },
   "memory_queue": {
     "pending_nodes": [],

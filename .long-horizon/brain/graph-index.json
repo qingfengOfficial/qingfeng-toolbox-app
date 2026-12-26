@@ -2911,6 +2911,78 @@
         "里程碑"
       ],
       "weight": 0.9
+    },
+    "task-20261226-r116matrix": {
+      "type": "task",
+      "title": "R116 平台矩阵自检（每源 × 每平台）",
+      "file": "brain/tasks/task-20261226-r116matrix.md",
+      "edges_out": [
+        "context-20261224-qfroot",
+        "decision-20261226-r116separateentry",
+        "lesson-20261226-r116denominator"
+      ],
+      "edges_in": [
+        "decision-20261226-r116separateentry",
+        "lesson-20261226-r116denominator",
+        "milestone-20261226-r116matrix"
+      ],
+      "tags": [
+        "R116",
+        "音源自检",
+        "平台矩阵",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "decision-20261226-r116separateentry": {
+      "type": "decision",
+      "title": "平台矩阵单列入口，不并入全部自检",
+      "file": "brain/decisions/decision-20261226-r116separateentry.md",
+      "edges_out": [
+        "task-20261226-r116matrix"
+      ],
+      "edges_in": [
+        "task-20261226-r116matrix"
+      ],
+      "tags": [
+        "R116",
+        "入口设计",
+        "请求量"
+      ],
+      "weight": 0.85
+    },
+    "lesson-20261226-r116denominator": {
+      "type": "lesson",
+      "title": "未声明不计入失败分母；平台别名必须归一",
+      "file": "brain/lessons/lesson-20261226-r116denominator.md",
+      "edges_out": [
+        "task-20261226-r116matrix"
+      ],
+      "edges_in": [
+        "task-20261226-r116matrix"
+      ],
+      "tags": [
+        "R116",
+        "分母口径",
+        "别名"
+      ],
+      "weight": 0.82
+    },
+    "milestone-20261226-r116matrix": {
+      "type": "milestone",
+      "title": "里程碑：可用性观测细化到平台维度",
+      "file": "brain/milestones/milestone-20261226-r116matrix.md",
+      "edges_out": [
+        "task-20261226-r116matrix"
+      ],
+      "edges_in": [
+        "task-20261226-r116matrix"
+      ],
+      "tags": [
+        "R116",
+        "里程碑"
+      ],
+      "weight": 0.85
     }
   },
   "edges": [
@@ -4143,11 +4215,41 @@
       "source": "milestone-20261226-r115catalogsig",
       "target": "task-20261226-r115catalogsig",
       "relation": "related"
+    },
+    {
+      "source": "task-20261226-r116matrix",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "task-20261226-r116matrix",
+      "target": "decision-20261226-r116separateentry",
+      "relation": "implements"
+    },
+    {
+      "source": "task-20261226-r116matrix",
+      "target": "lesson-20261226-r116denominator",
+      "relation": "learned_from"
+    },
+    {
+      "source": "decision-20261226-r116separateentry",
+      "target": "task-20261226-r116matrix",
+      "relation": "leads_to"
+    },
+    {
+      "source": "milestone-20261226-r116matrix",
+      "target": "task-20261226-r116matrix",
+      "relation": "related"
+    },
+    {
+      "source": "task-20261226-r116matrix",
+      "target": "task-20261226-r115catalogsig",
+      "relation": "related"
     }
   ],
   "stats": {
-    "total_nodes": 151,
-    "total_edges": 246,
-    "last_updated": "2026-12-26T16:18:16"
+    "total_nodes": 155,
+    "total_edges": 252,
+    "last_updated": "2026-12-26T16:26:37"
   }
 }
