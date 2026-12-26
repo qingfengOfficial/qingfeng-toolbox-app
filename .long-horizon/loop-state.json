@@ -2,77 +2,61 @@
   "version": "2.0",
   "loop": {
     "status": "complete",
-    "task_id": "task-20261227-r121cloudlist",
-    "task_description": "R121 云端音源列表按日期列出、由用户勾选（含中文 URL 编码修复）",
-    "started_at": "2026-12-27T02:00:00",
+    "task_id": "task-20261227-r122hashmemo",
+    "task_description": "R122 内容哈希记忆化（LruCache 按脚本文本为键，不用 (id,length)）",
+    "started_at": "2026-12-27T03:00:00",
     "iteration": 1,
     "max_iterations": 100,
     "subtasks": [
       {
         "id": 1,
-        "description": "added/risk 字段 + parseCatalog + sortedByDate/normalizeDate/dateLabel/latestDate",
+        "description": "contentSha 加 LruCache(16) 记忆化：空内容判空 → 命中返回 → 未命中算并 put",
         "status": "done"
       },
       {
         "id": 2,
-        "description": "弹窗改为真读云端清单 + 勾选自选 + 高度上限滚动",
+        "description": "静态测试 test_round352（结构 + 反弱键 + 行为复刻 LRU）；修 R120 历史断言",
         "status": "done"
       },
       {
         "id": 3,
-        "description": "面板同一日期序 + 日期/risk 显示；清单补 added 并重签发布",
-        "status": "done"
-      },
-      {
-        "id": 4,
-        "description": "修含中文 URL 未编码导致 raw 400；公告/README/CHANGELOG/ROUND/致谢/测试/经验/节点；修 R109/R86 历史断言",
+        "description": "公告/README/CHANGELOG/ROUND/致谢/经验/节点；清 8 个历史噪声测试正则；回归全绿",
         "status": "done"
       }
     ],
     "completed_subtasks": [
       1,
       2,
-      3,
-      4
+      3
     ],
     "blocked_subtasks": [],
     "completion_criteria": [
-      "弹窗列出云端清单全部条目且按 added 倒序（未标日期沉底、同日保持原序）",
-      "每条可勾选，装哪几个由勾选决定；默认只勾 recommended",
-      "面板与弹窗共用同一日期序；清单新增 added/risk 可解析并显示",
-      "含中文路径的 URL 取之前百分号编码，已编码段不二次编码；raw 400 可复现且编码后 200",
-      "清单重签并发布，jsDelivr 线路验签通过且与本地字节一致",
-      "静态测试 + R109–R120 回归通过；未编译如实记录"
+      "contentSha 命中缓存时不重算 SHA-256；未命中才算并写入；空内容仍返回 null",
+      "缓存键是脚本文本本身，不是 (id, length)；等长不同内容必须得到不同哈希（行为复刻钉住）",
+      "调用方零改动（stateOf / contentVerified / 面板摘要 / install 短路）",
+      "静态测试 + R109–R121 回归 + round3 全量 PASS；未编译如实记录"
     ],
     "completion_checks": [
       {
-        "criterion": "弹窗列出云端清单全部条目且按 added 倒序（未标日期沉底、同日保持原序）",
+        "criterion": "contentSha 命中缓存时不重算 SHA-256；未命中才算并写入；空内容仍返回 null",
         "passed": true
       },
       {
-        "criterion": "每条可勾选，装哪几个由勾选决定；默认只勾 recommended",
+        "criterion": "缓存键是脚本文本本身，不是 (id, length)；等长不同内容必须得到不同哈希（行为复刻钉住）",
         "passed": true
       },
       {
-        "criterion": "面板与弹窗共用同一日期序；清单新增 added/risk 可解析并显示",
+        "criterion": "调用方零改动（stateOf / contentVerified / 面板摘要 / install 短路）",
         "passed": true
       },
       {
-        "criterion": "含中文路径的 URL 取之前百分号编码，已编码段不二次编码；raw 400 可复现且编码后 200",
-        "passed": true
-      },
-      {
-        "criterion": "清单重签并发布，jsDelivr 线路验签通过且与本地字节一致",
-        "passed": true
-      },
-      {
-        "criterion": "静态测试 + R109–R120 回归通过；未编译如实记录",
+        "criterion": "静态测试 + R109–R121 回归 + round3 全量 PASS；未编译如实记录",
         "passed": true
       }
     ],
     "completion_pct": 100,
-    "last_action": "R121 完成：日期排序 + 勾选自选 + URL 编码修复；清单重签发布（jsDelivr 验签通过）",
-    "last_action_at": "2026-12-27T02:35:00",
+    "last_action": "R122 完成：contentSha LruCache 记忆化（文本为键）+ 测试/文档；round3 38 个测试全绿",
+    "last_action_at": "2026-12-27T03:25:00",
     "errors": [],
     "should_continue": false
   },

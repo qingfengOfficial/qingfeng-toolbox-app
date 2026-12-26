@@ -3033,7 +3033,10 @@
       "edges_out": [
         "task-20261227-r121cloudlist",
         "decision-20261227-r121datekey",
-        "milestone-20261227-r121done"
+        "milestone-20261227-r121done",
+        "task-20261227-r122hashmemo",
+        "decision-20261227-r122key",
+        "milestone-20261227-r122done"
       ],
       "edges_in": [
         "decision-20261224-a78c01",
@@ -3435,6 +3438,59 @@
       ],
       "tags": [
         "R121",
+        "milestone",
+        "未编译"
+      ],
+      "weight": 0.85
+    },
+    "task-20261227-r122hashmemo": {
+      "type": "task",
+      "title": "R122 内容哈希记忆化（LruCache 按脚本文本为键）",
+      "file": "brain/tasks/task-20261227-r122hashmemo.md",
+      "edges_out": [
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "context-20261224-qfroot"
+      ],
+      "tags": [
+        "R122",
+        "内容哈希",
+        "记忆化",
+        "LruCache"
+      ],
+      "weight": 0.8
+    },
+    "decision-20261227-r122key": {
+      "type": "decision",
+      "title": "缓存键用脚本文本而非 (id, length)：不拿正确性换性能",
+      "file": "brain/decisions/decision-20261227-r122key.md",
+      "edges_out": [
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "context-20261224-qfroot"
+      ],
+      "tags": [
+        "R122",
+        "缓存键",
+        "LruCache",
+        "正确性"
+      ],
+      "weight": 0.75
+    },
+    "milestone-20261227-r122done": {
+      "type": "milestone",
+      "title": "R122 完成：内容哈希记忆化，38 个 round3 测试全绿",
+      "file": "brain/milestones/milestone-20261227-r122done.md",
+      "edges_out": [
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "context-20261224-qfroot"
+      ],
+      "tags": [
+        "R122",
         "milestone",
         "未编译"
       ],
@@ -4876,11 +4932,41 @@
       "source": "context-20261224-qfroot",
       "target": "milestone-20261227-r121done",
       "relation": "related"
+    },
+    {
+      "source": "task-20261227-r122hashmemo",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "context-20261224-qfroot",
+      "target": "task-20261227-r122hashmemo",
+      "relation": "related"
+    },
+    {
+      "source": "decision-20261227-r122key",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "context-20261224-qfroot",
+      "target": "decision-20261227-r122key",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261227-r122done",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "context-20261224-qfroot",
+      "target": "milestone-20261227-r122done",
+      "relation": "related"
     }
   ],
   "stats": {
-    "total_nodes": 174,
-    "total_edges": 287,
-    "last_updated": "2026-12-27T02:30:00"
+    "total_nodes": 177,
+    "total_edges": 293,
+    "last_updated": "2026-12-27T03:20:00"
   }
 }
