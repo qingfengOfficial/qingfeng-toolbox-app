@@ -107,7 +107,9 @@
     "lesson-20261226-r110norace",
     "milestone-20261226-r110done",
     "decision-20261226-sourcesrepo",
-    "milestone-20261226-r111done"
+    "milestone-20261226-r111done",
+    "task-20261226-r112selfcheck",
+    "lesson-20261226-r112sample"
    ],
    "tags": [
     "清风工具箱",
@@ -2766,6 +2768,38 @@
     "未编译"
    ],
    "weight": 0.9
+  },
+  "task-20261226-r112selfcheck": {
+   "type": "task",
+   "title": "R112 音源自检实现",
+   "file": "brain/tasks/task-20261226-r112selfcheck.md",
+   "edges_out": [
+    "context-20261224-qfroot"
+   ],
+   "edges_in": [],
+   "tags": [
+    "R112",
+    "音源自检",
+    "取链",
+    "未编译"
+   ],
+   "weight": 0.9
+  },
+  "lesson-20261226-r112sample": {
+   "type": "lesson",
+   "title": "自检的两个坑：样例曲与文案口径",
+   "file": "brain/lessons/lesson-20261226-r112sample.md",
+   "edges_out": [
+    "context-20261224-qfroot"
+   ],
+   "edges_in": [],
+   "tags": [
+    "R112",
+    "踩坑",
+    "样例曲",
+    "文案"
+   ],
+   "weight": 0.85
   }
  },
  "edges": [
@@ -3953,11 +3987,21 @@
    "source": "milestone-20261226-r111done",
    "target": "context-20261224-qfroot",
    "relation": "related"
+  },
+  {
+   "source": "task-20261226-r112selfcheck",
+   "target": "context-20261224-qfroot",
+   "relation": "related"
+  },
+  {
+   "source": "lesson-20261226-r112sample",
+   "target": "context-20261224-qfroot",
+   "relation": "related"
   }
  ],
  "stats": {
-  "total_nodes": 143,
-  "total_edges": 237,
-  "last_updated": "2026-12-26T17:55:00"
+  "total_nodes": 145,
+  "total_edges": 239,
+  "last_updated": "2026-12-26T18:40:00"
  }
 }

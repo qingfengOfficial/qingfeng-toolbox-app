@@ -2,25 +2,25 @@
   "version": "2.0",
   "loop": {
     "status": "complete",
-    "task_id": "task-20261226-r111integrity",
-    "task_description": "清风工具箱 v2.6 R111：把云端音源清单落到独立仓库（qingfeng-music-sources），清单加 sha256 并在安装前校验，LxJsEngine 识别加密地址（encrypted_unsupported）；不运行 Gradle",
-    "started_at": "2026-12-26T17:30:00",
-    "iteration": 4,
+    "task_id": "task-20261226-r112selfcheck",
+    "task_description": "清风工具箱 v2.6 R112：音源自检（真跑搜索+取链，几秒判断能否播，失败分原因并持久化）；不运行 Gradle",
+    "started_at": "2026-12-26T18:20:00",
+    "iteration": 5,
     "max_iterations": 100,
     "subtasks": [
       {
         "id": 1,
-        "description": "建仓库、上传清单与 README、实测 raw/jsDelivr/三前缀字节一致",
+        "description": "新增 MusicSourceSelfCheck（链路/分类/持久化/日志）与 LxJsEngine 结局记录",
         "status": "done"
       },
       {
         "id": 2,
-        "description": "应用侧：CATALOG_URLS 切换 + 清单走加速层 + sha256 字段/校验/卡片文案",
+        "description": "MusicEcosystemSheet 自检按钮与上次自检摘要接线",
         "status": "done"
       },
       {
         "id": 3,
-        "description": "LxJsEngine 对象返回兼容与加密识别 + 文档/公告/开源致谢/测试/经验/门禁收尾",
+        "description": "公告/开源致谢/README/CHANGELOG/报告/测试/经验/长程门禁与提交",
         "status": "done"
       }
     ],
@@ -31,30 +31,30 @@
     ],
     "blocked_subtasks": [],
     "completion_criteria": [
-      "清单真上线：新建 public 仓库 qingfengOfficial/qingfeng-music-sources（music-sources.json + README，不托管脚本），CATALOG_URLS = 新 raw → 新 jsDelivr → 旧 qingfeng-kit 路径 → FALLBACK，主地址读取前过 GithubAccel；清单 2436 B、含 3 条 sha256，经 jsDelivr（purge 后）与 gh-proxy.com/gh-proxy.org/ghproxy.net 取值字节一致",
-      "内容可约束：MusicCloudSource.sha256 + parseCatalog 读取 + install 在 parseLxJs 之前比对（不符换线路并报「内容校验失败（上游可能已改动）」），FALLBACK 三条内置哈希，卡片 meta 显示校验前 8 位/未声明校验值",
-      "加密源分类：LxJsEngine JS 侧把 {url,ekey,qmc2_ekey} 打包为 {url,encrypted}，原生 normalizeUrlResult/isEncryptedUrlResult 拒播并记 encrypted_unsupported；文档/公告/开源致谢/README/经验/报表齐全；test_round341 与 339/340、325–337 回归 PASS；lh validate / 门禁 --can-stop / 校验索引通过；未运行 Gradle、版本 2.6/26、工具 125 项"
+      "自检链路可用：media/MusicSourceSelfCheck.kt 提供 SelfCheckOutcome/run/runAll/record/lastLine/log，链路为 engineFor 握手 → LxMusicResolver.search（真实歌曲 id，样例「晴天」） → LxMusicResolver.resolveUrl（128k，平台顺序 tx→kw→kg→wy→mg），失败按 加密/超时/空/非法结果/后端失效 分类，结果写 qf_self_check 与 LX 诊断日志",
+      "接线与展示：MusicEcosystemSheet 云端音源卡片新增「自检」按钮（防抖进行中状态）与「上次自检」摘要（LaunchedEffect(lxSources) 懒加载）；LxJsEngine 新增 lastOutcomes 与 lastActionOutcome 供分类",
+      "文档与门禁：CHANGELOG_v2.6_R112.md、reports/ROUND342、README R112、AppVersion R112 公告、OpenSource R112 分组、经验 qingfeng-toolbox-r112-music-selfcheck.md 齐全；test_round342 与 339/340/341、325–337 回归 PASS；lh validate / 门禁 --can-stop / 校验索引通过；未运行 Gradle，版本 2.6/26，工具 125 项，无新增依赖/权限/Service"
     ],
     "completion_pct": 100,
-    "last_action": "R111 落地：清单仓库上线并实测取值、清单 sha256 校验链、QMCv2 加密地址识别；raw 边缘缓存存在数分钟滞后（已记录）",
-    "last_action_at": "2026-12-26T17:55:00",
+    "last_action": "R112 落地：音源自检用固定样例曲真跑搜索+取链，失败按引擎结局分类并持久化到卡片",
+    "last_action_at": "2026-12-26T18:40:00",
     "errors": [
-      "PUT contents 更新已存在文件必须带 sha（auto_init 生成的 README 会踩）",
-      "raw.githubusercontent 边缘缓存改完仍返旧清单数分钟；jsDelivr @main 最长 12h，需 purge",
-      "GitHub API 限额敏感，清单读取只探活主地址、不做 API 探测"
+      "样例曲必须靠搜索拿真实歌曲 id，硬编码 songmid 会长期误报失败",
+      "runAll 已备但 UI 未接，避免一次触发 3 源 × 5 平台连环请求",
+      "自检与按钮布局未真机验证（未获编译许可）"
     ],
     "should_continue": false,
     "completion_checks": [
       {
-        "criterion": "清单真上线：新建 public 仓库 qingfengOfficial/qingfeng-music-sources（music-sources.json + README，不托管脚本），CATALOG_URLS = 新 raw → 新 jsDelivr → 旧 qingfeng-kit 路径 → FALLBACK，主地址读取前过 GithubAccel；清单 2436 B、含 3 条 sha256，经 jsDelivr（purge 后）与 gh-proxy.com/gh-proxy.org/ghproxy.net 取值字节一致",
+        "criterion": "自检链路可用：media/MusicSourceSelfCheck.kt 提供 SelfCheckOutcome/run/runAll/record/lastLine/log，链路为 engineFor 握手 → LxMusicResolver.search（真实歌曲 id，样例「晴天」） → LxMusicResolver.resolveUrl（128k，平台顺序 tx→kw→kg→wy→mg），失败按 加密/超时/空/非法结果/后端失效 分类，结果写 qf_self_check 与 LX 诊断日志",
         "passed": true
       },
       {
-        "criterion": "内容可约束：MusicCloudSource.sha256 + parseCatalog 读取 + install 在 parseLxJs 之前比对（不符换线路并报「内容校验失败（上游可能已改动）」），FALLBACK 三条内置哈希，卡片 meta 显示校验前 8 位/未声明校验值",
+        "criterion": "接线与展示：MusicEcosystemSheet 云端音源卡片新增「自检」按钮（防抖进行中状态）与「上次自检」摘要（LaunchedEffect(lxSources) 懒加载）；LxJsEngine 新增 lastOutcomes 与 lastActionOutcome 供分类",
         "passed": true
       },
       {
-        "criterion": "加密源分类：LxJsEngine JS 侧把 {url,ekey,qmc2_ekey} 打包为 {url,encrypted}，原生 normalizeUrlResult/isEncryptedUrlResult 拒播并记 encrypted_unsupported；文档/公告/开源致谢/README/经验/报表齐全；test_round341 与 339/340、325–337 回归 PASS；lh validate / 门禁 --can-stop / 校验索引通过；未运行 Gradle、版本 2.6/26、工具 125 项",
+        "criterion": "文档与门禁：CHANGELOG_v2.6_R112.md、reports/ROUND342、README R112、AppVersion R112 公告、OpenSource R112 分组、经验 qingfeng-toolbox-r112-music-selfcheck.md 齐全；test_round342 与 339/340/341、325–337 回归 PASS；lh validate / 门禁 --can-stop / 校验索引通过；未运行 Gradle，版本 2.6/26，工具 125 项，无新增依赖/权限/Service",
         "passed": true
       }
     ]
