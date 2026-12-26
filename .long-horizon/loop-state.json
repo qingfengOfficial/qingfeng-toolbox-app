@@ -2,25 +2,25 @@
   "version": "2.0",
   "loop": {
     "status": "complete",
-    "task_id": "task-20261226-r114cloudmanage",
-    "task_description": "清风工具箱 v2.6 R114：云端音源管理闭环（强制刷新 + 线路可观测 + 防降级 + 回滚 + 删除 + 批量更新）；不运行 Gradle",
-    "started_at": "2026-12-26T19:40:00",
-    "iteration": 7,
+    "task_id": "task-20261226-r115catalogsig",
+    "task_description": "R115 云端音源清单分离签名（ECDSA P-256 / 公钥内置 / fail closed）",
+    "started_at": "2026-12-26T21:00:00",
+    "iteration": 1,
     "max_iterations": 100,
     "subtasks": [
       {
         "id": 1,
-        "description": "清单强制刷新与线路可观测（purge jsDelivr / raw nocache / 哈希判变化 / catalogLine）",
+        "description": "生成密钥对 + 分离签名 + openssl/Python 双验签 + 上传 .sig 并线上回读",
         "status": "done"
       },
       {
         "id": 2,
-        "description": "卡片动作闭环（防降级 / 回滚兜底 / 删除本地脚本 / 更新全部串行）与底部动作行",
+        "description": "MusicCloudSignature.kt + readCatalog 验签接线 + catalogLine/面板提示",
         "status": "done"
       },
       {
         "id": 3,
-        "description": "公告/开源致谢/README/CHANGELOG/报告/测试/经验/门禁与提交",
+        "description": "sign_catalog.sh + 文档/公告/开源致谢/测试/经验/长程节点",
         "status": "done"
       }
     ],
@@ -31,13 +31,13 @@
     ],
     "blocked_subtasks": [],
     "completion_criteria": [
-      "强制刷新可用：refreshCatalog→readCatalog(force) 清 GithubAccel 探活缓存、purgeJsdelivr 成功后再优先 jsDelivr、raw 加 nocache；「是否变化」按清单全文 SHA-256 比对",
-      "可观测与管理闭环：catalogLine 展示命中线路/updated/读取时刻；卡片动作含获取·更新到vX·重新获取·自检·设主源·回滚到兜底·删除；LOCAL_NEWER 拒绝降级；更新全部串行；删除只删本机脚本",
-      "否决记录与文档：不依赖 GitHub Contents API（415 + 60/h 按 IP）已写入源码注释/CHANGELOG/报告/开源致谢，测试含 api.github.com 守卫；CHANGELOG_v2.6_R114、ROUND344、README、公告、经验齐全；test_round344 与 325–343 回归 PASS；lh validate/门禁/校验索引通过；未运行 Gradle，2.6/26，125 项"
+      "线上 raw 与 jsDelivr 两条「清单+签名」均能用内置公钥验签通过",
+      "未签名或验签失败时 readCatalog 该线路作废并回退内置兜底清单",
+      "改完清单后可用一条命令重签、上传、线上回读验签（sign_catalog.sh --publish）"
     ],
     "completion_pct": 100,
-    "last_action": "R114 落地：强制刷新（jsDelivr purge 实测可用）+ 管理闭环（防降级/回滚/删除/批量更新）；否决 GitHub API 路径",
-    "last_action_at": "2026-12-26T20:05:00",
+    "last_action": "R115 清单签名完成：签名上线、验签接线、fail closed、文档测试经验节点齐备（未编译）",
+    "last_action_at": "2026-12-26T16:18:24",
     "errors": [
       "GitHub Contents API 因 Accept 头 415 + 未认证 60/h 按 IP 计，本机整天 403，改为 jsDelivr purge",
       "按 updated 日期判「清单是否变化」会误报（同日多次改），改为按全文 SHA-256",
@@ -47,18 +47,19 @@
     "should_continue": false,
     "completion_checks": [
       {
-        "criterion": "强制刷新可用：refreshCatalog→readCatalog(force) 清 GithubAccel 探活缓存、purgeJsdelivr 成功后再优先 jsDelivr、raw 加 nocache；「是否变化」按清单全文 SHA-256 比对",
+        "criterion": "线上 raw 与 jsDelivr 两条「清单+签名」均能用内置公钥验签通过",
         "passed": true
       },
       {
-        "criterion": "可观测与管理闭环：catalogLine 展示命中线路/updated/读取时刻；卡片动作含获取·更新到vX·重新获取·自检·设主源·回滚到兜底·删除；LOCAL_NEWER 拒绝降级；更新全部串行；删除只删本机脚本",
+        "criterion": "未签名或验签失败时 readCatalog 该线路作废并回退内置兜底清单",
         "passed": true
       },
       {
-        "criterion": "否决记录与文档：不依赖 GitHub Contents API（415 + 60/h 按 IP）已写入源码注释/CHANGELOG/报告/开源致谢，测试含 api.github.com 守卫；CHANGELOG_v2.6_R114、ROUND344、README、公告、经验齐全；test_round344 与 325–343 回归 PASS；lh validate/门禁/校验索引通过；未运行 Gradle，2.6/26，125 项",
+        "criterion": "改完清单后可用一条命令重签、上传、线上回读验签（sign_catalog.sh --publish）",
         "passed": true
       }
-    ]
+    ],
+    "completed_at": "2026-12-26T16:18:24"
   },
   "memory_queue": {
     "pending_nodes": [],
