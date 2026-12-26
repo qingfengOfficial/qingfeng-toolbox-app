@@ -2,25 +2,25 @@
   "version": "2.0",
   "loop": {
     "status": "complete",
-    "task_id": "task-20261226-r112selfcheck",
-    "task_description": "清风工具箱 v2.6 R112：音源自检（真跑搜索+取链，几秒判断能否播，失败分原因并持久化）；不运行 Gradle",
-    "started_at": "2026-12-26T18:20:00",
-    "iteration": 5,
+    "task_id": "task-20261226-r113selfcheckall",
+    "task_description": "清风工具箱 v2.6 R113：全部自检（已安装源串行真取链 + 一句汇总 + 逐源落日志）；不运行 Gradle",
+    "started_at": "2026-12-26T19:05:00",
+    "iteration": 6,
     "max_iterations": 100,
     "subtasks": [
       {
         "id": 1,
-        "description": "新增 MusicSourceSelfCheck（链路/分类/持久化/日志）与 LxJsEngine 结局记录",
+        "description": "MusicSourceSelfCheck.summarize 汇总实现（通过/未通过、耗时、原因截断、空态）",
         "status": "done"
       },
       {
         "id": 2,
-        "description": "MusicEcosystemSheet 自检按钮与上次自检摘要接线",
+        "description": "面板「全部自检」入口、串行执行、状态与日志接线",
         "status": "done"
       },
       {
         "id": 3,
-        "description": "公告/开源致谢/README/CHANGELOG/报告/测试/经验/长程门禁与提交",
+        "description": "公告/开源致谢/README/CHANGELOG/报告/测试/经验/门禁与提交",
         "status": "done"
       }
     ],
@@ -31,30 +31,30 @@
     ],
     "blocked_subtasks": [],
     "completion_criteria": [
-      "自检链路可用：media/MusicSourceSelfCheck.kt 提供 SelfCheckOutcome/run/runAll/record/lastLine/log，链路为 engineFor 握手 → LxMusicResolver.search（真实歌曲 id，样例「晴天」） → LxMusicResolver.resolveUrl（128k，平台顺序 tx→kw→kg→wy→mg），失败按 加密/超时/空/非法结果/后端失效 分类，结果写 qf_self_check 与 LX 诊断日志",
-      "接线与展示：MusicEcosystemSheet 云端音源卡片新增「自检」按钮（防抖进行中状态）与「上次自检」摘要（LaunchedEffect(lxSources) 懒加载）；LxJsEngine 新增 lastOutcomes 与 lastActionOutcome 供分类",
-      "文档与门禁：CHANGELOG_v2.6_R112.md、reports/ROUND342、README R112、AppVersion R112 公告、OpenSource R112 分组、经验 qingfeng-toolbox-r112-music-selfcheck.md 齐全；test_round342 与 339/340/341、325–337 回归 PASS；lh validate / 门禁 --can-stop / 校验索引通过；未运行 Gradle，版本 2.6/26，工具 125 项，无新增依赖/权限/Service"
+      "批量自检可用：MusicSourceSelfCheck.summarize(outcomes) 输出「N 个源：X 通过（源名 平台 耗时）；Y 未通过（源名：原因）」并处理空列表；面板对已安装源串行运行 run→record，结束后写汇总日志与结果行",
+      "交互与约束：仅当 installedClouds 非空时出现「全部自检」；checkingAll 禁用按钮+文案「自检中…」+当前卡片转圈；批量块内不得出现 async（串行）；只跑已安装源不触发下载",
+      "文档与门禁：CHANGELOG_v2.6_R113.md、reports/ROUND343、README R113、AppVersion R113 公告、OpenSource R113 分组、经验 qingfeng-toolbox-r113-selfcheck-all.md 齐全；test_round343 与 342/341/340/339、325–337 回归 PASS；lh validate / 门禁 --can-stop / 校验索引通过；未运行 Gradle，版本 2.6/26，工具 125 项"
     ],
     "completion_pct": 100,
-    "last_action": "R112 落地：音源自检用固定样例曲真跑搜索+取链，失败按引擎结局分类并持久化到卡片",
-    "last_action_at": "2026-12-26T18:40:00",
+    "last_action": "R113 落地：全部自检串行跑已安装源，一句汇总 + 逐源落 qf_self_check 与诊断日志",
+    "last_action_at": "2026-12-26T19:25:00",
     "errors": [
-      "样例曲必须靠搜索拿真实歌曲 id，硬编码 songmid 会长期误报失败",
-      "runAll 已备但 UI 未接，避免一次触发 3 源 × 5 平台连环请求",
-      "自检与按钮布局未真机验证（未获编译许可）"
+      "批量并发会让耗时不可比并触发上游限流，改串行",
+      "R112 测试里的顺序断言被 R113 新入口破坏，已改为「单源卡片回调切片」判定",
+      "未编译未真机，串行总耗时与按钮态待验"
     ],
     "should_continue": false,
     "completion_checks": [
       {
-        "criterion": "自检链路可用：media/MusicSourceSelfCheck.kt 提供 SelfCheckOutcome/run/runAll/record/lastLine/log，链路为 engineFor 握手 → LxMusicResolver.search（真实歌曲 id，样例「晴天」） → LxMusicResolver.resolveUrl（128k，平台顺序 tx→kw→kg→wy→mg），失败按 加密/超时/空/非法结果/后端失效 分类，结果写 qf_self_check 与 LX 诊断日志",
+        "criterion": "批量自检可用：MusicSourceSelfCheck.summarize(outcomes) 输出「N 个源：X 通过（源名 平台 耗时）；Y 未通过（源名：原因）」并处理空列表；面板对已安装源串行运行 run→record，结束后写汇总日志与结果行",
         "passed": true
       },
       {
-        "criterion": "接线与展示：MusicEcosystemSheet 云端音源卡片新增「自检」按钮（防抖进行中状态）与「上次自检」摘要（LaunchedEffect(lxSources) 懒加载）；LxJsEngine 新增 lastOutcomes 与 lastActionOutcome 供分类",
+        "criterion": "交互与约束：仅当 installedClouds 非空时出现「全部自检」；checkingAll 禁用按钮+文案「自检中…」+当前卡片转圈；批量块内不得出现 async（串行）；只跑已安装源不触发下载",
         "passed": true
       },
       {
-        "criterion": "文档与门禁：CHANGELOG_v2.6_R112.md、reports/ROUND342、README R112、AppVersion R112 公告、OpenSource R112 分组、经验 qingfeng-toolbox-r112-music-selfcheck.md 齐全；test_round342 与 339/340/341、325–337 回归 PASS；lh validate / 门禁 --can-stop / 校验索引通过；未运行 Gradle，版本 2.6/26，工具 125 项，无新增依赖/权限/Service",
+        "criterion": "文档与门禁：CHANGELOG_v2.6_R113.md、reports/ROUND343、README R113、AppVersion R113 公告、OpenSource R113 分组、经验 qingfeng-toolbox-r113-selfcheck-all.md 齐全；test_round343 与 342/341/340/339、325–337 回归 PASS；lh validate / 门禁 --can-stop / 校验索引通过；未运行 Gradle，版本 2.6/26，工具 125 项",
         "passed": true
       }
     ]

@@ -109,7 +109,8 @@
     "decision-20261226-sourcesrepo",
     "milestone-20261226-r111done",
     "task-20261226-r112selfcheck",
-    "lesson-20261226-r112sample"
+    "lesson-20261226-r112sample",
+    "task-20261226-r113selfcheckall"
    ],
    "tags": [
     "清风工具箱",
@@ -2800,6 +2801,23 @@
     "文案"
    ],
    "weight": 0.85
+  },
+  "task-20261226-r113selfcheckall": {
+   "type": "task",
+   "title": "R113 全部自检（批量 + 汇总）",
+   "file": "brain/tasks/task-20261226-r113selfcheckall.md",
+   "edges_out": [
+    "context-20261224-qfroot"
+   ],
+   "edges_in": [],
+   "tags": [
+    "R113",
+    "全部自检",
+    "汇总",
+    "串行",
+    "未编译"
+   ],
+   "weight": 0.9
   }
  },
  "edges": [
@@ -3997,11 +4015,16 @@
    "source": "lesson-20261226-r112sample",
    "target": "context-20261224-qfroot",
    "relation": "related"
+  },
+  {
+   "source": "task-20261226-r113selfcheckall",
+   "target": "context-20261224-qfroot",
+   "relation": "related"
   }
  ],
  "stats": {
-  "total_nodes": 145,
-  "total_edges": 239,
-  "last_updated": "2026-12-26T18:40:00"
+  "total_nodes": 146,
+  "total_edges": 240,
+  "last_updated": "2026-12-26T19:25:00"
  }
 }
