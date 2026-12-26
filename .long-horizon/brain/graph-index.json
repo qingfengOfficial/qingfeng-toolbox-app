@@ -3306,6 +3306,83 @@
         "未编译"
       ],
       "weight": 0.86
+    },
+    "task-20261227-r120contenthash": {
+      "type": "task",
+      "title": "R120 音源更新按内容哈希判定",
+      "file": "brain/tasks/task-20261227-r120contenthash.md",
+      "edges_out": [
+        "context-20261224-qfroot",
+        "task-20261226-r114cloudmanage",
+        "decision-20261227-r120hashfirst",
+        "lesson-20261227-r120keepdowngrade",
+        "milestone-20261227-r120contenthash"
+      ],
+      "edges_in": [
+        "context-20261224-qfroot",
+        "task-20261226-r114cloudmanage",
+        "decision-20261227-r120hashfirst"
+      ],
+      "tags": [
+        "R120",
+        "内容哈希",
+        "版本号",
+        "未编译"
+      ],
+      "weight": 0.9
+    },
+    "decision-20261227-r120hashfirst": {
+      "type": "decision",
+      "title": "哈希优先 + 版本语义 + 防降级最高优先",
+      "file": "brain/decisions/decision-20261227-r120hashfirst.md",
+      "edges_out": [
+        "task-20261227-r120contenthash",
+        "task-20261226-r114cloudmanage"
+      ],
+      "edges_in": [
+        "task-20261227-r120contenthash"
+      ],
+      "tags": [
+        "R120",
+        "哈希优先",
+        "防降级"
+      ],
+      "weight": 0.9
+    },
+    "lesson-20261227-r120keepdowngrade": {
+      "type": "lesson",
+      "title": "新判定不能破旧保护；复刻与实现同步改；穷尽 when",
+      "file": "brain/lessons/lesson-20261227-r120keepdowngrade.md",
+      "edges_out": [
+        "task-20261227-r120contenthash"
+      ],
+      "edges_in": [
+        "task-20261227-r120contenthash"
+      ],
+      "tags": [
+        "R120",
+        "防降级",
+        "复刻对齐"
+      ],
+      "weight": 0.85
+    },
+    "milestone-20261227-r120contenthash": {
+      "type": "milestone",
+      "title": "R120 完成：音源更新看内容不看版本号",
+      "file": "brain/milestones/milestone-20261227-r120contenthash.md",
+      "edges_out": [
+        "task-20261227-r120contenthash",
+        "milestone-20261227-r119relearn"
+      ],
+      "edges_in": [
+        "task-20261227-r120contenthash"
+      ],
+      "tags": [
+        "R120",
+        "里程碑",
+        "未编译"
+      ],
+      "weight": 0.9
     }
   },
   "edges": [
@@ -4683,11 +4760,41 @@
       "source": "task-20261227-r119relearn",
       "target": "decision-20261227-r119nohotpath",
       "relation": "implements"
+    },
+    {
+      "source": "context-20261224-qfroot",
+      "target": "task-20261227-r120contenthash",
+      "relation": "related"
+    },
+    {
+      "source": "task-20261226-r114cloudmanage",
+      "target": "task-20261227-r120contenthash",
+      "relation": "caused_by"
+    },
+    {
+      "source": "decision-20261227-r120hashfirst",
+      "target": "task-20261227-r120contenthash",
+      "relation": "leads_to"
+    },
+    {
+      "source": "task-20261227-r120contenthash",
+      "target": "lesson-20261227-r120keepdowngrade",
+      "relation": "learned_from"
+    },
+    {
+      "source": "task-20261227-r120contenthash",
+      "target": "milestone-20261227-r120contenthash",
+      "relation": "leads_to"
+    },
+    {
+      "source": "task-20261227-r120contenthash",
+      "target": "decision-20261227-r120hashfirst",
+      "relation": "implements"
     }
   ],
   "stats": {
-    "total_nodes": 167,
-    "total_edges": 275,
-    "last_updated": "2026-12-26T16:40:20"
+    "total_nodes": 171,
+    "total_edges": 281,
+    "last_updated": "2026-12-26T16:43:38"
   }
 }

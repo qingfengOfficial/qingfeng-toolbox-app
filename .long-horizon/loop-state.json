@@ -2,30 +2,30 @@
   "version": "2.0",
   "loop": {
     "status": "complete",
-    "task_id": "task-20261227-r119relearn",
-    "task_description": "R119 首选失效后一键重学（单平台、面板触发、播放侧零请求）",
-    "started_at": "2026-12-27T00:20:00",
+    "task_id": "task-20261227-r120contenthash",
+    "task_description": "R120 音源更新按内容哈希判定（版本号只做语义区分，防降级保留）",
+    "started_at": "2026-12-27T01:00:00",
     "iteration": 1,
     "max_iterations": 100,
     "subtasks": [
       {
         "id": 1,
-        "description": "runMatrix 加 platforms 过滤 + 分母同步",
+        "description": "CONTENT_CHANGED + needsUpdate + stateOf 哈希优先（防降级优先）",
         "status": "done"
       },
       {
         "id": 2,
-        "description": "偏好 relearn 标记 / pendingRelearn / clearRelearn / record 清理",
+        "description": "contentSha/contentVerified/statusLabel 新参/install 短路",
         "status": "done"
       },
       {
         "id": 3,
-        "description": "面板待重学提示与一键重学（单平台、互斥禁用）",
+        "description": "面板口径统一（批量、按钮、状态色、说明）",
         "status": "done"
       },
       {
         "id": 4,
-        "description": "公告/README/CHANGELOG/ROUND/致谢/测试/经验/长程节点；修 R116 过时断言",
+        "description": "公告/README/CHANGELOG/ROUND/致谢/测试/经验/节点；修三条历史断言",
         "status": "done"
       }
     ],
@@ -37,30 +37,31 @@
     ],
     "blocked_subtasks": [],
     "completion_criteria": [
-      "撤销后留下待重学标记，面板可见并能一键重学单个平台",
-      "重学只测该平台（源数 × 1），与平台矩阵同一探测与失败分类",
-      "播放路径零额外请求（测试锁定）；R109–R118 回归全 PASS"
+      "同版本号但内容不同能被识别并提示更新（CONTENT_CHANGED）",
+      "内容一致时判定已一致且不重复下载；本机版本更高时仍阻止降级",
+      "判定单一出口 needsUpdate；静态测试含六例判定表；R109–R119 回归全 PASS"
     ],
     "completion_pct": 100,
-    "last_action": "R119 完成：platforms 过滤、relearn 标记、面板一键重学、record 清理旧说明；R116 过时断言按新语义重写，全量回归 PASS（未编译）",
-    "last_action_at": "2026-12-26T16:40:20",
+    "last_action": "R120 完成：哈希优先判定、CONTENT_CHANGED、needsUpdate 单出口、install 短路、面板口径统一；R109/R114 三条历史断言按新语义重写，全量回归 PASS（未编译）",
+    "last_action_at": "2026-12-26T16:43:38",
     "errors": [
-      "未编译未真机：需确认重学按钮在矩阵/全部自检运行时被禁用",
-      "一次只重学一个平台，多平台失效需多次点击；重学仍是单曲快照",
-      "R116 历史断言「逐平台遍历」因实现改为 platforms 而过时，已按新语义重写（非回归）"
+      "未编译未真机：每张卡片重组都算 sha256（74–127KB/条），十几条源可能掉帧，需记忆化",
+      "fileUri 源与无 sha256 清单只能比版本号（UI 已标注）",
+      "CONTENT_CHANGED 不分方向，作者改回旧内容也会提示更新",
+      "R109/R114 三条历史断言写死单行枚举/签名/调用，签名变化后过时，已按新语义重写（非回归）"
     ],
     "should_continue": false,
     "completion_checks": [
       {
-        "criterion": "撤销后留下待重学标记，面板可见并能一键重学单个平台",
+        "criterion": "同版本号但内容不同能被识别并提示更新（CONTENT_CHANGED）",
         "passed": true
       },
       {
-        "criterion": "重学只测该平台（源数 × 1），与平台矩阵同一探测与失败分类",
+        "criterion": "内容一致时判定已一致且不重复下载；本机版本更高时仍阻止降级",
         "passed": true
       },
       {
-        "criterion": "播放路径零额外请求（测试锁定）；R109–R118 回归全 PASS",
+        "criterion": "判定单一出口 needsUpdate；静态测试含六例判定表；R109–R119 回归全 PASS",
         "passed": true
       }
     ],
