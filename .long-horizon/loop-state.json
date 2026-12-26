@@ -2,24 +2,34 @@
   "version": "2.0",
   "loop": {
     "status": "complete",
-    "task_id": "task-20261226-r116matrix",
-    "task_description": "R116 平台矩阵自检（每源 × 每平台真跑一次 + 按平台汇总）",
-    "started_at": "2026-12-26T22:00:00",
+    "task_id": "task-20261226-r117pick",
+    "task_description": "R117 每平台首选源（矩阵结论 → 播放调度偏好）",
+    "started_at": "2026-12-26T22:50:00",
     "iteration": 1,
     "max_iterations": 100,
     "subtasks": [
       {
         "id": 1,
-        "description": "MusicSourceSelfCheck 增加 runMatrix / probePlatform / summarizeByPlatform / 别名归一",
+        "description": "SelfCheckOutcome 增 resolveMs；PlatformPick/picks/summarizePicks",
         "status": "done"
       },
       {
         "id": 2,
-        "description": "面板接入平台矩阵按钮、逐格进度、每平台结果与收起",
+        "description": "MusicSourcePreference（record/best/rankOf/scriptNameOf/summary/clear）",
         "status": "done"
       },
       {
         "id": 3,
+        "description": "MusicSourceScheduler 排序链加 scriptRank + trace 标记",
+        "status": "done"
+      },
+      {
+        "id": 4,
+        "description": "面板接线：矩阵后自动落偏好、首选行、清空",
+        "status": "done"
+      },
+      {
+        "id": 5,
         "description": "公告/README/CHANGELOG/ROUND/致谢/测试/经验/长程节点",
         "status": "done"
       }
@@ -27,35 +37,36 @@
     "completed_subtasks": [
       1,
       2,
-      3
+      3,
+      4,
+      5
     ],
     "blocked_subtasks": [],
     "completion_criteria": [
-      "矩阵对每源每平台各真跑一次，并能按平台汇总出「QQ 2/3」形态的结果",
-      "未声明该平台的源不计入失败分母，单列「未声明」",
-      "矩阵单独入口、串行、运行中给逐格进度，四个动作互斥"
+      "矩阵跑完能把「每平台取链最快的源」落成持久偏好，且无可用源的平台清掉旧键",
+      "播放调度在同一平台内按首选脚本排序，且排序位在平台健康度与熔断冷却之后、到达顺序之前",
+      "面板可见首选源、可清空；静态测试与 R109–R116 回归全 PASS"
     ],
     "completion_pct": 100,
-    "last_action": "R116 平台矩阵自检完成：矩阵探测、分工口径、别名归一、面板入口与文档测试齐备（未编译）",
-    "last_action_at": "2026-12-26T16:26:41",
+    "last_action": "R117 完成：resolveMs 取链计时、picks 逐平台首选、MusicSourcePreference 持久化、scheduler 同平台 scriptRank 排序、面板自动学习与清空，静态测试与回归全 PASS（未编译）",
+    "last_action_at": "2026-12-26T16:33:55",
     "errors": [
-      "GitHub Contents API 因 Accept 头 415 + 未认证 60/h 按 IP 计，本机整天 403，改为 jsDelivr purge",
-      "按 updated 日期判「清单是否变化」会误报（同日多次改），改为按全文 SHA-256",
-      "strip_kotlin 抹掉字符串字面量导致旧断言成弱断言，文案/URL 断言改查原文",
-      "未编译未真机，底部动作行在 360dp 的换行与批量更新耗时待验"
+      "未编译未真机：排序链多一位是唯一改播放热路径处，真机需看 trace (pref) 与首选源不可用时的回退",
+      "偏好不会自动过期，只存 learned_at 供显示；上游恢复或劣化后需重跑矩阵",
+      "矩阵只跑单曲「晴天」，结论是「此刻相对快慢」而非长期质量评分"
     ],
     "should_continue": false,
     "completion_checks": [
       {
-        "criterion": "矩阵对每源每平台各真跑一次，并能按平台汇总出「QQ 2/3」形态的结果",
+        "criterion": "矩阵跑完能把「每平台取链最快的源」落成持久偏好，且无可用源的平台清掉旧键",
         "passed": true
       },
       {
-        "criterion": "未声明该平台的源不计入失败分母，单列「未声明」",
+        "criterion": "播放调度在同一平台内按首选脚本排序，且排序位在平台健康度与熔断冷却之后、到达顺序之前",
         "passed": true
       },
       {
-        "criterion": "矩阵单独入口、串行、运行中给逐格进度，四个动作互斥",
+        "criterion": "面板可见首选源、可清空；静态测试与 R109–R116 回归全 PASS",
         "passed": true
       }
     ],
