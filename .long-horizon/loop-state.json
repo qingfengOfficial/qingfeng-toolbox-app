@@ -2,30 +2,30 @@
   "version": "2.0",
   "loop": {
     "status": "complete",
-    "task_id": "task-20261227-r120contenthash",
-    "task_description": "R120 音源更新按内容哈希判定（版本号只做语义区分，防降级保留）",
-    "started_at": "2026-12-27T01:00:00",
+    "task_id": "task-20261227-r121cloudlist",
+    "task_description": "R121 云端音源列表按日期列出、由用户勾选（含中文 URL 编码修复）",
+    "started_at": "2026-12-27T02:00:00",
     "iteration": 1,
     "max_iterations": 100,
     "subtasks": [
       {
         "id": 1,
-        "description": "CONTENT_CHANGED + needsUpdate + stateOf 哈希优先（防降级优先）",
+        "description": "added/risk 字段 + parseCatalog + sortedByDate/normalizeDate/dateLabel/latestDate",
         "status": "done"
       },
       {
         "id": 2,
-        "description": "contentSha/contentVerified/statusLabel 新参/install 短路",
+        "description": "弹窗改为真读云端清单 + 勾选自选 + 高度上限滚动",
         "status": "done"
       },
       {
         "id": 3,
-        "description": "面板口径统一（批量、按钮、状态色、说明）",
+        "description": "面板同一日期序 + 日期/risk 显示；清单补 added 并重签发布",
         "status": "done"
       },
       {
         "id": 4,
-        "description": "公告/README/CHANGELOG/ROUND/致谢/测试/经验/节点；修三条历史断言",
+        "description": "修含中文 URL 未编码导致 raw 400；公告/README/CHANGELOG/ROUND/致谢/测试/经验/节点；修 R109/R86 历史断言",
         "status": "done"
       }
     ],
@@ -37,35 +37,44 @@
     ],
     "blocked_subtasks": [],
     "completion_criteria": [
-      "同版本号但内容不同能被识别并提示更新（CONTENT_CHANGED）",
-      "内容一致时判定已一致且不重复下载；本机版本更高时仍阻止降级",
-      "判定单一出口 needsUpdate；静态测试含六例判定表；R109–R119 回归全 PASS"
+      "弹窗列出云端清单全部条目且按 added 倒序（未标日期沉底、同日保持原序）",
+      "每条可勾选，装哪几个由勾选决定；默认只勾 recommended",
+      "面板与弹窗共用同一日期序；清单新增 added/risk 可解析并显示",
+      "含中文路径的 URL 取之前百分号编码，已编码段不二次编码；raw 400 可复现且编码后 200",
+      "清单重签并发布，jsDelivr 线路验签通过且与本地字节一致",
+      "静态测试 + R109–R120 回归通过；未编译如实记录"
     ],
-    "completion_pct": 100,
-    "last_action": "R120 完成：哈希优先判定、CONTENT_CHANGED、needsUpdate 单出口、install 短路、面板口径统一；R109/R114 三条历史断言按新语义重写，全量回归 PASS（未编译）",
-    "last_action_at": "2026-12-26T16:43:38",
-    "errors": [
-      "未编译未真机：每张卡片重组都算 sha256（74–127KB/条），十几条源可能掉帧，需记忆化",
-      "fileUri 源与无 sha256 清单只能比版本号（UI 已标注）",
-      "CONTENT_CHANGED 不分方向，作者改回旧内容也会提示更新",
-      "R109/R114 三条历史断言写死单行枚举/签名/调用，签名变化后过时，已按新语义重写（非回归）"
-    ],
-    "should_continue": false,
     "completion_checks": [
       {
-        "criterion": "同版本号但内容不同能被识别并提示更新（CONTENT_CHANGED）",
+        "criterion": "弹窗列出云端清单全部条目且按 added 倒序（未标日期沉底、同日保持原序）",
         "passed": true
       },
       {
-        "criterion": "内容一致时判定已一致且不重复下载；本机版本更高时仍阻止降级",
+        "criterion": "每条可勾选，装哪几个由勾选决定；默认只勾 recommended",
         "passed": true
       },
       {
-        "criterion": "判定单一出口 needsUpdate；静态测试含六例判定表；R109–R119 回归全 PASS",
+        "criterion": "面板与弹窗共用同一日期序；清单新增 added/risk 可解析并显示",
+        "passed": true
+      },
+      {
+        "criterion": "含中文路径的 URL 取之前百分号编码，已编码段不二次编码；raw 400 可复现且编码后 200",
+        "passed": true
+      },
+      {
+        "criterion": "清单重签并发布，jsDelivr 线路验签通过且与本地字节一致",
+        "passed": true
+      },
+      {
+        "criterion": "静态测试 + R109–R120 回归通过；未编译如实记录",
         "passed": true
       }
     ],
-    "completed_at": "2026-12-26T16:26:41"
+    "completion_pct": 100,
+    "last_action": "R121 完成：日期排序 + 勾选自选 + URL 编码修复；清单重签发布（jsDelivr 验签通过）",
+    "last_action_at": "2026-12-27T02:35:00",
+    "errors": [],
+    "should_continue": false
   },
   "memory_queue": {
     "pending_nodes": [],

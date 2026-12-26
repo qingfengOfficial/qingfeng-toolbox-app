@@ -3030,7 +3030,11 @@
       "type": "context",
       "title": "清风工具箱 R77 全量移植（B/C/D/E 组）",
       "file": "brain/context/context-20261224-qfroot.md",
-      "edges_out": [],
+      "edges_out": [
+        "task-20261227-r121cloudlist",
+        "decision-20261227-r121datekey",
+        "milestone-20261227-r121done"
+      ],
       "edges_in": [
         "decision-20261224-a78c01",
         "decision-20261224-e79a01",
@@ -3383,6 +3387,58 @@
         "未编译"
       ],
       "weight": 0.9
+    },
+    "task-20261227-r121cloudlist": {
+      "type": "task",
+      "title": "R121 云端音源列表按日期列出、用户勾选",
+      "file": "brain/tasks/task-20261227-r121cloudlist.md",
+      "edges_out": [
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "context-20261224-qfroot"
+      ],
+      "tags": [
+        "R121",
+        "云端音源",
+        "日期排序",
+        "用户自选"
+      ],
+      "weight": 0.8
+    },
+    "decision-20261227-r121datekey": {
+      "type": "decision",
+      "title": "日期排序用定长字符串比较，不解析成 Date",
+      "file": "brain/decisions/decision-20261227-r121datekey.md",
+      "edges_out": [
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "context-20261224-qfroot"
+      ],
+      "tags": [
+        "R121",
+        "日期排序",
+        "稳定排序"
+      ],
+      "weight": 0.75
+    },
+    "milestone-20261227-r121done": {
+      "type": "milestone",
+      "title": "R121 完成：云端列表可自选、含中文 URL 不再 400",
+      "file": "brain/milestones/milestone-20261227-r121done.md",
+      "edges_out": [
+        "context-20261224-qfroot"
+      ],
+      "edges_in": [
+        "context-20261224-qfroot"
+      ],
+      "tags": [
+        "R121",
+        "milestone",
+        "未编译"
+      ],
+      "weight": 0.85
     }
   },
   "edges": [
@@ -4790,11 +4846,41 @@
       "source": "task-20261227-r120contenthash",
       "target": "decision-20261227-r120hashfirst",
       "relation": "implements"
+    },
+    {
+      "source": "task-20261227-r121cloudlist",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "context-20261224-qfroot",
+      "target": "task-20261227-r121cloudlist",
+      "relation": "related"
+    },
+    {
+      "source": "decision-20261227-r121datekey",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "context-20261224-qfroot",
+      "target": "decision-20261227-r121datekey",
+      "relation": "related"
+    },
+    {
+      "source": "milestone-20261227-r121done",
+      "target": "context-20261224-qfroot",
+      "relation": "related"
+    },
+    {
+      "source": "context-20261224-qfroot",
+      "target": "milestone-20261227-r121done",
+      "relation": "related"
     }
   ],
   "stats": {
-    "total_nodes": 171,
-    "total_edges": 281,
-    "last_updated": "2026-12-26T16:43:38"
+    "total_nodes": 174,
+    "total_edges": 287,
+    "last_updated": "2026-12-27T02:30:00"
   }
 }
