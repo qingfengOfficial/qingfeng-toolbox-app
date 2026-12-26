@@ -2,30 +2,30 @@
   "version": "2.0",
   "loop": {
     "status": "complete",
-    "task_id": "task-20261226-r118selfheal",
-    "task_description": "R118 首选源自愈（7 天过期 + 首选连续 2 次失败撤销）",
-    "started_at": "2026-12-26T23:40:00",
+    "task_id": "task-20261227-r119relearn",
+    "task_description": "R119 首选失效后一键重学（单平台、面板触发、播放侧零请求）",
+    "started_at": "2026-12-27T00:20:00",
     "iteration": 1,
     "max_iterations": 100,
     "subtasks": [
       {
         "id": 1,
-        "description": "偏好过期（MAX_AGE_MS/rawBest/isStale）",
+        "description": "runMatrix 加 platforms 过滤 + 分母同步",
         "status": "done"
       },
       {
         "id": 2,
-        "description": "连续失败撤销（noteFailure/noteSuccess/expiredNotes，只记首选）",
+        "description": "偏好 relearn 标记 / pendingRelearn / clearRelearn / record 清理",
         "status": "done"
       },
       {
         "id": 3,
-        "description": "调度器接线 + 撤销 trace + 面板红字",
+        "description": "面板待重学提示与一键重学（单平台、互斥禁用）",
         "status": "done"
       },
       {
         "id": 4,
-        "description": "公告/README/CHANGELOG/ROUND/致谢/测试/经验/长程节点",
+        "description": "公告/README/CHANGELOG/ROUND/致谢/测试/经验/长程节点；修 R116 过时断言",
         "status": "done"
       }
     ],
@@ -37,30 +37,30 @@
     ],
     "blocked_subtasks": [],
     "completion_criteria": [
-      "首选源满 7 天自动失效，回到按到达顺序",
-      "首选脚本连续 2 次失败自动撤销该平台偏好，一次成功即清零，且不影响候选集合",
-      "撤销可解释（面板红字 + trace）；静态测试含状态机复刻，R109–R117 回归全 PASS"
+      "撤销后留下待重学标记，面板可见并能一键重学单个平台",
+      "重学只测该平台（源数 × 1），与平台矩阵同一探测与失败分类",
+      "播放路径零额外请求（测试锁定）；R109–R118 回归全 PASS"
     ],
     "completion_pct": 100,
-    "last_action": "R118 完成：7 天过期、首选连续失败 2 次撤销、成功清零、面板红字与 revoked trace、四例状态机复刻，测试与回归全 PASS（未编译）",
-    "last_action_at": "2026-12-26T16:37:30",
+    "last_action": "R119 完成：platforms 过滤、relearn 标记、面板一键重学、record 清理旧说明；R116 过时断言按新语义重写，全量回归 PASS（未编译）",
+    "last_action_at": "2026-12-26T16:40:20",
     "errors": [
-      "未编译未真机：recordProbeFailure 热路径多一次 SharedPreferences 读+写，需真机确认失败密集时不掉帧",
-      "面板失效提示非实时（composable 求值），播放中撤销需下次打开面板才可见",
-      "撤销后不自动重学，只回到到达顺序；7 天阈值为经验值，无数据支撑"
+      "未编译未真机：需确认重学按钮在矩阵/全部自检运行时被禁用",
+      "一次只重学一个平台，多平台失效需多次点击；重学仍是单曲快照",
+      "R116 历史断言「逐平台遍历」因实现改为 platforms 而过时，已按新语义重写（非回归）"
     ],
     "should_continue": false,
     "completion_checks": [
       {
-        "criterion": "首选源满 7 天自动失效，回到按到达顺序",
+        "criterion": "撤销后留下待重学标记，面板可见并能一键重学单个平台",
         "passed": true
       },
       {
-        "criterion": "首选脚本连续 2 次失败自动撤销该平台偏好，一次成功即清零，且不影响候选集合",
+        "criterion": "重学只测该平台（源数 × 1），与平台矩阵同一探测与失败分类",
         "passed": true
       },
       {
-        "criterion": "撤销可解释（面板红字 + trace）；静态测试含状态机复刻，R109–R117 回归全 PASS",
+        "criterion": "播放路径零额外请求（测试锁定）；R109–R118 回归全 PASS",
         "passed": true
       }
     ],

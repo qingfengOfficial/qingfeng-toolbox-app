@@ -3229,6 +3229,83 @@
         "未编译"
       ],
       "weight": 0.88
+    },
+    "task-20261227-r119relearn": {
+      "type": "task",
+      "title": "R119 首选失效后一键重学（单平台、面板触发）",
+      "file": "brain/tasks/task-20261227-r119relearn.md",
+      "edges_out": [
+        "context-20261224-qfroot",
+        "task-20261226-r118selfheal",
+        "decision-20261227-r119nohotpath",
+        "lesson-20261227-r119twosets",
+        "milestone-20261227-r119relearn"
+      ],
+      "edges_in": [
+        "context-20261224-qfroot",
+        "task-20261226-r118selfheal",
+        "decision-20261227-r119nohotpath"
+      ],
+      "tags": [
+        "R119",
+        "首选源",
+        "重学",
+        "未编译"
+      ],
+      "weight": 0.86
+    },
+    "decision-20261227-r119nohotpath": {
+      "type": "decision",
+      "title": "撤销只写标记，重学由面板显式触发且只测该平台",
+      "file": "brain/decisions/decision-20261227-r119nohotpath.md",
+      "edges_out": [
+        "task-20261227-r119relearn",
+        "decision-20261226-r118selfhealcond"
+      ],
+      "edges_in": [
+        "task-20261227-r119relearn"
+      ],
+      "tags": [
+        "R119",
+        "热路径",
+        "请求量"
+      ],
+      "weight": 0.88
+    },
+    "lesson-20261227-r119twosets": {
+      "type": "lesson",
+      "title": "改语义要同步改旧断言；重学复用同一探测",
+      "file": "brain/lessons/lesson-20261227-r119twosets.md",
+      "edges_out": [
+        "task-20261227-r119relearn"
+      ],
+      "edges_in": [
+        "task-20261227-r119relearn"
+      ],
+      "tags": [
+        "R119",
+        "旧断言",
+        "口径统一"
+      ],
+      "weight": 0.75
+    },
+    "milestone-20261227-r119relearn": {
+      "type": "milestone",
+      "title": "R119 完成：撤销之后能一键重学",
+      "file": "brain/milestones/milestone-20261227-r119relearn.md",
+      "edges_out": [
+        "task-20261227-r119relearn",
+        "milestone-20261226-r118selfheal"
+      ],
+      "edges_in": [
+        "task-20261227-r119relearn"
+      ],
+      "tags": [
+        "R119",
+        "里程碑",
+        "未编译"
+      ],
+      "weight": 0.86
     }
   },
   "edges": [
@@ -4576,11 +4653,41 @@
       "source": "task-20261226-r118selfheal",
       "target": "decision-20261226-r118selfhealcond",
       "relation": "implements"
+    },
+    {
+      "source": "context-20261224-qfroot",
+      "target": "task-20261227-r119relearn",
+      "relation": "related"
+    },
+    {
+      "source": "task-20261226-r118selfheal",
+      "target": "task-20261227-r119relearn",
+      "relation": "caused_by"
+    },
+    {
+      "source": "decision-20261227-r119nohotpath",
+      "target": "task-20261227-r119relearn",
+      "relation": "leads_to"
+    },
+    {
+      "source": "task-20261227-r119relearn",
+      "target": "lesson-20261227-r119twosets",
+      "relation": "learned_from"
+    },
+    {
+      "source": "task-20261227-r119relearn",
+      "target": "milestone-20261227-r119relearn",
+      "relation": "leads_to"
+    },
+    {
+      "source": "task-20261227-r119relearn",
+      "target": "decision-20261227-r119nohotpath",
+      "relation": "implements"
     }
   ],
   "stats": {
-    "total_nodes": 163,
-    "total_edges": 269,
-    "last_updated": "2026-12-26T16:37:30"
+    "total_nodes": 167,
+    "total_edges": 275,
+    "last_updated": "2026-12-26T16:40:20"
   }
 }
