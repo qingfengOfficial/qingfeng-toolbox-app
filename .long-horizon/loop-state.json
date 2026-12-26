@@ -2,20 +2,20 @@
   "version": "2.0",
   "loop": {
     "status": "complete",
-    "task_id": "task-20261226-r113selfcheckall",
-    "task_description": "清风工具箱 v2.6 R113：全部自检（已安装源串行真取链 + 一句汇总 + 逐源落日志）；不运行 Gradle",
-    "started_at": "2026-12-26T19:05:00",
-    "iteration": 6,
+    "task_id": "task-20261226-r114cloudmanage",
+    "task_description": "清风工具箱 v2.6 R114：云端音源管理闭环（强制刷新 + 线路可观测 + 防降级 + 回滚 + 删除 + 批量更新）；不运行 Gradle",
+    "started_at": "2026-12-26T19:40:00",
+    "iteration": 7,
     "max_iterations": 100,
     "subtasks": [
       {
         "id": 1,
-        "description": "MusicSourceSelfCheck.summarize 汇总实现（通过/未通过、耗时、原因截断、空态）",
+        "description": "清单强制刷新与线路可观测（purge jsDelivr / raw nocache / 哈希判变化 / catalogLine）",
         "status": "done"
       },
       {
         "id": 2,
-        "description": "面板「全部自检」入口、串行执行、状态与日志接线",
+        "description": "卡片动作闭环（防降级 / 回滚兜底 / 删除本地脚本 / 更新全部串行）与底部动作行",
         "status": "done"
       },
       {
@@ -31,30 +31,31 @@
     ],
     "blocked_subtasks": [],
     "completion_criteria": [
-      "批量自检可用：MusicSourceSelfCheck.summarize(outcomes) 输出「N 个源：X 通过（源名 平台 耗时）；Y 未通过（源名：原因）」并处理空列表；面板对已安装源串行运行 run→record，结束后写汇总日志与结果行",
-      "交互与约束：仅当 installedClouds 非空时出现「全部自检」；checkingAll 禁用按钮+文案「自检中…」+当前卡片转圈；批量块内不得出现 async（串行）；只跑已安装源不触发下载",
-      "文档与门禁：CHANGELOG_v2.6_R113.md、reports/ROUND343、README R113、AppVersion R113 公告、OpenSource R113 分组、经验 qingfeng-toolbox-r113-selfcheck-all.md 齐全；test_round343 与 342/341/340/339、325–337 回归 PASS；lh validate / 门禁 --can-stop / 校验索引通过；未运行 Gradle，版本 2.6/26，工具 125 项"
+      "强制刷新可用：refreshCatalog→readCatalog(force) 清 GithubAccel 探活缓存、purgeJsdelivr 成功后再优先 jsDelivr、raw 加 nocache；「是否变化」按清单全文 SHA-256 比对",
+      "可观测与管理闭环：catalogLine 展示命中线路/updated/读取时刻；卡片动作含获取·更新到vX·重新获取·自检·设主源·回滚到兜底·删除；LOCAL_NEWER 拒绝降级；更新全部串行；删除只删本机脚本",
+      "否决记录与文档：不依赖 GitHub Contents API（415 + 60/h 按 IP）已写入源码注释/CHANGELOG/报告/开源致谢，测试含 api.github.com 守卫；CHANGELOG_v2.6_R114、ROUND344、README、公告、经验齐全；test_round344 与 325–343 回归 PASS；lh validate/门禁/校验索引通过；未运行 Gradle，2.6/26，125 项"
     ],
     "completion_pct": 100,
-    "last_action": "R113 落地：全部自检串行跑已安装源，一句汇总 + 逐源落 qf_self_check 与诊断日志",
-    "last_action_at": "2026-12-26T19:25:00",
+    "last_action": "R114 落地：强制刷新（jsDelivr purge 实测可用）+ 管理闭环（防降级/回滚/删除/批量更新）；否决 GitHub API 路径",
+    "last_action_at": "2026-12-26T20:05:00",
     "errors": [
-      "批量并发会让耗时不可比并触发上游限流，改串行",
-      "R112 测试里的顺序断言被 R113 新入口破坏，已改为「单源卡片回调切片」判定",
-      "未编译未真机，串行总耗时与按钮态待验"
+      "GitHub Contents API 因 Accept 头 415 + 未认证 60/h 按 IP 计，本机整天 403，改为 jsDelivr purge",
+      "按 updated 日期判「清单是否变化」会误报（同日多次改），改为按全文 SHA-256",
+      "strip_kotlin 抹掉字符串字面量导致旧断言成弱断言，文案/URL 断言改查原文",
+      "未编译未真机，底部动作行在 360dp 的换行与批量更新耗时待验"
     ],
     "should_continue": false,
     "completion_checks": [
       {
-        "criterion": "批量自检可用：MusicSourceSelfCheck.summarize(outcomes) 输出「N 个源：X 通过（源名 平台 耗时）；Y 未通过（源名：原因）」并处理空列表；面板对已安装源串行运行 run→record，结束后写汇总日志与结果行",
+        "criterion": "强制刷新可用：refreshCatalog→readCatalog(force) 清 GithubAccel 探活缓存、purgeJsdelivr 成功后再优先 jsDelivr、raw 加 nocache；「是否变化」按清单全文 SHA-256 比对",
         "passed": true
       },
       {
-        "criterion": "交互与约束：仅当 installedClouds 非空时出现「全部自检」；checkingAll 禁用按钮+文案「自检中…」+当前卡片转圈；批量块内不得出现 async（串行）；只跑已安装源不触发下载",
+        "criterion": "可观测与管理闭环：catalogLine 展示命中线路/updated/读取时刻；卡片动作含获取·更新到vX·重新获取·自检·设主源·回滚到兜底·删除；LOCAL_NEWER 拒绝降级；更新全部串行；删除只删本机脚本",
         "passed": true
       },
       {
-        "criterion": "文档与门禁：CHANGELOG_v2.6_R113.md、reports/ROUND343、README R113、AppVersion R113 公告、OpenSource R113 分组、经验 qingfeng-toolbox-r113-selfcheck-all.md 齐全；test_round343 与 342/341/340/339、325–337 回归 PASS；lh validate / 门禁 --can-stop / 校验索引通过；未运行 Gradle，版本 2.6/26，工具 125 项",
+        "criterion": "否决记录与文档：不依赖 GitHub Contents API（415 + 60/h 按 IP）已写入源码注释/CHANGELOG/报告/开源致谢，测试含 api.github.com 守卫；CHANGELOG_v2.6_R114、ROUND344、README、公告、经验齐全；test_round344 与 325–343 回归 PASS；lh validate/门禁/校验索引通过；未运行 Gradle，2.6/26，125 项",
         "passed": true
       }
     ]

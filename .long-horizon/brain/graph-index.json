@@ -110,7 +110,8 @@
     "milestone-20261226-r111done",
     "task-20261226-r112selfcheck",
     "lesson-20261226-r112sample",
-    "task-20261226-r113selfcheckall"
+    "task-20261226-r113selfcheckall",
+    "task-20261226-r114cloudmanage"
    ],
    "tags": [
     "清风工具箱",
@@ -2818,6 +2819,24 @@
     "未编译"
    ],
    "weight": 0.9
+  },
+  "task-20261226-r114cloudmanage": {
+   "type": "task",
+   "title": "R114 音源管理闭环（强制刷新/防降级/回滚）",
+   "file": "brain/tasks/task-20261226-r114cloudmanage.md",
+   "edges_out": [
+    "context-20261224-qfroot"
+   ],
+   "edges_in": [],
+   "tags": [
+    "R114",
+    "云端音源",
+    "强制刷新",
+    "jsDelivr purge",
+    "防降级",
+    "未编译"
+   ],
+   "weight": 0.92
   }
  },
  "edges": [
@@ -4020,11 +4039,16 @@
    "source": "task-20261226-r113selfcheckall",
    "target": "context-20261224-qfroot",
    "relation": "related"
+  },
+  {
+   "source": "task-20261226-r114cloudmanage",
+   "target": "context-20261224-qfroot",
+   "relation": "related"
   }
  ],
  "stats": {
-  "total_nodes": 146,
-  "total_edges": 240,
-  "last_updated": "2026-12-26T19:25:00"
+  "total_nodes": 147,
+  "total_edges": 241,
+  "last_updated": "2026-12-26T20:05:00"
  }
 }
