@@ -58,6 +58,7 @@ import com.toolbox.allinone.ui.theme.parseHexColor
 import com.toolbox.allinone.ui.theme.qfStylePreview
 import com.toolbox.allinone.ui.theme.QfShapes26
 import com.toolbox.allinone.ui.theme.QfSurface
+import com.toolbox.allinone.ui.theme.QfLiquidGlassMessageButton
 import com.toolbox.allinone.widget.WidgetRefresh
 import com.toolbox.allinone.security.SecureVaultStore
 import com.toolbox.allinone.weather.WeatherProviderSettingsStore
@@ -101,6 +102,7 @@ private const val AUTHOR_COOLAPK_URL = "https://www.coolapk.com/u/39332281"
 private const val COOLAPK_PACKAGE = "com.coolapk.market"
 private const val AUTHOR_GITHUB_URL = "https://github.com/qingfengOfficial"
 private const val PROJECT_GITHUB_URL = "https://github.com/qingfengOfficial/qingfeng-toolbox-app"
+private const val PROJECT_ISSUES_URL = "https://github.com/qingfengOfficial/qingfeng-toolbox-app/issues"
 private fun openGitHub(context: Context) {
     val uri = Uri.parse(AUTHOR_GITHUB_URL)
     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
@@ -109,6 +111,12 @@ private fun openGitHub(context: Context) {
 
 private fun openProjectPage(context: Context) {
     val uri = Uri.parse(PROJECT_GITHUB_URL)
+    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+        .onFailure { /* 无浏览器时忽略 */ }
+}
+
+private fun openProjectIssues(context: Context) {
+    val uri = Uri.parse(PROJECT_ISSUES_URL)
     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
         .onFailure { /* 无浏览器时忽略 */ }
 }
@@ -684,6 +692,12 @@ fun SettingsScreen(
                             Text("欢迎通过项目主页反馈问题与建议。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
+                    QfLiquidGlassMessageButton(
+                        title = "反馈与建议",
+                        subtitle = "去 GitHub Issues 反馈问题",
+                        onClick = { openProjectIssues(context) },
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                    )
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                         OutlinedButton(
                             onClick = { openAuthorPage(context) },
