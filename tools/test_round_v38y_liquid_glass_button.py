@@ -136,10 +136,13 @@ check("按下/松手弹簧按 Motion 质量 0.7 与 FeelCurve bounce 映射等�
     "dampingRatio = damping / (2f * sqrt(stiffness * mass))", "stiffness = stiffness / mass",
     "visibilityThreshold = 0.001f", "bounce 0.9 → 16.2", "bounce 0.6 → 22.8", "36 - 22 * bounce",
 ]))
-check("悬停上浮 2dp / 1.02 缩放 / 箭头 2dp 与 0.78→1", all(t in button for t in [
+check("悬停上浮 2dp / 1.02 缩放 / 箭头 2dp 与 0.78→1 + 官方 hover 弹簧 300/26/mass 0.7", all(t in button for t in [
     "2.dp.toPx()", "val arrowShiftPx = liftPx", "1f + 0.02f * h",
-    "translationX = arrowShiftPx * h", "alpha = 0.78f + 0.22f * h", "tween(durationMillis = 180",
-]))
+    "translationX = arrowShiftPx * h", "alpha = 0.78f + 0.22f * h",
+    "val hover = remember { Animatable(0f) }", "hover.animateTo(if (hovered) 1f else 0f, hoverSpring)",
+    "private val hoverSpring = spring<Float>(", "dampingRatio = 26f / (2f * sqrt(300f * 0.7f))",
+    "stiffness = 300f / 0.7f", "visibilityThreshold = 0.001f", "stiffness 300 / damping 26 / mass 0.7",
+]) and "tween(" not in button)
 check("指针高光/边缘受光/暗色对照区按官方参数且随 hover/press 渐显", all(t in button for t in [
     "170.dp.toPx() / 0.62f", "glassColor.copy(alpha = 0.6f)", "BlendMode.Screen",
     "120.dp.toPx() / 0.68f", "glassColor.copy(alpha = 0.92f)",
@@ -157,12 +160,13 @@ check("键盘空格/Enter 走预览监听且不拦截原生 click", all(t in but
 check("失焦清按键、移出悬停归零、复用同一交互状态", all(t in button for t in [
     "if (!it.isFocused) keyPressed = false", "hoverable(hoverSource",
     "collectIsPressedAsState()", "collectIsHoveredAsState()", "enabled = enabled", "role = Role.Button",
-    "targetValue = if (motionEnabled && enabled && hovered) 1f else 0f",
+    "LaunchedEffect(hovered, motionEnabled, enabled)", "hover.animateTo(if (hovered) 1f else 0f, hoverSpring)",
 ]))
 check("键盘按下高光收到中心", "if (keyPressed) 0.5f else highlightX" in button and "if (keyPressed) 0.5f else highlightY" in button)
 check("reduced-motion 关闭形变/上浮/高光但保留点击与焦点环", all(t in button for t in [
     "val motionEnabled = LocalMotionEnabled.current", "if (!highlight || !motionEnabled || !enabled) return@pointerInput",
-    "if (!motionEnabled) {", "press.snapTo(0f)", "if (focused) {", "Modifier.border(2.dp, glassColor.copy(alpha = 0.92f), shape)",
+    "if (!motionEnabled) {", "press.snapTo(0f)", "hover.snapTo(0f)", "if (focused) {",
+    "Modifier.border(2.dp, glassColor.copy(alpha = 0.92f), shape)",
     "if (motionEnabled && enabled && highlight) sheen * 0.85f else 0f",
 ]))
 

@@ -1,11 +1,8 @@
 package com.toolbox.allinone.ui.theme
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.SpringSpec
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -68,7 +65,8 @@ import kotlin.math.sqrt
  * 参考稿的 33dp 模糊与 bounce 0.9 可通过 `blur = 33.dp, bounce = 0.9f` 传入。
  * blur 0..36 / tint 0.04..0.32 / bounce 0..1；松手阻尼按官方映射 `36 - 22 * bounce`
  * （bounce 0.9 → 16.2，bounce 0.6 → 22.8）换算到 Compose spring。
- * 单层玻璃胶囊 + 1px 高光边 + 按压果冻回弹 + 指针镜面高光/边缘受光/暗色对照区。
+ * 单层玻璃胶囊 + 1px 高光边 + 按压果冻回弹 + 指针镜面高光/边缘受光/暗色对照区；
+ * 悬停上浮使用官方 hover 弹簧（stiffness 300 / damping 26 / mass 0.7，ζ≈0.897，几乎看不到过冲）。
  * Compose 侧用 Haze 承担真实 backdrop blur；着色、顶部光泽与 1px 高光边画在同一个玻璃面层里，
  * 下方不垫底托/第二层玻璃。按压只改整颗胶囊的 transform，不改 width/height。
  */
@@ -110,15 +108,14 @@ fun QfLiquidGlassMessageButton(
 
     val pressed = enabled && (pressedByPointer || keyPressed)
     val press = remember { Animatable(0f) }
-    val hover = animateFloatAsState(
-        targetValue = if (motionEnabled && enabled && hovered) 1f else 0f,
-        animationSpec = if (motionEnabled) {
-            tween(durationMillis = 180, easing = FastOutSlowInEasing)
+    val hover = remember { Animatable(0f) }
+    LaunchedEffect(hovered, motionEnabled, enabled) {
+        if (!motionEnabled || !enabled) {
+            hover.snapTo(0f)
         } else {
-            tween(durationMillis = 0)
-        },
-        label = "liquidGlassHover",
-    )
+            hover.animateTo(if (hovered) 1f else 0f, hoverSpring)
+        }
+    }
     LaunchedEffect(pressed, motionEnabled, bounceValue) {
         if (!motionEnabled) {
             press.snapTo(0f)
@@ -498,6 +495,13 @@ private const val TINT_END_RATIO = 0.098f / 0.13f
 private val pressSpring = spring<Float>(
     dampingRatio = 34f / (2f * sqrt(640f * 0.7f)),
     stiffness = 640f / 0.7f,
+    visibilityThreshold = 0.001f,
+)
+
+// 官方悬停弹簧：stiffness 300 / damping 26 / mass 0.7 → dampingRatio≈0.897，接近临界阻尼，无可见回弹。
+private val hoverSpring = spring<Float>(
+    dampingRatio = 26f / (2f * sqrt(300f * 0.7f)),
+    stiffness = 300f / 0.7f,
     visibilityThreshold = 0.001f,
 )
 
