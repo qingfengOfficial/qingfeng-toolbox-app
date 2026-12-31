@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Round v38y 静态回归：液态玻璃消息按钮（参考设计落地 Compose，不跑 Gradle/不编译）。"""
+"""Round v38y/v39 静态回归：液态玻璃消息按钮（按 FeelCurve 官方演示源代码对齐，不跑 Gradle/不编译）。"""
 from __future__ import annotations
 
 from pathlib import Path
@@ -79,7 +79,7 @@ settings = SETTINGS.read_text(encoding="utf-8")
 check("组件文件存在且包名正确", "package com.toolbox.allinone.ui.theme" in button)
 check("导出 QfLiquidGlassMessageButton 且 props 齐全", all(t in button for t in [
     "fun QfLiquidGlassMessageButton(", "title: String", "subtitle: String", "onClick: () -> Unit",
-    "enabled: Boolean = true", "blur: Dp = 33.dp", "tint: Float = 0.13f", "bounce: Float = 0.9f",
+    "enabled: Boolean = true", "blur: Dp = 10.dp", "tint: Float = 0.13f", "bounce: Float = 0.6f",
     "highlight: Boolean = true", "icon: (@Composable () -> Unit)? = null",
 ]))
 check("组件与设置页花括号配平", balanced(button) and balanced(settings))
@@ -92,16 +92,17 @@ check("304x68 胶囊 + 最大宽度 + 34 圆角", all(t in button for t in [
     ".widthIn(max = 304.dp)", ".fillMaxWidth()", ".height(68.dp)", "RoundedCornerShape(34.dp)",
     ".padding(horizontal = 10.dp)", "Arrangement.spacedBy(12.dp)",
 ]))
-check("唯一玻璃面层走 Haze 真实模糊 33dp", all(t in button for t in [
+check("唯一玻璃面层走 Haze 真实模糊（官方默认 10dp）", all(t in button for t in [
     "LocalQfHazeState.current", ".hazeEffect(", "HazeStyle(",
     "backgroundColor = Color.Transparent", "tints = emptyList()", "blurRadius = blur", "noiseFactor = 0.04f",
 ]))
 check("单层玻璃无底托/第二层玻璃/不透明底", all(t not in button for t in [
     "BottomShelf", ".background(Color.White)", "background = Color.White",
 ]))
-check("FeelCurve MCP 身份与 tint/bounce 参数范围", all(t in button for t in [
+check("FeelCurve MCP 身份与 tint/bounce 参数范围 + 官方默认", all(t in button for t in [
     "https://feelcurve.com/effects/liquid-glass-button", "tint.coerceIn(0.04f, 0.32f)",
     "bounce.coerceIn(0f, 1f)", "0.09/0.2", "0.13/0.6", "0.19/0.9",
+    "默认 blur 10dp / tint 0.13 / bounce 0.6", "blur = 33.dp, bounce = 0.9f",
 ]))
 check("155deg 薄霜着色三档 alpha 由 tint 派生且保持官方比例", all(t in button for t in [
     "glassColor.copy(alpha = tintAlpha)", "glassColor.copy(alpha = tintAlpha * TINT_MID_RATIO)",
@@ -111,11 +112,16 @@ check("155deg 薄霜着色三档 alpha 由 tint 派生且保持官方比例", al
 check("顶部光泽 0.75 与 180/112deg 扫光", all(t in button for t in [
     "0.30f * 0.75f", "0.06f * 0.75f", "0.14f * 0.75f", "size.height * 0.62f",
 ]))
-check("1px 高光边与上下内高光/内柔光/外投影", all(t in button for t in [
+check("1px 高光边与上下内高光/内柔光 + 官方双层外投影", all(t in button for t in [
     "glassColor.copy(alpha = 0.38f)", "glassColor.copy(alpha = 0.78f)", "glassColor.copy(alpha = 0.16f)",
-    "glassColor.copy(alpha = 0.06f)", "Color(0xFF030712).copy(alpha = 0.45f)", "elevation = if (motionEnabled) 12.dp else 4.dp",
+    "glassColor.copy(alpha = 0.06f)", "Color(0xFF030712).copy(alpha = 0.45f)",
+    "elevation = if (motionEnabled) 14.dp else 4.dp", "Color(0xFF030712).copy(alpha = 0.2f)",
+    "elevation = if (motionEnabled) 3.dp else 1.dp",
 ]))
-check("深色半透明衬底兜底可读性", "Color(0xFF030712).copy(alpha = scrimAlpha)" in button and "0.50f" in button)
+check("官方深色半透明衬底 22%→34% 渐变兜底可读性", all(t in button for t in [
+    "Color(0xFF0C1226).copy(alpha = scrimStart)", "Color(0xFF0C1226).copy(alpha = scrimEnd)",
+    "scrimStart = if (dark) 0.22f else 0.48f", "scrimEnd = if (dark) 0.34f else 0.58f",
+]))
 
 # 按压 / 悬停 / 指针高光
 check("按压只改 transform 且 origin 50% 70%", all(t in button for t in [
@@ -134,39 +140,52 @@ check("悬停上浮 2dp / 1.02 缩放 / 箭头 2dp 与 0.78→1", all(t in butto
     "2.dp.toPx()", "val arrowShiftPx = liftPx", "1f + 0.02f * h",
     "translationX = arrowShiftPx * h", "alpha = 0.78f + 0.22f * h", "tween(durationMillis = 180",
 ]))
-check("指针高光 170dp/62%/.6/.85/screen 且静止为 0", all(t in button for t in [
-    "170.dp.toPx() / 0.62f", "glassColor.copy(alpha = 0.6f)", "0.85f else 0f",
-    "BlendMode.Screen", "highlightAlpha.value", "PointerEventType.Enter", "PointerEventType.Move",
-    "PointerEventType.Press", "PointerEventType.Exit", "PointerEventType.Release",
+check("指针高光/边缘受光/暗色对照区按官方参数且随 hover/press 渐显", all(t in button for t in [
+    "170.dp.toPx() / 0.62f", "glassColor.copy(alpha = 0.6f)", "BlendMode.Screen",
+    "120.dp.toPx() / 0.68f", "glassColor.copy(alpha = 0.92f)",
+    "150.dp.toPx() / 0.72f", "Color(0xFF080E20).copy(alpha = 0.42f)", "BlendMode.Multiply",
+    "maxOf(hover.value, press.value).coerceIn(0f, 1f)", "sheen * 0.85f else 0f",
+    "PointerEventType.Enter", "PointerEventType.Move", "PointerEventType.Press",
+]))
+check("高光只讲 --mx/--my 状态驱动，不保留旧 pointerInside / highlightAlpha", all(t not in button for t in [
+    "highlightAlpha", "pointerInside", "PointerEventType.Exit", "PointerEventType.Release",
 ]))
 check("键盘空格/Enter 走预览监听且不拦截原生 click", all(t in button for t in [
     "event.key == Key.Spacebar || event.key == Key.Enter", "KeyEventType.KeyDown -> keyPressed = true",
     "KeyEventType.KeyUp -> keyPressed = false", ".onPreviewKeyEvent {", "onClick = onClick", "false\n            }\n            .semantics",
 ]))
-check("失焦/移出/取消归零并复用同一交互状态", all(t in button for t in [
-    "if (!it.isFocused) keyPressed = false", "pointerInside = false", "hoverable(hoverSource",
+check("失焦清按键、移出悬停归零、复用同一交互状态", all(t in button for t in [
+    "if (!it.isFocused) keyPressed = false", "hoverable(hoverSource",
     "collectIsPressedAsState()", "collectIsHoveredAsState()", "enabled = enabled", "role = Role.Button",
+    "targetValue = if (motionEnabled && enabled && hovered) 1f else 0f",
 ]))
 check("键盘按下高光收到中心", "if (keyPressed) 0.5f else highlightX" in button and "if (keyPressed) 0.5f else highlightY" in button)
 check("reduced-motion 关闭形变/上浮/高光但保留点击与焦点环", all(t in button for t in [
     "val motionEnabled = LocalMotionEnabled.current", "if (!highlight || !motionEnabled || !enabled) return@pointerInput",
     "if (!motionEnabled) {", "press.snapTo(0f)", "if (focused) {", "Modifier.border(2.dp, glassColor.copy(alpha = 0.92f), shape)",
+    "if (motionEnabled && enabled && highlight) sheen * 0.85f else 0f",
 ]))
 
 # 内容行
-check("左侧 44dp 圆盘 + 22dp 气泡 + 三枚深色圆点", all(t in button for t in [
+check("左侧 44dp 圆盘 + 官方 MessageGlyph 气泡/三枚深色圆点细节", all(t in button for t in [
     ".size(44.dp)", "RoundedCornerShape(22.dp)", "glassColor.copy(alpha = 0.32f)", "glassColor.copy(alpha = 0.10f)",
-    "glassColor.copy(alpha = 0.34f)", "glassColor.copy(alpha = 0.62f)", "Modifier.size(22.dp)",
-    "listOf(0.30f, 0.50f, 0.70f)", "Color(0xFF0B1220).copy(alpha = 0.55f)",
+    "glassColor.copy(alpha = 0.34f)", "glassColor.copy(alpha = 0.62f)", "glassColor.copy(alpha = 0.12f)",
+    "Brush.linearGradient(", "start = Offset(sizePx * 0.34f, 0f)", "end = Offset(sizePx * 0.66f, sizePx)",
+    "Color(0xFF040814).copy(alpha = 0.25f)", ".size(22.dp)", "graphicsLayer { alpha = 0.94f }",
+    "color.copy(alpha = 0.96f)", "20.5f * unit, 12.9f * unit", "CornerRadius(2.85f * unit, 2.85f * unit)",
+    "listOf(8.3f, 12f, 15.7f)", "Color(0xFF18203A).copy(alpha = 0.42f)", "1.15f * unit", "11.2f * unit",
 ]))
-check("双行文字规格与省略/文字阴影", all(t in button for t in [
+check("双行文字规格与省略/文字阴影（副标题 1.3 行高/0.005em 字距）", all(t in button for t in [
     "fontSize = 15.sp", "fontWeight = FontWeight.SemiBold", "lineHeight = 17.4.sp", "letterSpacing = (-0.15).sp",
     "fontSize = 11.sp", "fontWeight = FontWeight.Medium", "Color.White.copy(alpha = 0.8f)",
+    "lineHeight = 14.3.sp", "letterSpacing = 0.055.sp", "Arrangement.spacedBy(1.dp)",
     "alpha = 0.32f", "alpha = 0.26f", "maxLines = 1", "overflow = TextOverflow.Ellipsis",
 ]))
-check("末尾 28dp 圆盘 + 12dp 细线箭头", all(t in button for t in [
+check("末尾 28dp 圆盘 + 官方 16→12 折线箭头", all(t in button for t in [
     ".size(28.dp)", "glassColor.copy(alpha = 0.14f)", "glassColor.copy(alpha = 0.12f)", "glassColor.copy(alpha = 0.4f)",
-    "Modifier.size(12.dp)", "1.8.dp.toPx()", "color.copy(alpha = 0.95f)", "StrokeCap.Round", "StrokeJoin.Round",
+    ".size(12.dp)", "val scale = size.width / 16f",
+    "moveTo(6f * scale, 3.5f * scale)", "lineTo(10.5f * scale, 8f * scale)", "lineTo(6f * scale, 12.5f * scale)",
+    "width = 1.8f * scale", "color.copy(alpha = 0.95f)", "StrokeCap.Round", "StrokeJoin.Round",
 ]))
 check("零未读点/绿徽标/额外装饰", all(t not in button for t in ["Badge", "0xFF00", "未读", "Green"]))
 

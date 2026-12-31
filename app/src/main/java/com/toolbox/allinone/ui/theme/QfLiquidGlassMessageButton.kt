@@ -63,12 +63,12 @@ import kotlin.math.sqrt
 /**
  * 液态玻璃消息按钮（单层玻璃胶囊）。
  *
- * 参考 FeelCurve 效果 liquid-glass-button（https://feelcurve.com/effects/liquid-glass-button）：
+ * 参照 FeelCurve 效果 liquid-glass-button 官方设计（https://feelcurve.com/effects/liquid-glass-button）：
+ * 默认 blur 10dp / tint 0.13 / bounce 0.6；官方预设 subtle 10/0.09/0.2、default 10/0.13/0.6、bold 10/0.19/0.9。
+ * 参考稿的 33dp 模糊与 bounce 0.9 可通过 `blur = 33.dp, bounce = 0.9f` 传入。
  * blur 0..36 / tint 0.04..0.32 / bounce 0..1；松手阻尼按官方映射 `36 - 22 * bounce`
  * （bounce 0.9 → 16.2，bounce 0.6 → 22.8）换算到 Compose spring。
- * 默认保留本项目参考稿的 blur 33dp / tint 0.13 / bounce 0.9；官方预设可用
- * `blur = 10.dp` + `tint/bounce = 0.09/0.2`（subtle）、`0.13/0.6`（default）、`0.19/0.9`（bold）。
- * 33px 背板模糊 + 高光边 + 按压果冻回弹 + 指针镜面高光。
+ * 单层玻璃胶囊 + 1px 高光边 + 按压果冻回弹 + 指针镜面高光/边缘受光/暗色对照区。
  * Compose 侧用 Haze 承担真实 backdrop blur；着色、顶部光泽与 1px 高光边画在同一个玻璃面层里，
  * 下方不垫底托/第二层玻璃。按压只改整颗胶囊的 transform，不改 width/height。
  */
@@ -79,9 +79,9 @@ fun QfLiquidGlassMessageButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    blur: Dp = 33.dp,
+    blur: Dp = 10.dp,
     tint: Float = 0.13f,
-    bounce: Float = 0.9f,
+    bounce: Float = 0.6f,
     highlight: Boolean = true,
     icon: (@Composable () -> Unit)? = null,
 ) {
@@ -104,7 +104,6 @@ fun QfLiquidGlassMessageButton(
 
     var keyPressed by remember { mutableStateOf(false) }
     var focused by remember { mutableStateOf(false) }
-    var pointerInside by remember { mutableStateOf(false) }
     var highlightX by remember { mutableFloatStateOf(0.5f) }
     var highlightY by remember { mutableFloatStateOf(0.5f) }
     var layoutSize by remember { mutableStateOf(IntSize.Zero) }
@@ -120,16 +119,6 @@ fun QfLiquidGlassMessageButton(
         },
         label = "liquidGlassHover",
     )
-    val highlightAlpha = animateFloatAsState(
-        targetValue = if (motionEnabled && enabled && highlight && (hovered || keyPressed || pointerInside)) 0.85f else 0f,
-        animationSpec = if (motionEnabled) {
-            tween(durationMillis = 220, easing = FastOutSlowInEasing)
-        } else {
-            tween(durationMillis = 0)
-        },
-        label = "liquidGlassHighlight",
-    )
-
     LaunchedEffect(pressed, motionEnabled, bounceValue) {
         if (!motionEnabled) {
             press.snapTo(0f)
@@ -140,7 +129,8 @@ fun QfLiquidGlassMessageButton(
         }
     }
 
-    val scrimAlpha = if (dark) 0.22f else 0.50f
+    val scrimStart = if (dark) 0.22f else 0.48f
+    val scrimEnd = if (dark) 0.34f else 0.58f
 
     Box(
         modifier = modifier
@@ -159,11 +149,18 @@ fun QfLiquidGlassMessageButton(
                 alpha = if (enabled) 1f else 0.55f
             }
             .shadow(
-                elevation = if (motionEnabled) 12.dp else 4.dp,
+                elevation = if (motionEnabled) 14.dp else 4.dp,
                 shape = shape,
                 clip = false,
                 ambientColor = Color(0xFF030712).copy(alpha = 0.45f),
                 spotColor = Color(0xFF030712).copy(alpha = 0.45f),
+            )
+            .shadow(
+                elevation = if (motionEnabled) 3.dp else 1.dp,
+                shape = shape,
+                clip = false,
+                ambientColor = Color(0xFF030712).copy(alpha = 0.2f),
+                spotColor = Color(0xFF030712).copy(alpha = 0.2f),
             )
             .clip(shape)
             .pointerInput(highlight, motionEnabled, enabled) {
@@ -182,10 +179,7 @@ fun QfLiquidGlassMessageButton(
                                     highlightX = (change.position.x / width).coerceIn(0f, 1f)
                                     highlightY = (change.position.y / height).coerceIn(0f, 1f)
                                 }
-                                pointerInside = true
                             }
-                            PointerEventType.Exit,
-                            PointerEventType.Release -> pointerInside = false
                             else -> Unit
                         }
                     }
@@ -246,9 +240,16 @@ fun QfLiquidGlassMessageButton(
                         val corner = CornerRadius(34.dp.toPx(), 34.dp.toPx())
                         val stroke = 1.dp.toPx()
                         val half = stroke / 2f
-                        // 半透明深色衬底：背景不支持模糊时文字仍然清晰，极光仍可透出。
+                        // 官方半透明深色衬底 22%→34%：背景不支持模糊时文字仍然清晰，极光仍可透出。
                         drawRoundRect(
-                            color = Color(0xFF030712).copy(alpha = scrimAlpha),
+                            brush = Brush.verticalGradient(
+                                colors = listOf(
+                                    Color(0xFF0C1226).copy(alpha = scrimStart),
+                                    Color(0xFF0C1226).copy(alpha = scrimEnd),
+                                ),
+                                startY = 0f,
+                                endY = size.height,
+                            ),
                             cornerRadius = corner,
                         )
                         // 155deg 白色薄霜着色。
@@ -325,29 +326,41 @@ fun QfLiquidGlassMessageButton(
             )
         }
 
-        // 指针镜面高光 + 边缘受光增强；坐标来自 --mx/--my 等价状态，只触发绘制不触发重组。
+        // 指针镜面高光 + 边缘受光增强 + 文字下方暗色对照区；坐标来自 --mx/--my 等价状态，只触发绘制。
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .graphicsLayer { alpha = highlightAlpha.value }
+                .graphicsLayer {
+                    val sheen = maxOf(hover.value, press.value).coerceIn(0f, 1f)
+                    alpha = if (motionEnabled && enabled && highlight) sheen * 0.85f else 0f
+                }
                 .drawBehind {
                     val cx = (if (keyPressed) 0.5f else highlightX) * size.width
                     val cy = (if (keyPressed) 0.5f else highlightY) * size.height
-                    val radius = 170.dp.toPx() / 0.62f
                     drawRect(
                         brush = Brush.radialGradient(
                             colors = listOf(glassColor.copy(alpha = 0.6f), Color.Transparent),
                             center = Offset(cx, cy),
-                            radius = radius,
+                            radius = 170.dp.toPx() / 0.62f,
                         ),
                         blendMode = BlendMode.Screen,
                     )
+                    // 暗色对照区：150px / 0.42 / 72%，避免高光冲淡文字。
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(Color(0xFF080E20).copy(alpha = 0.42f), Color.Transparent),
+                            center = Offset(cx, cy),
+                            radius = 150.dp.toPx() / 0.72f,
+                        ),
+                        blendMode = BlendMode.Multiply,
+                    )
+                    // 边缘受光：120px / 0.92 / 68%，只描 1px 内边。
                     val stroke = 1.dp.toPx()
                     drawRoundRect(
                         brush = Brush.radialGradient(
-                            colors = listOf(glassColor.copy(alpha = 0.55f), Color.Transparent),
+                            colors = listOf(glassColor.copy(alpha = 0.92f), Color.Transparent),
                             center = Offset(cx, cy),
-                            radius = radius,
+                            radius = 120.dp.toPx() / 0.68f,
                         ),
                         topLeft = Offset(stroke / 2f, stroke / 2f),
                         size = Size(size.width - stroke, size.height - stroke),
@@ -365,16 +378,28 @@ fun QfLiquidGlassMessageButton(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            val iconShape = RoundedCornerShape(22.dp)
+            val iconBrush = with(density) {
+                val sizePx = 44.dp.toPx()
+                Brush.linearGradient(
+                    colors = listOf(glassColor.copy(alpha = 0.32f), glassColor.copy(alpha = 0.10f)),
+                    start = Offset(sizePx * 0.34f, 0f),
+                    end = Offset(sizePx * 0.66f, sizePx),
+                )
+            }
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(glassColor.copy(alpha = 0.32f), glassColor.copy(alpha = 0.10f)),
-                        ),
+                    .shadow(
+                        elevation = 4.dp,
+                        shape = iconShape,
+                        clip = false,
+                        ambientColor = Color(0xFF040814).copy(alpha = 0.25f),
+                        spotColor = Color(0xFF040814).copy(alpha = 0.25f),
                     )
-                    .border(1.dp, glassColor.copy(alpha = 0.34f), RoundedCornerShape(22.dp)),
+                    .clip(iconShape)
+                    .background(iconBrush)
+                    .border(1.dp, glassColor.copy(alpha = 0.34f), iconShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
@@ -383,6 +408,13 @@ fun QfLiquidGlassMessageButton(
                         .fillMaxWidth()
                         .height(1.dp)
                         .background(glassColor.copy(alpha = 0.62f)),
+                )
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(glassColor.copy(alpha = 0.12f)),
                 )
                 if (icon != null) {
                     icon()
@@ -420,7 +452,8 @@ fun QfLiquidGlassMessageButton(
                         color = Color.White.copy(alpha = 0.8f),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Medium,
-                        lineHeight = 13.sp,
+                        lineHeight = 14.3.sp,
+                        letterSpacing = 0.055.sp,
                         shadow = Shadow(
                             color = Color(0xFF060A16).copy(alpha = 0.26f),
                             offset = Offset(0f, 2f),
@@ -483,31 +516,34 @@ private fun liquidGlassReleaseSpring(bounce: Float): SpringSpec<Float> {
 
 @Composable
 private fun MessageBubbleGlyph(color: Color) {
-    Canvas(modifier = Modifier.size(22.dp)) {
-        val width = size.width
-        val height = size.height
-        val bubbleHeight = height * 0.78f
-        val corner = CornerRadius(6.5.dp.toPx(), 6.5.dp.toPx())
+    // 对齐 FeelCurve 官方 MessageGlyph：24×24 viewBox 圆润气泡 + 尾巴 + 三枚深色圆点。
+    Canvas(
+        modifier = Modifier
+            .size(22.dp)
+            .graphicsLayer { alpha = 0.94f },
+    ) {
+        val unit = size.width / 24f
         drawRoundRect(
-            color = color,
-            topLeft = Offset(width * 0.04f, height * 0.06f),
-            size = Size(width * 0.92f, bubbleHeight),
-            cornerRadius = corner,
+            color = color.copy(alpha = 0.96f),
+            topLeft = Offset(1.75f * unit, 4.75f * unit),
+            size = Size(20.5f * unit, 12.9f * unit),
+            cornerRadius = CornerRadius(2.85f * unit, 2.85f * unit),
         )
         val tail = Path().apply {
-            moveTo(width * 0.22f, height * 0.74f)
-            lineTo(width * 0.16f, height * 0.96f)
-            lineTo(width * 0.40f, height * 0.80f)
+            moveTo(5.75f * unit, 16.9f * unit)
+            lineTo(5.75f * unit, 20.25f * unit)
+            cubicTo(5.75f * unit, 20.87f * unit, 6.45f * unit, 21.22f * unit, 6.95f * unit, 20.85f * unit)
+            lineTo(11.1f * unit, 17.65f * unit)
             close()
         }
-        drawPath(tail, color)
-        val dotY = height * 0.06f + bubbleHeight * 0.5f
-        val dotRadius = width * 0.074f
-        listOf(0.30f, 0.50f, 0.70f).forEach { fx ->
+        drawPath(tail, color.copy(alpha = 0.96f))
+        val dotColor = Color(0xFF18203A).copy(alpha = 0.42f)
+        val dotRadius = 1.15f * unit
+        listOf(8.3f, 12f, 15.7f).forEach { cx ->
             drawCircle(
-                color = Color(0xFF0B1220).copy(alpha = 0.55f),
+                color = dotColor,
                 radius = dotRadius,
-                center = Offset(width * fx, dotY),
+                center = Offset(cx * unit, 11.2f * unit),
             )
         }
     }
@@ -515,21 +551,19 @@ private fun MessageBubbleGlyph(color: Color) {
 
 @Composable
 private fun ArrowGlyph(color: Color) {
+    // 对齐 FeelCurve 官方箭头：16×16 viewBox 的单折线 m6 3.5 4.5 4.5L6 12.5，圆头圆角。
     Canvas(modifier = Modifier.size(12.dp)) {
-        val stroke = 1.8.dp.toPx()
-        val midY = size.height * 0.5f
+        val scale = size.width / 16f
         val path = Path().apply {
-            moveTo(size.width * 0.16f, midY)
-            lineTo(size.width * 0.84f, midY)
-            moveTo(size.width * 0.52f, size.height * 0.18f)
-            lineTo(size.width * 0.84f, midY)
-            lineTo(size.width * 0.52f, size.height * 0.82f)
+            moveTo(6f * scale, 3.5f * scale)
+            lineTo(10.5f * scale, 8f * scale)
+            lineTo(6f * scale, 12.5f * scale)
         }
         drawPath(
             path = path,
             color = color.copy(alpha = 0.95f),
             style = Stroke(
-                width = stroke,
+                width = 1.8f * scale,
                 cap = StrokeCap.Round,
                 join = StrokeJoin.Round,
             ),
