@@ -28,7 +28,7 @@ private val toolEnglishKeys = mapOf(
     "计算器" to "calculator", "单位换算" to "converter", "汇率换算" to "currency", "文字工具" to "text",
     "文件工具" to "file", "文件与文档" to "file", "文档与图像" to "docs", "二维码" to "qrcode", "随机工具" to "random",
     "时间与专注" to "time", "传感器与检测" to "sensor",
-    "设备与应用" to "device", "网络与接口" to "network", "阅读中心" to "reader", "数据中心" to "data",
+    "设备与应用" to "device", "网络与接口" to "network", "数据中心" to "data",
     "统计" to "statistics", "小说阅读" to "reader",
     "密码生成" to "password", "备忘录" to "memo", "日历" to "calendar", "日期计算" to "date",
     "指南针" to "compass", "水平仪" to "level", "手电筒" to "flashlight",

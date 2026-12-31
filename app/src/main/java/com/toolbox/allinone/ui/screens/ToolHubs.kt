@@ -20,7 +20,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.DocumentScanner
@@ -42,7 +41,6 @@ import androidx.compose.material.icons.filled.SettingsRemote
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Straighten
 import androidx.compose.material.icons.filled.TableChart
-import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -72,8 +70,6 @@ import com.toolbox.allinone.filetools.DocScanScreen
 import com.toolbox.allinone.filetools.ExcelPdfScreen
 import com.toolbox.allinone.filetools.ImageToolboxScreen
 import com.toolbox.allinone.filetools.PdfToolboxScreen
-import com.toolbox.allinone.reader.ReaderHubScreen
-import com.toolbox.allinone.reader.ReaderSourceCenterScreen
 import com.toolbox.allinone.ui.recordToolUsage
 import com.toolbox.allinone.ui.theme.FeatureHero
 import com.toolbox.allinone.ui.theme.QfEmptyPanel
@@ -121,7 +117,6 @@ private val HubBlue = Color(0xFF4C8DFF)
 private val HubViolet = Color(0xFF8E7CFF)
 private val HubAmber = Color(0xFFF0A03C)
 private val HubGreen = Color(0xFF26B47A)
-private val HubRose = Color(0xFFE9628C)
 
 val toolHubs: List<ToolHub> = listOf(
     ToolHub(
@@ -201,20 +196,6 @@ val toolHubs: List<ToolHub> = listOf(
             ToolHubItem("文档扫描", "多页导入、灰度/增强/黑白、去边并导出多页 PDF", QfRoutes.DOC_SCAN, Icons.Default.DocumentScanner)
         ),
         related = listOf("file_tools", QfRoutes.CONVERSION_TASKS, QfRoutes.BATCH_TASKS, QfRoutes.FILE_INSIGHTS)
-    ),
-    ToolHub(
-        id = "reading",
-        title = "阅读中心",
-        subtitle = "书架、换源与更新检查",
-        heroTitle = "读到哪里，源就换到哪里",
-        heroSubtitle = "小说阅读负责书架与正文，换源与更新负责书源对齐和目录刷新；两者的阅读进度共用同一份本地记录。",
-        icon = Icons.AutoMirrored.Filled.MenuBook,
-        accent = HubRose,
-        items = listOf(
-            ToolHubItem("小说阅读", "TXT / EPUB、在线书库、书架、书签与正文搜索", QfRoutes.READER_HUB, Icons.AutoMirrored.Filled.MenuBook, "常用"),
-            ToolHubItem("换源与更新", "一键换源、目录更新检查与章节进度对齐", QfRoutes.READER_SOURCE_CENTER, Icons.Default.SwapHoriz)
-        ),
-        related = listOf(QfRoutes.DATA_CENTER, "tool_memo", QfRoutes.TOOL_NOISE)
     )
 )
 
@@ -294,9 +275,6 @@ private fun HubEmbeddedTool(navController: NavController, route: String) {
         QfRoutes.IMAGE_TOOLBOX -> ImageToolboxScreen(navController)
         QfRoutes.EXCEL_PDF -> ExcelPdfScreen(navController)
         QfRoutes.DOC_SCAN -> DocScanScreen(navController)
-        // 阅读中心
-        QfRoutes.READER_HUB -> ReaderHubScreen(navController)
-        QfRoutes.READER_SOURCE_CENTER -> ReaderSourceCenterScreen(navController)
         else -> {
             // 防兜底：未来新增合集项若未映射，自动跳转到真实页面，避免白屏。
             androidx.compose.runtime.LaunchedEffect(route) {

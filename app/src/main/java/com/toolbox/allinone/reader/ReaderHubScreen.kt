@@ -928,7 +928,6 @@ private fun ReaderHubScreenContent(navController: NavController) {
                             onDelete = { book -> repository.remove(book.id); refreshShelf() },
                             onImport = { importLauncher.launch(arrayOf("text/*", "application/epub+zip", "application/vnd.comicbook+zip", "application/x-cbz", "application/octet-stream")) },
                             onOnline = { selectedTabName = ReaderHubTab.ONLINE.name },
-                            onSourceTools = { navController.navigateTyped(QfTypedRoute.ReaderSourceCenter) { launchSingleTop = true } },
                         )
                         ReaderHubTab.ONLINE -> ReaderDiscoverPage(
                             query = onlineQuery,
@@ -1086,7 +1085,7 @@ private fun ReaderHubScreenContent(navController: NavController) {
                 infoShelf?.kind == ReaderLibraryRepository.KIND_LOCAL -> "本地文件"
                 infoOnline != null -> infoOnline.source.ifBlank { "在线书库" }
                 infoShelf?.kind?.isNotBlank() == true -> infoShelf?.kind.orEmpty()
-                else -> "阅读中心"
+                else -> "小说阅读"
             }
             val inShelf = infoShelf != null || (infoOnline?.let { novel -> shelfBooks.any { it.id == onlineShelfId(novel) } } == true)
             ReaderBookInfoPage(
@@ -1799,7 +1798,7 @@ private fun ReaderHubTopBar(title: String, subtitle: String, onBack: () -> Unit)
                 shadowElevation = 1.dp,
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回阅读中心", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回小说阅读", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
                 }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -1829,7 +1828,6 @@ private fun ShelfPage(
     onDelete: (ShelfBook) -> Unit,
     onImport: () -> Unit,
     onOnline: () -> Unit,
-    onSourceTools: () -> Unit,
     onPin: (ShelfBook) -> Unit,
     onSetGroup: (ShelfBook, String) -> Unit,
 ) {
@@ -1924,18 +1922,6 @@ private fun ShelfPage(
                                         Icon(Icons.Default.Search, null, modifier = Modifier.size(17.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                         Spacer(Modifier.width(5.dp))
                                         Text("发现新书", style = MaterialTheme.typography.labelLarge)
-                                    }
-                                }
-                                Surface(
-                                    onClick = onSourceTools,
-                                    shape = RoundedCornerShape(15.dp),
-                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f),
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
-                                ) {
-                                    Row(Modifier.padding(horizontal = 13.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Default.SwapHoriz, null, modifier = Modifier.size(17.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        Spacer(Modifier.width(5.dp))
-                                        Text("换源", style = MaterialTheme.typography.labelLarge)
                                     }
                                 }
                             }
