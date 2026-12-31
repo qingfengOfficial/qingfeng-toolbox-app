@@ -493,7 +493,7 @@ fun MusicEditorialSongRow(
                     modifier = Modifier.width(24.dp),
                 )
             }
-            SongCoverImage(coverUrl = song.coverUrl, size = 48.dp)
+            SongCoverImage(coverUrl = song.coverUrl, size = 48.dp, title = song.title, artist = song.artist)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(

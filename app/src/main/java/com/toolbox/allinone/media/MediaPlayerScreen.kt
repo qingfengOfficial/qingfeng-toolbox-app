@@ -3111,63 +3111,6 @@ private fun LyricsPage(
             }
 
             if (displayedLyrics.isNotEmpty() && !lyricStyle.simplePage) {
-                // 歌词快捷自定义：字号 A-/A+ 与逐字播放颜色色点，直接生效并持久化到歌词样式。
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(CircleShape)
-                            .clickable {
-                                applyLyricStyle(
-                                    lyricStyle.copy(
-                                        fontSize = (lyricStyle.fontSize - 1)
-                                            .coerceAtLeast(MusicLyricsRules.MIN_FONT_SIZE)
-                                    )
-                                )
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) { Text("A-", color = Color.White.copy(alpha = 0.78f), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold) }
-                    Text(
-                        "字号 ${lyricStyle.fontSize}",
-                        color = Color.White.copy(alpha = 0.64f),
-                        style = MaterialTheme.typography.labelSmall,
-                    )
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(CircleShape)
-                            .clickable {
-                                applyLyricStyle(
-                                    lyricStyle.copy(
-                                        fontSize = (lyricStyle.fontSize + 1)
-                                            .coerceAtMost(MusicLyricsRules.MAX_FONT_SIZE)
-                                    )
-                                )
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) { Text("A+", color = Color.White.copy(alpha = 0.78f), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold) }
-                    Spacer(Modifier.width(6.dp))
-                    MusicLyricsRules.KARAOKE_COLORS.forEach { argb ->
-                        val selected = lyricStyle.karaokeColorArgb == argb
-                        Box(
-                            Modifier
-                                .padding(horizontal = 2.dp)
-                                .size(18.dp)
-                                .clip(CircleShape)
-                                .background(Color(argb))
-                                .border(
-                                    width = if (selected) 2.dp else 1.dp,
-                                    color = if (selected) Color.White else Color.White.copy(alpha = 0.28f),
-                                    shape = CircleShape,
-                                )
-                                .clickable { applyLyricStyle(lyricStyle.copy(karaokeColorArgb = argb)) }
-                        )
-                    }
-                }
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                     horizontalArrangement = Arrangement.Center,
@@ -3507,7 +3450,7 @@ private fun LyricsPage(
                                         .padding(horizontal = 20.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    SongCoverImage(coverUrl = hit.coverUrl, size = 40.dp)
+                                    SongCoverImage(coverUrl = hit.coverUrl, size = 40.dp, title = hit.title, artist = hit.artist)
                                     Spacer(Modifier.width(12.dp))
                                     Column(Modifier.weight(1f)) {
                                         Text(

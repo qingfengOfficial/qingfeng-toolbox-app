@@ -472,7 +472,7 @@ private fun MusicSearchScreenContent(
                             Modifier.fillMaxWidth().clickable { doSearch(s.title) }.padding(horizontal = 18.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            SongCoverImage(coverUrl = s.coverUrl, size = 36.dp)
+                            SongCoverImage(coverUrl = s.coverUrl, size = 36.dp, title = s.title, artist = s.artist)
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(s.title, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -567,7 +567,7 @@ private fun MusicSearchScreenContent(
                                         }.padding(horizontal = 16.dp, vertical = 9.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
-                                        SongCoverImage(coverUrl = item.coverUrl, size = 48.dp)
+                                        SongCoverImage(coverUrl = item.coverUrl, size = 48.dp, title = item.title, artist = item.subtitle)
                                         Column(Modifier.weight(1f).padding(start = 12.dp, end = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                             Text(item.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                             val detail = listOf(item.subtitle, item.detail).filter { it.isNotBlank() }.distinct().joinToString(" · ")
@@ -768,7 +768,7 @@ private fun SearchResultRow(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SongCoverImage(coverUrl = song.coverUrl, size = 46.dp)
+        SongCoverImage(coverUrl = song.coverUrl, size = 46.dp, title = song.title, artist = song.artist)
         Spacer(Modifier.width(11.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(song.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -18,14 +18,14 @@ object LocalCoverResolver {
     private const val KEY = "covers_json"
     private val memCache = ConcurrentHashMap<String, String>()
 
-    /** 按歌曲信息查封面 URL（无则 null）。空结果也会缓存（存 ""），避免重复搜索。 */
+    /** 按歌曲信息查封面 URL（无则 null）。仅缓存成功结果，失败不持久化，便于下次自动重试。 */
     suspend fun coverFor(context: Context, title: String, artist: String): String? = withContext(Dispatchers.IO) {
         if (title.isBlank()) return@withContext null
         val key = "$artist|$title"
-        memCache[key]?.let { return@withContext it.ifBlank { null } }
-        loadPrefs(context)[key]?.let {
+        memCache[key]?.takeIf { it.isNotBlank() }?.let { return@withContext it }
+        loadPrefs(context)[key]?.takeIf { it.isNotBlank() }?.let {
             memCache[key] = it
-            return@withContext it.ifBlank { null }
+            return@withContext it
         }
         // 已缓存封面离线也能用；未命中缓存时遵守应用的联网策略，离线/省流模式不发起封面搜索。
         if (!MusicNetworkPolicy.canUseOnline(context)) return@withContext null
@@ -39,8 +39,13 @@ object LocalCoverResolver {
             cover = runCatching { provider(title, artist) }.getOrNull()?.takeIf { it.startsWith("http", true) }
             if (cover != null) break
         }
-        memCache[key] = cover ?: ""
-        savePrefs(context, key, cover ?: "")
+        // 只缓存成功结果，不把一次网络失败持久化；否则该歌曲会永久停在占位封面。
+        if (cover != null) {
+            memCache[key] = cover
+            savePrefs(context, key, cover)
+        } else {
+            memCache.remove(key)
+        }
         cover
     }
 
@@ -61,18 +66,35 @@ object LocalCoverResolver {
         }.getOrNull().also { conn.disconnect() }
     }
 
-    /** 网易云音乐公开搜索：result.songs[].al.picUrl，补到其它平台缺失的封面。 */
+    /** 网易云音乐公开搜索：result.songs[].al.picUrl；若仅返回 picId 则查详情接口补全。 */
     private fun searchNeteaseCover(title: String, artist: String): String? {
         val enc = java.net.URLEncoder.encode(queryText(title, artist), "UTF-8")
-        val url = "https://music.163.com/api/search/get/web?csrf_token=&s=$enc&type=1&offset=0&total=true&limit=5"
+        // 2026-12 实测 cloudsearch/pc 直接返回 al.picUrl；旧的 search/get/web 只返回 album.picId。
+        val url = "https://music.163.com/api/cloudsearch/pc?s=$enc&type=1&offset=0&limit=5"
         val json = getJson(url, mapOf(
             "User-Agent" to "Mozilla/5.0 (Linux; Android 13)",
             "Referer" to "https://music.163.com/",
         )) ?: return null
         val songs = json.optJSONObject("result")?.optJSONArray("songs") ?: return null
         val pick = songs.optJSONObject(0) ?: return null
-        val pic = pick.optJSONObject("al")?.optString("picUrl").orEmpty()
+        var pic = pick.optJSONObject("al")?.optString("picUrl").orEmpty()
             .ifBlank { pick.optJSONObject("album")?.optString("picUrl").orEmpty() }
+        if (pic.isBlank()) {
+            // 2026-12 实测 web 搜索接口只返回 album.picId 不返回 picUrl；用歌曲 id 查详情接口拿真实封面地址。
+            val songId = pick.optString("id").takeIf { it.isNotBlank() && it != "0" }
+            if (songId != null) {
+                val detail = getJson(
+                    "https://music.163.com/api/song/detail/?id=$songId&ids=%5B$songId%5D",
+                    mapOf(
+                        "User-Agent" to "Mozilla/5.0 (Linux; Android 13)",
+                        "Referer" to "https://music.163.com/",
+                    ),
+                )
+                val ds = detail?.optJSONArray("songs")?.optJSONObject(0)
+                pic = ds?.optJSONObject("album")?.optString("picUrl").orEmpty()
+                    .ifBlank { ds?.optJSONObject("al")?.optString("picUrl").orEmpty() }
+            }
+        }
         if (pic.isBlank()) return null
         val secure = pic.replaceFirst(Regex("^http://", RegexOption.IGNORE_CASE), "https://")
         return if (secure.contains("?")) secure else "$secure?param=300y300"

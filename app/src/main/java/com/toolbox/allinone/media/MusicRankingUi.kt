@@ -98,7 +98,7 @@ internal fun RankingHero(
                     color = Color.White.copy(alpha = 0.18f),
                     border = BorderStroke(1.dp, Color.White.copy(alpha = 0.28f)),
                 ) {
-                    SongCoverImage(coverUrl = top?.coverUrl, size = 70.dp)
+                    SongCoverImage(coverUrl = top?.coverUrl, size = 70.dp, title = top?.title, artist = top?.artist)
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
@@ -247,6 +247,8 @@ internal fun RankingPodium(
                     SongCoverImage(
                         coverUrl = song.coverUrl,
                         size = if (first) 76.dp else 64.dp,
+                        title = song.title,
+                        artist = song.artist,
                         modifier = Modifier
                             .clip(RoundedCornerShape(if (first) 18.dp else 14.dp))
                             .qfClickable { onPlay(song) },
@@ -359,7 +361,7 @@ internal fun RankingSongRow(
                     else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
                 },
             )
-            SongCoverImage(coverUrl = song.coverUrl, size = 48.dp)
+            SongCoverImage(coverUrl = song.coverUrl, size = 48.dp, title = song.title, artist = song.artist)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -437,7 +439,7 @@ internal fun RankingRecommendationRow(
                 )
             }
             Spacer(Modifier.width(8.dp))
-            SongCoverImage(coverUrl = song.coverUrl, size = 48.dp)
+            SongCoverImage(coverUrl = song.coverUrl, size = 48.dp, title = song.title, artist = song.artist)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(

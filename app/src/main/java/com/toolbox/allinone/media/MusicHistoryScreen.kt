@@ -227,7 +227,7 @@ private fun MusicHistoryScreenContent(
                                 Modifier.fillMaxWidth().clickable { playHistoryItem(item) }.padding(horizontal = 16.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                SongCoverImage(uri = Uri.parse(item.uri), size = 44.dp)
+                                SongCoverImage(uri = Uri.parse(item.uri), size = 44.dp, title = item.title, artist = item.artist)
                                 Spacer(Modifier.width(11.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(item.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)

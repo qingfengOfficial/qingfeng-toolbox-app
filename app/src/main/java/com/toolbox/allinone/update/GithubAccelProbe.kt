@@ -1,5 +1,8 @@
 package com.toolbox.allinone.update
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,11 +11,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CheckCircle
@@ -25,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -54,7 +61,7 @@ data class GithubAccelProbeState(
     val selectedUrl: String? = null,
 )
 
-/** 探活流程被程序主动中断（例如宿主页面销毁）时抛出；弹窗本身不允许用户误触取消。 */
+/** 探活流程被程序主动中断（宿主页面销毁或用户点弹窗内「取消」）时抛出。 */
 class GithubAccelProbeCancelledException : RuntimeException("已取消加速线路探测")
 
 /**
@@ -69,7 +76,7 @@ object GithubAccelProbeHub {
     val state: StateFlow<GithubAccelProbeState?> = _state.asStateFlow()
     @Volatile private var activeCancel: CompletableDeferred<Unit>? = null
 
-    /** 仅供宿主销毁/程序主动中止时调用；弹窗 UI 不提供取消入口，避免误触。 */
+    /** 宿主销毁或弹窗内「取消」按钮调用；点空白/返回键不会触发。 */
     fun cancel() {
         activeCancel?.complete(Unit)
         _state.value = null
@@ -153,8 +160,9 @@ fun GithubAccelProbeHost() {
     val state by GithubAccelProbeHub.state.collectAsState()
     val current = state ?: return
     val best = current.routes.firstOrNull { it.usable && it.url == current.selectedUrl }
+    val scrimInteraction = remember { MutableInteractionSource() }
     Dialog(
-        // 探测期间不允许点外部/返回键关闭，避免误触终止正在进行的云端获取流程。
+        // 探测期间不允许点外部/返回键关闭；只有弹窗内明确的「取消」按钮才能中止，避免误触打断下载准备。
         onDismissRequest = {},
         properties = DialogProperties(
             dismissOnBackPress = false,
@@ -163,11 +171,18 @@ fun GithubAccelProbeHost() {
         ),
     ) {
         Box(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 24.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .clickable(
+                    interactionSource = scrimInteraction,
+                    indication = null,
+                    onClick = {},
+                )
+                .padding(horizontal = 18.dp, vertical = 24.dp),
             contentAlignment = Alignment.Center,
         ) {
             Surface(
-                modifier = Modifier.fillMaxWidth().widthIn(max = 420.dp),
+                modifier = Modifier.fillMaxWidth().widthIn(max = 420.dp).heightIn(max = 560.dp),
                 shape = QfPopupDefaults.dialogShape,
                 color = MaterialTheme.colorScheme.surface,
                 tonalElevation = 6.dp,
@@ -205,7 +220,14 @@ fun GithubAccelProbeHost() {
                         }
                     }
 
-                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    // 线路多（15 条加速 + 官方直连）时必须限高内部滚动，否则弹窗会顶出屏幕把底部按钮挤没。
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f, fill = false)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
                         current.routes.forEach { route ->
                             val isBest = !current.probing && route.url == current.selectedUrl
                             Surface(
@@ -218,7 +240,7 @@ fun GithubAccelProbeHost() {
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Row(
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 7.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     if (current.probing && !route.probed) {
@@ -248,19 +270,20 @@ fun GithubAccelProbeHost() {
                                             overflow = TextOverflow.Ellipsis,
                                         )
                                         Text(
-                                            if (route.accelerated) "GitHub 加速地址" else "GitHub 官方直连",
+                                            if (route.accelerated) "加速线路" else "官方直连",
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
                                             maxLines = 1,
                                         )
                                     }
+                                    Spacer(Modifier.width(8.dp))
                                     Text(
                                         when {
                                             current.probing && !route.probed -> "探测中…"
-                                            route.usable -> "${route.latencyMs} ms" + if (isBest) " · 最低延迟" else ""
+                                            route.usable -> "${route.latencyMs} ms" + if (isBest) " · 最快" else ""
                                             else -> route.failure ?: "不可用"
                                         },
-                                        style = MaterialTheme.typography.labelMedium,
+                                        style = MaterialTheme.typography.labelSmall,
                                         fontWeight = if (route.usable) FontWeight.SemiBold else FontWeight.Normal,
                                         color = when {
                                             isBest -> MaterialTheme.colorScheme.primary
@@ -268,6 +291,8 @@ fun GithubAccelProbeHost() {
                                             else -> MaterialTheme.colorScheme.error
                                         },
                                         maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.widthIn(max = 118.dp),
                                     )
                                 }
                             }
@@ -278,25 +303,54 @@ fun GithubAccelProbeHost() {
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        if (current.probing) {
-                            CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
-                            Spacer(Modifier.width(7.dp))
-                            Text(
-                                "正在并发探测 ${current.routes.size} 条线路，探测完自动选择最低延迟并开始下载…",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        } else {
-                            Text(
-                                if (best != null) {
-                                    "已自动选择「${best.label} · ${best.latencyMs} ms」，即将开始下载…"
-                                } else {
-                                    "所有线路均不可用，将按原始顺序尝试…"
-                                },
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (best != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-                            )
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            if (current.probing) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    CircularProgressIndicator(modifier = Modifier.size(13.dp), strokeWidth = 2.dp)
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        "正在探测 ${current.routes.size} 条线路…",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                }
+                                Text(
+                                    "完成后自动选择最低延迟并继续；点空白处不会中断，如需中止请点右侧「取消」。",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            } else {
+                                Text(
+                                    if (best != null) {
+                                        "已自动选择「${best.label} · ${best.latencyMs} ms」，即将开始…"
+                                    } else {
+                                        "所有线路均不可用，将按原始顺序尝试…"
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (best != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                                )
+                                Text(
+                                    "即将开始下载；如需中止请点右侧「取消」。",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Surface(
+                            onClick = { GithubAccelProbeHub.cancel() },
+                            shape = RoundedCornerShape(50),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+                            modifier = Modifier.height(36.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(horizontal = 15.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text("取消", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                            }
                         }
                     }
                 }

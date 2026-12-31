@@ -603,7 +603,7 @@ fun MusicDiscoverScreen(
                                         }.padding(horizontal = 16.dp, vertical = 9.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
-                                        SongCoverImage(coverUrl = result.coverUrl, size = 48.dp)
+                                        SongCoverImage(coverUrl = result.coverUrl, size = 48.dp, title = result.title, artist = result.artist)
                                         Column(Modifier.weight(1f).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                             Text(result.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                             val detail = listOf(result.artist, result.detailText).filter { it.isNotBlank() }.distinct().joinToString(" · ")
@@ -1369,7 +1369,7 @@ private fun RankedSongRow(rank: Int, song: OnlineSong, onClick: () -> Unit, onDo
             fontSize = if (voyage) 15.sp else 13.sp,
             fontFamily = if (voyage) MusicVoyage.DisplayFamily else FontFamily.Default,
         )
-        SongCoverImage(coverUrl = song.coverUrl, size = if (voyage) 48.dp else 40.dp)
+        SongCoverImage(coverUrl = song.coverUrl, size = if (voyage) 48.dp else 40.dp, title = song.title, artist = song.artist)
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1470,7 +1470,7 @@ private fun SongRow(song: OnlineSong, sub: String? = null, onClick: () -> Unit, 
             .padding(horizontal = if (voyage) 10.dp else 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SongCoverImage(coverUrl = song.coverUrl, size = if (voyage) 48.dp else 40.dp)
+        SongCoverImage(coverUrl = song.coverUrl, size = if (voyage) 48.dp else 40.dp, title = song.title, artist = song.artist)
         Spacer(Modifier.width(if (voyage) 12.dp else 11.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

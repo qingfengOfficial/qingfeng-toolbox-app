@@ -382,7 +382,7 @@ fun OnlinePlaylistScreenHost(
                                             },
                                         )
                                     }
-                                    SongCoverImage(coverUrl = song.coverUrl, size = 42.dp)
+                                    SongCoverImage(coverUrl = song.coverUrl, size = 42.dp, title = song.title, artist = song.artist)
                                     Spacer(Modifier.width(11.dp))
                                     Column(Modifier.weight(1f)) {
                                         Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)

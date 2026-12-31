@@ -265,7 +265,7 @@ fun MusicCatalogDetailScreen(
                                         .padding(vertical = 6.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    SongCoverImage(coverUrl = album.coverUrl.takeIf { it.startsWith("http") }, size = 54.dp)
+                                    SongCoverImage(coverUrl = album.coverUrl.takeIf { it.startsWith("http") }, size = 54.dp, title = album.title, artist = album.subtitle)
                                     Column(Modifier.weight(1f).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                         Text(album.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         Text(listOf(album.subtitle, album.detail).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -290,7 +290,7 @@ private fun CatalogSongRow(song: OnlineSong, onClick: () -> Unit) {
         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).clickable(onClick = onClick).padding(vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SongCoverImage(coverUrl = song.coverUrl.takeIf { it.startsWith("http") }, size = 48.dp)
+        SongCoverImage(coverUrl = song.coverUrl.takeIf { it.startsWith("http") }, size = 48.dp, title = song.title, artist = song.artist)
         Column(Modifier.weight(1f).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(song.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(listOf(song.artist, song.album).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
