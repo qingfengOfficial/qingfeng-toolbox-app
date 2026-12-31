@@ -263,6 +263,21 @@ dependencies {
     // 只在本地副本把 aar-metadata 的 minCompileSdk 改为 29，代码未改。
     implementation(files("libs/miuix-shader-0.9.3-qf.aar"))
     implementation(files("libs/miuix-squircle-0.9.3-qf.aar"))
+    // Miuix 0.9.3 全库安装（2026-12-31，Apache-2.0）：miuix-ui 核心组件 + core/preference/icons/blur。
+    // 与上面的 squircle/shader 同一版本 0.9.3（Kotlin 2.4.0、Compose 1.11.1），上游 AAR 的
+    // minCompileSdk=37 同样只在本地 qf 副本改为 29，classes.jar 与上游完全一致。
+    // 未装 miuix-navigation3-ui：它依赖 androidx.navigation3，本工程用的是 navigation-compose 2.x。
+    implementation(files("libs/miuix-core-0.9.3-qf.aar"))
+    implementation(files("libs/miuix-ui-0.9.3-qf.aar"))
+    implementation(files("libs/miuix-preference-0.9.3-qf.aar"))
+    implementation(files("libs/miuix-icons-0.9.3-qf.aar"))
+    implementation(files("libs/miuix-blur-0.9.3-qf.aar"))
+    // 本地 AAR 不带 POM 传递依赖，按 miuix-ui 0.9.3 的 POM 补齐实际被类引用的两项：
+    // navigationevent-compose（1.1.2，minCompileSdk=36）与 material-color-utilities（4.1.1）。
+    // foundation 已由 Compose BOM 2026.06.01 提供 1.11.4（>= Miuix 要的 1.11.1）；
+    // material3-window-size-class 在 0.9.3 全部模块的字节码里 0 处引用，未引入。
+    implementation("androidx.navigationevent:navigationevent-compose:1.1.2")
+    implementation("com.materialkolor:material-color-utilities:4.1.1")
     // #29 XXPermissions 28.3：跨 Android 版本运行时权限请求（Apache-2.0，JitPack）
     implementation("com.github.getActivity:XXPermissions:28.3")
     // #31 Flinger：iOS 风格惯性滑动（MIT，JitPack）；不需要 appcompat/material 传递依赖

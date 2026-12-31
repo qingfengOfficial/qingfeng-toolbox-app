@@ -3,12 +3,16 @@ import com.toolbox.allinone.ui.theme.QfPopupDefaults
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,7 +38,6 @@ import androidx.compose.material3.AlertDialog
 import com.toolbox.allinone.ui.theme.QfButton as Button
 import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import com.toolbox.allinone.ui.theme.QfHorizontalDivider as HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -53,6 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -211,9 +215,9 @@ private fun MusicEcosystemSheetContent(
                 .padding(bottom = 40.dp)
         ) {
             Surface(
-                shape = RoundedCornerShape(26.dp),
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.38f),
-                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
+                shape = EcoOuterShape,
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.34f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(Modifier.fillMaxWidth().padding(18.dp)) {
@@ -241,63 +245,79 @@ private fun MusicEcosystemSheetContent(
                     }
                 }
             }
-            Spacer(Modifier.height(8.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = { showLxDetail = true }) {
-                    Text(MusicLxText.CHECK + " · " + MusicLxText.LOGS)
-                }
+            Spacer(Modifier.height(12.dp))
+            OutlinedButton(
+                onClick = { showLxDetail = true },
+                modifier = Modifier.fillMaxWidth().height(44.dp),
+                shape = EcoPillShape,
+            ) {
+                Icon(Icons.Default.VerifiedUser, null, Modifier.size(17.dp))
+                Spacer(Modifier.width(7.dp))
+                Text(MusicLxText.CHECK + " · " + MusicLxText.LOGS, style = MaterialTheme.typography.labelLarge)
             }
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(14.dp))
             // R109 云端音源：清单在云端、脚本实时下载（GitHub 加速 → 官方直连），不随包内置。
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Cloud, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.width(6.dp))
-                Text("云端音源", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.weight(1f))
-                // R114：「刷新」= 强制刷新（清加速缓存 + raw 加时间戳 + GitHub API 优先），
-                // 和打开面板时的普通读取分开，避免用户想拿最新清单时被 CDN 旧副本挡住。
-                TextButton(
-                    enabled = !cloudLoading,
-                    onClick = {
-                        scope.launch {
-                            cloudLoading = true
-                            importResult = "正在实时同步云端清单（跳过 CDN 缓存）…"
-                            val catalog = MusicCloudSources.refreshCatalog(context)
-                            applyCatalog(catalog)
-                            cloudLoading = false
-                            cloudLoaded = true
-                            importResult = "清单已刷新：" + MusicCloudSources.catalogLine(catalog)
-                        }
-                    },
+            EcosystemSectionCard {
+                EcosystemSectionHeader(
+                    icon = Icons.Default.Cloud,
+                    title = "云端音源",
+                    subtitle = "共 " + cloudSources.size + " 条 · " + (if (cloudFromRemote) "云端清单" else "兜底清单"),
                 ) {
-                    Text(if (cloudLoading) "刷新中…" else "刷新")
+                    // R114：「刷新」= 强制刷新（清加速缓存 + raw 加时间戳 + GitHub API 优先），
+                    // 和打开面板时的普通读取分开，避免用户想拿最新清单时被 CDN 旧副本挡住。
+                    EcoActionPill(
+                        text = if (cloudLoading) "同步中…" else "刷新",
+                        enabled = !cloudLoading,
+                        onClick = {
+                            scope.launch {
+                                cloudLoading = true
+                                importResult = "正在实时同步云端清单（跳过 CDN 缓存）…"
+                                val catalog = MusicCloudSources.refreshCatalog(context)
+                                applyCatalog(catalog)
+                                cloudLoading = false
+                                cloudLoaded = true
+                                importResult = "清单已刷新：" + MusicCloudSources.catalogLine(catalog)
+                            }
+                        },
+                    )
                 }
-            }
-            Text(
-                "脚本不随安装包内置：点一下从 GitHub 实时拉取最新版（先探活加速线路选最快的，失败再换下一条、最后官方直连），" +
-                    MusicCloudSources.summary(lxSources, cloudSources),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            // 命中的线路 + 清单自述更新时间：判断「是不是拿到旧缓存」的唯一依据
-            cloudCatalog?.let { catalog ->
-                Text(
-                    MusicCloudSources.catalogLine(catalog),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-                )
-            }
-            Text(
-                "更新判定：内容哈希优先（同版本号内容变了也会提示更新）；清单无哈希时退回版本号比较",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-            )
-            prefLine?.let { line ->
-                Text(
-                    line + " · 播放时同平台内优先用它取链",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-                )
+                Spacer(Modifier.height(10.dp))
+                Surface(
+                    shape = EcoItemShape,
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.52f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.24f)),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            "脚本不随安装包内置：点一下从 GitHub 实时拉取最新版（先探活加速线路选最快的，失败再换下一条、最后官方直连），" +
+                                MusicCloudSources.summary(lxSources, cloudSources),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        // 命中的线路 + 清单自述更新时间：判断「是不是拿到旧缓存」的唯一依据
+                        cloudCatalog?.let { catalog ->
+                            Text(
+                                MusicCloudSources.catalogLine(catalog),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                            )
+                        }
+                        Text(
+                            "更新判定：内容哈希优先（同版本号内容变了也会提示更新）；清单无哈希时退回版本号比较",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                        )
+                        prefLine?.let { line ->
+                            Text(
+                                line + " · 播放时同平台内优先用它取链",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
             }
             val installedClouds = cloudSources.mapNotNull { cloud ->
                 MusicCloudSources.installedOf(lxSources, cloud)?.let { cloud to it }
@@ -326,7 +346,8 @@ private fun MusicEcosystemSheetContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
                         modifier = Modifier.weight(1f, fill = false),
                     )
-                    TextButton(
+                    EcoActionPill(
+                        text = if (relearning != null) "重学中…" else "重学 " + relearnTargets.first(),
                         enabled = relearning == null && !matrixRunning && !checkingAll,
                         onClick = {
                             val target = relearnTargets.firstOrNull() ?: return@TextButton
@@ -361,7 +382,7 @@ private fun MusicEcosystemSheetContent(
                                 relearning = null
                             }
                         },
-                    ) { Text(if (relearning != null) "重学中…" else "重学 " + relearnTargets.first()) }
+                    )
                 }
             }
             cloudNote?.let { note ->
@@ -377,9 +398,11 @@ private fun MusicEcosystemSheetContent(
                 )
             }
             if (installedClouds.isNotEmpty() || outdatedClouds.isNotEmpty()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.fillMaxWidth()) {
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     if (outdatedClouds.isNotEmpty()) {
-                        TextButton(
+                        EcoActionPill(
+                            text = if (updatingAll) "更新中…" else "更新全部 " + outdatedClouds.size,
                             enabled = !updatingAll && !cloudLoading && installingCloudId == null,
                             onClick = {
                                 scope.launch {
@@ -411,17 +434,11 @@ private fun MusicEcosystemSheetContent(
                                     onSourcesChanged()
                                 }
                             },
-                        ) {
-                            Text(
-                                when {
-                                    updatingAll -> "更新中…"
-                                    else -> "更新全部 " + outdatedClouds.size
-                                }
-                            )
-                        }
+                        )
                     }
                     if (installedClouds.isNotEmpty()) {
-                        TextButton(
+                        EcoActionPill(
+                            text = if (checkingAll) "自检中…" else "全部自检",
                             enabled = !checkingAll && checkingCloudId == null && !checkingLocalAll && checkingLocalId == null && !updatingAll,
                             onClick = {
                                 scope.launch {
@@ -448,10 +465,9 @@ private fun MusicEcosystemSheetContent(
                                     checkingAll = false
                                 }
                             },
-                        ) {
-                            Text(if (checkingAll) "自检中…" else "全部自检")
-                        }
-                        TextButton(
+                        )
+                        EcoActionPill(
+                            text = if (matrixRunning) "矩阵中…" else "平台矩阵",
                             enabled = !matrixRunning && !checkingAll && checkingCloudId == null &&
                                 !updatingAll && installingCloudId == null,
                             onClick = {
@@ -484,9 +500,7 @@ private fun MusicEcosystemSheetContent(
                                     )
                                 }
                             },
-                        ) {
-                            Text(if (matrixRunning) "矩阵中…" else "平台矩阵")
-                        }
+                        )
                     }
                 }
             }
@@ -514,13 +528,15 @@ private fun MusicEcosystemSheetContent(
                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.9f),
                         )
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                        TextButton(
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        EcoActionPill(
+                            text = "收起矩阵",
                             enabled = !matrixRunning,
                             onClick = { matrixOpen = false; matrixLines = emptyList(); pickLines = emptyList() },
-                        ) { Text("收起矩阵") }
+                        )
                         if (pickLines.isNotEmpty() || prefLine != null) {
-                            TextButton(
+                            EcoActionPill(
+                                text = "清空首选",
                                 enabled = !matrixRunning,
                                 onClick = {
                                     MusicSourcePreference.clear(context)
@@ -529,7 +545,7 @@ private fun MusicEcosystemSheetContent(
                                     relearnTargets = emptyList()
                                     importResult = "已清空首选源偏好：播放时回到「同平台按到达顺序」"
                                 },
-                            ) { Text("清空首选") }
+                            )
                         }
                     }
                 }
@@ -659,69 +675,69 @@ private fun MusicEcosystemSheetContent(
                 Spacer(Modifier.height(6.dp))
             }
             if (cloudHasMore) {
-                TextButton(
+                Spacer(Modifier.height(8.dp))
+                EcoActionPill(
+                    text = if (cloudListExpanded) "收起云端音源（保留已安装 + 前 $cloudCollapsedLimit 条）"
+                    else "展开全部云端音源（共 ${cloudSources.size} 条，已收纳 ${cloudSources.size - visibleCloudSources.size} 条）",
                     onClick = { cloudListExpanded = !cloudListExpanded },
                     modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        if (cloudListExpanded) "收起云端音源（保留已安装 + 前 $cloudCollapsedLimit 条）"
-                        else "展开全部云端音源（共 ${cloudSources.size} 条，已收纳 ${cloudSources.size - visibleCloudSources.size} 条）"
+                )
+            }
+            Spacer(Modifier.height(14.dp))
+            EcosystemSectionCard {
+                EcosystemSectionHeader(
+                    icon = Icons.Default.FileOpen,
+                    title = "添加自定义音源",
+                    subtitle = "支持单个 .js、包含多个脚本的 ZIP、在线地址或直接粘贴脚本。",
+                )
+                Spacer(Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    SourceImportAction(
+                        title = "在线导入", detail = "URL / GitHub", icon = Icons.Default.Link,
+                        modifier = Modifier.weight(1f), onClick = { showUrlDialog = true }
+                    )
+                    SourceImportAction(
+                        title = "本地导入", detail = ".js / .zip", icon = Icons.Default.FileOpen,
+                        modifier = Modifier.weight(1f), onClick = { fileLauncher.launch(arrayOf("text/javascript", "application/javascript", "application/x-javascript", "text/plain", "application/zip", "application/x-zip-compressed")) }
                     )
                 }
-            }
-            Spacer(Modifier.height(10.dp))
-            Text("添加自定义音源", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text("支持单个 .js、包含多个脚本的 ZIP、在线地址或直接粘贴脚本。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                SourceImportAction(
-                    title = "在线导入", detail = "URL / GitHub", icon = Icons.Default.Link,
-                    modifier = Modifier.weight(1f), onClick = { showUrlDialog = true }
-                )
-                SourceImportAction(
-                    title = "本地导入", detail = ".js / .zip", icon = Icons.Default.FileOpen,
-                    modifier = Modifier.weight(1f), onClick = { fileLauncher.launch(arrayOf("text/javascript", "application/javascript", "application/x-javascript", "text/plain", "application/zip", "application/x-zip-compressed")) }
-                )
-            }
-            Spacer(Modifier.height(8.dp))
-            OutlinedButton(
-                onClick = { showPasteDialog = true },
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                shape = RoundedCornerShape(50),
-            ) {
-                Icon(Icons.Default.Code, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("粘贴音源脚本")
-            }
-            Spacer(Modifier.height(8.dp))
-            OutlinedButton(
-                onClick = { specifyFileLauncher.launch(arrayOf("text/javascript", "application/javascript", "application/x-javascript", "text/plain")) },
-                modifier = Modifier.fillMaxWidth().height(44.dp),
-                shape = RoundedCornerShape(50),
-            ) {
-                Icon(Icons.Default.FileOpen, null, Modifier.size(16.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("指定 .js 文件（文件变更后重读）", style = MaterialTheme.typography.labelMedium)
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = { showPasteDialog = true },
+                    modifier = Modifier.fillMaxWidth().height(44.dp),
+                    shape = EcoPillShape,
+                ) {
+                    Icon(Icons.Default.Code, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("粘贴音源脚本")
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = { specifyFileLauncher.launch(arrayOf("text/javascript", "application/javascript", "application/x-javascript", "text/plain")) },
+                    modifier = Modifier.fillMaxWidth().height(42.dp),
+                    shape = EcoPillShape,
+                ) {
+                    Icon(Icons.Default.FileOpen, null, Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("指定 .js 文件（文件变更后重读）", style = MaterialTheme.typography.labelMedium)
+                }
             }
 
             importResult?.let { msg ->
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    msg,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (msg.startsWith("成功") || msg.startsWith("已识别") || msg.startsWith("已指定音源文件") || msg.startsWith("已将") || msg.startsWith("音源包导入完成")) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-                )
+                Spacer(Modifier.height(10.dp))
+                EcoStatusBanner(msg)
             }
 
-            Spacer(Modifier.height(12.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.weight(1f)) {
-                    Text("我的音源", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(4.dp))
-                    Text("最多同时启用 ${LxRuntime.MAX_ENGINES} 个音源并发取链，主源优先，失败自动回退", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+            Spacer(Modifier.height(14.dp))
+            EcosystemSectionCard {
+                EcosystemSectionHeader(
+                    icon = Icons.Default.MusicNote,
+                    title = "我的音源",
+                    subtitle = "最多同时启用 ${LxRuntime.MAX_ENGINES} 个音源并发取链，主源优先，失败自动回退",
+                ) {
                 if (lxSources.isNotEmpty()) {
-                    TextButton(
+                    EcoActionPill(
+                        text = if (checkingLocalAll) "检测中…" else "检测全部",
                         enabled = !checkingLocalAll && checkingLocalId == null && !checkingAll && checkingCloudId == null &&
                             !updatingAll && installingCloudId == null && !matrixRunning,
                         onClick = {
@@ -753,11 +769,11 @@ private fun MusicEcosystemSheetContent(
                                 }
                             }
                         },
-                    ) { Text(if (checkingLocalAll) "检测中…" else "检测全部") }
+                    )
                 }
-            }
-            Spacer(Modifier.height(8.dp))
-            if (lxSources.isEmpty()) {
+                }
+                Spacer(Modifier.height(10.dp))
+                if (lxSources.isEmpty()) {
                 Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
                     Text("暂无音源；可导入 .js、ZIP 源包、GitHub 文件或粘贴脚本", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 }
@@ -815,62 +831,74 @@ private fun MusicEcosystemSheetContent(
                     )
                     Spacer(Modifier.height(6.dp))
                 }
+                }
             }
 
-            Spacer(Modifier.height(20.dp))
-            HorizontalDivider()
-            Spacer(Modifier.height(16.dp))
-
+            Spacer(Modifier.height(14.dp))
             // ── 搜索源：聚合 + 6 平台 ──────────────────────────
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Search, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.width(6.dp))
-                Text("搜索源", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
-            }
-            Spacer(Modifier.height(4.dp))
-            Text(
-                if (activeLxId != null) {
-                    "当前已启用脚本音源：优先使用所选平台对应的脚本源；脚本不支持时自动回退平台原生搜索"
-                } else {
-                    "选择搜索时使用的音乐平台；聚合搜索一次覆盖多个平台"
-                },
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(8.dp))
-
-            MusicSourceStore.SearchPlatform.entries.forEach { platform ->
-                val selected = searchPlatform == platform
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (selected) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
-                        .clickable {
+            EcosystemSectionCard {
+                EcosystemSectionHeader(
+                    icon = Icons.Default.Search,
+                    title = "搜索源",
+                    subtitle = if (activeLxId != null) {
+                        "当前已启用脚本音源：优先使用所选平台对应的脚本源；脚本不支持时自动回退平台原生搜索"
+                    } else {
+                        "选择搜索时使用的音乐平台；聚合搜索一次覆盖多个平台"
+                    },
+                )
+                Spacer(Modifier.height(10.dp))
+                MusicSourceStore.SearchPlatform.entries.forEach { platform ->
+                    val selected = searchPlatform == platform
+                    Surface(
+                        onClick = {
                             searchPlatform = platform
                             MusicSourceStore.setSearchPlatform(context, platform)
                             onSourcesChanged()
+                        },
+                        shape = EcoItemShape,
+                        color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.52f)
+                        else MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
+                        border = BorderStroke(
+                            1.dp,
+                            if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+                            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.24f),
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+                        ) {
+                            Icon(
+                                if (selected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                                null,
+                                modifier = Modifier.size(20.dp),
+                                tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    platform.title,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                )
+                                Text(platform.hint, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            if (selected) {
+                                Surface(shape = EcoPillShape, color = MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)) {
+                                    Text(
+                                        "当前",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                    )
+                                }
+                            }
                         }
-                        .padding(horizontal = 14.dp, vertical = 12.dp)
-                ) {
-                    Icon(
-                        if (selected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-                        null,
-                        modifier = Modifier.size(20.dp),
-                        tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(platform.title, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
-                        Text(platform.hint, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    if (selected) {
-                        Text("当前", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
-                    }
+                    Spacer(Modifier.height(6.dp))
                 }
-                Spacer(Modifier.height(4.dp))
-            }
 
             val platformAbility = when (searchPlatform) {
                 MusicSourceStore.SearchPlatform.AGGREGATE ->
@@ -887,28 +915,34 @@ private fun MusicEcosystemSheetContent(
                 MusicSourceStore.SearchPlatform.QISHUI ->
                     "仅账号歌单；公开搜索 / 榜单尚未接入，不使用其它平台内容冒充。"
             }
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
-            ) {
-                Column(Modifier.padding(12.dp)) {
-                    Text(
-                        "当前平台能力",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        platformAbility,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                Surface(
+                    shape = EcoItemShape,
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.52f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.24f)),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                ) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text(
+                            "当前平台能力",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            platformAbility,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
 
-            Spacer(Modifier.height(18.dp))
-            TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) { Text("完成") }
+            Spacer(Modifier.height(16.dp))
+            Button(
+                onClick = onDismiss,
+                modifier = Modifier.fillMaxWidth().height(46.dp),
+                shape = EcoPillShape,
+            ) { Text("完成", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold) }
         }
     }
 
@@ -1078,6 +1112,115 @@ private fun MusicEcosystemSheetContent(
     }
 }
 
+private val EcoOuterShape = RoundedCornerShape(22.dp)
+private val EcoItemShape = RoundedCornerShape(18.dp)
+private val EcoPillShape = RoundedCornerShape(50)
+
+/** 音源工作台统一的分区外卡片：所有大区块共用同一圆角、描边与底色。 */
+@Composable
+private fun EcosystemSectionCard(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = EcoOuterShape,
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f)),
+    ) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), content = content)
+    }
+}
+
+/** 分区标题：统一图标底座、字号与副标题。 */
+@Composable
+private fun EcosystemSectionHeader(
+    icon: ImageVector,
+    title: String,
+    subtitle: String? = null,
+    trailing: @Composable RowScope.() -> Unit = {},
+) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier.size(34.dp).clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(19.dp))
+        }
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        trailing()
+    }
+}
+
+/** 统一的胶囊操作按钮（分区刷新、检测、展开收起等）。 */
+@Composable
+private fun EcoActionPill(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    danger: Boolean = false,
+) {
+    val accent = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.height(34.dp),
+        shape = EcoPillShape,
+        color = accent.copy(alpha = if (enabled) 0.12f else 0.05f),
+        contentColor = accent.copy(alpha = if (enabled) 1f else 0.45f),
+        border = BorderStroke(1.dp, accent.copy(alpha = if (enabled) 0.18f else 0.08f)),
+    ) {
+        Box(Modifier.padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+            Text(text, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
+    }
+}
+
+private fun importMessageIsNegative(message: String): Boolean {
+    val text = message.trim()
+    return text.contains("失败") || text.contains("未通过") || text.contains("未识别") || text.contains("不支持") ||
+        text.contains("已达到") || text.startsWith("同时启用") || text.startsWith("为保证") ||
+        text.startsWith("云端获取") || text.startsWith("回滚")
+}
+
+/** 导入/检测/刷新结果统一为卡片内状态条，不再出现散落红字或黑字。 */
+@Composable
+private fun EcoStatusBanner(message: String) {
+    val negative = importMessageIsNegative(message)
+    val accent = if (negative) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = EcoItemShape,
+        color = accent.copy(alpha = 0.10f),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.22f)),
+    ) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.Top) {
+            Icon(
+                if (negative) Icons.Default.VerifiedUser else Icons.Default.CheckCircle,
+                null,
+                tint = accent,
+                modifier = Modifier.size(16.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(message, style = MaterialTheme.typography.labelSmall, color = accent, fontWeight = FontWeight.Medium)
+        }
+    }
+}
+
 @Composable
 private fun CloudSourceCard(
     name: String,
@@ -1114,15 +1257,16 @@ private fun CloudSourceCard(
         onDelete?.let { add("删除" to it) }
     }
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = EcoItemShape,
         color = if (installed) {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.48f)
         } else {
-            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.42f)
+            MaterialTheme.colorScheme.surface.copy(alpha = 0.68f)
         },
-        border = androidx.compose.foundation.BorderStroke(
+        border = BorderStroke(
             1.dp,
-            MaterialTheme.colorScheme.primary.copy(alpha = if (installed) 0.22f else 0.12f),
+            if (installed) MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)
+            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f),
         ),
         modifier = Modifier
             .fillMaxWidth()
@@ -1159,10 +1303,11 @@ private fun CloudSourceCard(
                                 "推荐",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
+                                    .clip(EcoPillShape)
                                     .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.13f))
-                                    .padding(horizontal = 5.dp, vertical = 1.dp),
+                                    .padding(horizontal = 7.dp, vertical = 2.dp),
                             )
                         }
                         Spacer(Modifier.width(6.dp))
@@ -1224,22 +1369,18 @@ private fun CloudSourceCard(
             }
             if (actions.isNotEmpty()) {
                 Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(0.dp),
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     actions.forEach { (label, action) ->
-                        TextButton(
-                            onClick = action,
+                        EcoActionPill(
+                            text = if (busy && label == primaryLabel) "处理中…" else label,
                             enabled = !busy,
-                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 9.dp, vertical = 2.dp),
-                        ) {
-                            Text(
-                                if (busy && label == primaryLabel) "处理中…" else label,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (label == "删除") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                            )
-                        }
+                            danger = label == "删除",
+                            onClick = action,
+                            modifier = Modifier.height(32.dp),
+                        )
                     }
                 }
             }
@@ -1260,79 +1401,120 @@ private fun LxSourceRow(
     onDelete: () -> Unit,
     onSetActive: () -> Unit,
 ) {
+    val showActions = onSelfCheck != null || (!isActive && isEnabled)
     Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = if (isEnabled) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onToggle)
+        shape = EcoItemShape,
+        color = if (isEnabled) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+        else MaterialTheme.colorScheme.surface.copy(alpha = 0.62f),
+        border = BorderStroke(
+            1.dp,
+            if (isEnabled) MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)
+            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f),
+        ),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onToggle),
     ) {
-        Row(
-            Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // 【多源】勾选 = 启用（可多选）；不勾 = 停用
-            com.toolbox.allinone.ui.theme.QfCheckbox(
-                checked = isEnabled,
-                onCheckedChange = { onToggle() },
-            )
-            Spacer(Modifier.width(6.dp))
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(source.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (isActive) {
+        Column(Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = if (showActions) 8.dp else 10.dp)) {
+            Row(verticalAlignment = Alignment.Top) {
+                com.toolbox.allinone.ui.theme.QfCheckbox(
+                    checked = isEnabled,
+                    onCheckedChange = { onToggle() },
+                )
+                Spacer(Modifier.width(4.dp))
+                Column(Modifier.weight(1f).padding(top = 3.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            source.name,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
                         Spacer(Modifier.width(6.dp))
-                        Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.tertiaryContainer) {
-                            Text("主源", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onTertiaryContainer, modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp))
+                        val badgeText = when {
+                            isActive -> "主源"
+                            isEnabled -> "已启用"
+                            else -> "停用"
+                        }
+                        val badgeColor = when {
+                            isActive -> MaterialTheme.colorScheme.tertiaryContainer
+                            isEnabled -> MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)
+                            else -> MaterialTheme.colorScheme.surfaceVariant
+                        }
+                        val badgeTextColor = when {
+                            isActive -> MaterialTheme.colorScheme.onTertiaryContainer
+                            isEnabled -> MaterialTheme.colorScheme.primary
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                        Surface(shape = EcoPillShape, color = badgeColor) {
+                            Text(
+                                badgeText,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = badgeTextColor,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                            )
+                        }
+                        if (source.tag.isNotBlank()) {
+                            Spacer(Modifier.width(5.dp))
+                            Surface(shape = EcoPillShape, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)) {
+                                Text(
+                                    source.tag,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                                )
+                            }
                         }
                     }
-                    if (source.tag.isNotBlank()) {
-                        Spacer(Modifier.width(6.dp))
-                        Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)) {
-                            Text(source.tag, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp))
-                        }
-                    }
-                }
-                Spacer(Modifier.height(2.dp))
-                Text("${source.version} · ${source.author} · ${if (source.fileUri.isNullOrBlank()) "脚本源" else "文件源（自动更新）"}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                if (!selfCheckText.isNullOrBlank()) {
-                    Spacer(Modifier.height(2.dp))
+                    Spacer(Modifier.height(3.dp))
                     Text(
-                        selfCheckText,
+                        "${source.version} · ${source.author} · ${if (source.fileUri.isNullOrBlank()) "脚本源" else "文件源（自动更新）"}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (selfCheckText.startsWith("上次自检：")) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-                        maxLines = 2,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                }
-                if (onSelfCheck != null) {
-                    TextButton(
-                        onClick = onSelfCheck,
-                        enabled = !isChecking && selfCheckEnabled,
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 0.dp, vertical = 0.dp),
-                        modifier = Modifier.height(36.dp),
-                    ) {
-                        Text(if (isChecking) "检测中…" else "检测是否可用", style = MaterialTheme.typography.labelSmall)
+                    if (!selfCheckText.isNullOrBlank()) {
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            selfCheckText,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (selfCheckText.startsWith("上次自检：")) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
-            }
-            Text(
-                if (isEnabled) if (isActive) "主源" else "已启用" else "停用",
-                style = MaterialTheme.typography.labelMedium,
-                color = if (isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                fontWeight = if (isEnabled) FontWeight.SemiBold else FontWeight.Normal,
-            )
-            if (!isActive && isEnabled) {
-                TextButton(onClick = onSetActive, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 2.dp)) {
-                    Text("设主源", style = MaterialTheme.typography.labelSmall)
+                IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
+                    Icon(
+                        Icons.Default.Delete,
+                        contentDescription = "删除音源",
+                        modifier = Modifier.size(18.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                    )
                 }
             }
-            Spacer(Modifier.width(4.dp))
-            IconButton(onClick = onDelete, modifier = Modifier.size(40.dp)) {
-                Icon(
-                    Icons.Default.Delete,
-                    contentDescription = "删除音源",
-                    modifier = Modifier.size(18.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                )
+            if (showActions) {
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 42.dp, top = 4.dp).horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (onSelfCheck != null) {
+                        EcoActionPill(
+                            text = if (isChecking) "检测中…" else "检测是否可用",
+                            enabled = !isChecking && selfCheckEnabled,
+                            onClick = onSelfCheck,
+                        )
+                    }
+                    if (!isActive && isEnabled) {
+                        EcoActionPill(
+                            text = "设为主源",
+                            onClick = onSetActive,
+                        )
+                    }
+                }
             }
         }
     }
@@ -1342,9 +1524,9 @@ private fun LxSourceRow(
 private fun SourceMetric(value: String, label: String, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.66f),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)),
+        shape = EcoItemShape,
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f)),
     ) {
         Column(Modifier.padding(vertical = 9.dp, horizontal = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
@@ -1363,11 +1545,11 @@ private fun SourceImportAction(
     onClick: () -> Unit,
 ) {
     Surface(
-        modifier = modifier.height(88.dp).clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.76f),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.38f)),
-        shadowElevation = 1.dp,
+        onClick = onClick,
+        modifier = modifier.height(82.dp),
+        shape = EcoItemShape,
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.32f)),
     ) {
         Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(38.dp).clip(RoundedCornerShape(13.dp)).background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)), contentAlignment = Alignment.Center) {
