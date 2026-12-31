@@ -1,4 +1,5 @@
 package com.toolbox.allinone.ui.screens
+import com.toolbox.allinone.ui.theme.QfDropdownMenu
 import com.toolbox.allinone.ui.theme.QfTopAppBar
 import com.toolbox.allinone.ui.theme.QfCapabilityPanel
 import com.toolbox.allinone.ui.theme.QfQuickAction
@@ -22,6 +23,7 @@ import io.iamjosephmj.flinger.behaviours.FlingPresets
 import com.mikepenz.markdown.m3.Markdown
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -33,6 +35,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -210,7 +215,7 @@ fun MemoScreen(navController: NavController) {
                 actions = {
                     Box {
                         IconButton(onClick = { showSortMenu = true }) { Icon(Icons.Default.Sort, "排序") }
-                        DropdownMenu(expanded = showSortMenu, onDismissRequest = { showSortMenu = false }) {
+                        QfDropdownMenu(expanded = showSortMenu, onDismissRequest = { showSortMenu = false }) {
                             listOf("recent" to "最近修改", "title" to "标题", "category" to "分类").forEach { (id, label) ->
                                 DropdownMenuItem(
                                     text = { Text(label) },
@@ -565,17 +570,31 @@ fun MemoEditor(initial: MemoItem?, onDismiss: () -> Unit, onSave: (MemoItem) -> 
 
             Divider()
             Text("颜色", style = MaterialTheme.typography.labelLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 memoColors.forEachIndexed { idx, color ->
                     Box(
-                        modifier = Modifier.size(32.dp).clip(CircleShape)
-                            .background(if (idx == 0) MaterialTheme.colorScheme.surfaceVariant else color)
-                            .clickable { colorIdx = idx },
-                        contentAlignment = Alignment.Center
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .selectable(
+                                selected = colorIdx == idx,
+                                role = Role.RadioButton,
+                                onClick = { colorIdx = idx },
+                            )
+                            .semantics { contentDescription = "备忘录颜色 ${idx + 1}" },
+                        contentAlignment = Alignment.Center,
                     ) {
-                        if (colorIdx == idx) {
-                            Icon(Icons.Default.Check, null, modifier = Modifier.size(16.dp),
-                                tint = if (idx == 0) MaterialTheme.colorScheme.onSurfaceVariant else Color(0xFFF7F9FC))
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(if (idx == 0) MaterialTheme.colorScheme.surfaceVariant else color),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (colorIdx == idx) {
+                                Icon(Icons.Default.Check, null, modifier = Modifier.size(15.dp),
+                                    tint = if (idx == 0) MaterialTheme.colorScheme.onSurfaceVariant else Color(0xFFF7F9FC))
+                            }
                         }
                     }
                 }
@@ -586,7 +605,7 @@ fun MemoEditor(initial: MemoItem?, onDismiss: () -> Unit, onSave: (MemoItem) -> 
                 Spacer(Modifier.width(8.dp))
                 Box {
                     MochiChip(label = category, selected = true, onClick = { showCategoryMenu = true })
-                    DropdownMenu(expanded = showCategoryMenu, onDismissRequest = { showCategoryMenu = false }) {
+                    QfDropdownMenu(expanded = showCategoryMenu, onDismissRequest = { showCategoryMenu = false }) {
                         memoCategories.filter { it != "全部" }.forEach { cat ->
                             DropdownMenuItem(text = { Text(cat) }, onClick = { category = cat; showCategoryMenu = false })
                         }

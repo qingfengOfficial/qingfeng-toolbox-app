@@ -1,5 +1,6 @@
 package com.toolbox.allinone.automation
 
+import com.toolbox.allinone.ui.theme.QfSurface
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -179,7 +180,7 @@ private fun AutomationRuleCard(rule: AutomationRule, onToggle: (Boolean) -> Unit
         rule.repeatDays.size == 7 -> "每天"
         else -> listOf("一", "二", "三", "四", "五", "六", "日").mapIndexedNotNull { i, text -> if (i + 1 in rule.repeatDays) text else null }.joinToString("、", prefix = "周")
     }
-    ElevatedCard(Modifier.fillMaxWidth(), colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+    QfSurface(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.NotificationsActive, null, tint = MaterialTheme.colorScheme.primary)

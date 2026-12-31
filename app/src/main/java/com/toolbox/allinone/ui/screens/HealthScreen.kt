@@ -158,7 +158,7 @@ fun StepCounterTab() {
             }
         }
         item {
-            Card(Modifier.fillMaxWidth()) {
+            QfSurface(modifier = Modifier.fillMaxWidth()) {
                 ListItem(
                     leadingContent = { Icon(if (running) Icons.Default.PauseCircle else Icons.Default.PlayCircle, null) },
                     headlineContent = { Text(if (running) "正在计步" else "开始记录") },
@@ -180,16 +180,16 @@ fun StepCounterTab() {
             }
         }
         item {
-            Card(Modifier.fillMaxWidth()) {
+            QfSurface(modifier = Modifier.fillMaxWidth()) {
                 ListItem(
                     leadingContent = { Icon(Icons.Default.Flag, null) },
                     headlineContent = { Text("每日目标") },
                     supportingContent = { Text("每次调整 1000 步") },
                     trailingContent = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(onClick = { goal = (goal - 1000).coerceAtLeast(1000) }) { Icon(Icons.Default.Remove, null) }
+                            IconButton(onClick = { goal = (goal - 1000).coerceAtLeast(1000) }) { Icon(Icons.Default.Remove, "减少目标步数") }
                             Text("$goal", fontWeight = FontWeight.SemiBold)
-                            IconButton(onClick = { goal += 1000 }) { Icon(Icons.Default.Add, null) }
+                            IconButton(onClick = { goal += 1000 }) { Icon(Icons.Default.Add, "增加目标步数") }
                         }
                     }
                 )
@@ -240,7 +240,7 @@ fun WaterTrackerTab() {
     val progress = (cups.toFloat() / goal.coerceAtLeast(1)).coerceIn(0f, 1f)
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Card(Modifier.fillMaxWidth()) {
+            QfSurface(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.WaterDrop, null, tint = MaterialTheme.colorScheme.primary)
@@ -273,7 +273,7 @@ fun WaterTrackerTab() {
             }
         }
         item {
-            Card(Modifier.fillMaxWidth()) {
+            QfSurface(modifier = Modifier.fillMaxWidth()) {
                 ListItem(
                     leadingContent = { Icon(Icons.Default.NotificationsNone, null) },
                     headlineContent = { Text("饮水提醒") },
@@ -307,7 +307,7 @@ fun WaterTrackerTab() {
             }
         }
         item {
-            Card(Modifier.fillMaxWidth()) {
+            QfSurface(modifier = Modifier.fillMaxWidth()) {
                 ListItem(
                     leadingContent = { Icon(Icons.Default.Flag, null) },
                     headlineContent = { Text("每日目标") },
@@ -340,7 +340,7 @@ fun SleepTrackerTab() {
     }
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Card(Modifier.fillMaxWidth()) {
+            QfSurface(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Bedtime, null, tint = MaterialTheme.colorScheme.primary)
@@ -365,7 +365,7 @@ fun SleepTrackerTab() {
             }
         }
         item {
-            Card(Modifier.fillMaxWidth()) {
+            QfSurface(modifier = Modifier.fillMaxWidth()) {
                 ListItem(
                     leadingContent = { Icon(Icons.Default.Schedule, null) },
                     headlineContent = { Text("睡眠时长") },
@@ -404,7 +404,7 @@ fun BmiCalculatorTab() {
     }
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Card(Modifier.fillMaxWidth()) {
+            QfSurface(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("BMI", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     MochiTextField(
@@ -425,7 +425,7 @@ fun BmiCalculatorTab() {
             }
         }
         item {
-            Card(Modifier.fillMaxWidth()) {
+            QfSurface(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Text(
                         bmi?.let { "BMI %.1f".format(it) } ?: "请输入有效数据",

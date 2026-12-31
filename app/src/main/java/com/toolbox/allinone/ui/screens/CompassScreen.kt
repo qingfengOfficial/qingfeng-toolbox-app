@@ -1,5 +1,6 @@
 package com.toolbox.allinone.ui.screens
 
+import com.toolbox.allinone.ui.theme.QfSurface
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -565,7 +566,7 @@ private fun WaitingSensorCard() {
 // ── No-sensor fallback ────────────────────────────────────────────
 @Composable
 private fun NoSensorCard() {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    QfSurface(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -634,7 +635,7 @@ private fun InfoChip(
     modifier: Modifier = Modifier,
     icon: androidx.compose.ui.graphics.vector.ImageVector? = null
 ) {
-    ElevatedCard(modifier = modifier) {
+    QfSurface(modifier = modifier) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()

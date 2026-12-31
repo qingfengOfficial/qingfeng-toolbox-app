@@ -1,5 +1,6 @@
 package com.toolbox.allinone.texttools
 
+import com.toolbox.allinone.ui.theme.QfSurface
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -174,7 +175,7 @@ fun DictionaryScreen(onBack: () -> Unit) {
             }
             error?.let { msg ->
                 item {
-                    Card(Modifier.fillMaxWidth()) {
+                    QfSurface(modifier = Modifier.fillMaxWidth()) {
                         Text(msg, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(14.dp))
                     }
                 }
@@ -190,7 +191,7 @@ fun DictionaryScreen(onBack: () -> Unit) {
             if (r != null && !loading) {
                 if (r.count == 0) {
                     item {
-                        Card(Modifier.fillMaxWidth()) {
+                        QfSurface(modifier = Modifier.fillMaxWidth()) {
                             Text(
                                 "没有找到与「${r.query}」匹配的词条。可以切换上方分类，或尝试更短的关键词。",
                                 modifier = Modifier.padding(15.dp),
@@ -263,7 +264,7 @@ private fun ExpandableBody(text: String, modifier: Modifier = Modifier, collapse
 
 @Composable
 private fun EnCard(entry: EnEntry) {
-    Card(Modifier.fillMaxWidth()) {
+    QfSurface(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(entry.word, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
@@ -290,7 +291,7 @@ private fun EnCard(entry: EnEntry) {
 
 @Composable
 private fun HanziCard(entry: HanziEntry) {
-    Card(Modifier.fillMaxWidth()) {
+    QfSurface(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(entry.word, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
@@ -311,7 +312,7 @@ private fun HanziCard(entry: HanziEntry) {
 
 @Composable
 private fun CiCard(entry: CiEntry) {
-    Card(Modifier.fillMaxWidth()) {
+    QfSurface(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(entry.word, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (entry.pinyin.isNotBlank()) Text(entry.pinyin, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
@@ -322,7 +323,7 @@ private fun CiCard(entry: CiEntry) {
 
 @Composable
 private fun IdiomCard(entry: IdiomEntry) {
-    Card(Modifier.fillMaxWidth()) {
+    QfSurface(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(entry.word, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (entry.pinyin.isNotBlank()) Text(entry.pinyin, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
@@ -335,7 +336,7 @@ private fun IdiomCard(entry: IdiomEntry) {
 
 @Composable
 private fun XhyCard(entry: XhyEntry) {
-    Card(Modifier.fillMaxWidth()) {
+    QfSurface(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(entry.riddle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             Text("—— ${entry.answer}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)

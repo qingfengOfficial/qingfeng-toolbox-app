@@ -706,7 +706,7 @@ fun PebbleRatingDemo(modifier: Modifier = Modifier) {
             val scale = if (i == popped) pop.value else 1f
             Box(
                 Modifier
-                    .size(38.dp)
+                    .size(44.dp)
                     .graphicsLayer { scaleX = scale; scaleY = scale }
                     .clip(CircleShape)
                     .background(if (selected) scheme.primary else scheme.surfaceVariant)

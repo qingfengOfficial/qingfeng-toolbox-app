@@ -430,7 +430,7 @@ fun CalendarScreen() {
 
         // 选中日期详情卡
         item {
-            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            QfSurface(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(20.dp)) {
                     val dayOfWeek = arrayOf("星期日","星期一","星期二","星期三","星期四","星期五","星期六")
                     val cal = Calendar.getInstance().apply { set(year, month - 1, safeSelectedDay) }
@@ -557,7 +557,7 @@ fun CalendarScreen() {
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     selectedEvents.forEach { event ->
-                        ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                        QfSurface(modifier = Modifier.fillMaxWidth()) {
                             Row(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
                                     Icon(Icons.Default.Event, null, modifier = Modifier.padding(8.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
@@ -595,7 +595,7 @@ fun CalendarScreen() {
                 Text("本月节日", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             }
             item {
-                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                QfSurface(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         monthFestivals.forEachIndexed { idx, (day, festival) ->
                             Row(
@@ -631,7 +631,7 @@ private fun CalendarDateCalculatorCard() {
     val resultDate = remember(baseDate, offsetText) {
         offsetText.trim().toLongOrNull()?.let { runCatching { baseDate.plusDays(it) }.getOrNull() }
     }
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    QfSurface(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("日期计算", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text("两个日期相差天数", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

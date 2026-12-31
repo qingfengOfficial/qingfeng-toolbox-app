@@ -2,6 +2,7 @@
 
 package com.toolbox.allinone.media.onlinecinema
 
+import com.toolbox.allinone.ui.theme.QfDropdownMenu
 import android.app.Activity
 import android.media.AudioManager
 import android.app.PictureInPictureParams
@@ -56,7 +57,6 @@ import com.toolbox.allinone.ui.theme.QfButton as Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -793,7 +793,7 @@ fun OnlineCinemaPlayerScreen(
                             Icon(Icons.Default.MoreVert, "更多播放选项", tint = Color.White)
                         }
                     }
-                    DropdownMenu(expanded = moreMenuOpen, onDismissRequest = { moreMenuOpen = false }) {
+                    QfDropdownMenu(expanded = moreMenuOpen, onDismissRequest = { moreMenuOpen = false }) {
                         if (!live) {
                             DropdownMenuItem(
                                 text = { Text("切换倍速 · 当前 ${if (holdSpeed) "2x" else "${speed}x".replace(".0x", "x")}") },
@@ -870,7 +870,7 @@ fun OnlineCinemaPlayerScreen(
                             )
                         }
                     }
-                    DropdownMenu(expanded = sleepMenu, onDismissRequest = { sleepMenu = false }) {
+                    QfDropdownMenu(expanded = sleepMenu, onDismissRequest = { sleepMenu = false }) {
                         listOf(0 to "关闭定时", 15 to "15 分钟", 30 to "30 分钟", 60 to "60 分钟").forEach { (minutes, label) ->
                             DropdownMenuItem(
                                 text = { Text(label) },

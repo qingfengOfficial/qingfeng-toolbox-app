@@ -1631,22 +1631,6 @@ internal fun CinemaLiveHistoryCard(
                     CinemaOnAirPulse(color = Color(0xFFFF8A80))
                     Spacer(Modifier.width(4.dp))
                     Text("直播", color = Color(0xFFFF8A80), fontSize = 8.5.sp, lineHeight = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp)
-                    Spacer(Modifier.weight(1f))
-                    Box(
-                        Modifier
-                            .size(24.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.10f))
-                            .clickable(onClick = onRemove),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            Icons.Default.Close,
-                            contentDescription = "移除 ${history.name} 直播记录",
-                            tint = Color.White.copy(alpha = 0.72f),
-                            modifier = Modifier.size(12.dp),
-                        )
-                    }
                 }
                 Spacer(Modifier.weight(1f))
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -1675,6 +1659,30 @@ internal fun CinemaLiveHistoryCard(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color(0xFF9CC4FF), modifier = Modifier.size(13.dp))
                     Text("继续观看", color = Color(0xFF9CC4FF), fontSize = 9.5.sp, lineHeight = 13.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+            // 44dp 透明热区叠在卡片右上角，视觉圆点仍为 24dp，避免小按钮误触/难点。
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 2.dp, end = 2.dp)
+                    .size(44.dp)
+                    .clickable(onClick = onRemove),
+                contentAlignment = Alignment.TopEnd,
+            ) {
+                Box(
+                    Modifier
+                        .size(24.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.10f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Default.Close,
+                        contentDescription = "移除 ${history.name} 直播记录",
+                        tint = Color.White.copy(alpha = 0.72f),
+                        modifier = Modifier.size(12.dp),
+                    )
                 }
             }
         }

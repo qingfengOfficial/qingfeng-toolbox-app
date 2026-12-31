@@ -1,5 +1,6 @@
 package com.toolbox.allinone.imageviewer
 
+import com.toolbox.allinone.ui.theme.QfDropdownMenu
 import com.toolbox.allinone.ui.QfTypedRoute
 import com.toolbox.allinone.ui.navigateTyped
 
@@ -42,7 +43,6 @@ import androidx.compose.material.icons.filled.SaveAlt
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import com.toolbox.allinone.ui.theme.QfHorizontalDivider as HorizontalDivider
 import androidx.compose.material3.Icon
@@ -245,7 +245,7 @@ fun ImageViewerScreen(navController: NavController, uri: Uri) {
                     IconButton(onClick = { menuVisible = true }) {
                         Icon(Icons.Default.MoreVert, "更多", tint = Color.White)
                     }
-                    DropdownMenu(expanded = menuVisible, onDismissRequest = { menuVisible = false }) {
+                    QfDropdownMenu(expanded = menuVisible, onDismissRequest = { menuVisible = false }) {
                         DropdownMenuItem(
                             text = { Text("分享") },
                             leadingIcon = { Icon(Icons.Default.Share, null) },

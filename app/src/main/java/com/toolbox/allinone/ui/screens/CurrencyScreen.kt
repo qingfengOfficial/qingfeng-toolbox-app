@@ -497,7 +497,14 @@ private fun CurrencySelector(
             trailing = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
             clearButton = false,
         )
-        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { onExpandedChange(false) }) {
+        ExposedDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { onExpandedChange(false) },
+            shape = com.toolbox.allinone.ui.theme.QfPopupDefaults.dialogShape,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            tonalElevation = 4.dp,
+            shadowElevation = 12.dp,
+        ) {
             currencyCodes.forEach { (code, display) ->
                 DropdownMenuItem(
                     text = { Text("$code · $display") },

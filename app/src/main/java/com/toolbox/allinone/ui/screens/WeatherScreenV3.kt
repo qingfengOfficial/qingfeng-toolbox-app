@@ -2215,7 +2215,7 @@ private fun WeatherScreenV3Content(previewData: WeatherData? = null, previewStar
 private fun HeroCircleAction(onClick: () -> Unit, enabled: Boolean = true, content: @Composable () -> Unit) {
     Box(
         Modifier
-            .size(38.dp)
+            .size(44.dp)
             .clip(CircleShape)
             .background(Color.White.copy(alpha = .10f))
             .border(1.dp, Color.White.copy(alpha = .16f), CircleShape)
@@ -4396,11 +4396,11 @@ private fun CityChip(
         colors = CardDefaults.cardColors(containerColor = container),
         border = BorderStroke(1.dp, edge),
         modifier = Modifier
-            .height(36.dp)
+            .height(44.dp)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
     ) {
         Row(
-            Modifier.padding(start = 13.dp, end = if (onRemove != null) 4.dp else 13.dp),
+            Modifier.padding(start = 13.dp, end = if (onRemove != null) 0.dp else 13.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -4413,7 +4413,7 @@ private fun CityChip(
             )
             if (onRemove != null) {
                 Box(
-                    Modifier.size(32.dp).clickable(onClick = onRemove),
+                    Modifier.size(44.dp).clickable(onClick = onRemove),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(

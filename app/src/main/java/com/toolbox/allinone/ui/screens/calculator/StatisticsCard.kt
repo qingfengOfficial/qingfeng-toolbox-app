@@ -1,5 +1,6 @@
 package com.toolbox.allinone.ui.screens.calculator
 
+import com.toolbox.allinone.ui.theme.QfSurface
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,7 +33,7 @@ fun StatisticsCard() {
     var input by remember { mutableStateOf("1, 2, 3, 4, 5") }
     val result = remember(input) { runCatching { StatisticsEngine.analyze(input) } }
 
-    Card(Modifier.fillMaxWidth()) {
+    QfSurface(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Text(

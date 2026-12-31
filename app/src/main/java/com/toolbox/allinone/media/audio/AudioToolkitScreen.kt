@@ -1,5 +1,6 @@
 package com.toolbox.allinone.media.audio
 
+import com.toolbox.allinone.ui.theme.QfSurface
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
@@ -251,7 +252,7 @@ fun AudioToolkitScreen(navController: NavController) {
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Card(Modifier.fillMaxWidth()) {
+            QfSurface(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.MusicNote, null, tint = MaterialTheme.colorScheme.primary)
@@ -302,7 +303,7 @@ fun AudioToolkitScreen(navController: NavController) {
                 }
             }
 
-            Card(Modifier.fillMaxWidth()) {
+            QfSurface(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("处理方式", fontWeight = FontWeight.Bold)
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -319,7 +320,7 @@ fun AudioToolkitScreen(navController: NavController) {
             }
 
             if (operation == AudioToolkitEngine.Operation.TRIM) {
-                Card(Modifier.fillMaxWidth()) {
+                QfSurface(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("截取范围", fontWeight = FontWeight.Bold)
                         Text(
@@ -346,7 +347,7 @@ fun AudioToolkitScreen(navController: NavController) {
             }
 
             if (operation == AudioToolkitEngine.Operation.SPEED) {
-                Card(Modifier.fillMaxWidth()) {
+                QfSurface(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("变速倍率", fontWeight = FontWeight.Bold)
                         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -364,7 +365,7 @@ fun AudioToolkitScreen(navController: NavController) {
             }
 
             if (operation == AudioToolkitEngine.Operation.FADE) {
-                Card(Modifier.fillMaxWidth()) {
+                QfSurface(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("淡入淡出时长", fontWeight = FontWeight.Bold)
                         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -381,7 +382,7 @@ fun AudioToolkitScreen(navController: NavController) {
                 }
             }
 
-            Card(Modifier.fillMaxWidth()) {
+            QfSurface(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Text("输出格式", fontWeight = FontWeight.Bold)
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -450,7 +451,7 @@ fun AudioToolkitScreen(navController: NavController) {
             }
 
             outputFile?.let { file ->
-                Card(Modifier.fillMaxWidth()) {
+                QfSurface(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.CheckCircle, null, tint = MaterialTheme.colorScheme.primary)

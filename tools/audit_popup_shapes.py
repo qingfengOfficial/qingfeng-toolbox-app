@@ -7,6 +7,9 @@
 2. ModalBottomSheet：必须显式使用 QfPopupDefaults.sheetShape（仅上圆角）。
 3. 自定义 Dialog（占满宽度的网页/详情浮层）：外层 Surface 必须使用
    QfPopupDefaults.dialogShape；全屏检测遮罩不作为方框弹窗。
+4. DropdownMenu：只允许在 ui/theme/QfPopupMenu.kt 的 QfDropdownMenu 包装内出现，
+   所有页面必须走 QfDropdownMenu（统一 QfPopupDefaults.dialogShape）。
+5. ExposedDropdownMenu：必须显式使用 QfPopupDefaults.dialogShape（货币选择等锚定菜单）。
 
 退出码 0 表示全部通过；1 表示存在违规，并打印文件:行号。
 """
@@ -18,7 +21,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1] / "app/src/main/java/com/toolbox/allinone"
 CALL_RE = re.compile(r"\b(AlertDialog|ModalBottomSheet|DatePickerDialog|TimePickerDialog|Dialog)\s*\(")
+MENU_RE = re.compile(r"(?<![A-Za-z0-9_])DropdownMenu\s*\(")
+EXPOSED_MENU_RE = re.compile(r"(?<![A-Za-z0-9_])ExposedDropdownMenu\s*\(")
 FULLSCREEN_WHITELIST = {"ui/screens/PhoneLabScreen.kt", "ui/screens/WeatherMapFullScreenV3.kt"}
+MENU_WRAPPER_WHITELIST = {"ui/theme/QfPopupMenu.kt"}
 
 
 def strip_comments(src: str) -> str:
@@ -150,9 +156,21 @@ def main() -> int:
         return 2
     violations: list[str] = []
     counts = {"AlertDialog": 0, "ModalBottomSheet": 0, "DatePickerDialog": 0, "TimePickerDialog": 0, "Dialog": 0}
+    menu_counts = {"DropdownMenu": 0, "ExposedDropdownMenu": 0}
     for path in sorted(ROOT.rglob("*.kt")):
         rel = path.relative_to(ROOT).as_posix()
         src = strip_comments(path.read_text(encoding="utf-8", errors="ignore"))
+        for match in MENU_RE.finditer(src):
+            menu_counts["DropdownMenu"] += 1
+            line = src.count("\n", 0, match.start()) + 1
+            if rel not in MENU_WRAPPER_WHITELIST:
+                violations.append(f"{rel}:{line} 原生 DropdownMenu 未走 QfDropdownMenu，弹层圆角会退回方角")
+        for match in EXPOSED_MENU_RE.finditer(src):
+            menu_counts["ExposedDropdownMenu"] += 1
+            line = src.count("\n", 0, match.start()) + 1
+            params = top_level_params(call_body(src, match.end() - 1))
+            if "QfPopupDefaults.dialogShape" not in params.get("shape", ""):
+                violations.append(f"{rel}:{line} ExposedDropdownMenu 未使用 QfPopupDefaults.dialogShape")
         for match in CALL_RE.finditer(src):
             kind = match.group(1)
             counts[kind] += 1
@@ -184,13 +202,15 @@ def main() -> int:
           f"ModalBottomSheet {counts['ModalBottomSheet']} 个，"
           f"DatePickerDialog {counts['DatePickerDialog']} 个，"
           f"TimePickerDialog {counts['TimePickerDialog']} 个，"
-          f"Dialog {counts['Dialog']} 个")
+          f"Dialog {counts['Dialog']} 个，"
+          f"DropdownMenu {menu_counts['DropdownMenu']} 个，"
+          f"ExposedDropdownMenu {menu_counts['ExposedDropdownMenu']} 个")
     if violations:
         print(f"违规 {len(violations)} 处：")
         for item in violations:
             print(" - " + item)
         return 1
-    print("通过：弹窗外层圆角均符合 QfPopupDefaults 规范。")
+    print("通过：弹窗外层圆角与下拉菜单均符合 QfPopupDefaults 规范。")
     return 0
 
 

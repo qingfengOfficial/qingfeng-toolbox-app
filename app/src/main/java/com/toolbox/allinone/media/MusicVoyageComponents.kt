@@ -578,7 +578,7 @@ fun MusicVoyageMiniPlayer(
                 val toggleSource = remember { MutableInteractionSource() }
                 Box(
                     Modifier
-                        .size(38.dp)
+                        .size(44.dp)
                         .clip(CircleShape)
                         .background(accent)
                         .clickable(interactionSource = toggleSource, indication = null, onClick = onToggle),

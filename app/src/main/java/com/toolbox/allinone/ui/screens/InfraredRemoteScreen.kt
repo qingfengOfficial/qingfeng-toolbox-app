@@ -1,4 +1,5 @@
 package com.toolbox.allinone.ui.screens
+import com.toolbox.allinone.ui.theme.QfSurface
 import com.toolbox.allinone.ui.theme.QfTopAppBar
 
 import android.net.Uri
@@ -159,7 +160,7 @@ fun InfraredRemoteScreen(navController: NavController) {
                     placeholder = "搜索本地遥控器 / 品牌 / 类型",
                     singleLine = true,
                     leading = { Icon(Icons.Default.Search, null) },
-                    trailing = { if (search.isNotEmpty()) IconButton({ search = "" }) { Icon(Icons.Default.Clear, null) } },
+                    trailing = { if (search.isNotEmpty()) IconButton({ search = "" }) { Icon(Icons.Default.Clear, "清空搜索") } },
                     clearButton = false,
                 )
                 if (selected == null) {
@@ -210,7 +211,7 @@ fun InfraredRemoteScreen(navController: NavController) {
                         items(visibleControllers, key = { it.id }) { controller -> ControllerCard(controller, onClick = { selected = controller }) }
                         if (visibleControllers.isEmpty()) {
                             item {
-                                ElevatedCard(Modifier.fillMaxWidth()) {
+                                QfSurface(modifier = Modifier.fillMaxWidth()) {
                                     Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                         Icon(Icons.Default.SettingsRemote, null, Modifier.size(42.dp), tint = MaterialTheme.colorScheme.primary)
                                         Spacer(Modifier.height(8.dp))
@@ -612,7 +613,7 @@ private fun XiaomiFuncBtn(label: String, key: RemoteKeyEntity?, onSend: (RemoteK
 
 @Composable
 private fun ControllerCard(item: RemoteControllerEntity, onClick: () -> Unit) {
-    ElevatedCard(onClick = onClick, Modifier.fillMaxWidth()) {
+    QfSurface(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(deviceIcon(item.deviceType), null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(12.dp))

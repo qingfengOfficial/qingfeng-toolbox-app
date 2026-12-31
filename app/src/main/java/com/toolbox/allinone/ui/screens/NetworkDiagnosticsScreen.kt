@@ -1,5 +1,6 @@
 package com.toolbox.allinone.ui.screens
 
+import com.toolbox.allinone.ui.theme.QfSurface
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -519,7 +520,7 @@ private fun SummaryTile(label: String, value: String, color: Color, modifier: Mo
 
 @Composable
 private fun ResultCard(result: NetworkProbeResult) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    QfSurface(modifier = Modifier.fillMaxWidth()) {
         Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.Top) {
             Icon(
                 if (result.success) Icons.Default.CheckCircle else Icons.Default.Error,
@@ -552,7 +553,7 @@ private fun ResultCard(result: NetworkProbeResult) {
 
 @Composable
 private fun DnsResultCard(dns: DnsQueryResult) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    QfSurface(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -759,7 +760,7 @@ private fun IpSubnetPanel() {
                 }
             }
 
-            Card(modifier = Modifier.fillMaxWidth()) {
+            QfSurface(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text("子网详情", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(4.dp))

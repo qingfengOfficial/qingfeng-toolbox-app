@@ -1,4 +1,5 @@
 package com.toolbox.allinone.ui.screens
+import com.toolbox.allinone.ui.theme.QfSurface
 import com.toolbox.allinone.ui.theme.QfTopAppBar
 
 import android.Manifest
@@ -448,7 +449,7 @@ private fun QRGeneratorTab(context: android.content.Context) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 qrBitmap?.let { bitmap ->
                     Spacer(Modifier.height(16.dp))
-                    ElevatedCard(modifier = Modifier.size(250.dp)) {
+                    QfSurface(modifier = Modifier.size(250.dp)) {
                         Image(bitmap.asImageBitmap(), "已校验二维码", Modifier.fillMaxSize().padding(14.dp))
                     }
                     Spacer(Modifier.height(8.dp))

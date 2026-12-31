@@ -2,6 +2,7 @@
 
 package com.toolbox.allinone.ui.screens
 
+import com.toolbox.allinone.ui.theme.QfDropdownMenu
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -35,7 +36,6 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.SwapVert
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -347,7 +347,7 @@ fun ConverterScreen(navController: NavController) {
                 }
             }
             item {
-                MochiListCard(modifier = Modifier.fillMaxWidth()) {
+                MochiListCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         Text("从", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         UnitPicker(category.units, fromIndex) { fromIndex = it }
@@ -381,7 +381,7 @@ fun ConverterScreen(navController: NavController) {
                 }
             }
             item {
-                MochiListCard(modifier = Modifier.fillMaxWidth()) {
+                MochiListCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("结果", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Row(verticalAlignment = Alignment.Bottom) {
@@ -431,7 +431,7 @@ fun ConverterScreen(navController: NavController) {
                 QfSectionHeader("常用参考", "以「${fromUnit.name}」为基准")
             }
             item {
-                MochiListCard(modifier = Modifier.fillMaxWidth()) {
+                MochiListCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         listOf(1.0, 10.0, 100.0, 1000.0).forEach { base ->
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -533,10 +533,12 @@ private fun UnitPicker(units: List<UnitDef>, selected: Int, onSelect: (Int) -> U
                 Icon(Icons.Default.ArrowDropDown, "选择单位", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        DropdownMenu(
+        QfDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            modifier = Modifier.fillMaxWidth(0.92f)
+            modifier = Modifier.fillMaxWidth(0.92f),
+            minWidth = 0.dp,
+            fillWidth = true,
         ) {
             units.forEachIndexed { index, unit ->
                 DropdownMenuItem(

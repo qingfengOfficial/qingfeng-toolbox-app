@@ -1,5 +1,6 @@
 package com.toolbox.allinone.media
 
+import com.toolbox.allinone.ui.theme.QfSurface
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -192,7 +193,7 @@ fun CollageMakerScreen(onBack: () -> Unit) {
                 eyebrow = "拼图 · 开源移植",
             )
 
-            Card(Modifier.fillMaxWidth()) {
+            QfSurface(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("1. 选择图片", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
@@ -219,7 +220,7 @@ fun CollageMakerScreen(onBack: () -> Unit) {
             }
 
             if (imageUris.isNotEmpty()) {
-                Card(Modifier.fillMaxWidth()) {
+                QfSurface(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("2. 选择模板", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
@@ -262,7 +263,7 @@ fun CollageMakerScreen(onBack: () -> Unit) {
             }
 
             if (imageUris.isNotEmpty()) {
-                Card(Modifier.fillMaxWidth()) {
+                QfSurface(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         Text("3. 画布与样式", fontWeight = FontWeight.Bold)
                         Row(
@@ -318,7 +319,7 @@ fun CollageMakerScreen(onBack: () -> Unit) {
                     }
                 }
 
-                Card(Modifier.fillMaxWidth()) {
+                QfSurface(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("4. 拼图预览", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
@@ -408,7 +409,7 @@ fun CollageMakerScreen(onBack: () -> Unit) {
                     }
                 }
             } else {
-                Card(Modifier.fillMaxWidth()) {
+                QfSurface(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("拼图支持能力", fontWeight = FontWeight.Bold)
                         listOf(

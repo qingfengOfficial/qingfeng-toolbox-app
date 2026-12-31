@@ -1,5 +1,6 @@
 package com.toolbox.allinone.filetools.cloud
 
+import com.toolbox.allinone.ui.theme.QfDropdownMenu
 import com.toolbox.allinone.ui.theme.QfWavyProgress
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -43,7 +44,6 @@ import androidx.compose.material3.AlertDialog
 import com.toolbox.allinone.ui.theme.QfButton as Button
 import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.Divider
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -560,7 +560,7 @@ private fun CloudEntryRow(
             }
             Box {
                 IconButton(onClick = onMenu) { Icon(Icons.Default.MoreVert, contentDescription = "更多操作") }
-                DropdownMenu(expanded = menuExpanded, onDismissRequest = onDismissMenu) {
+                QfDropdownMenu(expanded = menuExpanded, onDismissRequest = onDismissMenu) {
                     if (entry.isFolder || entry.hasContent) DropdownMenuItem(text = { Text(if (entry.isFolder) "打包下载文件夹" else "下载到本机") }, onClick = { onDismissMenu(); onDownload() }, leadingIcon = { Icon(Icons.Default.CloudDownload, null) })
                     if (canEdit) {
                         DropdownMenuItem(text = { Text("重命名") }, onClick = onRename, leadingIcon = { Icon(Icons.Default.Edit, null) })

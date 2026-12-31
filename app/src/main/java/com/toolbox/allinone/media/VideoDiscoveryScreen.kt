@@ -1,5 +1,6 @@
 package com.toolbox.allinone.media
 
+import com.toolbox.allinone.ui.theme.QfSurface
 import com.toolbox.allinone.ui.theme.QfWavyLoadingProgress
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
@@ -237,7 +238,7 @@ internal fun VideoDiscoveryScreen(
 
         if (cmsSources.isEmpty()) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) {
+                QfSurface(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.Explore, null, tint = MaterialTheme.colorScheme.primary)
@@ -259,7 +260,7 @@ internal fun VideoDiscoveryScreen(
         }
 
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
+            QfSurface(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.FilterList, null, tint = MaterialTheme.colorScheme.primary)
@@ -428,7 +429,7 @@ internal fun VideoDiscoveryScreen(
 
         if (!loading && entries.isEmpty()) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) {
+                QfSurface(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(
                             error ?: "当前筛选没有结果。",

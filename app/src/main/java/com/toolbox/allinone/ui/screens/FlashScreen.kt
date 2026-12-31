@@ -1,4 +1,5 @@
 package com.toolbox.allinone.ui.screens
+import com.toolbox.allinone.ui.theme.QfSurface
 import com.toolbox.allinone.ui.theme.QfTopAppBar
 
 import android.app.Activity
@@ -235,7 +236,7 @@ fun FlashScreen(navController: NavController) {
                         textAlign = TextAlign.Center
                     )
 
-                    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                    QfSurface(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text("发光模式", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                             Row(
@@ -315,7 +316,7 @@ fun FlashScreen(navController: NavController) {
                     Text("打开屏幕白光")
                 }
 
-                MochiListCard(modifier = Modifier.fillMaxWidth()) {
+                MochiListCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("提示", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                         Text(

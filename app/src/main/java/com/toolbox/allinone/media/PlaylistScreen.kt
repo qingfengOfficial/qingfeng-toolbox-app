@@ -170,7 +170,7 @@ fun PlaylistListScreen(navController: NavController, showTopBar: Boolean = true)
             ) {
                 Box(
                     Modifier
-                        .size(40.dp)
+                        .size(44.dp)
                         .border(1.dp, musicUiLine(dark), CircleShape)
                         .clickable { navController.popBackStack() },
                     contentAlignment = Alignment.Center,

@@ -1,5 +1,6 @@
 package com.toolbox.allinone.media.videotools
 
+import com.toolbox.allinone.ui.theme.QfSurface
 import com.toolbox.allinone.ui.theme.QfWavyLoadingProgress
 import com.toolbox.allinone.ui.theme.QfWavyProgress
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -401,7 +402,7 @@ fun VideoToolkitScreen(navController: NavController) {
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Card(Modifier.fillMaxWidth()) {
+            QfSurface(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Movie, null, tint = MaterialTheme.colorScheme.primary)
@@ -435,7 +436,7 @@ fun VideoToolkitScreen(navController: NavController) {
             }
 
             if (prepared == null) {
-                Card(Modifier.fillMaxWidth()) {
+                QfSurface(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(Icons.Default.Movie, null, tint = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.height(8.dp))
@@ -464,7 +465,7 @@ fun VideoToolkitScreen(navController: NavController) {
             }
             Text(operation.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-            Card(Modifier.fillMaxWidth()) {
+            QfSurface(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     when (operation) {
                         VideoToolkitEngine.Operation.COMPRESS -> {
@@ -1031,7 +1032,7 @@ fun VideoToolkitScreen(navController: NavController) {
             }
 
             if (running) {
-                Card(Modifier.fillMaxWidth()) {
+                QfSurface(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         QfWavyProgress(
                             progress = { progress.coerceIn(0f, 1f) },

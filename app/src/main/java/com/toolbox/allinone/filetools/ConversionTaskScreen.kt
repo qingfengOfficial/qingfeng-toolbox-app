@@ -1,5 +1,6 @@
 package com.toolbox.allinone.filetools
 
+import com.toolbox.allinone.ui.theme.QfSurface
 import androidx.compose.foundation.layout.height
 import com.toolbox.allinone.ui.theme.QfWavyLoadingProgress
 import com.toolbox.allinone.ui.theme.QfWavyProgress
@@ -81,7 +82,7 @@ fun ConversionTaskScreen(navController: NavController) {
                 }
             } else {
                 items(tasks, key = { it.id }) { task ->
-                    Card(Modifier.fillMaxWidth()) {
+                    QfSurface(modifier = Modifier.fillMaxWidth()) {
                         Column(
                             Modifier.padding(14.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)

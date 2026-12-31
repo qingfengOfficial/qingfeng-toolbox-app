@@ -1653,7 +1653,7 @@ private fun ReaderScreenContent(
                                 chapterError = null
                                 openRemoteChapter(retryIndex)
                             }) { Text("重试本章") }
-                            IconButton(onClick = { chapterError = null; failedChapterIndex = -1 }) { Icon(Icons.Default.Close, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onErrorContainer) }
+                            IconButton(onClick = { chapterError = null; failedChapterIndex = -1 }) { Icon(Icons.Default.Close, "关闭错误提示", modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onErrorContainer) }
                         }
                     }
                 }
@@ -2989,7 +2989,7 @@ private fun ReaderNavSearch(query: String, onQueryChange: (String) -> Unit) {
         if (query.isNotEmpty()) {
             Box(
                 Modifier
-                    .size(36.dp)
+                    .size(44.dp)
                     .clip(CircleShape)
                     .clickable { onQueryChange("") },
                 contentAlignment = Alignment.Center,

@@ -1,5 +1,6 @@
 package com.toolbox.allinone.filetools
 
+import com.toolbox.allinone.ui.theme.QfDropdownMenu
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -65,7 +66,6 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.Unarchive
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -237,7 +237,7 @@ internal fun MtBrowserTopBar(
                 IconButton(onClick = onKebab, modifier = Modifier.size(46.dp)) {
                     Icon(Icons.Default.MoreVert, contentDescription = "更多", tint = p.onTopBar, modifier = Modifier.size(24.dp))
                 }
-                DropdownMenu(expanded = menuExpanded, onDismissRequest = onMenuDismiss) {
+                QfDropdownMenu(expanded = menuExpanded, onDismissRequest = onMenuDismiss) {
                     menuContent()
                 }
             }
@@ -585,7 +585,7 @@ internal fun MtBrowserBottomBar(
                         modifier = Modifier.fillMaxWidth(),
                         onClick = { showAddMenu = true },
                     )
-                    DropdownMenu(expanded = showAddMenu, onDismissRequest = { showAddMenu = false }) {
+                    QfDropdownMenu(expanded = showAddMenu, onDismissRequest = { showAddMenu = false }) {
                         DropdownMenuItem(
                             text = { Text("新建文件夹") },
                             leadingIcon = { Icon(Icons.Default.CreateNewFolder, null) },
@@ -671,7 +671,7 @@ internal fun MtBrowserBottomBar(
                         modifier = Modifier.fillMaxWidth(),
                         onClick = { showMoreMenu = true },
                     )
-                    DropdownMenu(expanded = showMoreMenu, onDismissRequest = { showMoreMenu = false }) {
+                    QfDropdownMenu(expanded = showMoreMenu, onDismissRequest = { showMoreMenu = false }) {
                         DropdownMenuItem(
                             text = { Text("重命名") },
                             enabled = selectedCount == 1,

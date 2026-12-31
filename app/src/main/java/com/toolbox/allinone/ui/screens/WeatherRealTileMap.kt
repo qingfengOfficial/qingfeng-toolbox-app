@@ -477,7 +477,7 @@ internal fun WeatherRealTileMap(
 private fun TileIconButton(icon: androidx.compose.ui.graphics.vector.ImageVector, contentDescription: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .size(40.dp)
+            .size(44.dp)
             .clip(CircleShape)
             .background(Color(0xFF081C2B).copy(alpha = 0.78f))
             .border(1.dp, Color.White.copy(alpha = 0.26f), CircleShape)

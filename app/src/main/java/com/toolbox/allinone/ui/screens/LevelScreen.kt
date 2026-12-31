@@ -1,4 +1,5 @@
 package com.toolbox.allinone.ui.screens
+import com.toolbox.allinone.ui.theme.QfSurface
 import com.toolbox.allinone.ui.theme.QfTopAppBar
 
 import android.content.Context
@@ -159,7 +160,7 @@ fun LevelScreen(navController: NavController) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            QfSurface(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -252,7 +253,7 @@ fun LevelScreen(navController: NavController) {
             }
 
             if (!hasSensor) {
-                MochiListCard(modifier = Modifier.fillMaxWidth()) {
+                MochiListCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("手动模拟", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                         Text("X 轴倾斜", style = MaterialTheme.typography.labelLarge)
@@ -273,7 +274,7 @@ fun LevelScreen(navController: NavController) {
                 }
             }
 
-            MochiListCard(modifier = Modifier.fillMaxWidth()) {
+            MochiListCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("使用说明", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     Text(

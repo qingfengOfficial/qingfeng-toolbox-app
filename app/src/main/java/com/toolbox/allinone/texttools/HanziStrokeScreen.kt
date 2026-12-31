@@ -1,5 +1,6 @@
 package com.toolbox.allinone.texttools
 
+import com.toolbox.allinone.ui.theme.QfSurface
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
@@ -173,7 +174,7 @@ fun HanziStrokeScreen(onBack: () -> Unit) {
                 eyebrow = "工具 · 离线数据",
             )
 
-            Card(Modifier.fillMaxWidth()) {
+            QfSurface(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     MochiTextField(
                         value = input,
@@ -199,7 +200,7 @@ fun HanziStrokeScreen(onBack: () -> Unit) {
                 }
             }
 
-            Card(Modifier.fillMaxWidth()) {
+            QfSurface(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (loading) {
                         Row(Modifier.fillMaxWidth().height(260.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
@@ -287,7 +288,7 @@ fun HanziStrokeScreen(onBack: () -> Unit) {
 
             val info = dictInfo
             if (info != null) {
-                Card(Modifier.fillMaxWidth()) {
+                QfSurface(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Text("字义（离线词典）", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         if (info.pinyin.isNotBlank()) Text(info.pinyin, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)

@@ -1,4 +1,5 @@
 package com.toolbox.allinone.ui.screens
+import com.toolbox.allinone.ui.theme.QfSurface
 import com.toolbox.allinone.ui.theme.QfTopAppBar
 
 import androidx.compose.foundation.Canvas
@@ -171,7 +172,7 @@ private fun LatencyTestTab() {
             contentPadding = PaddingValues(bottom = 12.dp)
         ) {
             item {
-                MochiListCard(modifier = Modifier.fillMaxWidth()) {
+                MochiListCard(Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(18.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -228,7 +229,7 @@ private fun LatencyTestTab() {
 
             if (successful.size >= 2) {
                 item {
-                    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                    QfSurface(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth().padding(12.dp)) {
                             Text("延迟趋势", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                             Spacer(Modifier.height(6.dp))
@@ -442,7 +443,7 @@ private fun DownloadTestTab() {
             contentPadding = PaddingValues(bottom = 12.dp)
         ) {
             item {
-                MochiListCard(modifier = Modifier.fillMaxWidth()) {
+                MochiListCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("测试大小", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -464,7 +465,7 @@ private fun DownloadTestTab() {
                 }
             }
             item {
-                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                QfSurface(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -522,7 +523,7 @@ private fun DownloadTestTab() {
             }
             if (samples.size >= 2) {
                 item {
-                    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                    QfSurface(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth().padding(12.dp)) {
                             Text("速度曲线 (Mbps)", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                             Spacer(Modifier.height(6.dp))

@@ -1,5 +1,6 @@
 package com.toolbox.allinone.reader
 
+import com.toolbox.allinone.ui.theme.QfSurface
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -188,7 +189,7 @@ private fun ReaderSourceCenterScreenContent(navController: NavController) {
             contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp),
         ) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) {
+                QfSurface(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.SwapHoriz, null, tint = MaterialTheme.colorScheme.primary)

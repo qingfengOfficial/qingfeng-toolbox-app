@@ -1,4 +1,5 @@
 package com.toolbox.allinone.ui.screens
+import com.toolbox.allinone.ui.theme.QfSurface
 import com.toolbox.allinone.ui.theme.QfTopAppBar
 
 import android.content.ClipData
@@ -261,7 +262,7 @@ fun PasswordScreen(navController: NavController) {
             }
 
             item {
-                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                QfSurface(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -340,7 +341,7 @@ fun PasswordScreen(navController: NavController) {
 
             item {
                 val strength = strengthOf(entropy)
-                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                QfSurface(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(7.dp)
@@ -376,7 +377,7 @@ fun PasswordScreen(navController: NavController) {
                     }
                 }
                 items(batch, key = { it }) { value ->
-                    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                    OutlinedCard(Modifier.fillMaxWidth()) {
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically

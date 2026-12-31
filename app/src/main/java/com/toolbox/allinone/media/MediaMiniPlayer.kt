@@ -343,14 +343,14 @@ fun MediaMiniPlayer(
                             )
                         }
                     }
-                    IconButton(onClick = onNext, modifier = Modifier.size(40.dp)) {
+                    IconButton(onClick = onNext, modifier = Modifier.size(44.dp)) {
                         Icon(Icons.Default.FastForward, contentDescription = "下一首", modifier = Modifier.size(20.dp), tint = ink)
                     }
-                    IconButton(onClick = openPlayer, modifier = Modifier.size(40.dp)) {
+                    IconButton(onClick = openPlayer, modifier = Modifier.size(44.dp)) {
                         Icon(Icons.Default.KeyboardArrowUp, contentDescription = "打开播放器", modifier = Modifier.size(22.dp), tint = ink)
                     }
                     // 【用户反馈】关闭按钮：停止播放并收起播放条（stop() 会清空 state.uri，hasMiniPlayer 转 false 自动隐藏）
-                    IconButton(onClick = onClose, modifier = Modifier.size(40.dp)) {
+                    IconButton(onClick = onClose, modifier = Modifier.size(44.dp)) {
                         Icon(Icons.Default.Close, contentDescription = "关闭播放条", modifier = Modifier.size(20.dp), tint = inkMuted)
                     }
                 }

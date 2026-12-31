@@ -1,4 +1,5 @@
 package com.toolbox.allinone.ui.screens
+import com.toolbox.allinone.ui.theme.QfSurface
 import com.toolbox.allinone.ui.theme.QfTopAppBar
 
 import androidx.compose.animation.animateContentSize
@@ -124,7 +125,7 @@ private fun RandomNumberSection() {
         history = (listOf(generated.joinToString(" · ")) + history).take(8)
     }
 
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    QfSurface(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("随机整数", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -227,7 +228,7 @@ private fun DiceSection() {
     var history by remember { mutableStateOf<List<String>>(emptyList()) }
     val sidesOptions = listOf(4, 6, 8, 10, 12, 20)
 
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    QfSurface(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("骰子", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text("骰子数量：${diceCount.toInt()}", style = MaterialTheme.typography.bodySmall)
@@ -314,7 +315,7 @@ private fun CoinSection() {
     var history by remember { mutableStateOf<List<String>>(emptyList()) }
     val total = heads + tails
 
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    QfSurface(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("抛硬币", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text("一次抛 ${flipCount.toInt()} 枚", style = MaterialTheme.typography.bodySmall)
@@ -396,7 +397,7 @@ private fun DrawLotsSection() {
     var history by remember { mutableStateOf<List<String>>(emptyList()) }
     var error by remember { mutableStateOf("") }
 
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    QfSurface(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("抽签 / 决策", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             MochiTextField(
@@ -505,7 +506,7 @@ private fun IdentifierSection() {
         }
     }
 
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    QfSurface(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("唯一标识符生成", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(

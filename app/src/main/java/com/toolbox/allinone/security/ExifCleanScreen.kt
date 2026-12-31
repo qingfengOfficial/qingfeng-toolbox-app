@@ -1,5 +1,6 @@
 package com.toolbox.allinone.security
 
+import com.toolbox.allinone.ui.theme.QfSurface
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -258,7 +259,7 @@ fun ExifCleanScreen(onBack: () -> Unit) {
                 eyebrow = "安全 · 隐私",
             )
 
-            Card(Modifier.fillMaxWidth()) {
+            QfSurface(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("选择图片", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
@@ -286,7 +287,7 @@ fun ExifCleanScreen(onBack: () -> Unit) {
 
             val current = snapshot
             if (current != null) {
-                Card(Modifier.fillMaxWidth()) {
+                QfSurface(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("发现的 EXIF", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
@@ -355,7 +356,7 @@ fun ExifCleanScreen(onBack: () -> Unit) {
                 }
             }
 
-            Card(Modifier.fillMaxWidth()) {
+            QfSurface(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Text("清除方式", fontWeight = FontWeight.Bold)
                     MochiChip(

@@ -1,5 +1,6 @@
 package com.toolbox.allinone.filetools
 
+import com.toolbox.allinone.ui.theme.QfSurface
 import com.toolbox.allinone.ui.theme.QfTopAppBarBack
 import com.toolbox.allinone.core.permission.PermissionCenter
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -381,7 +382,7 @@ fun FileCleanerScreen(navController: NavController) {
             if (scanning || current == null) {
                 item {
                     AnimatedVisibility(visible = true, enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.expandVertically()) {
-                        OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                        OutlinedCard(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("扫描说明", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                 listOf(
@@ -400,7 +401,7 @@ fun FileCleanerScreen(navController: NavController) {
             current?.takeIf { it.items.isNotEmpty() }?.let { s ->
                 // 容量概览：可回收总量 + 占比条
                 item {
-                    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                    OutlinedCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.DonutLarge, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
@@ -465,7 +466,7 @@ fun FileCleanerScreen(navController: NavController) {
                         }
                     }
                     item {
-                        ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                        QfSurface(modifier = Modifier.fillMaxWidth()) {
                             Column {
                                 topItems.forEachIndexed { index, item ->
                                     TopFileRow(
@@ -530,7 +531,7 @@ fun FileCleanerScreen(navController: NavController) {
 
                 if (displayCategories.isEmpty()) {
                     item {
-                        OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                        OutlinedCard(Modifier.fillMaxWidth()) {
                             Text(
                                 if (selectedSafetyTab == 0) "没有发现可安全清理的项目，可以切到“风险复核项”看看。" else "没有需要复核的项目，当前分类很干净。",
                                 modifier = Modifier.padding(16.dp),
@@ -637,7 +638,7 @@ fun FileCleanerScreen(navController: NavController) {
                 }
 
                 item {
-                    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                    OutlinedCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text("风险说明", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             Text("安全清理：应用缓存、临时文件、缩略图、下载残留。手动复核：日志、广告缓存、安装包、旧文件、重复文件、大文件和空目录。", style = MaterialTheme.typography.bodySmall)
@@ -658,7 +659,7 @@ fun FileCleanerScreen(navController: NavController) {
 
             scanError?.let { error ->
                 item {
-                    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                    OutlinedCard(Modifier.fillMaxWidth()) {
                         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             Icon(Icons.Default.WarningAmber, null, tint = MaterialTheme.colorScheme.error)
                             Column(Modifier.weight(1f)) {
@@ -673,7 +674,7 @@ fun FileCleanerScreen(navController: NavController) {
 
             if (!hasDeepAccess) {
                 item {
-                    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                    OutlinedCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("开启深度清理", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             Text(
@@ -871,7 +872,7 @@ private fun CleanerStorageCard(
     lastScanLabel: String,
     summary: ScanSummary?
 ) {
-    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+    OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Storage, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
@@ -990,7 +991,7 @@ private fun TopFileRow(
 
 @Composable
 private fun CleanerEmptyCard(summary: ScanSummary, onRescan: () -> Unit) {
-    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+    OutlinedCard(Modifier.fillMaxWidth()) {
         Column(
             Modifier.fillMaxWidth().padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

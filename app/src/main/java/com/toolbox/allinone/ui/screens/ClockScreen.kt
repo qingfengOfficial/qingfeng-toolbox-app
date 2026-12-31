@@ -1,5 +1,6 @@
 package com.toolbox.allinone.ui.screens
 
+import com.toolbox.allinone.ui.theme.QfSurface
 import com.toolbox.allinone.ui.theme.QfTopAppBar
 import com.toolbox.allinone.ui.theme.QfCapabilityPanel
 import com.toolbox.allinone.ui.theme.QfSegmentedTabs
@@ -213,7 +214,7 @@ fun WorldClockTab() {
                 else -> "今天"
             }
 
-            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            QfSurface(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically

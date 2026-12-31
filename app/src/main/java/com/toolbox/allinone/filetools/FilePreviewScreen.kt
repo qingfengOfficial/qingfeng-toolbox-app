@@ -2,6 +2,7 @@
 
 package com.toolbox.allinone.filetools
 
+import com.toolbox.allinone.ui.theme.QfDropdownMenu
 import com.toolbox.allinone.ui.theme.QfWavyLoadingProgress
 import com.toolbox.allinone.ui.theme.QfPopupDefaults
 
@@ -309,7 +310,7 @@ private fun FilePreviewScreenContent(
                                 IconButton(onClick = { showMainMenu = true }) {
                                     Icon(Icons.Default.MoreVert, "更多操作")
                                 }
-                                DropdownMenu(expanded = showMainMenu, onDismissRequest = { showMainMenu = false }) {
+                                QfDropdownMenu(expanded = showMainMenu, onDismissRequest = { showMainMenu = false }) {
                                     ViewerOverflowItems(
                                         file = file,
                                         mode = mode,
@@ -566,7 +567,7 @@ private fun ImmersiveViewerTopBar(
                 IconButton(onClick = onOpenMenu) {
                     Icon(Icons.Default.MoreVert, "更多操作", tint = Color.White)
                 }
-                DropdownMenu(expanded = menuExpanded, onDismissRequest = onDismissMenu) {
+                QfDropdownMenu(expanded = menuExpanded, onDismissRequest = onDismissMenu) {
                     menuContent()
                 }
             }

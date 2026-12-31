@@ -1,5 +1,6 @@
 package com.toolbox.allinone.reader
 
+import com.toolbox.allinone.ui.theme.QfDropdownMenu
 import com.toolbox.allinone.core.AppContainer
 import org.json.JSONObject
 
@@ -76,7 +77,6 @@ import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import com.toolbox.allinone.ui.theme.QfButton as Button
 import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
@@ -1387,7 +1387,7 @@ private fun ReaderHubScreenContent(navController: NavController) {
                                             OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
                                                 Text(loginInputValues[field.name]?.takeIf { it.isNotBlank() } ?: field.placeholder.ifBlank { "请选择" })
                                             }
-                                            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                                            QfDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                                                 field.options.forEach { option ->
                                                     DropdownMenuItem(text = { Text(option) }, onClick = {
                                                         loginInputValues = loginInputValues + (field.name to option)
@@ -2739,7 +2739,7 @@ private fun ShelfBookActions(
         IconButton(onClick = { expanded = true }) {
             Icon(Icons.Default.MoreVert, contentDescription = "${book.title}操作", tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        QfDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             if (showCollectionActions) {
                 DropdownMenuItem(
                     text = { Text(if (book.pinned) "取消置顶" else "置顶到书架") },

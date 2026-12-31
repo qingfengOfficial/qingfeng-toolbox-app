@@ -1,4 +1,5 @@
 package com.toolbox.allinone.ui.screens
+import com.toolbox.allinone.ui.theme.QfSurface
 import com.toolbox.allinone.ui.theme.QfTopAppBar
 
 import android.app.Activity
@@ -368,7 +369,7 @@ fun ThemeStudioScreen(onBack: () -> Unit) {
             }
             item { Text("壁纸背景", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
             item {
-                ElevatedCard(Modifier.fillMaxWidth()) {
+                QfSurface(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         WallpaperPreview(uri = backgroundUri, alpha = backgroundAlpha, modifier = Modifier.fillMaxWidth().height(136.dp))
                         Text(if (backgroundUri.isBlank()) "未设置自定义壁纸" else "已设置自定义壁纸", fontWeight = FontWeight.SemiBold)
@@ -418,7 +419,7 @@ fun ThemeStudioScreen(onBack: () -> Unit) {
             }
             item { Text("我的主题方案", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
             item {
-                ElevatedCard(Modifier.fillMaxWidth()) {
+                QfSurface(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("把当前配色、字体、壁纸、圆角与动效保存成方案，最多保留 ${ThemeProfileStore.MAX_PROFILES} 个；同名保存会覆盖旧方案。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         MochiTextField(
@@ -480,7 +481,7 @@ fun ThemeStudioScreen(onBack: () -> Unit) {
             }
             item { Text("主题文件", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
             item {
-                ElevatedCard(Modifier.fillMaxWidth()) {
+                QfSurface(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Column {
                             Text(".qftheme 导入 / 导出", fontWeight = FontWeight.SemiBold)
@@ -517,7 +518,7 @@ fun ThemeStudioScreen(onBack: () -> Unit) {
             }
             item { Text("组件预览", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
             item {
-                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                QfSurface(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Surface(Modifier.size(46.dp), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primaryContainer) { Icon(Icons.Default.AutoAwesome, null, Modifier.padding(11.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer) }
@@ -631,18 +632,24 @@ internal fun ThemePackCard(
                 if (onToggleFavorite != null) {
                     Box(
                         modifier = Modifier
-                            .size(26.dp)
-                            .clip(CircleShape)
-                            .background(inkOnCard.copy(alpha = if (favorite) 0.14f else 0.06f))
+                            .size(44.dp)
                             .clickable(onClick = onToggleFavorite),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(
-                            imageVector = if (favorite) Icons.Default.Star else Icons.Default.StarBorder,
-                            contentDescription = if (favorite) "取消收藏 ${pack.name}" else "收藏 ${pack.name}",
-                            tint = if (favorite) Color(0xFFFFC24A) else inkOnCard.copy(alpha = 0.62f),
-                            modifier = Modifier.size(16.dp),
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(24.dp)
+                                .clip(CircleShape)
+                                .background(inkOnCard.copy(alpha = if (favorite) 0.14f else 0.06f)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = if (favorite) Icons.Default.Star else Icons.Default.StarBorder,
+                                contentDescription = if (favorite) "取消收藏 ${pack.name}" else "收藏 ${pack.name}",
+                                tint = if (favorite) Color(0xFFFFC24A) else inkOnCard.copy(alpha = 0.62f),
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
                     }
                 }
             }

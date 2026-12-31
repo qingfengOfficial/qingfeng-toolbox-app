@@ -1,5 +1,6 @@
 package com.toolbox.allinone.ui.screens
 
+import com.toolbox.allinone.ui.theme.QfSurface
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -144,7 +145,7 @@ private fun orderedCategories(tools: List<ToolItem>): List<String> {
 @Composable
 private fun IndexRow(tool: ToolItem, onClick: () -> Unit) {
     val accent = ToolAccentColor(tool.category)
-    ElevatedCard(modifier = Modifier.fillMaxWidth().qfClickable(onClick), colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+    QfSurface(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Surface(Modifier.size(46.dp), shape = MaterialTheme.shapes.medium, color = accent.copy(alpha = 0.13f)) {
                 Icon(tool.icon, null, Modifier.padding(10.dp), tint = accent)
