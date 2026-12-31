@@ -289,40 +289,7 @@ fun WeatherMapCardV3(
     }
     val activeProvince = selectedProvince ?: currentProvince
 
-    val fullMapAction: (@Composable () -> Unit)? = if (onOpenFullMap != null) {
-        {
-            val enabled = geometry != null
-            Surface(
-                onClick = { onOpenFullMap?.invoke() },
-                enabled = enabled,
-                shape = RoundedCornerShape(50),
-                color = Color.White.copy(alpha = if (enabled) 0.14f else 0.06f),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = if (enabled) 0.24f else 0.10f)),
-                modifier = Modifier.height(40.dp),
-            ) {
-                Row(
-                    Modifier.padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                ) {
-                    Icon(
-                        Icons.Default.Map,
-                        contentDescription = null,
-                        tint = Color.White.copy(alpha = if (enabled) 0.92f else 0.45f),
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Text(
-                        "全屏地图",
-                        color = Color.White.copy(alpha = if (enabled) 0.95f else 0.5f),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-            }
-        }
-    } else null
-
-    WeatherSectionV3("天气地图", "全国 34 省市 · ${layer.label}（${layer.unit}）", modifier, iconKind = "map", trailing = fullMapAction) {
+    WeatherSectionV3("天气地图", "全国 34 省市 · ${layer.label}（${layer.unit}）", modifier, iconKind = "map") {
         Column(
             Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -423,6 +390,12 @@ fun WeatherMapCardV3(
                         Text(
                             error, color = Color(0xFFFFCC80), fontSize = 10.sp,
                             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp)
+                        )
+                    }
+                    if (onOpenFullMap != null) {
+                        FullMapCornerButton(
+                            onClick = { onOpenFullMap?.invoke() },
+                            modifier = Modifier.align(Alignment.TopEnd).padding(10.dp),
                         )
                     }
                 }
@@ -529,6 +502,12 @@ fun WeatherMapCardV3(
                         fontSize = 8.sp,
                         modifier = Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 5.dp),
                     )
+                    if (onOpenFullMap != null) {
+                        FullMapCornerButton(
+                            onClick = { onOpenFullMap?.invoke() },
+                            modifier = Modifier.align(Alignment.TopEnd).padding(10.dp),
+                        )
+                    }
                 }
                 // 选中省份详情条
                 if (activePoint != null) {
@@ -641,6 +620,40 @@ fun WeatherMapCardV3(
                     }
                 }
             }
+        }
+    }
+}
+
+/** 地图右上角的「全屏地图」入口：深色半透胶囊，保证在各省填色与瓦片上都有足够对比度。 */
+@Composable
+private fun FullMapCornerButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(50),
+        color = Color(0xFF061522).copy(alpha = 0.82f),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.32f)),
+        modifier = modifier.height(40.dp),
+    ) {
+        Row(
+            Modifier.padding(horizontal = 11.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            Icon(
+                Icons.Default.Map,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.94f),
+                modifier = Modifier.size(16.dp),
+            )
+            Text(
+                "全屏地图",
+                color = Color.White,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
         }
     }
 }

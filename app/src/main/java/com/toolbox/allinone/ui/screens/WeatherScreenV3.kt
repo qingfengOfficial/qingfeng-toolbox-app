@@ -1,7 +1,6 @@
 package com.toolbox.allinone.ui.screens
 
 import android.content.Context
-import android.graphics.BitmapFactory
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -698,8 +697,8 @@ private fun skyGradient(progress: Float, isNight: Boolean, condition: String): L
     }
 }
 
-// ============ 背景天气动效层 ============
-private enum class BackdropKind { SUNNY, CLOUDY, RAIN, SNOW, STORM, NIGHT }
+// ============ 背景天气动效层（自绘写实天气场景，不依赖位图素材） ============
+private enum class BackdropKind { SUNNY, CLOUDY, RAIN, SNOW, STORM, FOG, NIGHT }
 private fun backdropKind(icon: Int, condition: String, night: Boolean): BackdropKind {
     if (night && !condition.contains("雨") && !condition.contains("雪") && !condition.contains("雷")) return BackdropKind.NIGHT
     val text = condition.lowercase()
@@ -707,7 +706,8 @@ private fun backdropKind(icon: Int, condition: String, night: Boolean): Backdrop
         text.contains("雷") -> BackdropKind.STORM
         text.contains("雪") || text.contains("冰") || text.contains("霰") -> BackdropKind.SNOW
         text.contains("雨") -> BackdropKind.RAIN
-        text.contains("云") || text.contains("阴") || text.contains("雾") -> BackdropKind.CLOUDY
+        text.contains("雾") || text.contains("霾") || text.contains("沙") || text.contains("浮尘") -> BackdropKind.FOG
+        text.contains("云") || text.contains("阴") -> BackdropKind.CLOUDY
         else -> BackdropKind.SUNNY
     }
 }
@@ -719,165 +719,501 @@ private fun prand(i: Int): Float {
     return ((h and 0x7FFFFFFF) % 100000) / 100000f
 }
 @Composable
-private fun WeatherBackdropV3(kind: BackdropKind, noAnim: Boolean, cloudFrames: List<ImageBitmap> = emptyList()) {
+private fun WeatherBackdropV3(kind: BackdropKind, noAnim: Boolean) {
     val transition = if (noAnim) null else rememberInfiniteTransition(label = "backdrop")
     val phaseAnim = if (transition == null) 0f else {
-        val value by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(24000, easing = LinearEasing)), label = "phase")
+        val value by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(30000, easing = LinearEasing)), label = "phase")
         value
     }
     val flashAnim = if (transition == null) 0f else {
-        val value by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(5200, easing = FastOutSlowInEasing)), label = "flash")
+        val value by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(6400, easing = FastOutSlowInEasing)), label = "flash")
         value
     }
-    val satAnim = if (cloudFrames.size > 1 && transition != null) {
-        val value by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(7600, easing = LinearEasing)), label = "satellite")
-        value
-    } else 0f
     val phase = phaseAnim
     val flash = flashAnim
-    val satPhase = satAnim
-    val hasSatellite = cloudFrames.isNotEmpty()
-    val nowMs = remember { System.currentTimeMillis() }
-    val moonPhase = remember(nowMs / 86_400_000L) { calculateMoonPhase(nowMs) }
-
-    Canvas(Modifier.fillMaxSize()) {
-        // 星点绘制在真实卫星云图之下，云层才能自然遮住背景星空
-        if (kind == BackdropKind.NIGHT) drawStarField(phase, size.width, size.height)
-        if (hasSatellite) {
-            val baseAlpha = satelliteCloudAlpha(kind)
-            val n = cloudFrames.size
-            if (n == 1 || noAnim) {
-                drawSatelliteCloudFrame(cloudFrames[0], phase, baseAlpha)
-            } else {
-                val slot = satPhase * n
-                val slotFloor = kotlin.math.floor(slot.toDouble()).toInt()
-                val idx = ((slotFloor % n) + n) % n
-                val next = (idx + 1) % n
-                val frac = slot - slotFloor
-                val mix = ((frac - 0.72f) / 0.28f).coerceIn(0f, 1f)
-                drawSatelliteCloudFrame(cloudFrames[idx], phase, baseAlpha)
-                if (mix > 0.01f) drawSatelliteCloudFrame(cloudFrames[next], phase, baseAlpha * mix)
-            }
-            drawRect(satelliteCloudTint(kind))
-            // 轻柔压暗，保证标题与温度文字在亮云上的可读性
-            drawRect(
-                Brush.verticalGradient(
-                    listOf(
-                        Color(0xFF061425).copy(alpha = .14f),
-                        Color(0xFF061425).copy(alpha = .22f),
-                        Color(0xFF061425).copy(alpha = .10f)
-                    )
-                )
-            )
-        }
-        when (kind) {
-            BackdropKind.SUNNY -> {
-                // 太阳本体 + 环形光晕 + 受光云层，形成更接近天气 App 的“天空景深”。
-                drawSunScene(
-                    center = Offset(size.width * 0.80f, size.height * 0.15f),
-                    radius = size.width * 0.075f,
-                    intensity = 0.95f,
-                    phase = phase,
-                )
-                if (!hasSatellite) drawMovingCloudLayers(phase, size.width, size.height, light = true)
-                drawGodRays(size.width * 0.73f, size.height * 0.02f, size.width * 0.10f, 0.06f)
-            }
-            BackdropKind.CLOUDY -> {
-                // 有真实卫星云图时由实时云图承担云层表现；无网络时回退到程序化云带。
-                if (!hasSatellite) drawMovingCloudLayers(phase, size.width, size.height, light = false)
-                drawSunScene(
-                    center = Offset(size.width * 0.76f, size.height * 0.16f),
-                    radius = size.width * 0.055f,
-                    intensity = 0.38f,
-                    phase = phase,
-                )
-                drawGodRays(size.width * 0.32f, size.height * 0.02f, size.width * 0.10f, 0.035f)
-            }
-            BackdropKind.RAIN -> {
-                if (!hasSatellite) drawRainCloudLayers(phase)
-                for (i in 0 until 52) {
-                    val len = 14f + prand(i) * 26f
-                    val speed = 1.8f + prand(i + 100) * 1.45f
-                    val x = ((phase * speed + prand(i + 200)) % 1.3f - 0.15f) * size.width
-                    val y = ((phase * speed + prand(i + 300)) % 1.25f - 0.12f) * size.height
-                    val slant = 0.18f
-                    drawLine(
-                        Color(0xFFE8F7FF).copy(alpha = 0.12f + prand(i + 400) * 0.16f),
-                        Offset(x, y), Offset(x - len * slant, y + len),
-                        strokeWidth = 1.4f + prand(i + 500) * 0.8f,
-                        cap = StrokeCap.Round
-                    )
-                    val splashY = size.height * (0.78f + prand(i + 600) * 0.18f)
-                    if (y > size.height * 0.70f) {
-                        drawArc(
-                            Color.White.copy(alpha = 0.08f),
-                            185f, 170f, false,
-                            Offset(x - 6f, splashY - 3f),
-                            Size(12f, 5f),
-                            style = Stroke(1.2f)
-                        )
-                    }
-                }
-                if (!hasSatellite) {
-                    drawAdvancedCloud(size.width * 0.50f, size.height * 0.05f, size.width * 0.72f, Color(0xFF879DB0).copy(alpha = 0.20f), sunlit = false)
-                    drawAdvancedCloud(size.width * 0.26f, size.height * 0.16f, size.width * 0.48f, Color(0xFF7F95A8).copy(alpha = 0.13f), sunlit = false)
-                }
-            }
-            BackdropKind.SNOW -> {
-                if (!hasSatellite) drawAdvancedCloud(size.width * 0.50f, size.height * 0.04f, size.width * 0.76f, Color(0xFFB8CBD8).copy(alpha = 0.15f), sunlit = false)
-                for (i in 0 until 36) {
-                    val speed = 0.45f + prand(i) * 0.55f
-                    val x = ((phase * speed * 0.55f + prand(i + 200)) % 1.25f - 0.12f) * size.width
-                    val y = ((phase * speed + prand(i + 300)) % 1.25f - 0.12f) * size.height
-                    val sway = sin((phase * 6.28318f + prand(i + 500) * 6.28318f)) * (4f + prand(i + 800) * 6f)
-                    val radius = 1.8f + prand(i + 600) * 2.4f
-                    drawCircle(Color.White.copy(alpha = 0.45f + prand(i + 400) * 0.40f), radius, Offset(x + sway, y))
-                }
-            }
-            BackdropKind.STORM -> {
-                if (!hasSatellite) drawRainCloudLayers(phase, storm = true)
-                for (i in 0 until 56) {
-                    val len = 18f + prand(i) * 24f
-                    val speed = 2.2f + prand(i + 100) * 1.55f
-                    val x = ((phase * speed + prand(i + 200)) % 1.3f - 0.15f) * size.width
-                    val y = ((phase * speed + prand(i + 300)) % 1.2f - 0.10f) * size.height
-                    drawLine(Color.White.copy(alpha = 0.10f + prand(i + 400) * 0.16f), Offset(x, y), Offset(x - len * 0.24f, y + len), 1.8f, cap = StrokeCap.Round)
-                }
-                val f = flash
-                if (f > 0.86f) {
-                    val alpha = ((f - 0.86f) / 0.14f).coerceIn(0f, 1f)
-                    val lx = size.width * (0.28f + prand(7) * 0.44f)
-                    val bolt = Path().apply {
-                        moveTo(lx, size.height * 0.08f)
-                        lineTo(lx - 18f, size.height * 0.27f)
-                        lineTo(lx + 4f, size.height * 0.25f)
-                        lineTo(lx - 7f, size.height * 0.48f)
-                        lineTo(lx + 26f, size.height * 0.22f)
-                        lineTo(lx + 6f, size.height * 0.24f)
-                        lineTo(lx + 18f, size.height * 0.08f)
-                        close()
-                    }
-                    drawPath(bolt, Color(0xFFFFE082).copy(alpha = alpha * 0.35f))
-                    drawPath(bolt, Color(0xFFFFE082).copy(alpha = alpha))
-                }
-            }
-            BackdropKind.NIGHT -> {
-                // 星点在 Canvas 开头已绘制于真实云图之下；这里仅在无卫星云图时补程序化夜云。
-                // 主视觉已使用手绘天气图标，背景不再重复绘制月亮，避免滚动时从卡片缝隙露出残片
-                if (!hasSatellite) {
-                    for (i in 0 until 6) {
-                        val speed = 0.035f + prand(i) * 0.065f
-                        val x = ((phase * speed + prand(i + 20)) % 1.5f - 0.25f) * size.width
-                        val y = size.height * (0.07f + prand(i + 40) * 0.62f)
-                        val w = size.width * (0.28f + prand(i + 60) * 0.24f)
-                        drawAdvancedCloud(x, y, w, Color(0xFF172B40).copy(alpha = 0.12f + prand(i + 80) * 0.09f), sunlit = false)
-                    }
-                    drawAdvancedCloud(size.width * 0.25f, size.height * 0.72f, size.width * 0.55f, Color(0xFF0E1E30).copy(alpha = 0.18f), sunlit = false)
-                    drawAdvancedCloud(size.width * 0.85f, size.height * 0.80f, size.width * 0.48f, Color(0xFF0E1E30).copy(alpha = 0.14f), sunlit = false)
-                }
-            }
+    Crossfade(
+        targetState = kind,
+        animationSpec = tween(durationMillis = if (noAnim) 0 else 900),
+        label = "weatherSceneCrossfade",
+    ) { scene ->
+        Canvas(Modifier.fillMaxSize()) {
+            drawWeatherScene(scene, phase, flash)
         }
     }
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawWeatherScene(
+    kind: BackdropKind,
+    phase: Float,
+    flash: Float,
+) {
+    val w = size.width
+    val h = size.height
+    when (kind) {
+        BackdropKind.SUNNY -> drawSunnyScene(w, h, phase)
+        BackdropKind.CLOUDY -> drawCloudyScene(w, h, phase)
+        BackdropKind.RAIN -> drawRainScene(w, h, phase)
+        BackdropKind.SNOW -> drawSnowScene(w, h, phase)
+        BackdropKind.STORM -> drawStormScene(w, h, phase, flash)
+        BackdropKind.FOG -> drawFogScene(w, h, phase)
+        BackdropKind.NIGHT -> drawNightScene(w, h, phase)
+    }
+    // 底部轻压暗，保证长列表卡片与白字在明亮天气下也清晰可读。
+    drawRect(
+        Brush.verticalGradient(
+            listOf(Color.Transparent, Color(0xFF04101E).copy(alpha = .10f), Color(0xFF04101E).copy(alpha = .34f)),
+            startY = h * .45f,
+            endY = h,
+        ),
+        topLeft = Offset(0f, h * .45f),
+        size = Size(w, h * .55f),
+    )
+}
+
+/** 写实晴天：通透蓝天 + 右上方太阳/光晕 + 高空薄卷云 + 层叠远山与水面反光。 */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSunnyScene(w: Float, h: Float, phase: Float) {
+    drawRect(
+        Brush.verticalGradient(
+            listOf(Color(0xFF0E3F77), Color(0xFF2470A8), Color(0xFF5EA6CE), Color(0xFFA9D2DF), Color(0xFFE7D8B7)),
+            startY = 0f, endY = h,
+        )
+    )
+    val sun = Offset(w * .78f, h * .15f)
+    drawRect(
+        Brush.radialGradient(
+            listOf(Color(0xFFFFE6AB).copy(alpha = .58f), Color(0xFFFFD27A).copy(alpha = .22f), Color.Transparent),
+            center = sun, radius = w * .88f,
+        )
+    )
+    drawSunScene(sun, w * .068f, .95f, phase)
+    // 高空卷云：细长半透，不遮太阳
+    for (i in 0 until 5) {
+        val speed = .010f + prand(i + 30) * .014f
+        val cx = ((phase * speed + prand(i + 31)) % 1.5f - .25f) * w
+        val cy = h * (.09f + prand(i + 32) * .22f)
+        val cw = w * (.34f + prand(i + 33) * .30f)
+        drawFeatheredCloud(cx, cy, cw, Color(0xFFF8FCFF), .13f + prand(i + 34) * .10f, sunlit = true)
+    }
+    drawGodRays(sun.x - w * .06f, 0f, w * .10f, .045f)
+    // 地平线暖雾
+    drawRect(
+        Brush.verticalGradient(
+            listOf(Color.Transparent, Color(0xFFFFE9CA).copy(alpha = .22f), Color.Transparent),
+            startY = h * .55f, endY = h * .88f,
+        ),
+        topLeft = Offset(0f, h * .55f), size = Size(w, h * .33f),
+    )
+    drawRidgeLayer(h * .82f, h * .13f, 11, Color(0xFF447792).copy(alpha = .55f), Color(0xFF234C65).copy(alpha = .78f))
+    drawRidgeLayer(h * .88f, h * .10f, 23, Color(0xFF25516D).copy(alpha = .74f), Color(0xFF123048).copy(alpha = .9f))
+    // 前景水面与阳光倒影
+    drawRect(
+        Brush.verticalGradient(listOf(Color(0xFF0F3248).copy(alpha = .42f), Color(0xFF061521).copy(alpha = .85f)), startY = h * .88f, endY = h),
+        topLeft = Offset(0f, h * .88f), size = Size(w, h * .12f),
+    )
+    for (i in 0 until 9) {
+        val y = h * (.892f + i * .0115f)
+        val half = w * (.14f - prand(i + 7) * .06f)
+        drawLine(
+            Color(0xFFFFE6AE).copy(alpha = .16f * (1f - i / 10f)),
+            Offset(sun.x - half, y), Offset(sun.x + half, y),
+            strokeWidth = h * .0024f, cap = StrokeCap.Round,
+        )
+    }
+}
+
+/** 写实多云/阴天：厚薄相间的云层 + 云后散射光 + 灰蓝远山与低雾。 */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawCloudyScene(w: Float, h: Float, phase: Float) {
+    drawRect(
+        Brush.verticalGradient(
+            listOf(Color(0xFF12283B), Color(0xFF294A62), Color(0xFF53788E), Color(0xFF8BA8B8), Color(0xFFBECDD3)),
+            startY = 0f, endY = h,
+        )
+    )
+    val glow = Offset(w * .72f, h * .18f)
+    drawRect(
+        Brush.radialGradient(
+            listOf(Color(0xFFFFE8BE).copy(alpha = .32f), Color(0xFFFFD79B).copy(alpha = .10f), Color.Transparent),
+            center = glow, radius = w * .58f,
+        )
+    )
+    drawSunScene(glow, w * .038f, .26f, phase)
+    for (i in 0 until 8) {
+        val speed = .006f + prand(i + 50) * .012f
+        val cx = ((phase * speed + prand(i + 51)) % 1.5f - .25f) * w
+        val cy = h * (.04f + prand(i + 52) * .30f)
+        val cw = w * (.52f + prand(i + 53) * .42f)
+        val tone = lerpColor(Color(0xFFE2EBEF), Color(0xFF667F92), prand(i + 54))
+        drawFeatheredCloud(cx, cy, cw, tone, .26f + prand(i + 55) * .16f, sunlit = i % 2 == 0)
+    }
+    drawRect(
+        Brush.verticalGradient(listOf(Color.Transparent, Color(0xFFBCCBD1).copy(alpha = .24f)), startY = h * .45f, endY = h * .80f),
+        topLeft = Offset(0f, h * .45f), size = Size(w, h * .35f),
+    )
+    drawRidgeLayer(h * .81f, h * .12f, 31, Color(0xFF3F6478).copy(alpha = .52f), Color(0xFF223E51).copy(alpha = .78f))
+    drawHorizonMist(w, h, h * .81f, Color(0xFFA8BEC9), .30f)
+    drawRidgeLayer(h * .88f, h * .09f, 41, Color(0xFF29495C).copy(alpha = .78f), Color(0xFF10293B).copy(alpha = .92f))
+}
+
+/** 写实雨天：压顶雨云 + 远处雨幕 + 不同景深雨丝 + 地面水花。 */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawRainScene(w: Float, h: Float, phase: Float) {
+    drawRect(
+        Brush.verticalGradient(
+            listOf(Color(0xFF0C1F2F), Color(0xFF1D3D52), Color(0xFF365D74), Color(0xFF567F93)),
+            startY = 0f, endY = h,
+        )
+    )
+    drawRainDeck(w, h, phase, storm = false)
+    drawHorizonMist(w, h, h * .80f, Color(0xFF7FA3B8), .26f)
+    drawRidgeLayer(h * .82f, h * .11f, 37, Color(0xFF24475D).copy(alpha = .62f), Color(0xFF102B3E).copy(alpha = .86f))
+    drawRidgeLayer(h * .89f, h * .08f, 47, Color(0xFF18364B).copy(alpha = .80f), Color(0xFF071A28).copy(alpha = .94f))
+    drawRainCurtains(w, h, phase, Color(0xFFC0E0F2))
+    drawRainStreaks(w, h, phase, Color(0xFFD2ECFF), count = 76, storm = false)
+    drawRect(
+        Brush.verticalGradient(listOf(Color.Transparent, Color(0xFF071B2A).copy(alpha = .40f)), startY = h * .70f, endY = h),
+        topLeft = Offset(0f, h * .70f), size = Size(w, h * .30f),
+    )
+}
+
+/** 写实雪天：冷青灰天空 + 灰白雪云 + 覆雪远山 + 多景深飘雪。 */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSnowScene(w: Float, h: Float, phase: Float) {
+    drawRect(
+        Brush.verticalGradient(
+            listOf(Color(0xFF375E7C), Color(0xFF6E96AE), Color(0xFFB2CDDA), Color(0xFFE7F1F5)),
+            startY = 0f, endY = h,
+        )
+    )
+    val glow = Offset(w * .70f, h * .16f)
+    drawRect(
+        Brush.radialGradient(
+            listOf(Color(0xFFF2FAFF).copy(alpha = .45f), Color(0xFFCDE4F0).copy(alpha = .15f), Color.Transparent),
+            center = glow, radius = w * .65f,
+        )
+    )
+    for (i in 0 until 6) {
+        val speed = .006f + prand(i + 60) * .012f
+        val cx = ((phase * speed + prand(i + 61)) % 1.5f - .25f) * w
+        val cy = h * (.04f + prand(i + 62) * .24f)
+        val cw = w * (.50f + prand(i + 63) * .38f)
+        drawFeatheredCloud(cx, cy, cw, Color(0xFFEAF3F8), .22f + prand(i + 64) * .12f, sunlit = true)
+    }
+    drawRidgeLayer(h * .80f, h * .13f, 53, Color(0xFF8EAFBF).copy(alpha = .58f), Color(0xFF587B92).copy(alpha = .80f))
+    drawHorizonMist(w, h, h * .81f, Color(0xFFE4F0F5), .34f)
+    drawRidgeLayer(h * .87f, h * .10f, 61, Color(0xFFDCEAF1).copy(alpha = .74f), Color(0xFF6F8FA4).copy(alpha = .90f))
+    // 近景雪地
+    drawRect(
+        Brush.verticalGradient(listOf(Color(0xFFF2F8FB).copy(alpha = .46f), Color(0xFFB5CDDA).copy(alpha = .42f)), startY = h * .88f, endY = h),
+        topLeft = Offset(0f, h * .88f), size = Size(w, h * .12f),
+    )
+    drawSnowFlakes(w, h, phase, count = 84)
+}
+
+/** 写实雷暴：紫黑积雨云 + 冷雨幕 + 分支闪电与整屏闪光。 */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawStormScene(w: Float, h: Float, phase: Float, flash: Float) {
+    drawRect(
+        Brush.verticalGradient(
+            listOf(Color(0xFF050B15), Color(0xFF11192B), Color(0xFF23223A), Color(0xFF3A3046)),
+            startY = 0f, endY = h,
+        )
+    )
+    drawRainDeck(w, h, phase, storm = true)
+    // 闪电先照亮云层下缘
+    if (flash > .84f) {
+        val strength = ((flash - .84f) / .16f).coerceIn(0f, 1f)
+        drawRect(
+            Brush.radialGradient(
+                listOf(Color(0xFFBDD7FF).copy(alpha = .34f * strength), Color(0xFF6E8FD1).copy(alpha = .12f * strength), Color.Transparent),
+                center = Offset(w * .36f, h * .20f), radius = w * .78f,
+            )
+        )
+    }
+    drawRidgeLayer(h * .84f, h * .12f, 67, Color(0xFF0E1B2B).copy(alpha = .82f), Color(0xFF040B14).copy(alpha = .96f))
+    drawRainCurtains(w, h, phase, Color(0xFF88A7CC))
+    drawRainStreaks(w, h, phase, Color(0xFFBED8F5), count = 86, storm = true)
+    drawLightning(w, h, flash)
+}
+
+/** 写实雾天：低对比灰蓝天空 + 层叠雾带 + 若隐若现的远山。 */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFogScene(w: Float, h: Float, phase: Float) {
+    drawRect(
+        Brush.verticalGradient(
+            listOf(Color(0xFF415767), Color(0xFF687E8C), Color(0xFF98A9B1), Color(0xFFC5CFD2)),
+            startY = 0f, endY = h,
+        )
+    )
+    val glow = Offset(w * .68f, h * .17f)
+    drawRect(
+        Brush.radialGradient(
+            listOf(Color(0xFFF8FBF4).copy(alpha = .32f), Color(0xFFDCE5E1).copy(alpha = .10f), Color.Transparent),
+            center = glow, radius = w * .62f,
+        )
+    )
+    drawRidgeLayer(h * .78f, h * .12f, 73, Color(0xFF7D949F).copy(alpha = .30f), Color(0xFF5A747F).copy(alpha = .42f))
+    drawFogBands(w, h, phase, Color(0xFFE8F0F1), 6, .24f)
+    drawRidgeLayer(h * .86f, h * .10f, 83, Color(0xFF5A747F).copy(alpha = .44f), Color(0xFF3D5864).copy(alpha = .62f))
+    drawFogBands(w, h, phase, Color(0xFFDCE8EA), 7, .32f)
+}
+
+/** 写实晴夜：深蓝星空 + 右上柔和月光 + 暗色薄云 + 远处山脊与零星灯火。 */
+// 背景不再重复绘制月亮：月面与月相留给顶部月相盘，这里只画月光辉光、星芒与夜色山脊。
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawNightScene(w: Float, h: Float, phase: Float) {
+    drawRect(
+        Brush.verticalGradient(
+            listOf(Color(0xFF020811), Color(0xFF061527), Color(0xFF0E2740), Color(0xFF1B3E58)),
+            startY = 0f, endY = h,
+        )
+    )
+    drawStarField(phase, w, h)
+    val moonGlow = Offset(w * .78f, h * .16f)
+    drawRect(
+        Brush.radialGradient(
+            listOf(Color(0xFFC7DEFF).copy(alpha = .24f), Color(0xFF8EB9E6).copy(alpha = .09f), Color.Transparent),
+            center = moonGlow, radius = w * .66f,
+        )
+    )
+    for (i in 0 until 6) {
+        val x = w * (.08f + prand(i + 910) * .84f)
+        val y = h * (.08f + prand(i + 911) * .45f)
+        val len = 3f + prand(i + 912) * 6f
+        val a = .22f + .18f * (0.5f + 0.5f * sin(phase * 6.28318f * 1.7f + i))
+        drawLine(Color.White.copy(alpha = a), Offset(x - len, y), Offset(x + len, y), 1.2f, cap = StrokeCap.Round)
+        drawLine(Color.White.copy(alpha = a), Offset(x, y - len), Offset(x, y + len), 1.2f, cap = StrokeCap.Round)
+    }
+    for (i in 0 until 6) {
+        val speed = .005f + prand(i + 600) * .012f
+        val cx = ((phase * speed + prand(i + 601)) % 1.5f - .25f) * w
+        val cy = h * (.12f + prand(i + 602) * .42f)
+        val cw = w * (.42f + prand(i + 603) * .34f)
+        drawFeatheredCloud(cx, cy, cw, Color(0xFF2C4C69), .16f + prand(i + 604) * .10f, sunlit = false)
+    }
+    drawHorizonMist(w, h, h * .82f, Color(0xFF284960), .26f)
+    drawRidgeLayer(h * .83f, h * .12f, 61, Color(0xFF0C2336).copy(alpha = .90f), Color(0xFF04101B).copy(alpha = .98f))
+    drawRidgeLayer(h * .90f, h * .09f, 71, Color(0xFF071827).copy(alpha = .94f), Color(0xFF020A12))
+    // 山脚零星暖色灯火，增加真实夜景层次
+    for (i in 0 until 14) {
+        val x = w * (.08f + prand(i + 720) * .84f)
+        val y = h * (.86f + prand(i + 721) * .10f)
+        val r = 1.0f + prand(i + 722) * 1.4f
+        drawCircle(Color(0xFFFFCE78).copy(alpha = .16f), r * 3.2f, Offset(x, y))
+        drawCircle(Color(0xFFFFD98E).copy(alpha = .58f), r, Offset(x, y))
+    }
+}
+
+/** 柔化羽化云：多个径向渐变云团叠出真实体积感与柔和边缘。 */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFeatheredCloud(
+    cx: Float, cy: Float, w: Float, color: Color, coreAlpha: Float, sunlit: Boolean,
+) {
+    val h = w * .32f
+    val a = coreAlpha.coerceIn(0f, .85f)
+    drawOval(
+        brush = Brush.radialGradient(
+            listOf(color.copy(alpha = a * .70f), color.copy(alpha = a * .30f), Color.Transparent),
+            center = Offset(cx, cy + h * .10f), radius = w * .56f,
+        ),
+        topLeft = Offset(cx - w * .54f, cy - h * .34f), size = Size(w * 1.08f, h * 1.18f),
+    )
+    val puffs = listOf(
+        Triple(-.28f, .06f, .21f), Triple(-.09f, -.10f, .30f), Triple(.13f, -.03f, .25f),
+        Triple(.30f, .09f, .19f), Triple(.02f, .12f, .27f),
+    )
+    puffs.forEach { (dx, dy, r) ->
+        val c = Offset(cx + w * dx, cy + h * dy)
+        val rad = w * r
+        val topColor = if (sunlit) Color.White.copy(alpha = (a * 1.25f).coerceAtMost(.8f)) else color.copy(alpha = a)
+        drawCircle(
+            brush = Brush.radialGradient(
+                listOf(topColor, color.copy(alpha = a * .62f), color.copy(alpha = a * .22f), Color.Transparent),
+                center = Offset(c.x, c.y - rad * .16f), radius = rad,
+            ),
+            radius = rad, center = c,
+        )
+    }
+    drawOval(
+        color = Color(0xFF03101C).copy(alpha = a * .16f),
+        topLeft = Offset(cx - w * .40f, cy + h * .16f), size = Size(w * .80f, h * .22f),
+    )
+}
+
+/** 山脊层：平滑贝塞尔山体 + 纵向渐变，越远越淡。 */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawRidgeLayer(
+    baseY: Float, amp: Float, seed: Int, topColor: Color, bottomColor: Color,
+) {
+    val w = size.width
+    val h = size.height
+    val path = Path()
+    path.moveTo(0f, h)
+    var px = 0f
+    var py = baseY - amp * .25f
+    path.lineTo(px, py)
+    val steps = 12
+    for (i in 1..steps) {
+        val nx = w * i / steps
+        val peak = (sin(i * 0.9f + seed * 1.7f) + 1f) / 2f
+        val ny = baseY - amp * (0.30f + peak * .70f) + (prand(seed * 17 + i) - .5f) * amp * .22f
+        path.cubicTo(px + (nx - px) * .38f, py, px + (nx - px) * .68f, ny, nx, ny)
+        px = nx; py = ny
+    }
+    path.lineTo(w, h)
+    path.close()
+    drawPath(path, Brush.verticalGradient(listOf(topColor, bottomColor), startY = baseY - amp, endY = h))
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawHorizonMist(
+    w: Float, h: Float, centerY: Float, color: Color, alpha: Float,
+) {
+    val band = h * .11f
+    drawRect(
+        Brush.verticalGradient(
+            listOf(Color.Transparent, color.copy(alpha = alpha), Color.Transparent),
+            startY = centerY - band, endY = centerY + band,
+        ),
+        topLeft = Offset(0f, centerY - band), size = Size(w, band * 2f),
+    )
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawRainDeck(
+    w: Float, h: Float, phase: Float, storm: Boolean,
+) {
+    val tint = if (storm) Color(0xFF252B40) else Color(0xFF3B5268)
+    drawRect(
+        Brush.verticalGradient(
+            listOf(tint.copy(alpha = .84f), tint.copy(alpha = .38f), Color.Transparent),
+            startY = 0f, endY = h * .54f,
+        ),
+        topLeft = Offset.Zero, size = Size(w, h * .54f),
+    )
+    for (i in 0 until 9) {
+        val speed = .006f + prand(i + 110) * .016f
+        val cx = ((phase * speed + prand(i + 111)) % 1.5f - .25f) * w
+        val cy = h * (.03f + prand(i + 112) * .28f)
+        val cw = w * (.48f + prand(i + 113) * .42f)
+        val tone = lerpColor(tint, Color(0xFF93A8BA), prand(i + 114) * (if (storm) .20f else .52f))
+        drawFeatheredCloud(cx, cy, cw, tone, if (storm) .32f else .26f, sunlit = false)
+    }
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawRainCurtains(
+    w: Float, h: Float, phase: Float, color: Color,
+) {
+    for (i in 0 until 7) {
+        val x = ((phase * (.05f + prand(i + 80) * .04f) + prand(i + 81)) % 1.4f - .2f) * w
+        val slant = w * .10f
+        val path = Path().apply {
+            moveTo(x, 0f); lineTo(x + w * .08f, 0f)
+            lineTo(x - w * .03f + slant, h * .92f); lineTo(x - w * .11f + slant, h * .92f)
+            close()
+        }
+        drawPath(
+            path,
+            Brush.verticalGradient(
+                listOf(color.copy(alpha = .16f), color.copy(alpha = .05f), Color.Transparent),
+                startY = 0f, endY = h * .92f,
+            ),
+        )
+    }
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawRainStreaks(
+    w: Float, h: Float, phase: Float, color: Color, count: Int, storm: Boolean,
+) {
+    val slant = if (storm) .28f else .20f
+    for (i in 0 until count) {
+        val near = i % 4 == 0
+        val speed = (if (storm) 2.2f else 1.7f) + prand(i + 100) * (if (storm) 1.8f else 1.4f)
+        val x = ((phase * speed + prand(i + 200)) % 1.35f - .18f) * w
+        val y = ((phase * speed + prand(i + 300)) % 1.25f - .12f) * h
+        val len = (if (near) 28f else 12f) + prand(i + 201) * (if (near) 30f else 22f)
+        val alpha = if (near) .24f + prand(i + 400) * .18f else .09f + prand(i + 400) * .13f
+        drawLine(
+            color.copy(alpha = alpha),
+            Offset(x, y), Offset(x - len * slant, y + len),
+            strokeWidth = if (near) 2.0f else 1.1f, cap = StrokeCap.Round,
+        )
+        if (near && y > h * .72f) {
+            drawArc(
+                Color.White.copy(alpha = .10f), 185f, 170f, false,
+                Offset(x - 6f, h * .82f - 2f), Size(12f, 5f), style = Stroke(1.1f),
+            )
+        }
+    }
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSnowFlakes(
+    w: Float, h: Float, phase: Float, count: Int,
+) {
+    for (i in 0 until count) {
+        val near = i % 5 == 0
+        val speed = .30f + prand(i + 700) * (if (near) .55f else .40f)
+        val x = ((phase * speed * .55f + prand(i + 200)) % 1.25f - .12f) * w
+        val y = ((phase * speed + prand(i + 300)) % 1.25f - .12f) * h
+        val sway = sin((phase * 6.28318f + prand(i + 500) * 6.28318f)) * (if (near) 8f else 4f)
+        val r = if (near) 2.6f + prand(i + 600) * 2.2f else 1.2f + prand(i + 600) * 1.5f
+        val alpha = if (near) .30f + prand(i + 400) * .22f else .50f + prand(i + 400) * .32f
+        val c = Offset(x + sway, y)
+        if (near) {
+            drawCircle(
+                Brush.radialGradient(listOf(Color.White.copy(alpha = alpha * .45f), Color.Transparent), center = c, radius = r * 2.8f),
+                r * 2.8f, c,
+            )
+        }
+        drawCircle(Color.White.copy(alpha = alpha), r, c)
+    }
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFogBands(
+    w: Float, h: Float, phase: Float, color: Color, layers: Int, baseAlpha: Float,
+) {
+    for (i in 0 until layers) {
+        val speed = .012f + prand(i + 20) * .028f
+        val x = ((phase * speed + prand(i + 21)) % 1.5f - .25f) * w
+        val y = h * (.42f + prand(i + 22) * .50f)
+        val bw = w * (.68f + prand(i + 23) * .50f)
+        val a = baseAlpha * (.55f + prand(i + 24) * .55f)
+        drawOval(
+            Brush.radialGradient(
+                listOf(color.copy(alpha = a), color.copy(alpha = a * .35f), Color.Transparent),
+                center = Offset(x, y), radius = bw * .5f,
+            ),
+            topLeft = Offset(x - bw * .5f, y - bw * .105f), size = Size(bw, bw * .21f),
+        )
+    }
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawLightning(w: Float, h: Float, flash: Float) {
+    if (flash <= .84f) return
+    val strength = ((flash - .84f) / .16f).coerceIn(0f, 1f)
+    drawRect(
+        Brush.verticalGradient(
+            listOf(Color(0xFFD6E6FF).copy(alpha = .26f * strength), Color(0xFF91B4F0).copy(alpha = .08f * strength), Color.Transparent),
+            startY = 0f, endY = h * .66f,
+        ),
+        topLeft = Offset.Zero, size = Size(w, h * .66f),
+    )
+    val lx = w * .36f
+    val main = Path().apply {
+        moveTo(lx, h * .04f)
+        lineTo(lx - w * .055f, h * .22f)
+        lineTo(lx + w * .015f, h * .24f)
+        lineTo(lx - w * .032f, h * .43f)
+        lineTo(lx + w * .060f, h * .19f)
+        lineTo(lx + w * .004f, h * .21f)
+        lineTo(lx + w * .040f, h * .04f)
+        close()
+    }
+    drawPath(
+        main, Color(0xFFBFD9FF).copy(alpha = .34f * strength),
+        style = Stroke(w * .026f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+    )
+    drawPath(main, Color(0xFFF4F9FF).copy(alpha = .96f * strength))
+    drawLine(
+        Color(0xFFDDEBFF).copy(alpha = .78f * strength),
+        Offset(lx - w * .022f, h * .235f), Offset(lx - w * .095f, h * .315f),
+        strokeWidth = w * .009f, cap = StrokeCap.Round,
+    )
+    drawLine(
+        Color(0xFFDDEBFF).copy(alpha = .68f * strength),
+        Offset(lx - w * .03f, h * .24f), Offset(lx - w * .070f, h * .385f),
+        strokeWidth = w * .0065f, cap = StrokeCap.Round,
+    )
 }
 
 private fun satelliteCloudAlpha(kind: BackdropKind): Float = when (kind) {
@@ -887,6 +1223,7 @@ private fun satelliteCloudAlpha(kind: BackdropKind): Float = when (kind) {
     BackdropKind.STORM -> 0.46f
     BackdropKind.SNOW -> 0.44f
     BackdropKind.NIGHT -> 0.30f
+    BackdropKind.FOG -> 0.22f
 }
 
 /** 按天气类型给真实云图叠一层很轻的色调，让晴/阴/雨/雪/雷暴的云背景气质不同。 */
@@ -897,6 +1234,7 @@ private fun satelliteCloudTint(kind: BackdropKind): Color = when (kind) {
     BackdropKind.STORM -> Color(0xFF23284D).copy(alpha = 0.18f)
     BackdropKind.SNOW -> Color(0xFFC4E8FF).copy(alpha = 0.07f)
     BackdropKind.NIGHT -> Color(0xFF0E2A4A).copy(alpha = 0.16f)
+    BackdropKind.FOG -> Color(0xFFBCCDD2).copy(alpha = 0.18f)
 }
 
 /** 把真实卫星云图以 Screen 叠加铺满背景，带轻微横向漂移；两帧之间由外层控制透明度叠化。 */
@@ -1163,28 +1501,6 @@ private fun WeatherScreenV3Content(previewData: WeatherData? = null, previewStar
         }
     }
     var city by remember { mutableStateOf(initialCity) }
-    // 真实卫星云图背景：预览注入内置真实观测样本，运行中按城市经纬度拉取最近两帧并循环叠化。
-    val previewCloudFrames = remember {
-        if (previewData != null) {
-            runCatching {
-                listOf(
-                    com.toolbox.allinone.R.raw.weather_satellite_cloud_a,
-                    com.toolbox.allinone.R.raw.weather_satellite_cloud_b
-                ).mapNotNull { id ->
-                    BitmapFactory.decodeResource(context.resources, id)?.asImageBitmap()
-                }
-            }.getOrDefault(emptyList())
-        } else emptyList()
-    }
-    var satelliteCloudFrames by remember { mutableStateOf<List<ImageBitmap>>(emptyList()) }
-    LaunchedEffect(city.lat, city.lon, previewData != null) {
-        if (previewData == null && (city.lat != 0.0 || city.lon != 0.0)) {
-            satelliteCloudFrames = SatelliteCloudRepository.fetchFrames(city.lat, city.lon).map { it.bitmap.asImageBitmap() }
-        } else if (previewData == null) {
-            satelliteCloudFrames = emptyList()
-        }
-    }
-    val cloudFrames = if (previewData != null) previewCloudFrames else satelliteCloudFrames
     // 【功能】收藏城市列表 + 温度单位偏好的一次性恢复
     var savedCities by remember { mutableStateOf(SavedCities.list(context)) }
     LaunchedEffect(Unit) { WeatherUnits.init(context) }
@@ -1538,13 +1854,12 @@ private fun WeatherScreenV3Content(previewData: WeatherData? = null, previewStar
         Modifier
             .fillMaxSize()
             .background(Brush.verticalGradient(sky))
-            .safeDrawingPadding()
     ) {
         WeatherBackdropV3(
             kind = if (data.current.isValid) backdropKind(data.current.icon, data.current.condition, night) else BackdropKind.CLOUDY,
             noAnim = noAnim || !data.current.isValid,
-            cloudFrames = cloudFrames,
         )
+        Box(Modifier.fillMaxSize().safeDrawingPadding()) {
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
@@ -1847,6 +2162,7 @@ private fun WeatherScreenV3Content(previewData: WeatherData? = null, previewStar
                 onDismiss = { showWeatherMapFull = false },
                 modifier = Modifier.fillMaxSize().zIndex(2f),
             )
+        }
         }
     }
 

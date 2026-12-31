@@ -388,7 +388,7 @@ private fun MusicSearchScreenContent(
                     onClick = { platformMenu = true },
                     compact = true,
                 )
-                DropdownMenu(expanded = platformMenu, onDismissRequest = { platformMenu = false }) {
+                MusicDropdownMenu(expanded = platformMenu, onDismissRequest = { platformMenu = false }) {
                     MusicSourceStore.SearchPlatform.entries.forEach { p ->
                         DropdownMenuItem(
                             text = {

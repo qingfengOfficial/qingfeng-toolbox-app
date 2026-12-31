@@ -18,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1] / "app/src/main/java/com/toolbox/allinone"
 CALL_RE = re.compile(r"\b(AlertDialog|ModalBottomSheet|DatePickerDialog|TimePickerDialog|Dialog)\s*\(")
-FULLSCREEN_WHITELIST = {"ui/screens/PhoneLabScreen.kt"}
+FULLSCREEN_WHITELIST = {"ui/screens/PhoneLabScreen.kt", "ui/screens/WeatherMapFullScreenV3.kt"}
 
 
 def strip_comments(src: str) -> str:

@@ -994,7 +994,7 @@ private fun DiscoverSearchBar(
                     platform = platform,
                     onClick = { platformMenu = true },
                 )
-                DropdownMenu(expanded = platformMenu, onDismissRequest = { platformMenu = false }) {
+                MusicDropdownMenu(expanded = platformMenu, onDismissRequest = { platformMenu = false }) {
                     MusicSourceStore.SearchPlatform.entries.forEach { p ->
                         DropdownMenuItem(
                             text = {
@@ -1419,7 +1419,7 @@ private fun RankedSongRow(rank: Int, song: OnlineSong, onClick: () -> Unit, onDo
             IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(44.dp)) {
                 Icon(Icons.Default.MoreVert, "更多", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
             }
-            DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+            MusicDropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                 DropdownMenuItem(
                     text = { Text(if (favorite) "取消收藏" else "收藏") },
                     leadingIcon = { Icon(if (favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder, null) },
@@ -1531,7 +1531,7 @@ private fun SongRow(song: OnlineSong, sub: String? = null, onClick: () -> Unit, 
             IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(44.dp)) {
                 Icon(Icons.Default.MoreVert, "更多", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
             }
-            DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+            MusicDropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                 DropdownMenuItem(
                     text = { Text(if (favorite) "取消收藏" else "收藏") },
                     leadingIcon = { Icon(if (favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder, null) },

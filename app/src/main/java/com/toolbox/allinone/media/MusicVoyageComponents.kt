@@ -419,7 +419,7 @@ fun MusicVoyageTrackRow(
                         modifier = Modifier.size(18.dp),
                     )
                 }
-                DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                MusicDropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                     DropdownMenuItem(
                         text = { Text(if (favorite) "取消收藏" else "收藏") },
                         leadingIcon = { Icon(if (favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder, null) },

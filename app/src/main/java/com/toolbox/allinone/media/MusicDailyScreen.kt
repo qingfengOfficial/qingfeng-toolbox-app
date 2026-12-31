@@ -288,7 +288,7 @@ private fun DailyPickRow(
                 IconButton(onClick = { menu = true }, modifier = Modifier.size(36.dp)) {
                     Icon(Icons.Default.MoreVert, "更多", tint = muted, modifier = Modifier.size(18.dp))
                 }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                MusicDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(
                         text = { Text(MusicDailyText.DISLIKE_TRACK) },
                         onClick = {

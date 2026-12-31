@@ -621,7 +621,7 @@ private fun MusicLibraryScreenContent(
                                     Text("排序 · ${sortMode.label}", style = MaterialTheme.typography.labelMedium)
                                     Icon(Icons.Default.ArrowDropDown, null, modifier = Modifier.size(16.dp))
                                 }
-                                DropdownMenu(expanded = sortMenuOpen, onDismissRequest = { sortMenuOpen = false }) {
+                                MusicDropdownMenu(expanded = sortMenuOpen, onDismissRequest = { sortMenuOpen = false }) {
                                     LibrarySortOption.entries.forEach { option ->
                                         DropdownMenuItem(
                                             text = { Text(option.label) },
