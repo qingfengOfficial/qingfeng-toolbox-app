@@ -234,6 +234,7 @@ private fun ReaderHubScreenContent(navController: NavController) {
     var exploreSourceId by remember { mutableStateOf<String?>(null) }
     // 运行日志页：非 null 时全屏展示
     var showReaderLog by remember { mutableStateOf(false) }
+    val onlineSearchActive = onlineLoading || onlineLoaded || (onlineError != null && onlineQuery.isNotBlank())
 
     // 书籍信息页：点击书架/在线书库/本地导入/发现页的书籍先看详情，再开始或继续阅读。
     var infoShelfBook by remember { mutableStateOf<ShelfBook?>(null) }
@@ -569,6 +570,29 @@ private fun ReaderHubScreenContent(navController: NavController) {
         customReaderLoadingChapter = false
     }
 
+    fun exitOnlineSearch() {
+        onlineSearchJob?.cancel()
+        onlineSearchRequest++
+        onlineLoading = false
+        onlineLoaded = false
+        onlineBooks = emptyList()
+        onlineError = null
+        onlineQuery = ""
+    }
+
+    fun handleReaderHubBack() {
+        if (selectedTabName == ReaderHubTab.ONLINE.name && onlineSearchActive) {
+            exitOnlineSearch()
+        } else {
+            navController.popBackStack()
+        }
+    }
+
+    // 注册顺序：搜索态返回优先于“退出阅读中心”，但自定义阅读器/书籍详情打开时由后面的 BackHandler 优先接管。
+    BackHandler(enabled = selectedTabName == ReaderHubTab.ONLINE.name && onlineSearchActive) {
+        exitOnlineSearch()
+    }
+
     BackHandler(enabled = customReaderBook != null) {
         if (customReaderChapterIndex >= 0) {
             customReaderChapterIndex = -1
@@ -888,7 +912,7 @@ private fun ReaderHubScreenContent(navController: NavController) {
                         ReaderHubTab.SOURCES -> "导入、检查和管理你自己的小说来源"
                         ReaderHubTab.SETTINGS -> "默认阅读体验与内容来源说明"
                     },
-                    onBack = { navController.popBackStack() },
+                    onBack = { handleReaderHubBack() },
                 )
                 AnimatedContent(
                     targetState = selectedTab,
@@ -964,18 +988,10 @@ private fun ReaderHubScreenContent(navController: NavController) {
                             books = onlineBooks,
                             loading = onlineLoading,
                             error = onlineError,
-                            searchActive = onlineLoading || onlineLoaded || (onlineError != null && onlineQuery.isNotBlank()),
+                            searchActive = onlineSearchActive,
                             onSearch = { startSearch() },
                             onQuickSearch = { keyword -> startSearch(keyword) },
-                            onExitSearch = {
-                                onlineSearchJob?.cancel()
-                                onlineSearchRequest++
-                                onlineLoading = false
-                                onlineLoaded = false
-                                onlineBooks = emptyList()
-                                onlineError = null
-                                onlineQuery = ""
-                            },
+                            onExitSearch = { exitOnlineSearch() },
                             onOpen = { book -> openOnlineBookInfo(book) },
                             onSave = { book ->
                                 val uri = onlineUri(book)
@@ -1793,7 +1809,7 @@ private fun ReaderHubTopBar(title: String, subtitle: String, onBack: () -> Unit)
                 shape = RoundedCornerShape(14.dp),
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.size(42.dp),
+                modifier = Modifier.size(44.dp),
                 shadowElevation = 1.dp,
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -1808,7 +1824,7 @@ private fun ReaderHubTopBar(title: String, subtitle: String, onBack: () -> Unit)
             Surface(
                 shape = RoundedCornerShape(14.dp),
                 color = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.size(42.dp),
+                modifier = Modifier.size(44.dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(Icons.Default.AutoStories, contentDescription = "阅读空间", tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(22.dp))
@@ -2003,7 +2019,7 @@ private fun ShelfPage(
                         }
                         IconButton(
                             onClick = { gridMode = !gridMode },
-                            modifier = Modifier.size(40.dp),
+                            modifier = Modifier.size(44.dp),
                         ) {
                             Icon(
                                 if (gridMode) Icons.Default.ViewList else Icons.Default.GridView,
@@ -3373,7 +3389,7 @@ private fun ReaderBookInfoPage(
                         shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.surface,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        modifier = Modifier.size(42.dp),
+                        modifier = Modifier.size(44.dp),
                         shadowElevation = 1.dp,
                     ) {
                         Box(contentAlignment = Alignment.Center) {

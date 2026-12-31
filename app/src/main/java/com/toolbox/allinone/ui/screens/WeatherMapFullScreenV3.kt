@@ -182,7 +182,7 @@ fun WeatherMapFullScreenV3(
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             IconButton(
                 onClick = onDismiss,
-                modifier = Modifier.size(40.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.09f)),
+                modifier = Modifier.size(44.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.09f)),
             ) {
                 Icon(Icons.Default.KeyboardArrowLeft, contentDescription = "关闭全屏地图", tint = Color.White)
             }
@@ -206,7 +206,7 @@ fun WeatherMapFullScreenV3(
                     onClick = { zoom = 1f; pan = Offset.Zero },
                     shape = RoundedCornerShape(50),
                     color = Color(0xFF256A8F).copy(alpha = 0.88f),
-                    modifier = Modifier.height(36.dp),
+                    modifier = Modifier.height(44.dp),
                 ) {
                     Box(Modifier.padding(horizontal = 11.dp), contentAlignment = Alignment.Center) {
                         Text("复位", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
@@ -217,7 +217,7 @@ fun WeatherMapFullScreenV3(
             IconButton(
                 onClick = { refreshTick++ },
                 enabled = !loading,
-                modifier = Modifier.size(40.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.09f)),
+                modifier = Modifier.size(44.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.09f)),
             ) {
                 if (loading) {
                     CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = Color.White)
@@ -238,7 +238,7 @@ fun WeatherMapFullScreenV3(
                 val selected = item == layer
                 Box(
                     Modifier
-                        .height(36.dp)
+                        .height(44.dp)
                         .clip(RoundedCornerShape(50))
                         .background(if (selected) Color.White else Color.White.copy(alpha = 0.09f))
                         .border(
@@ -338,7 +338,7 @@ fun WeatherMapFullScreenV3(
                 val selected = name == activeProvince
                 Box(
                     Modifier
-                        .height(34.dp)
+                        .height(44.dp)
                         .clip(RoundedCornerShape(50))
                         .background(if (selected) Color(0xFF256A8F) else Color.White.copy(alpha = 0.07f))
                         .border(1.dp, Color.White.copy(alpha = if (selected) 0.5f else 0.10f), RoundedCornerShape(50))
@@ -500,7 +500,7 @@ fun WeatherMapFullScreenV3(
                         shape = RoundedCornerShape(50),
                         color = Color.White.copy(alpha = 0.09f),
                         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
-                        modifier = Modifier.weight(1f).height(40.dp),
+                        modifier = Modifier.weight(1f).height(44.dp),
                     ) {
                         Row(
                             Modifier.fillMaxSize(),
@@ -521,7 +521,7 @@ fun WeatherMapFullScreenV3(
                         shape = RoundedCornerShape(50),
                         color = Color(0xFF256A8F),
                         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.20f)),
-                        modifier = Modifier.weight(1f).height(40.dp),
+                        modifier = Modifier.weight(1f).height(44.dp),
                     ) {
                         Row(
                             Modifier.fillMaxSize(),

@@ -5,6 +5,7 @@ import com.toolbox.allinone.ui.theme.QfTopAppBar
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -107,6 +108,11 @@ fun LogConsoleScreen(onBack: () -> Unit) {
         }
     }
 
+    BackHandler(enabled = searching) {
+        searching = false
+        query = ""
+    }
+
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
@@ -114,7 +120,14 @@ fun LogConsoleScreen(onBack: () -> Unit) {
                 title = { Text("日志控制台", fontWeight = FontWeight.Bold) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "返回") } },
                 actions = {
-                    IconButton(onClick = { searching = !searching }) { Icon(Icons.Default.Search, "搜索") }
+                    IconButton(onClick = {
+                        if (searching) {
+                            searching = false
+                            query = ""
+                        } else {
+                            searching = true
+                        }
+                    }) { Icon(Icons.Default.Search, "搜索") }
                     IconButton(onClick = { follow = !follow }) {
                         Icon(if (follow) Icons.Default.Pause else Icons.Default.PlayArrow, if (follow) "暂停跟随" else "继续跟随")
                     }

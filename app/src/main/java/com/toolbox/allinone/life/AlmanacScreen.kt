@@ -149,7 +149,7 @@ fun PerpetualCalendarScreen(onBack: () -> Unit) {
                                     modifier = Modifier
                                         .weight(1f)
                                         .padding(2.dp)
-                                        .size(42.dp)
+                                        .size(44.dp)
                                         .then(
                                             if (isSelected) Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f), CircleShape).border(1.dp, MaterialTheme.colorScheme.primary, CircleShape)
                                             else if (isToday) Modifier.border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f), CircleShape)

@@ -43,6 +43,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -127,7 +128,7 @@ internal fun VideoFloatingWindow(
     val maxWidthDp = (configuration.screenWidthDp - 24).coerceAtLeast(120).toFloat()
     val widthDp = (if (enlarged) VIDEO_FLOATING_WINDOW_ENLARGED_WIDTH_DP else VIDEO_FLOATING_WINDOW_DEFAULT_WIDTH_DP)
         .coerceAtMost(maxWidthDp)
-    val windowHeightDp = 44f + widthDp * 9f / 16f + if (controlsVisible) 38f else 0f
+    val windowHeightDp = 44f + widthDp * 9f / 16f + if (controlsVisible) 44f else 0f
     val (maxLeftDp, maxUpDp) = videoFloatingWindowBounds(
         screenWidthDp = configuration.screenWidthDp.toFloat(),
         screenHeightDp = configuration.screenHeightDp.toFloat(),
@@ -263,7 +264,7 @@ internal fun VideoFloatingWindow(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(38.dp)
+                        .height(44.dp)
                         .horizontalScroll(rememberScrollState())
                         .padding(horizontal = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -271,7 +272,7 @@ internal fun VideoFloatingWindow(
                 ) {
                     IconButton(
                         onClick = { if (player.isPlaying) player.pause() else player.play() },
-                        modifier = Modifier.size(30.dp),
+                        modifier = Modifier.size(44.dp),
                     ) {
                         Icon(
                             if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
@@ -280,43 +281,65 @@ internal fun VideoFloatingWindow(
                             modifier = Modifier.size(18.dp),
                         )
                     }
-                    Surface(
-                        onClick = { enlarged = !enlarged },
-                        shape = RoundedCornerShape(50),
-                        color = Color.White.copy(alpha = 0.12f),
+                    // 外层 44dp 命中区 + 内层小胶囊视觉，保持小窗紧凑同时不缩小触摸目标。
+                    Box(
+                        modifier = Modifier
+                            .height(44.dp)
+                            .clip(RoundedCornerShape(50))
+                            .clickable { enlarged = !enlarged },
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Text(
-                            text = if (enlarged) VIDEO_FLOATING_WINDOW_RESTORE else VIDEO_FLOATING_WINDOW_ENLARGE,
-                            color = Color.White,
-                            fontSize = 10.sp,
-                            maxLines = 1,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                        )
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = Color.White.copy(alpha = 0.12f),
+                        ) {
+                            Text(
+                                text = if (enlarged) VIDEO_FLOATING_WINDOW_RESTORE else VIDEO_FLOATING_WINDOW_ENLARGE,
+                                color = Color.White,
+                                fontSize = 10.sp,
+                                maxLines = 1,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                            )
+                        }
                     }
-                    Surface(
-                        onClick = { controlsVisible = false },
-                        shape = RoundedCornerShape(50),
-                        color = Color.White.copy(alpha = 0.12f),
+                    Box(
+                        modifier = Modifier
+                            .height(44.dp)
+                            .clip(RoundedCornerShape(50))
+                            .clickable { controlsVisible = false },
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Text(
-                            text = VIDEO_FLOATING_WINDOW_HIDE_CONTROLS,
-                            color = Color.White,
-                            fontSize = 10.sp,
-                            maxLines = 1,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                        )
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = Color.White.copy(alpha = 0.12f),
+                        ) {
+                            Text(
+                                text = VIDEO_FLOATING_WINDOW_HIDE_CONTROLS,
+                                color = Color.White,
+                                fontSize = 10.sp,
+                                maxLines = 1,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                            )
+                        }
                     }
-                    Surface(
-                        onClick = onRestoreFull,
-                        shape = RoundedCornerShape(50),
-                        color = Color.White.copy(alpha = 0.12f),
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(50))
+                            .clickable(onClick = onRestoreFull),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Icon(
-                            Icons.Default.Fullscreen,
-                            contentDescription = "返回播放页",
-                            tint = Color.White,
-                            modifier = Modifier.padding(6.dp).size(16.dp),
-                        )
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = Color.White.copy(alpha = 0.12f),
+                        ) {
+                            Icon(
+                                Icons.Default.Fullscreen,
+                                contentDescription = "返回播放页",
+                                tint = Color.White,
+                                modifier = Modifier.padding(6.dp).size(16.dp),
+                            )
+                        }
                     }
                 }
             }

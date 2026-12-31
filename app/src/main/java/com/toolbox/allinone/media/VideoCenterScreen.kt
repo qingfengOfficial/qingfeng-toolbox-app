@@ -4227,6 +4227,7 @@ private fun VideoPlayerPage(
                 Modifier.fillMaxSize()
                     .pointerInput(isFullscreen, fullscreenControlsVisible, entry.url, fullscreenViewportSize) {
                         if (!fullscreenControlsVisible) {
+                            val axisLockPx = 26.dp.toPx()
                             var dragStartX = 0f
                             var dragAxis = 0 // 1 = timeline, 2 = brightness/volume
                             var totalX = 0f
@@ -4268,8 +4269,8 @@ private fun VideoPlayerPage(
                                 totalY += dragAmount.y
                                 if (dragAxis == 0) {
                                     dragAxis = when {
-                                        kotlin.math.abs(totalX) > 26f && kotlin.math.abs(totalX) > kotlin.math.abs(totalY) -> 1
-                                        kotlin.math.abs(totalY) > 26f && kotlin.math.abs(totalY) > kotlin.math.abs(totalX) -> 2
+                                        kotlin.math.abs(totalX) > axisLockPx && kotlin.math.abs(totalX) > kotlin.math.abs(totalY) -> 1
+                                        kotlin.math.abs(totalY) > axisLockPx && kotlin.math.abs(totalY) > kotlin.math.abs(totalX) -> 2
                                         else -> 0
                                     }
                                 }

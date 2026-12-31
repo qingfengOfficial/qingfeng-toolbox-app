@@ -1982,11 +1982,13 @@ private fun AudioSection(
                     var maxVol = 1
                     var totalX = 0f
                     var totalY = 0f
+                    var pendingSeekMs = -1L
                     detectDragGestures(
                         onDragStart = { startOffset ->
                             dragMode = 0
                             totalX = 0f
                             totalY = 0f
+                            pendingSeekMs = -1L
                             startPosition = state.positionMs
                             // 记录起点值，拖动中基于起点+位移（避免累加失控）
                             val activity = context.findActivity()
@@ -2016,7 +2018,8 @@ private fun AudioSection(
                                     if (state.durationMs > 0L) {
                                         val target = (startPosition + (totalX / w * state.durationMs).toLong())
                                             .coerceIn(0L, state.durationMs)
-                                        container.media.seekTo(target)
+                                        // 拖动中只预览目标时间，松手才真正 seek，避免一次横滑触发几十次 seek。
+                                        pendingSeekMs = target
                                         val progress = (target.toFloat() / state.durationMs).coerceIn(0f, 1f)
                                         onGestureFeedback(GestureFeedback(1, "进度", progress, "${formatMs(target)} / ${formatMs(state.durationMs)}"))
                                     }
@@ -2035,8 +2038,17 @@ private fun AudioSection(
                                 }
                             }
                         },
-                        onDragEnd = { onGestureFeedback(null); dragMode = 0 },
-                        onDragCancel = { onGestureFeedback(null); dragMode = 0 }
+                        onDragEnd = {
+                            if (dragMode == 1 && pendingSeekMs >= 0L) container.media.seekTo(pendingSeekMs)
+                            pendingSeekMs = -1L
+                            onGestureFeedback(null)
+                            dragMode = 0
+                        },
+                        onDragCancel = {
+                            pendingSeekMs = -1L
+                            onGestureFeedback(null)
+                            dragMode = 0
+                        }
                     )
                 },
         ) {

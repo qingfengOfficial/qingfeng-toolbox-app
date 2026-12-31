@@ -428,7 +428,7 @@ fun CinemaSearchField(
                     enabled = !searching,
                     shape = CircleShape,
                     color = scheme.primary,
-                    modifier = Modifier.size(36.dp),
+                    modifier = Modifier.size(44.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         if (searching) {
@@ -468,7 +468,7 @@ fun CinemaFilterChip(
         shape = RoundedCornerShape(50),
         color = if (selected) scheme.primary else scheme.surfaceVariant.copy(alpha = 0.58f),
         border = if (selected) null else BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.5f)),
-        modifier = modifier.height(36.dp),
+        modifier = modifier.height(44.dp),
     ) {
         Row(
             Modifier
@@ -1161,7 +1161,7 @@ fun CinemaFeaturedCard(
                             disabledContainerColor = Color.White.copy(alpha = 0.72f),
                             disabledContentColor = CinemaDeepInk,
                         ),
-                        modifier = Modifier.height(34.dp),
+                        modifier = Modifier.height(44.dp),
                     ) {
                         if (resolving) {
                             CircularProgressIndicator(
@@ -1185,7 +1185,7 @@ fun CinemaFeaturedCard(
                         shape = RoundedCornerShape(50),
                         color = Color.White.copy(alpha = 0.14f),
                         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.24f)),
-                        modifier = Modifier.height(34.dp),
+                        modifier = Modifier.height(44.dp),
                     ) {
                         Box(Modifier.fillMaxHeight().padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
                             Text("详情", color = Color.White, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
@@ -1565,7 +1565,7 @@ internal fun CinemaWatchManagerContent(
                             }
                             IconButton(
                                 onClick = { onRemove(record) },
-                                modifier = Modifier.size(32.dp),
+                                modifier = Modifier.size(44.dp),
                             ) {
                                 Icon(
                                     Icons.Default.DeleteOutline,
@@ -2579,7 +2579,7 @@ fun CinemaLiveConsole(
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .height(40.dp)
+                            .height(44.dp)
                             .padding(horizontal = 11.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(7.dp),
@@ -2666,7 +2666,7 @@ fun CinemaLiveConsole(
                                 onClick = onLoadEpg,
                                 enabled = !epgLoading,
                                 shape = RoundedCornerShape(13.dp),
-                                modifier = Modifier.weight(1f).height(42.dp),
+                                modifier = Modifier.weight(1f).height(44.dp),
                             ) {
                                 if (epgLoading) {
                                     CircularProgressIndicator(
@@ -2685,7 +2685,7 @@ fun CinemaLiveConsole(
                                     onClick = onClearEpg,
                                     enabled = !epgLoading,
                                     shape = RoundedCornerShape(13.dp),
-                                    modifier = Modifier.height(42.dp),
+                                    modifier = Modifier.height(44.dp),
                                 ) { Text("清除", fontSize = 12.sp) }
                             }
                         }
@@ -2720,7 +2720,7 @@ fun CinemaLiveConsole(
                             onClick = onScan,
                             enabled = !healthScanning && scanTargetCount > 0,
                             shape = RoundedCornerShape(13.dp),
-                            modifier = Modifier.fillMaxWidth().height(42.dp),
+                            modifier = Modifier.fillMaxWidth().height(44.dp),
                         ) {
                             if (healthScanning) {
                                 CircularProgressIndicator(
@@ -2768,7 +2768,7 @@ private fun CinemaConsoleAction(
         shape = RoundedCornerShape(13.dp),
         color = if (primary) Color.White else Color.White.copy(alpha = 0.16f),
         border = if (primary) null else BorderStroke(1.dp, Color.White.copy(alpha = 0.22f)),
-        modifier = modifier.height(42.dp),
+        modifier = modifier.height(44.dp),
     ) {
         Row(
             Modifier
@@ -2856,7 +2856,7 @@ fun CinemaPlaylistStrip(
                         }
                         IconButton(
                             onClick = { onDelete(playlist) },
-                            modifier = Modifier.size(40.dp),
+                            modifier = Modifier.size(44.dp),
                         ) {
                             Icon(
                                 Icons.Default.Close,
@@ -2895,7 +2895,7 @@ fun CinemaCollectionTabs(
                 onClick = { onSelect(key) },
                 shape = RoundedCornerShape(50),
                 color = if (active) scheme.primary else Color.Transparent,
-                modifier = Modifier.weight(1f).height(40.dp),
+                modifier = Modifier.weight(1f).height(44.dp),
             ) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
@@ -3083,7 +3083,7 @@ fun CinemaChannelCard(
                     onClick = onOpen,
                     shape = CircleShape,
                     color = scheme.primary,
-                    modifier = Modifier.size(42.dp),
+                    modifier = Modifier.size(44.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(

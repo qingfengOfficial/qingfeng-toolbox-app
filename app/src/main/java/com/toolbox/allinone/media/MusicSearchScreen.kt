@@ -606,7 +606,7 @@ private fun MusicSearchScreenContent(
                                 Text(kw, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 IconButton(
                                     onClick = { MusicSearchHistory.remove(context, kw); history = MusicSearchHistory.load(context) },
-                                    modifier = Modifier.size(40.dp),
+                                    modifier = Modifier.size(44.dp),
                                 ) {
                                     Icon(
                                         Icons.Default.Delete, "删除历史",
@@ -802,7 +802,7 @@ private fun SearchResultRow(
         if (song.resultType == MusicSearchType.SONG) {
             IconButton(
                 onClick = { favorite = MusicFavorites.toggle(context, song) },
-                modifier = Modifier.size(40.dp),
+                modifier = Modifier.size(44.dp),
             ) {
                 Icon(
                     if (favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,

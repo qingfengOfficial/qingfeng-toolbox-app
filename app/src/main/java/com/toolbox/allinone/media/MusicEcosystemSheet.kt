@@ -1178,7 +1178,7 @@ private fun EcoActionPill(
     Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.height(34.dp),
+        modifier = modifier.height(44.dp),
         shape = EcoPillShape,
         color = accent.copy(alpha = if (enabled) 0.12f else 0.05f),
         contentColor = accent.copy(alpha = if (enabled) 1f else 0.45f),

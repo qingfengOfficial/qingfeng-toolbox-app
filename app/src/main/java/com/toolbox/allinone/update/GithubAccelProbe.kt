@@ -343,7 +343,7 @@ fun GithubAccelProbeHost() {
                             shape = RoundedCornerShape(50),
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
-                            modifier = Modifier.height(36.dp),
+                            modifier = Modifier.height(44.dp),
                         ) {
                             Box(
                                 modifier = Modifier.padding(horizontal = 15.dp),

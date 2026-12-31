@@ -91,7 +91,7 @@ fun KizitonwoseCalendarScreen(onBack: () -> Unit) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(3.dp)
-                            .size(40.dp)
+                            .size(44.dp)
                             .then(
                                 if (isSelected) Modifier.background(accent.copy(alpha = 0.16f), CircleShape)
                                     .border(1.dp, accent, CircleShape)

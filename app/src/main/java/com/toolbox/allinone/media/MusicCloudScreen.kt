@@ -288,7 +288,7 @@ fun MusicCloudScreen(
                                         MusicFavorites.toggle(context, song)
                                         favorites = MusicFavorites.load(context)
                                     },
-                                    modifier = Modifier.size(36.dp),
+                                    modifier = Modifier.size(44.dp),
                                 ) {
                                     Icon(
                                         Icons.Default.Favorite,

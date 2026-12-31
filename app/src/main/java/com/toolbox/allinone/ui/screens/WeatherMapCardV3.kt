@@ -304,7 +304,7 @@ fun WeatherMapCardV3(
                     val selected = item == layer
                     Box(
                         Modifier
-                            .height(36.dp)
+                            .height(44.dp)
                             .clip(RoundedCornerShape(50))
                             .background(if (selected) Color.White else Color.White.copy(alpha = 0.09f))
                             .border(1.dp, if (selected) Color.White.copy(alpha = .55f) else Color.White.copy(alpha = 0.10f), RoundedCornerShape(50))
@@ -418,7 +418,7 @@ fun WeatherMapCardV3(
                             detectTapGestures { tap ->
                                 val fit = fitMap(size.width.toFloat(), size.height.toFloat(), geometry.width, geometry.height)
                                 val mapPt = fit.toMap(tap)
-                                geometry.provinceAt(mapPt.x, mapPt.y)?.let { onSelectProvince(it.name) }
+                                geometry.provinceAt(mapPt.x, mapPt.y)?.let { selectedProvince = it.name }
                             }
                         },
                 ) {
@@ -635,7 +635,7 @@ private fun FullMapCornerButton(
         shape = RoundedCornerShape(50),
         color = Color(0xFF061522).copy(alpha = 0.82f),
         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.32f)),
-        modifier = modifier.height(40.dp),
+        modifier = modifier.height(44.dp),
     ) {
         Row(
             Modifier.padding(horizontal = 11.dp),

@@ -55,7 +55,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -2138,7 +2137,7 @@ private fun WeatherScreenV3Content(previewData: WeatherData? = null, previewStar
                 }
             }
         }
-        // 顶部渐隐遮罩：滚动时内容从顶部淡出（不拦截触摸）
+        // 顶部渐隐遮罩：滚动时内容从顶部淡出。纯背景 Box 不挂 pointerInput，避免拦截下方 Hero 按钮的触摸。
         Box(
             Modifier
                 .fillMaxWidth()
@@ -2149,7 +2148,6 @@ private fun WeatherScreenV3Content(previewData: WeatherData? = null, previewStar
                         listOf(sky.first().copy(alpha = 0.88f), Color.Transparent)
                     )
                 )
-                .pointerInput(Unit) {}
         )
         if (showWeatherMapFull) {
             WeatherMapFullScreenV3(

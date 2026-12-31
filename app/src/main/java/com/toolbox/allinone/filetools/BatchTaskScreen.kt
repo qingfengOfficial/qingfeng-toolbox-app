@@ -232,7 +232,7 @@ private fun BatchTaskScreenContent(navController: NavController) {
                                                 operations = operations.toMutableList().apply { add(index - 1, removeAt(index)) }
                                             }
                                         },
-                                        modifier = Modifier.size(32.dp),
+                                        modifier = Modifier.size(44.dp),
                                         enabled = index > 0
                                     ) {
                                         Icon(Icons.Default.KeyboardArrowUp, contentDescription = "上移", modifier = Modifier.size(20.dp))
@@ -243,7 +243,7 @@ private fun BatchTaskScreenContent(navController: NavController) {
                                                 operations = operations.toMutableList().apply { add(index + 1, removeAt(index)) }
                                             }
                                         },
-                                        modifier = Modifier.size(32.dp),
+                                        modifier = Modifier.size(44.dp),
                                         enabled = index < operations.lastIndex
                                     ) {
                                         Icon(Icons.Default.KeyboardArrowDown, contentDescription = "下移", modifier = Modifier.size(20.dp))

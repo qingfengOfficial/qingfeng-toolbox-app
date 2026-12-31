@@ -757,7 +757,7 @@ private fun MusicLibraryScreenContent(
                                                 Text(formatSize(song.sizeBytes), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                                 IconButton(
                                                     onClick = { showAddToPlaylistUri = song.uri.toString() },
-                                                    modifier = Modifier.size(28.dp)
+                                                    modifier = Modifier.size(44.dp)
                                                 ) {
                                                     Icon(Icons.Default.QueueMusic, "加入歌单", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                                                 }

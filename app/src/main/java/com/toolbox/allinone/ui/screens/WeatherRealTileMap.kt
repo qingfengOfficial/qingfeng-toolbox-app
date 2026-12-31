@@ -34,6 +34,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -153,6 +154,10 @@ internal fun WeatherRealTileMap(
     var zoom by remember { mutableStateOf(3.05f) }
     var initialized by remember { mutableStateOf(false) }
     val requested = remember { mutableSetOf<TileKey>() }
+    // 交互式地图的 pointerInput 只启动一次；天气刷新后 points / 回调变化必须通过 State 读取最新值。
+    val latestPoints by rememberUpdatedState(points)
+    val latestOnMapTap by rememberUpdatedState(onMapTap)
+    val latestOnSelectProvince by rememberUpdatedState(onSelectProvince)
 
     fun viewportKeys(): List<TileKey> {
         val w = boxSize.width
@@ -239,12 +244,13 @@ internal fun WeatherRealTileMap(
     }
 
     fun nearestPoint(tap: Offset, w: Float, h: Float): WeatherMapPoint? {
-        if (points.isEmpty()) return null
+        val currentPoints = latestPoints
+        if (currentPoints.isEmpty()) return null
         val cx = lonToTileWorldX(centerLon, zoom)
         val cy = latToTileWorldY(centerLat, zoom)
         var best: WeatherMapPoint? = null
         var bestD = Float.MAX_VALUE
-        points.forEach { p ->
+        currentPoints.forEach { p ->
             if (!p.lat.isFinite() || !p.lon.isFinite()) return@forEach
             val dx = (lonToTileWorldX(p.lon, zoom) - cx + w / 2.0).toFloat()
             val dy = (latToTileWorldY(p.lat, zoom) - cy + h / 2.0).toFloat()
@@ -288,18 +294,18 @@ internal fun WeatherRealTileMap(
                     }
                 } while (event.changes.any { it.pressed })
                 if (!moved && !multi) {
-                    if (onMapTap != null) onMapTap()
+                    if (latestOnMapTap != null) latestOnMapTap?.invoke()
                     else nearestPoint(down.position, boxSize.width.toFloat(), boxSize.height.toFloat())
-                        ?.let { onSelectProvince(it.province) }
+                        ?.let { latestOnSelectProvince(it.province) }
                 }
             }
         }
     } else {
-        Modifier.pointerInput(interactive, onMapTap, points) {
+        Modifier.pointerInput(interactive) {
             detectTapGestures { tap ->
-                if (onMapTap != null) onMapTap()
+                if (latestOnMapTap != null) latestOnMapTap?.invoke()
                 else nearestPoint(tap, boxSize.width.toFloat(), boxSize.height.toFloat())
-                    ?.let { onSelectProvince(it.province) }
+                    ?.let { latestOnSelectProvince(it.province) }
             }
         }
     }

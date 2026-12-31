@@ -815,7 +815,7 @@ fun MusicVoyageControlDeck(
                 IconButton(
                     onClick = onModeClick,
                     interactionSource = modeSource,
-                    modifier = Modifier.size(42.dp).feelPress(modeSource),
+                    modifier = Modifier.size(44.dp).feelPress(modeSource),
                 ) {
                     val icon = when (modeIndex) {
                         1 -> Icons.Default.RepeatOne

@@ -535,7 +535,7 @@ fun RadioScreen(navController: NavController) {
                                     if (remoteTab) {
                                         IconButton(
                                             onClick = { refreshToken += 1 },
-                                            modifier = Modifier.size(32.dp),
+                                            modifier = Modifier.size(44.dp),
                                         ) {
                                             Icon(
                                                 Icons.Default.Refresh,
