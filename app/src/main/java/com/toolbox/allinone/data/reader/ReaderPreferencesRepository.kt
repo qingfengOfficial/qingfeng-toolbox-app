@@ -50,6 +50,8 @@ class ReaderPreferencesRepository(context: Context) : ReaderPreferencesGateway {
         paragraphSpacing = prefs.getFloat(key(uri, "para"), defaults.getFloat("para", 0.45f)).coerceIn(0f, 1.2f),
         letterSpacing = prefs.getFloat(key(uri, "letter"), defaults.getFloat("letter", 0.02f)).coerceIn(0f, 0.2f),
         showPageFurniture = prefs.getBoolean(key(uri, "furniture"), defaults.getBoolean("furniture", true)),
+        autoTurnSeconds = prefs.getInt(key(uri, "autoTurnSeconds"), defaults.getInt("auto_turn_seconds", 0))
+            .let { if (it in setOf(5, 10, 15, 30)) it else 0 },
     )
 
     override suspend fun save(uri: String, preferences: ReaderPreferences) {
@@ -71,6 +73,7 @@ class ReaderPreferencesRepository(context: Context) : ReaderPreferencesGateway {
             .putFloat(key(uri, "para"), preferences.paragraphSpacing.coerceIn(0f, 1.2f))
             .putFloat(key(uri, "letter"), preferences.letterSpacing.coerceIn(0f, 0.2f))
             .putBoolean(key(uri, "furniture"), preferences.showPageFurniture)
+            .putInt(key(uri, "autoTurnSeconds"), preferences.normalizedAutoTurnSeconds)
             .apply()
     }
 

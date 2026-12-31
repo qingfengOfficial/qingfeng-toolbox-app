@@ -410,6 +410,8 @@ object LxRuntime {
         item: LxMusicResolver.LxSearchItem,
         quality: String = "320k",
         traceId: String? = null,
+        /** true=只允许脚本支持歌曲原平台（跨源酷狗 JS 回退）；false=AUTO/JS 允许脚本改用自身支持的平台。 */
+        strictPlatform: Boolean = false,
     ): List<ResolvedCandidate> {
         val sources = MusicSourceStore.activeSources(context).take(MAX_ENGINES)
         if (sources.isEmpty()) {
@@ -437,6 +439,8 @@ object LxRuntime {
                             val itemSource = item.platform.takeIf { it.isNotBlank() }
                             val sourceId = when {
                                 itemSource != null -> matchingSourceId(itemSource, metas)
+                                    ?: if (strictPlatform) null
+                                    else (metas.singleOrNull()?.id ?: detectSourceId(src.content, metas))
                                 metas.size == 1 -> metas.first().id
                                 else -> detectSourceId(src.content, metas)
                             } ?: run {
@@ -524,6 +528,7 @@ object LxRuntime {
         val itemSource = item.platform.takeIf { it.isNotBlank() }
         val sourceId = when {
             itemSource != null -> matchingSourceId(itemSource, metas)
+                ?: (metas.singleOrNull()?.id ?: detectSourceId(src.content, metas))
             metas.size == 1 -> metas.first().id
             else -> detectSourceId(src.content, metas)
         } ?: run {

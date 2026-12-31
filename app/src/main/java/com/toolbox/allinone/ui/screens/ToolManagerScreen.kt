@@ -3,6 +3,7 @@
 package com.toolbox.allinone.ui.screens
 
 import android.content.Context
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -25,6 +26,7 @@ import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.DragIndicator
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
@@ -40,11 +42,19 @@ import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -52,10 +62,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.toolbox.allinone.ui.QfRoutes
-import com.toolbox.allinone.ui.theme.NativeSurfaceCard
+import com.toolbox.allinone.ui.QfTypedRoute
+import com.toolbox.allinone.ui.navigateTyped
 import com.toolbox.allinone.ui.theme.QfSectionHeader
 import com.toolbox.allinone.ui.theme.QfTopAppBarBack
 import com.toolbox.allinone.ui.theme.ToolAccentColor
+import com.toolbox.allinone.ui.theme.QfSwitch
+import com.toolbox.allinone.feel.BurstStar
+import ui.feice.mochi.list.MochiListCard
+import androidx.compose.foundation.clickable
+
 
 /**
  * 工具管理：首页 / 工具中心显示什么、按什么顺序，交给用户自己决定。
@@ -87,6 +103,12 @@ fun ToolManagerScreen(navController: NavController) {
     }
     val quickCount = remember(revision) { ToolLayoutStore.quickRoutes(context).size }
     var showReset by remember { mutableStateOf(false) }
+    // 长按拖动排序：拖动行跟手位移，跨过 0.55 行高就与相邻行换位（store 写回后列表自动重排）。
+    val haptic = LocalHapticFeedback.current
+    val density = LocalDensity.current
+    var draggingRoute by remember { mutableStateOf<String?>(null) }
+    var dragOffset by remember { mutableFloatStateOf(0f) }
+    var rowStepPx by remember { mutableFloatStateOf(1f) }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         QfTopAppBarBack(
@@ -107,7 +129,7 @@ fun ToolManagerScreen(navController: NavController) {
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             item {
-                NativeSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                MochiListCard(modifier = Modifier.fillMaxWidth()) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -125,9 +147,8 @@ fun ToolManagerScreen(navController: NavController) {
                 }
             }
             item {
-                NativeSurfaceCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = { navController.navigate(QfRoutes.QUICK_TOOLS) }
+                MochiListCard(
+                    modifier = Modifier.fillMaxWidth().clickable { navController.navigateTyped(QfTypedRoute.QuickTools) }
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
@@ -158,11 +179,59 @@ fun ToolManagerScreen(navController: NavController) {
             item {
                 QfSectionHeader(
                     title = "已显示",
-                    subtitle = "共 ${visible.size} 项 · 用箭头调整首页顺序",
+                    subtitle = "共 ${visible.size} 项 · 长按拖动排序，或用箭头微调",
                     modifier = Modifier.padding(top = 6.dp)
                 )
             }
             itemsIndexed(visible, key = { _, tool -> tool.route }) { index, tool ->
+                val dragging = draggingRoute == tool.route
+                val dragModifier = Modifier
+                    .pointerInput(tool.route) {
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = {
+                                draggingRoute = tool.route
+                                dragOffset = 0f
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            },
+                            onDrag = { change, amount ->
+                                change.consume()
+                                dragOffset += amount.y
+                                val current = ToolLayoutStore.visible(context)
+                                val from = current.indexOfFirst { it.route == tool.route }
+                                if (from >= 0) {
+                                    val threshold = rowStepPx * 0.55f
+                                    if (dragOffset > threshold && from < current.lastIndex) {
+                                        if (ToolLayoutStore.moveTo(context, tool.route, from + 1)) {
+                                            dragOffset -= rowStepPx
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        }
+                                    } else if (dragOffset < -threshold && from > 0) {
+                                        if (ToolLayoutStore.moveTo(context, tool.route, from - 1)) {
+                                            dragOffset += rowStepPx
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        }
+                                    }
+                                }
+                            },
+                            onDragEnd = {
+                                draggingRoute = null
+                                dragOffset = 0f
+                            },
+                            onDragCancel = {
+                                draggingRoute = null
+                                dragOffset = 0f
+                            },
+                        )
+                    }
+                    .then(if (dragging) Modifier else Modifier.animateItem())
+                    .zIndex(if (dragging) 1f else 0f)
+                    .graphicsLayer {
+                        translationY = if (dragging) dragOffset else 0f
+                        val scale = if (dragging) 1.02f else 1f
+                        scaleX = scale
+                        scaleY = scale
+                    }
+                    .onSizeChanged { rowStepPx = it.height + with(density) { 8.dp.toPx() } }
                 ManagedToolRow(
                     tool = tool,
                     index = index,
@@ -173,7 +242,8 @@ fun ToolManagerScreen(navController: NavController) {
                     onToggleFavorite = { toggleFavorite(prefs, tool.route) },
                     onMoveUp = { ToolLayoutStore.move(context, tool.route, -1) },
                     onMoveDown = { ToolLayoutStore.move(context, tool.route, 1) },
-                    onToggleVisible = { ToolLayoutStore.setHidden(context, tool.route, true) }
+                    onToggleVisible = { ToolLayoutStore.setHidden(context, tool.route, true) },
+                    modifier = Modifier.fillMaxWidth().then(dragModifier),
                 )
             }
             if (hidden.isNotEmpty()) {
@@ -265,21 +335,28 @@ private fun ManagedToolRow(
     onToggleFavorite: () -> Unit,
     onMoveUp: () -> Unit,
     onMoveDown: () -> Unit,
-    onToggleVisible: () -> Unit
+    onToggleVisible: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val accent = ToolAccentColor(tool.category)
-    NativeSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+    MochiListCard(modifier = modifier) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 10.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (visible) {
+                Icon(
+                    Icons.Default.DragIndicator,
+                    contentDescription = "长按拖动排序",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
+                    modifier = Modifier.size(15.dp)
+                )
                 Text(
                     (index + 1).toString().padStart(2, '0'),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
-                    modifier = Modifier.width(24.dp)
+                    modifier = Modifier.width(22.dp)
                 )
             } else {
                 Box24()
@@ -308,31 +385,29 @@ private fun ManagedToolRow(
                 )
             }
             if (visible) {
-                IconButton(onClick = onToggleFavorite, modifier = Modifier.size(30.dp)) {
-                    Icon(
-                        if (favorite) Icons.Default.Star else Icons.Default.StarBorder,
-                        contentDescription = if (favorite) "取消收藏" else "收藏",
-                        tint = if (favorite) accent else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                        modifier = Modifier.size(17.dp)
-                    )
-                }
-                IconButton(onClick = onMoveUp, enabled = canMoveUp, modifier = Modifier.size(28.dp)) {
+                BurstStar(
+                    selected = favorite,
+                    onToggle = onToggleFavorite,
+                    tint = accent,
+                    iconSize = 17.dp,
+                    boxSize = 30.dp,
+                )
+                IconButton(onClick = onMoveUp, enabled = canMoveUp, modifier = Modifier.size(40.dp)) {
                     Icon(Icons.Default.ArrowUpward, "上移", Modifier.size(16.dp))
                 }
-                IconButton(onClick = onMoveDown, enabled = canMoveDown, modifier = Modifier.size(28.dp)) {
+                IconButton(onClick = onMoveDown, enabled = canMoveDown, modifier = Modifier.size(40.dp)) {
                     Icon(Icons.Default.ArrowDownward, "下移", Modifier.size(16.dp))
                 }
             } else {
-                IconButton(onClick = onToggleFavorite, modifier = Modifier.size(30.dp)) {
-                    Icon(
-                        if (favorite) Icons.Default.Star else Icons.Default.StarBorder,
-                        contentDescription = if (favorite) "取消收藏" else "收藏",
-                        tint = if (favorite) accent else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                        modifier = Modifier.size(17.dp)
-                    )
-                }
+                BurstStar(
+                    selected = favorite,
+                    onToggle = onToggleFavorite,
+                    tint = accent,
+                    iconSize = 17.dp,
+                    boxSize = 30.dp,
+                )
             }
-            Switch(checked = visible, onCheckedChange = { onToggleVisible() })
+            QfSwitch(checked = visible, onCheckedChange = { onToggleVisible() })
         }
     }
 }

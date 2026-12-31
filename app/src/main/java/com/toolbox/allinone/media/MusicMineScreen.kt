@@ -2,6 +2,7 @@ package com.toolbox.allinone.media
 import com.toolbox.allinone.ui.theme.LocalThemeDark
 import android.content.Context
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Favorite
@@ -30,13 +32,14 @@ import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +47,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
+import ui.feice.mochi.basic.MochiTextField
+import ui.feice.mochi.material3.MochiMaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -65,9 +70,12 @@ import java.util.Locale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.toolbox.allinone.core.AppContainer
 import com.toolbox.allinone.ui.QfRoutes
+import com.toolbox.allinone.ui.QfTypedRoute
+import com.toolbox.allinone.ui.navigateTyped
 
 /** 音乐模块个人信息（SharedPreferences 持久化） */
 object MusicProfile {
@@ -102,13 +110,27 @@ object MusicProfile {
 }
 
 /** 音乐我的页：个人信息 + 数据统计 + 功能入口 + 设置项 */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MusicMineScreen(
     navController: NavController,
     container: AppContainer,
     onOpenEcosystem: () -> Unit,
     onOpenFavorites: () -> Unit = {},
+    onOpenLocal: () -> Unit = {},
+) {
+    MochiMaterialTheme(useMochiControls = true) {
+        MusicMineScreenContent(navController, container, onOpenEcosystem, onOpenFavorites, onOpenLocal)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MusicMineScreenContent(
+    navController: NavController,
+    container: AppContainer,
+    onOpenEcosystem: () -> Unit,
+    onOpenFavorites: () -> Unit = {},
+    onOpenLocal: () -> Unit = {},
 ) {
     val context = LocalContext.current
     var nickname by remember { mutableStateOf(MusicProfile.nickname(context)) }
@@ -117,6 +139,17 @@ fun MusicMineScreen(
     var favorites by remember { mutableStateOf(MusicFavorites.load(context).size) }
     var playlists by remember { mutableStateOf(LocalPlaylistRepository(context).all().size) }
     var showEditProfile by remember { mutableStateOf(false) }
+    var showTasteSheet by remember { mutableStateOf(false) }
+    var showFeedbackSheet by remember { mutableStateOf(false) }
+    var feedbackRecords by remember { mutableStateOf(MusicFeedbackStore.load(context)) }
+    var tasteSettings by remember { mutableStateOf(MusicTasteStore.load(context)) }
+    val tasteCandidates = remember {
+        MusicTasteRules.candidateArtists(
+            history = PlayHistory.load(context),
+            library = emptyList(),
+            favorites = MusicFavorites.load(context),
+        )
+    }
     var editName by remember { mutableStateOf("") }
     var editSign by remember { mutableStateOf("") }
     var showAbout by remember { mutableStateOf(false) }
@@ -126,10 +159,17 @@ fun MusicMineScreen(
             .getOrElse { "GPL-3.0 许可证文本暂时不可用。请查看应用源码中的 licenses/MeloX-GPL-3.0.txt。" }
     }
     var showClearCache by remember { mutableStateOf(false) }
+    var showCacheSettings by remember { mutableStateOf(false) }
+    var showFocusSettings by remember { mutableStateOf(false) }
     var showTheme by remember { mutableStateOf(false) }
     var showLog by remember { mutableStateOf(false) }
     var showDiagnostics by remember { mutableStateOf(false) }
     var showPlatformAccounts by remember { mutableStateOf(false) }
+    var showReminders by remember { mutableStateOf(false) }
+    var reminderCount by remember { mutableStateOf(MusicReminderStore.active(context).size) }
+    var showImport by remember { mutableStateOf(false) }
+    var showBackground by remember { mutableStateOf(false) }
+    var showStatusLyrics by remember { mutableStateOf(false) }
     val downloadTasks by MusicDownloader.tasks.collectAsStateWithLifecycle()
     val sourceHealth = remember { MusicSourceHealthManager.summary(context).take(3) }
     // 本地歌曲数：异步统计 MediaStore（IO），避免主线程扫描大媒体库卡顿；统计中显示骨架态
@@ -145,144 +185,124 @@ fun MusicMineScreen(
 
     fun clearCache() {
         runCatching {
-            context.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
+            // R93：音频缓存由 SimpleCache 管理，先按 key 安全移除，再清理其余临时目录（跳过 music_cache，避免绕过缓存索引删文件）
+            container.media.clearMusicCache()
+            context.cacheDir.listFiles()?.forEach { file ->
+                if (file.name != "music_cache") file.deleteRecursively()
+            }
             MusicUrlCache.clear(context)
             MusicLyricsCache.clear()
         }
         showClearCache = false
     }
 
+    val historyCount = remember { PlayHistory.load(context).size }
+    val activeDownloads = downloadTasks.count {
+        it.status == MusicDownloader.Status.DOWNLOADING || it.status == MusicDownloader.Status.QUEUED
+    }
+
     Scaffold(containerColor = Color.Transparent) { padding ->
+        // 信息排版统一（v40）：四套音乐主题共用同一资料卡 → 三格统计 → 音源健康 → 两组入口结构，
+        // 组件内部按当前主题切换纸面 / Material 配色与透明卡片样式。
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 116.dp, bottom = 200.dp)
         ) {
-            // 个人信息头部
             item {
-                // 固定卡片大小（不铺满整行）：外层 Box 居中，宽 300dp，背景透明
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Surface(
-                    shape = RoundedCornerShape(24.dp),
-                    color = musicCardColor(LocalThemeDark.current),
-                    modifier = Modifier.fillMaxWidth(0.92f).widthIn(max = 520.dp).padding(vertical = 10.dp)
-                ) {
-                    Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier.size(60.dp).clip(CircleShape).background(
-                                Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary))
-                            ),
-                            contentAlignment = Alignment.Center
+                MusicVoyageProfileHeader(
+                    nickname = nickname,
+                    signature = signature,
+                    userId = userId,
+                    onEdit = {
+                        editName = nickname
+                        editSign = signature
+                        showEditProfile = true
+                    },
+                )
+            }
+            item {
+                MusicVoyageStatStrip(
+                    stats = listOf(
+                        MusicVoyageStat("收藏", favorites.toString(), Icons.Default.Favorite) { onOpenFavorites() },
+                        MusicVoyageStat("歌单", playlists.toString(), Icons.Default.QueueMusic) {
+                            navController.navigateTyped(QfTypedRoute.LocalPlaylists) { launchSingleTop = true }
+                        },
+                        MusicVoyageStat("本地", localCount?.toString() ?: "…", Icons.Default.Headphones) { onOpenLocal() },
+                    )
+                )
+            }
+            item { MusicSourceHealthCard(sourceHealth) }
+            item {
+                MusicVoyageEntryGroup(
+                    kicker = "LIBRARY · 音乐功能",
+                    title = "你的音乐",
+                    entries = listOf(
+                        MusicVoyageEntry("每日推荐", "依据收听偏好挑选今日歌曲", Icons.Default.AutoAwesome) {
+                            navController.navigateTyped(QfTypedRoute.MusicDaily) { launchSingleTop = true }
+                        },
+                        MusicVoyageEntry("听歌识曲", "6 秒识别正在播放的歌，可直接播放结果", Icons.Default.Mic) {
+                            navController.navigateTyped(QfTypedRoute.MusicRecognize) { launchSingleTop = true }
+                        },
+                        MusicVoyageEntry("听歌报告", "按周/月/年回顾听歌时长、歌手与时段分布", Icons.Default.AutoAwesome) {
+                            navController.navigateTyped(QfTypedRoute.MusicReport) { launchSingleTop = true }
+                        },
+                        MusicVoyageEntry("我的歌单", "${playlists} 个本地歌单", Icons.Default.PlaylistPlay) {
+                            navController.navigateTyped(QfTypedRoute.LocalPlaylists) { launchSingleTop = true }
+                        },
+                        MusicVoyageEntry(
+                            MusicReminderText.TITLE,
+                            if (reminderCount > 0) "已有 $reminderCount 个收听提醒" else "在歌单页设置一次或重复的收听提醒",
+                            Icons.Default.Notifications,
+                        ) { showReminders = true },
+                        MusicVoyageEntry(
+                            MusicTasteText.TITLE,
+                            "选择喜欢的歌手与语种，调整每日推荐排序",
+                            Icons.Default.Favorite,
+                        ) { showTasteSheet = true },
+                        MusicVoyageEntry(
+                            MusicFeedbackText.TITLE,
+                            "查看暂不推荐的歌曲与歌手，可随时撤销",
+                            Icons.Default.Favorite,
                         ) {
-                            Icon(Icons.Default.Person, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(30.dp))
-                        }
-                        Spacer(Modifier.width(14.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(nickname, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Spacer(Modifier.height(3.dp))
-                            Text(signature, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Spacer(Modifier.height(4.dp))
-                            Text("ID: $userId", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                        }
-                        TextButton(onClick = {
-                            editName = nickname
-                            editSign = signature
-                            showEditProfile = true
-                        }) { Text("编辑") }
-                    }
-                }
-                }
-            }
-
-            // 数据统计行
-            item {
-                // 固定卡片大小（不铺满整行）：外层 Box 居中，宽 300dp，背景透明
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = musicCardColor(LocalThemeDark.current),
-                    modifier = Modifier.fillMaxWidth(0.92f).widthIn(max = 520.dp).padding(vertical = 4.dp)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 16.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                    ) {
-                        stats.forEach { (label, value, icon) ->
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-                                Spacer(Modifier.height(6.dp))
-                                Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                    }
-                }
-                }
-            }
-
-            item {
-                MusicSourceHealthCard(sourceHealth)
-            }
-
-            // 功能入口
-            item {
-                Text("音乐功能", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+                            feedbackRecords = MusicFeedbackStore.load(context)
+                            showFeedbackSheet = true
+                        },
+                        MusicVoyageEntry(
+                            MusicProfileText.TITLE,
+                            "活跃天数、完播率、收听时段与常听歌手",
+                            Icons.Default.Favorite,
+                        ) { navController.navigateTyped(QfTypedRoute.MusicProfile) },
+                        MusicVoyageEntry("收藏歌曲", "${favorites} 首收藏歌曲", Icons.Default.Favorite) { onOpenFavorites() },
+                        MusicVoyageEntry("平台账号与歌单", "登录多平台账号并同步歌单", Icons.Default.QueueMusic) { showPlatformAccounts = true },
+                        MusicVoyageEntry(MusicImportText.TITLE, "从分享链接或歌单编号导入其他平台歌单", Icons.Default.QueueMusic) { showImport = true },
+                        MusicVoyageEntry("最近播放", "$historyCount 条播放记录", Icons.Default.History) {
+                            navController.navigateTyped(QfTypedRoute.MusicHistory) { launchSingleTop = true }
+                        },
+                        MusicVoyageEntry(
+                            "下载管理",
+                            if (activeDownloads > 0) "$activeDownloads 个任务进行中" else "查看下载任务与保存结果",
+                            Icons.Default.Download,
+                        ) { navController.navigateTyped(QfTypedRoute.MusicDownloads) { launchSingleTop = true } },
+                    )
+                )
             }
             item {
-                MineEntry("我的歌单", "${playlists} 个本地歌单", Icons.Default.PlaylistPlay) {
-                    navController.navigate(QfRoutes.LOCAL_PLAYLISTS) { launchSingleTop = true }
-                }
-            }
-            item {
-                MineEntry("收藏歌曲", "${favorites} 首收藏歌曲", Icons.Default.Cloud) {
-                    // B 方案：切到 CLOUD Tab（收藏），不再走独立 MUSIC_CLOUD 路由——消除双渲染外壳
-                    onOpenFavorites()
-                }
-            }
-            item {
-                MineEntry("平台账号与歌单", "登录网易云、QQ、酷我、酷狗、B 站或汽水音乐账号", Icons.Default.QueueMusic) {
-                    showPlatformAccounts = true
-                }
-            }
-            item {
-                val historyCount = PlayHistory.load(context).size
-                MineEntry("最近播放", "$historyCount 条播放记录", Icons.Default.History) {
-                    navController.navigate(QfRoutes.MUSIC_HISTORY) { launchSingleTop = true }
-                }
-            }
-            item {
-                val activeDownloads = downloadTasks.count { it.status == MusicDownloader.Status.DOWNLOADING || it.status == MusicDownloader.Status.QUEUED }
-                MineEntry(
-                    "下载管理",
-                    if (activeDownloads > 0) "$activeDownloads 个任务进行中" else "查看下载任务与保存结果",
-                    Icons.Default.Download
-                ) {
-                    navController.navigate(QfRoutes.MUSIC_DOWNLOADS) { launchSingleTop = true }
-                }
-            }
-
-            // 设置项
-            item {
-                Text("设置", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
-            }
-            item {
-                MineEntry("音源生态", "切换音乐源与默认搜索源", Icons.Default.Language) { onOpenEcosystem() }
-            }
-            item {
-                MineEntry("音乐主题", "暖纸、原生、iOS、液态玻璃四套视觉风格", Icons.Default.Palette) { showTheme = true }
-            }
-            item {
-                MineEntry("音乐诊断", "查看播放状态、队列、缓存与音源健康度", Icons.Default.Info) { showDiagnostics = true }
-            }
-            item {
-                MineEntry("运行日志", "查看音乐模块运行日志，帮助定位问题", Icons.Default.Info) { showLog = true }
-            }
-            item {
-                MineEntry("清除缓存", "清理封面与临时缓存", Icons.Default.Storage) { showClearCache = true }
-            }
-            item {
-                MineEntry("关于音乐", "版本信息与开源说明", Icons.Default.Info) { showAbout = true }
+                MusicVoyageEntryGroup(
+                    kicker = "PREFERENCES · 设置",
+                    title = "偏好与维护",
+                    entries = listOf(
+                        MusicVoyageEntry("音源生态", "切换音乐源与默认搜索源", Icons.Default.Language) { onOpenEcosystem() },
+                        MusicVoyageEntry("音乐主题", "暖纸、原生、iOS、液态玻璃四套视觉风格", Icons.Default.Palette) { showTheme = true },
+                        MusicVoyageEntry("播放方式", "与其他应用一起播放、打断与恢复", Icons.Default.Headphones) { showFocusSettings = true },
+                        MusicVoyageEntry(MusicBackgroundText.TITLE, "播放通知、电池优化与自启动状态检查", Icons.Default.Notifications) { showBackground = true },
+                        MusicVoyageEntry(MusicStatusText.LYRICS, "状态栏歌词、逐字显示与 SuperLyric 服务检测", Icons.Default.Headphones) { showStatusLyrics = true },
+                        MusicVoyageEntry("缓存设置", "边听边缓存、缓存上限与清理", Icons.Default.Storage) { showCacheSettings = true },
+                        MusicVoyageEntry("音乐诊断", "查看播放状态、队列、缓存与音源健康度", Icons.Default.Info) { showDiagnostics = true },
+                        MusicVoyageEntry("运行日志", "查看音乐模块运行日志，帮助定位问题", Icons.Default.Info) { showLog = true },
+                        MusicVoyageEntry("清除缓存", "清理封面与临时缓存", Icons.Default.Storage) { showClearCache = true },
+                        MusicVoyageEntry("关于音乐", "版本信息与开源说明", Icons.Default.Info) { showAbout = true },
+                    )
+                )
             }
         }
     }
@@ -293,16 +313,18 @@ fun MusicMineScreen(
             title = { Text("编辑个人信息") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    androidx.compose.material3.OutlinedTextField(
+                    MochiTextField(
                         value = editName,
                         onValueChange = { editName = it },
-                        label = { Text("昵称") },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = "昵称",
                         singleLine = true,
                     )
-                    androidx.compose.material3.OutlinedTextField(
+                    MochiTextField(
                         value = editSign,
                         onValueChange = { editSign = it },
-                        label = { Text("签名") },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = "签名",
                         singleLine = true,
                     )
                 }
@@ -320,6 +342,52 @@ fun MusicMineScreen(
             },
             dismissButton = { TextButton(onClick = { showEditProfile = false }) { Text("取消") } }
         )
+    }
+
+    if (showCacheSettings) {
+        MusicCacheSheet(onDismiss = { showCacheSettings = false })
+    }
+
+    if (showTasteSheet) {
+        MusicTasteSheet(
+            taste = tasteSettings,
+            candidates = tasteCandidates,
+            onboarding = false,
+            onSave = { next ->
+                val saved = next.sanitized()
+                if (!MusicTasteStore.save(context, saved)) {
+                    false
+                } else {
+                    tasteSettings = saved
+                    val merged = MusicTasteRules.mergeIntoDaily(MusicDailyStore.load(context), saved)
+                    MusicDailyStore.save(context, merged)
+                }
+            },
+            onOpenTasteData = {
+                showTasteSheet = false
+                navController.navigateTyped(QfTypedRoute.MusicProfile) { launchSingleTop = true }
+            },
+            onDismiss = { showTasteSheet = false },
+        )
+    }
+
+    if (showFeedbackSheet) {
+        MusicFeedbackSheet(
+            records = feedbackRecords,
+            onUndo = { record ->
+                val ok = MusicFeedbackController.undo(context, record)
+                if (ok) {
+                    feedbackRecords = MusicFeedbackStore.load(context)
+                    tasteSettings = MusicTasteStore.load(context)
+                }
+                ok
+            },
+            onDismiss = { showFeedbackSheet = false },
+        )
+    }
+
+    if (showFocusSettings) {
+        MusicFocusSheet(onDismiss = { showFocusSettings = false })
     }
 
     if (showClearCache) {
@@ -393,6 +461,32 @@ fun MusicMineScreen(
     if (showDiagnostics) {
         MusicDiagnosticsDialog(container = container, onDismiss = { showDiagnostics = false })
     }
+    if (showReminders) {
+        MusicRemindersSheet(
+            onDismiss = {
+                showReminders = false
+                reminderCount = MusicReminderStore.active(context).size
+            },
+            onOpenPlaylist = { id ->
+                showReminders = false
+                reminderCount = MusicReminderStore.active(context).size
+                navController.navigateTyped(QfTypedRoute.PlaylistDetail(id)) { launchSingleTop = true }
+            },
+        )
+    }
+    if (showBackground) {
+        MusicBackgroundSheet(onDismiss = { showBackground = false })
+    }
+    if (showStatusLyrics) {
+        MusicStatusSheet(onDismiss = { showStatusLyrics = false })
+    }
+    if (showImport) {
+        MusicImportSheet(
+            navController = navController,
+            container = container,
+            onDismiss = { showImport = false },
+        )
+    }
     if (showPlatformAccounts) {
         MusicAccountCenterSheet(
             navController = navController,
@@ -404,6 +498,59 @@ fun MusicMineScreen(
 @Composable
 private fun MusicSourceHealthCard(stats: List<MusicSourceHealthManager.Stats>) {
     val dark = LocalThemeDark.current
+    if (MusicThemeState.isVoyage()) {
+        Column(Modifier.fillMaxWidth()) {
+            MusicVoyageSectionHeader(
+                kicker = "SOURCE HEALTH",
+                title = "音源健康",
+                subtitle = "根据实际播放结果记录表现，用于后续取链优化",
+            )
+            val shape = RoundedCornerShape(22.dp)
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .clip(shape)
+                    .background(MusicVoyage.card(dark).copy(alpha = if (dark) 0.88f else 0.76f))
+                    .border(1.dp, MusicVoyage.line(dark), shape)
+                    .padding(horizontal = 14.dp, vertical = 12.dp)
+            ) {
+                if (stats.isEmpty()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        MusicVoyageHaloIcon(Icons.Default.Language, MusicVoyage.accent(dark), size = 32.dp, iconSize = 16.dp)
+                        Spacer(Modifier.width(9.dp))
+                        Text("尚未积累性能数据，播放后会自动统计。", style = MaterialTheme.typography.bodySmall, color = MusicVoyage.muted(dark))
+                    }
+                } else {
+                    stats.forEachIndexed { index, item ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                (index + 1).toString().padStart(2, '0'),
+                                color = MusicVoyage.accent(dark),
+                                fontFamily = MusicVoyage.DisplayFamily,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.width(24.dp),
+                            )
+                            Text(item.source, color = MusicVoyage.ink(dark), fontSize = 12.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            val total = (item.success + item.failure).coerceAtLeast(1)
+                            val rate = (item.success * 100 / total).coerceIn(0, 100)
+                            Text(
+                                buildString {
+                                    append("$rate%")
+                                    if (item.avgLatencyMs > 0) append(" · ${item.avgLatencyMs}ms")
+                                    if (item.consecutiveFailures > 0) append(" · 连败 ${item.consecutiveFailures}")
+                                },
+                                fontSize = 9.5.sp,
+                                color = if (item.consecutiveFailures >= 2) MaterialTheme.colorScheme.error else MusicVoyage.muted(dark),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
     // 固定卡片大小（不铺满整行）：外层 Box 居中，宽 300dp，背景透明
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
     Surface(
@@ -499,12 +646,12 @@ private fun MusicLogDialog(onDismiss: () -> Unit) {
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(6.dp))
-                OutlinedTextField(
+                MochiTextField(
                     value = query,
                     onValueChange = { query = it },
                     modifier = Modifier.fillMaxWidth(),
+                    placeholder = "搜索 Trace ID / 歌曲 / 音源 / 阶段",
                     singleLine = true,
-                    label = { Text("搜索 Trace ID / 歌曲 / 音源 / 阶段") },
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     listOf("ALL" to "全部", "ERROR" to "错误", "WARN" to "警告", "TRACE" to "Trace").forEach { (key, label) ->

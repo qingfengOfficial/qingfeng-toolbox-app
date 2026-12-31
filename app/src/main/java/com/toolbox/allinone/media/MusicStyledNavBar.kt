@@ -5,6 +5,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,13 +36,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.toolbox.allinone.ui.theme.LocalHapticEnabled
 import com.toolbox.allinone.ui.theme.LocalThemeDark
+import com.toolbox.allinone.ui.theme.QfShapes26
+import kotlin.math.abs
 
 /** A navigation item used by all feature areas that share the music module's capsule design. */
 data class MusicStyledNavItem(
@@ -64,11 +71,50 @@ fun MusicStyledNavBar(
 ) {
     if (items.isEmpty()) return
     val isDark = LocalThemeDark.current
+    val haptics = LocalHapticFeedback.current
+    val hapticEnabled = LocalHapticEnabled.current
+    // 底部导航栏区域左右滑动切换相邻 Tab（与主界面底栏一致的手势阈值与触感）。
+    val swipeModifier = Modifier.pointerInput(items, selectedKey) {
+        val threshold = 40.dp.toPx()
+        var totalDrag = 0f
+        var switched = false
+        detectHorizontalDragGestures(
+            onDragStart = {
+                totalDrag = 0f
+                switched = false
+            },
+            onDragCancel = {
+                totalDrag = 0f
+                switched = false
+            },
+            onDragEnd = {
+                totalDrag = 0f
+                switched = false
+            },
+            onHorizontalDrag = { _, dragAmount ->
+                if (!switched) {
+                    totalDrag += dragAmount
+                    if (abs(totalDrag) >= threshold) {
+                        switched = true
+                        val currentIndex = items.indexOfFirst { it.key == selectedKey }
+                        val step = if (totalDrag < 0f) 1 else -1
+                        val target = if (currentIndex >= 0) items.getOrNull(currentIndex + step) else null
+                        if (target != null) {
+                            if (hapticEnabled) {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            }
+                            onSelect(target.key)
+                        }
+                    }
+                }
+            },
+        )
+    }
     if (MusicThemeState.isNative()) {
         NavigationBar(
             containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
             tonalElevation = 0.dp,
-            modifier = modifier.fillMaxWidth(),
+            modifier = modifier.fillMaxWidth().then(swipeModifier),
         ) {
             items.forEach { item ->
                 val selected = item.key == selectedKey
@@ -97,7 +143,8 @@ fun MusicStyledNavBar(
     val shape = when {
         isVoyage -> RoundedCornerShape(20.dp)
         isIos -> MobiGlass.iosShape()
-        else -> RoundedCornerShape(25.dp)
+        // R125：液态玻璃档浮层走 G2 连续圆角 28dp
+        else -> QfShapes26.card
     }
     val barHeight = 58.dp
     val hPad = 6.dp
@@ -111,12 +158,10 @@ fun MusicStyledNavBar(
     }
     val shadowAmbient = when {
         isVoyage -> Color.Black.copy(alpha = 0.08f)
-        isIos -> Color.Black.copy(alpha = 0.28f)
         else -> MobiGlass.shadowAmbient(isDark)
     }
     val shadowSpot = when {
         isVoyage -> Color.Black.copy(alpha = 0.10f)
-        isIos -> Color.Black.copy(alpha = 0.32f)
         else -> MobiGlass.shadowSpot(isDark)
     }
     val barBrush = if (isVoyage) MusicVoyage.panelBrush(isDark) else if (isIos) MobiGlass.iosBrush(isDark) else MobiGlass.glassBrush(isDark)
@@ -135,7 +180,8 @@ fun MusicStyledNavBar(
             .clip(shape)
             .musicGlassSurface(shape)
             .then(if (isVoyage) Modifier.border(1.dp, MusicVoyage.line(isDark), shape) else Modifier)
-            .background(barBrush),
+            .background(barBrush)
+            .then(swipeModifier),
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val tabWidth = maxWidth / items.size

@@ -48,9 +48,10 @@ def check_xml() -> tuple[int, int]:
     for (typ, name), paths in resources.items():
         unique_paths = sorted({str(x.relative_to(ROOT)) for x in paths})
         if len(unique_paths) > 1:
-            # Same resource across values and values-night is an intentional qualifier override.
+            # Same resource in different values-* qualifier directories is an intentional
+            # Android configuration override; only duplicates inside the same directory are errors.
             dirs = {Path(x).parent.name for x in unique_paths}
-            if dirs == {"values", "values-night"}:
+            if len(dirs) == len(unique_paths):
                 continue
             fail(f"Duplicate resource {typ}/{name}: {', '.join(unique_paths)}")
     return len(files), parsed

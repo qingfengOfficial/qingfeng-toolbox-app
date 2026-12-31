@@ -39,7 +39,7 @@ check("批量清理函数", "fun clearFinishedVideoDownloads(context: Context): 
 check("只清完成失败", "STATE_DONE || it.state == VideoDownloadTask.STATE_FAILED" in queue)
 check("不删进行中", "filterNot { it.downloadId in finishedIds }" in queue)
 check("离线清理缓存", "clearFinishedVideoDownloads" in queue and "VideoOfflineDownloads.removeFromCache" in queue)
-check("单文件只删记录", "单文件不会删除 Movies/清风影厅中的文件" in queue)
+check("单文件只删记录", "单文件不会删除 Download/清风工具箱/video 中的文件" in queue)
 check("清理按钮计数", 'Text("清理完成/失败 $finishedCount")' in queue)
 check("清理确认框", "清理已完成/失败任务？" in queue)
 check("确认后回调", "onClearFinished()" in queue)

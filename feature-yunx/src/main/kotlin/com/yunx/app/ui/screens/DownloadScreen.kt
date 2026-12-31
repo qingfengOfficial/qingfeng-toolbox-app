@@ -18,6 +18,8 @@
 
 package com.yunx.app.ui.screens
 
+import com.yunx.app.util.StorageDirs
+
 import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -1461,7 +1463,7 @@ private fun AddDownloadDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = stringResource(R.string.dl_save_to_dir, Environment.DIRECTORY_DOWNLOADS),
+                    text = stringResource(R.string.dl_save_to_dir, StorageDirs.filesRelativePath()),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

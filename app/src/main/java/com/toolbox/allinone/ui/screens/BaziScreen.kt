@@ -31,16 +31,13 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
+import com.toolbox.allinone.ui.theme.QfLinearProgressIndicator as LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerDialog
 import com.toolbox.allinone.ui.theme.QfSwitch as Switch
-import com.toolbox.allinone.ui.theme.QfFilterChip as FilterChip
 import androidx.compose.material3.Text
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
 import androidx.compose.material3.rememberTimePickerState
@@ -65,7 +62,6 @@ import com.toolbox.allinone.bazi.BaziEngine
 import com.toolbox.allinone.bazi.BaziPillar
 import com.toolbox.allinone.bazi.BaziResult
 import com.toolbox.allinone.ui.theme.FeatureHero
-import com.toolbox.allinone.ui.theme.NativeSurfaceCard
 import com.toolbox.allinone.ui.theme.QfDatePickerDialog
 import com.toolbox.allinone.ui.theme.QfPopupDefaults
 import com.toolbox.allinone.ui.theme.QfEmptyPanel
@@ -80,6 +76,13 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import com.toolbox.allinone.ui.theme.QfSwitch
+import ui.feice.mochi.list.MochiListCard
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.basic.MochiTextField
+
+
+
 
 private val baziDateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
 private val baziTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
@@ -139,7 +142,7 @@ fun BaziScreen(navController: NavController) {
                 )
             }
             item {
-                NativeSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                MochiListCard(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             DateTimeField(
@@ -157,9 +160,17 @@ fun BaziScreen(navController: NavController) {
                         }
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text("性别（用于大运顺逆）", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                            FilterChip(selected = gender == "男", onClick = { gender = "男" }, label = { Text("男") })
+                            MochiChip(
+                                label = "男",
+                                selected = gender == "男",
+                                onClick = { gender = "男" },
+                            )
                             Spacer(Modifier.width(6.dp))
-                            FilterChip(selected = gender == "女", onClick = { gender = "女" }, label = { Text("女") })
+                            MochiChip(
+                                label = "女",
+                                selected = gender == "女",
+                                onClick = { gender = "女" },
+                            )
                         }
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text(
@@ -168,20 +179,21 @@ fun BaziScreen(navController: NavController) {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.weight(1f)
                             )
-                            AssistChip(
+                            MochiChip(
+                                label = "现在",
+                                selected = false,
                                 onClick = {
                                     val now = LocalDateTime.now()
                                     date = now.toLocalDate()
                                     time = now.toLocalTime().withSecond(0).withNano(0)
                                 },
-                                label = { Text("现在") }
                             )
                         }
                     }
                 }
             }
             item {
-                NativeSurfaceCard(modifier = Modifier.fillMaxWidth().qfClickable { showCityPicker = true }) {
+                MochiListCard(modifier = Modifier.fillMaxWidth().qfClickable { showCityPicker = true }) {
                     Row(
                         Modifier.fillMaxWidth().padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -209,7 +221,7 @@ fun BaziScreen(navController: NavController) {
                 }
             }
             item {
-                NativeSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                MochiListCard(modifier = Modifier.fillMaxWidth()) {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -222,7 +234,7 @@ fun BaziScreen(navController: NavController) {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        Switch(
+                        QfSwitch(
                             checked = useTrueSolar && city != null,
                             enabled = city != null,
                             onCheckedChange = { useTrueSolar = it }
@@ -256,6 +268,9 @@ fun BaziScreen(navController: NavController) {
                     }
                     if (result.dayHourGeneral.isNotBlank() || result.dayHourSpecific.isNotBlank()) {
                         item { BaziDayHourCard(result) }
+                    }
+                    if (result.chenggu != null) {
+                        item { BaziChengguCard(result) }
                     }
                     item {
                         Text(
@@ -344,7 +359,7 @@ private fun BaziPillarGrid(result: BaziResult) {
     )
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         pillars.forEachIndexed { index, (label, pillar, accent) ->
-            NativeSurfaceCard(modifier = Modifier.weight(1f)) {
+            MochiListCard(modifier = Modifier.weight(1f)) {
                 Column(
                     Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 10.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -373,7 +388,7 @@ private fun BaziPillarGrid(result: BaziResult) {
 
 @Composable
 private fun BaziSummaryCard(result: BaziResult) {
-    NativeSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+    MochiListCard(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -409,7 +424,7 @@ private fun SummaryRow(label: String, value: String) {
 @Composable
 private fun BaziElementCard(result: BaziResult, engine: BaziEngine?) {
     val maxCount = (result.elementCounts.maxOrNull() ?: 1).coerceAtLeast(1)
-    NativeSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+    MochiListCard(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Text("明现五行", fontWeight = FontWeight.SemiBold)
             Text(
@@ -443,7 +458,7 @@ private fun BaziLuckCard(result: BaziResult) {
     if (result.luckCycles.isEmpty()) return
     var selected by remember(result) { mutableIntStateOf(0) }
     val cycle = result.luckCycles.getOrElse(selected) { result.luckCycles.first() }
-    NativeSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+    MochiListCard(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -499,7 +514,7 @@ private fun BaziLuckCard(result: BaziResult) {
 
 @Composable
 private fun BaziTiaoHouCard(result: BaziResult) {
-    NativeSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+    MochiListCard(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text("调候用神", fontWeight = FontWeight.SemiBold)
             if (result.tiaoHouUse.isNotBlank()) {
@@ -519,7 +534,7 @@ private fun BaziDayHourCard(result: BaziResult) {
         if (result.dayHourPoem.isNotEmpty()) appendLine().appendLine(result.dayHourPoem.joinToString("\n"))
         if (result.dayHourClosing.isNotEmpty()) appendLine().appendLine(result.dayHourClosing.joinToString("\n"))
     }.trim()
-    NativeSurfaceCard(modifier = Modifier.fillMaxWidth().qfClickable { expanded = !expanded }) {
+    MochiListCard(modifier = Modifier.fillMaxWidth().qfClickable { expanded = !expanded }) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("日时断语 · 三命通会", fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
@@ -531,6 +546,104 @@ private fun BaziDayHourCard(result: BaziResult) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = if (expanded) Int.MAX_VALUE else 7,
                 overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun BaziChengguCard(result: BaziResult) {
+    val cg = result.chenggu ?: return
+    var showOther by remember(cg.totalQian, cg.gender, result.localDateTime) { mutableStateOf(false) }
+    val selectedIsFemale = cg.gender == "女"
+    val primaryPoem = if (selectedIsFemale) cg.femalePoem.ifBlank { cg.malePoem } else cg.malePoem.ifBlank { cg.femalePoem }
+    val otherPoem = if (selectedIsFemale) cg.malePoem else cg.femalePoem
+    val otherLabel = if (selectedIsFemale) "男命" else "女命"
+    val qian = { value: Int ->
+        val liang = value / 10
+        val rest = value % 10
+        when {
+            liang <= 0 -> "${rest}钱"
+            rest == 0 -> "${liang}两"
+            else -> "${liang}两${rest}钱"
+        }
+    }
+    MochiListCard(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("称骨 · 袁天罡歌诀", fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)) {
+                    Text(
+                        "${cg.gender}命 · ${cg.hourBranchName}时",
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    cg.weightLabel,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Column(Modifier.weight(1f).padding(bottom = 2.dp)) {
+                    Text("农历 ${cg.lunarDateLabel}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
+                    Text(
+                        "骨重合计 ${cg.totalQian} 钱" + if (cg.isLeapMonth) " · 闰月按本月计" else "",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                listOf(
+                    "年重" to cg.yearQian,
+                    "月重" to cg.monthQian,
+                    "日重" to cg.dayQian,
+                    "时重" to cg.hourQian,
+                ).forEach { (label, value) ->
+                    Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)) {
+                        Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(qian(value), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+            }
+            if (primaryPoem.isNotBlank()) {
+                Text(
+                    primaryPoem,
+                    style = MaterialTheme.typography.bodyMedium,
+                    lineHeight = 24.sp,
+                )
+            } else {
+                Text("该骨重暂无对应歌诀。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (otherPoem.isNotBlank() && otherPoem != primaryPoem) {
+                TextButton(onClick = { showOther = !showOther }) {
+                    Text(if (showOther) "收起${otherLabel}歌诀" else "查看${otherLabel}歌诀")
+                }
+                if (showOther) {
+                    Text("${otherLabel}歌诀", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(otherPoem, style = MaterialTheme.typography.bodySmall, lineHeight = 22.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            } else if (otherPoem.isBlank()) {
+                Text(
+                    "传统歌诀中女命最高为 7 两 1 钱，本次骨重为 ${cg.weightLabel}，女命暂无对应歌诀。",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Text(
+                "口径：农历年、月、日、时四段骨重相加；时辰按真太阳时（开启时）或本地时间，23:00 后按子时计；闰月按本月计。歌诀为传统民俗内容，仅供娱乐参考。",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -552,13 +665,13 @@ private fun BaziCityPickerDialog(
         title = { Text("选择出生城市") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
+                MochiTextField(
                     value = query,
                     onValueChange = { query = it },
                     modifier = Modifier.fillMaxWidth(),
+                    placeholder = "输入省 / 市 / 区县名称",
                     singleLine = true,
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                    placeholder = { Text("输入省 / 市 / 区县名称") }
+                    leading = { Icon(Icons.Default.Search, contentDescription = null) },
                 )
                 if (filtered.isEmpty()) {
                     Text("没有匹配的城市", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

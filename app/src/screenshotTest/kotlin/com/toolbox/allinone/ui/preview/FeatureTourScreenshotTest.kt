@@ -1,13 +1,22 @@
 package com.toolbox.allinone.ui.preview
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation.compose.rememberNavController
 import com.android.tools.screenshot.PreviewTest
 import com.toolbox.allinone.ui.AnnouncementSheet
 import com.toolbox.allinone.ui.screens.*
+import com.toolbox.allinone.ui.theme.LocalMotionEnabled
 import com.toolbox.allinone.ui.theme.ToolboxTheme
 import com.toolbox.allinone.ui.theme.ThemeStyle
+
+/** 预览环境中 BridgeContext 不是 Application，手动绑定上下文供 ViewModel 读取 SharedPreferences。 */
+private class PreviewApplication : android.app.Application() {
+    fun bind(context: android.content.Context) {
+        attachBaseContext(context)
+    }
+}
 
 @PreviewTest
 @Preview(name = "合集-时间与专注", widthDp = 390, heightDp = 1100, showBackground = true)
@@ -27,23 +36,7 @@ fun HubSensorScreenshot() {
     }
 }
 
-@PreviewTest
-@Preview(name = "合集-密码与验证", widthDp = 390, heightDp = 1100, showBackground = true)
-@Composable
-fun HubSecurityScreenshot() {
-    ToolboxTheme(darkTheme = false, dynamicColor = false, styleOverride = ThemeStyle.GOOGLE) {
-        ToolHubScreen(navController = rememberNavController(), hubId = "security")
-    }
-}
 
-@PreviewTest
-@Preview(name = "合集-颜色与图标", widthDp = 390, heightDp = 1100, showBackground = true)
-@Composable
-fun HubDesignScreenshot() {
-    ToolboxTheme(darkTheme = false, dynamicColor = false, styleOverride = ThemeStyle.GOOGLE) {
-        ToolHubScreen(navController = rememberNavController(), hubId = "design")
-    }
-}
 
 @PreviewTest
 @Preview(name = "合集-设备与应用", widthDp = 390, heightDp = 1100, showBackground = true)
@@ -86,7 +79,10 @@ fun HubReadingScreenshot() {
 @Composable
 fun ToolsListScreenshot() {
     ToolboxTheme(darkTheme = false, dynamicColor = false, styleOverride = ThemeStyle.GOOGLE) {
-        ToolsScreen(navController = rememberNavController())
+        // 预览只截首帧：关闭入场动画，避免分组标题停留在透明态被误读为大留白
+        CompositionLocalProvider(LocalMotionEnabled provides false) {
+            ToolsScreen(navController = rememberNavController())
+        }
     }
 }
 
@@ -117,9 +113,13 @@ fun AnnouncementScreenshot() {
 @Composable
 fun CalculatorTourScreenshot() {
     ToolboxTheme(darkTheme = false, dynamicColor = false, styleOverride = ThemeStyle.GOOGLE) {
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val app = androidx.compose.runtime.remember {
+            PreviewApplication().apply { bind(context.applicationContext) }
+        }
         CalculatorScreen(
             navController = rememberNavController(),
-            viewModel = com.toolbox.allinone.ui.screens.calculator.CalculatorViewModel(),
+            viewModel = com.toolbox.allinone.ui.screens.calculator.CalculatorViewModel(app),
         )
     }
 }
@@ -169,14 +169,6 @@ fun PasswordTourScreenshot() {
     }
 }
 
-@PreviewTest
-@Preview(name = "加密与哈希", widthDp = 390, heightDp = 1100, showBackground = true)
-@Composable
-fun CryptoTourScreenshot() {
-    ToolboxTheme(darkTheme = false, dynamicColor = false, styleOverride = ThemeStyle.GOOGLE) {
-        com.toolbox.allinone.security.CryptoHashScreen(navController = rememberNavController())
-    }
-}
 
 @PreviewTest
 @Preview(name = "备忘录", widthDp = 390, heightDp = 1000, showBackground = true)
@@ -232,23 +224,7 @@ fun BaziTourScreenshot() {
     }
 }
 
-@PreviewTest
-@Preview(name = "图标库", widthDp = 390, heightDp = 1000, showBackground = true)
-@Composable
-fun IconsTourScreenshot() {
-    ToolboxTheme(darkTheme = false, dynamicColor = false, styleOverride = ThemeStyle.GOOGLE) {
-        IconsScreen(navController = rememberNavController())
-    }
-}
 
-@PreviewTest
-@Preview(name = "颜色工具", widthDp = 390, heightDp = 1000, showBackground = true)
-@Composable
-fun ColorTourScreenshot() {
-    ToolboxTheme(darkTheme = false, dynamicColor = false, styleOverride = ThemeStyle.GOOGLE) {
-        ColorScreen(navController = rememberNavController())
-    }
-}
 
 @PreviewTest
 @Preview(name = "设备信息", widthDp = 390, heightDp = 1100, showBackground = true)

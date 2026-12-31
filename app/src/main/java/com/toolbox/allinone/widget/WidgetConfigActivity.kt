@@ -41,8 +41,7 @@ import com.toolbox.allinone.ui.theme.QfButton as Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import com.toolbox.allinone.ui.theme.QfFilterChip as FilterChip
-import androidx.compose.material3.HorizontalDivider
+import com.toolbox.allinone.ui.theme.QfHorizontalDivider as HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -71,6 +70,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.toolbox.allinone.ui.screens.toolItems
 import com.toolbox.allinone.ui.theme.ToolboxTheme
+import ui.feice.mochi.basic.MochiChip
+
 
 /** 小组件实例配置页：保存每个桌面实例独立的显示密度与视觉主题。 */
 class WidgetConfigActivity : ComponentActivity() {
@@ -345,10 +346,10 @@ private fun WidgetConfigContent(
                             "minimal" to "极简",
                             "dashboard" to "数据面板"
                         ).forEach { (id, label) ->
-                            FilterChip(
+                            MochiChip(
+                                label = label,
                                 selected = style == id,
                                 onClick = { style = id },
-                                label = { Text(label) }
                             )
                         }
                     }
@@ -374,13 +375,13 @@ private fun WidgetConfigContent(
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                                 optionRow.forEach { (id, label) ->
                                     val selected = id in visibleFields
-                                    FilterChip(
+                                    MochiChip(
+                                        label = label,
                                         selected = selected,
                                         onClick = {
                                             val next = if (selected) visibleFields - id else visibleFields + id
                                             visibleFieldsCsv = next.sorted().joinToString(",")
                                         },
-                                        label = { Text(label, maxLines = 1) },
                                     )
                                 }
                                 repeat((3 - optionRow.size).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
@@ -403,11 +404,11 @@ private fun WidgetConfigContent(
                             "aurora" to "极光流彩",
                             "crystal" to "清透晶体"
                         ).forEach { (id, label) ->
-                            FilterChip(
+                            MochiChip(
+                                label = label,
                                 selected = theme == id,
                                 onClick = { theme = id },
-                                label = { Text(label) },
-                                leadingIcon = if (id == "ios") ({ Icon(Icons.Default.Widgets, contentDescription = null, modifier = Modifier.size(16.dp)) }) else null
+                                leadingIcon = if (id == "ios") ({ Icon(Icons.Default.Widgets, contentDescription = null, modifier = Modifier.size(16.dp)) }) else null,
                             )
                         }
                     }
@@ -437,10 +438,10 @@ private fun WidgetConfigContent(
                             "teal" to "青",
                             "graphite" to "石墨"
                         ).forEach { (id, label) ->
-                            FilterChip(
+                            MochiChip(
+                                label = label,
                                 selected = accent == id,
                                 onClick = { accent = id },
-                                label = { Text(label) }
                             )
                         }
                     }

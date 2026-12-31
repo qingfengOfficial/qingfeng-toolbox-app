@@ -1,5 +1,8 @@
 package com.toolbox.allinone.ui.screens
 
+import com.toolbox.allinone.ui.QfTypedRoute
+import com.toolbox.allinone.ui.navigateTyped
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -20,7 +23,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,12 +45,16 @@ import androidx.navigation.NavController
 import com.toolbox.allinone.core.AppContainer
 import com.toolbox.allinone.core.AppLogger
 import com.toolbox.allinone.core.AppVersion
-import com.toolbox.allinone.ui.theme.NativeSurfaceCard
 import com.toolbox.allinone.ui.theme.QfMetricHero
 import com.toolbox.allinone.ui.theme.QfStatePanel
 import com.toolbox.allinone.ui.theme.QfTopAppBar
 import com.toolbox.allinone.ui.theme.ThemeKeys
 import com.toolbox.allinone.ui.theme.themePrefs
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.list.MochiListCard
+import ui.feice.mochi.list.MochiListRow
+import ui.feice.mochi.list.MochiListSection
+import ui.feice.mochi.material3.MochiMaterialTheme
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -105,6 +111,8 @@ fun DiagnosticScreen(navController: NavController) {
         logs = withContext(Dispatchers.IO) { AppLogger.list(context).takeLast(5) }
     }
 
+    // R133：诊断中心接入组件库主题桥，状态检查、日志与继续诊断入口统一改用组件库。
+    MochiMaterialTheme(useMochiControls = true) {
     Scaffold(
         topBar = {
             QfTopAppBar(
@@ -160,29 +168,25 @@ fun DiagnosticScreen(navController: NavController) {
                 )
             }
             item {
-                NativeSurfaceCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("系统状态", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                            Text("Android ${Build.VERSION.RELEASE} · API ${Build.VERSION.SDK_INT}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        checks.forEach { check ->
-                            DiagnosticRow(label = check.label, ok = check.ok, warnWhenFalse = check.warnWhenFalse)
-                        }
-                        Text(
-                            "页面转场动画：${if (motionEnabled) "已启用" else "已关闭"}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                MochiListSection(
+                    header = "系统状态",
+                    footer = "Android ${Build.VERSION.RELEASE} · API ${Build.VERSION.SDK_INT}",
+                ) {
+                    checks.forEach { check ->
+                        DiagnosticRow(label = check.label, ok = check.ok, warnWhenFalse = check.warnWhenFalse)
                     }
+                    MochiListRow(
+                        title = "页面转场动画",
+                        value = if (motionEnabled) "已启用" else "已关闭",
+                    )
                 }
             }
             item {
-                NativeSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                MochiListCard(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("最近异常", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                            IconButton(onClick = { navController.navigate("system_logs") }) { Icon(Icons.Default.ArrowForward, "查看日志") }
+                            IconButton(onClick = { navController.navigateTyped(QfTypedRoute.SystemLogs) }) { Icon(Icons.Default.ArrowForward, "查看日志") }
                         }
                         if (logs.isEmpty()) {
                             QfStatePanel(
@@ -190,19 +194,21 @@ fun DiagnosticScreen(navController: NavController) {
                                 message = "运行日志会在出现异常时自动落盘；也可以打开日志控制台查看实时输出。",
                                 icon = Icons.Default.CheckCircle,
                                 actionLabel = "打开日志控制台",
-                                onAction = { navController.navigate("log_console") },
+                                onAction = { navController.navigateTyped(QfTypedRoute.LogConsole) },
                             )
                         } else {
                             logs.forEach { file ->
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.BugReport, null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(16.dp))
-                                    Spacer(Modifier.width(7.dp))
-                                    Text(file.name, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                                }
+                                MochiListRow(
+                                    title = file.name,
+                                    leading = { Icon(Icons.Default.BugReport, null, tint = MaterialTheme.colorScheme.tertiary) },
+                                    chevron = true,
+                                    onClick = { navController.navigateTyped(QfTypedRoute.SystemLogs) },
+                                )
                             }
-                            AssistChip(
-                                onClick = { navController.navigate("system_logs") },
-                                label = { Text("查看全部错误日志") },
+                            MochiChip(
+                                label = "查看全部错误日志",
+                                selected = false,
+                                onClick = { navController.navigateTyped(QfTypedRoute.SystemLogs) },
                                 leadingIcon = { Icon(Icons.Default.FolderOpen, null, Modifier.size(16.dp)) },
                             )
                         }
@@ -210,17 +216,37 @@ fun DiagnosticScreen(navController: NavController) {
                 }
             }
             item {
-                NativeSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                MochiListCard(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("继续诊断", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         Text("网络、接口和设备信息各有独立工具；从这里可以直接进入。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            AssistChip(onClick = { navController.navigate("tool_network_diag") }, label = { Text("网络诊断") }, leadingIcon = { Icon(Icons.Default.Language, null, Modifier.size(16.dp)) })
-                            AssistChip(onClick = { navController.navigate("tool_api_debug") }, label = { Text("API 调试") }, leadingIcon = { Icon(Icons.Default.Code, null, Modifier.size(16.dp)) })
+                            MochiChip(
+                                label = "网络诊断",
+                                selected = false,
+                                onClick = { navController.navigateTyped(QfTypedRoute.NetworkDiag) },
+                                leadingIcon = { Icon(Icons.Default.Language, null, Modifier.size(16.dp)) },
+                            )
+                            MochiChip(
+                                label = "网速测试",
+                                selected = false,
+                                onClick = { navController.navigateTyped(QfTypedRoute.ToolSpeed) },
+                                leadingIcon = { Icon(Icons.Default.Speed, null, Modifier.size(16.dp)) },
+                            )
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            AssistChip(onClick = { navController.navigate("tool_device") }, label = { Text("设备信息") }, leadingIcon = { Icon(Icons.Default.PhoneAndroid, null, Modifier.size(16.dp)) })
-                            AssistChip(onClick = { navController.navigate("data_center") }, label = { Text("数据中心") }, leadingIcon = { Icon(Icons.Default.Assessment, null, Modifier.size(16.dp)) })
+                            MochiChip(
+                                label = "设备信息",
+                                selected = false,
+                                onClick = { navController.navigateTyped(QfTypedRoute.ToolDevice) },
+                                leadingIcon = { Icon(Icons.Default.PhoneAndroid, null, Modifier.size(16.dp)) },
+                            )
+                            MochiChip(
+                                label = "数据中心",
+                                selected = false,
+                                onClick = { navController.navigateTyped(QfTypedRoute.DataCenter) },
+                                leadingIcon = { Icon(Icons.Default.Assessment, null, Modifier.size(16.dp)) },
+                            )
                         }
                     }
                 }
@@ -235,24 +261,25 @@ fun DiagnosticScreen(navController: NavController) {
             }
         }
     }
+    }
 }
 
 @Composable
 private fun DiagnosticRow(label: String, ok: Boolean, warnWhenFalse: Boolean = true) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(
-            if (ok) Icons.Default.CheckCircle else Icons.Default.Warning,
-            null,
-            Modifier.size(18.dp),
-            tint = when {
-                ok -> MaterialTheme.colorScheme.primary
-                warnWhenFalse -> MaterialTheme.colorScheme.tertiary
-                else -> MaterialTheme.colorScheme.onSurfaceVariant
-            },
-        )
-        Spacer(Modifier.width(8.dp))
-        Text(label, style = MaterialTheme.typography.bodyMedium)
-    }
+    MochiListRow(
+        title = label,
+        leading = {
+            Icon(
+                if (ok) Icons.Default.CheckCircle else Icons.Default.Warning,
+                null,
+                tint = when {
+                    ok -> MaterialTheme.colorScheme.primary
+                    warnWhenFalse -> MaterialTheme.colorScheme.tertiary
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            )
+        },
+    )
 }
 
 private fun isNetworkAvailable(context: Context): Boolean {

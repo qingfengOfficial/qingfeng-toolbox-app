@@ -7,11 +7,10 @@ import kotlinx.coroutines.delay
 import android.app.Activity
 import com.toolbox.allinone.core.AppVersion
 import com.toolbox.allinone.ui.AnnouncementSheet
-import com.toolbox.allinone.update.UpdateAvailableDialog
-import com.toolbox.allinone.update.UpdateCheckResult
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -27,6 +26,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.SdStorage
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material3.*
@@ -41,19 +41,28 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.toolbox.allinone.ui.theme.FeatureHero
+import com.toolbox.allinone.ui.theme.ThemePalettePicker
 import com.toolbox.allinone.ui.theme.themePrefs
 import com.toolbox.allinone.ui.theme.ThemeKeys
 import com.toolbox.allinone.ui.theme.ThemePresets
 import com.toolbox.allinone.ui.theme.ThemeStyle
 import com.toolbox.allinone.ui.theme.ToolboxTheme
+import com.toolbox.allinone.ui.theme.qfClickable
+import com.toolbox.allinone.ui.theme.LocalThemeStyle
 import com.toolbox.allinone.ui.customizableBottomTabs
 import com.toolbox.allinone.ui.theme.colorToHex
 import com.toolbox.allinone.ui.theme.parseHexColor
 import com.toolbox.allinone.ui.theme.qfStylePreview
+import com.toolbox.allinone.ui.theme.QfShapes26
 import com.toolbox.allinone.widget.WidgetRefresh
 import com.toolbox.allinone.security.SecureVaultStore
 import com.toolbox.allinone.weather.WeatherProviderSettingsStore
+import com.toolbox.allinone.weather.WeatherUnits
+import com.toolbox.allinone.data.settings.SettingsImportPlan
+import com.toolbox.allinone.data.settings.SettingsTransfer
+import com.toolbox.allinone.core.AppContainer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -62,8 +71,30 @@ import com.toolbox.allinone.ui.theme.QfButton as Button
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
 import com.toolbox.allinone.ui.theme.QfSwitch as Switch
+import com.toolbox.allinone.ui.theme.QfSwitch
+import com.toolbox.allinone.feel.feelEnter
+import ui.feice.mochi.basic.MochiSwitch as MochiSwitchControl
+import ui.feice.mochi.list.MochiListCard
+import ui.feice.mochi.list.MochiListRow
+import ui.feice.mochi.material3.MochiMaterialTheme
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.basic.MochiTextField
+import com.toolbox.allinone.ui.theme.QfCheckbox as Checkbox
+import com.toolbox.allinone.ui.theme.QfRadioButton as RadioButton
+import com.toolbox.allinone.ui.theme.QfHorizontalDivider as HorizontalDivider
+
 
 private const val AUTHOR_NAME = "清风南辞"
+
+private enum class SettingsPage(val title: String, val subtitle: String) {
+    ROOT("", ""),
+    APPEARANCE("主题与外观", "主题风格、配色、圆角、动效与底部导航"),
+    WEATHER("天气设置", "位置、单位与数据源"),
+    INFRARED("红外遥控", "设备能力、发送反馈与码库"),
+    CLEANUP("清理与重置", "可释放空间或恢复初始状态的敏感操作"),
+    SYSTEM("诊断与工具", "运行环境、日志、接口与设备工具"),
+    ABOUT("关于与作者", "版本信息、项目资料与作者主页"),
+}
 private const val AUTHOR_COOLAPK_URL = "https://www.coolapk.com/u/39332281"
 private const val COOLAPK_PACKAGE = "com.coolapk.market"
 private const val AUTHOR_GITHUB_URL = "https://github.com/qingfengOfficial"
@@ -101,10 +132,10 @@ fun SettingsScreen(
     onOpenSecretVault: () -> Unit = {},
     onOpenAutomation: () -> Unit = {},
     onOpenDesignPreview: () -> Unit = {},
+    onOpenMochiGallery: () -> Unit = {},
     onOpenBackupRestore: () -> Unit = {},
     onOpenOpenSource: () -> Unit = {},
     onOpenDiagnostics: () -> Unit = {},
-    onOpenApiDebugger: () -> Unit = {},
     onOpenNetworkDiagnostics: () -> Unit = {},
     onOpenDeviceInfo: () -> Unit = {},
     onOpenDataCenter: () -> Unit = {},
@@ -114,8 +145,14 @@ fun SettingsScreen(
     val prefs = remember { context.getSharedPreferences("toolbox_prefs", Context.MODE_PRIVATE) }
     val activity = context as? Activity
 
-    var tempUnit by remember { mutableStateOf(prefs.getString("temp_unit", "celsius") ?: "celsius") }
-    var windUnit by remember { mutableStateOf(prefs.getString("wind_unit", "kmh") ?: "kmh") }
+    val weatherUnitPrefs = remember { context.getSharedPreferences("weather_units", Context.MODE_PRIVATE) }
+    var tempUnit by remember { mutableStateOf(if (weatherUnitPrefs.getBoolean("use_fahrenheit", false)) "fahrenheit" else "celsius") }
+    var windUnit by remember { mutableStateOf(if (weatherUnitPrefs.getString("wind_unit", "kmh") == "ms") "ms" else "kmh") }
+    var choiceDialog by remember { mutableStateOf<String?>(null) }
+    var pendingImport by remember { mutableStateOf<SettingsImportPlan?>(null) }
+    var showResetDialog by remember { mutableStateOf(false) }
+    var memoCount by remember { mutableStateOf(0) }
+    var clearBusy by remember { mutableStateOf(false) }
     var autoRefresh by remember { mutableStateOf(prefs.getBoolean("auto_refresh", true)) }
     var showNotif by remember { mutableStateOf(prefs.getBoolean("show_notif", true)) }
     var hapticFeedback by remember { mutableStateOf(prefs.getBoolean("haptic", true)) }
@@ -145,9 +182,11 @@ fun SettingsScreen(
     }
     var message by remember { mutableStateOf<String?>(null) }
     var showAnnouncement by remember { mutableStateOf(false) }
-    var checkingUpdate by remember { mutableStateOf(false) }
-    var updateInfo by remember { mutableStateOf<com.toolbox.allinone.update.UpdateInfo?>(null) }
+    // 合并后的「软件更新」面板：GitHub 检查 + 应用内下载安装 + 本机安装包次级入口
+    var showSoftwareUpdate by remember { mutableStateOf(false) }
+    var currentPage by remember { mutableStateOf(SettingsPage.ROOT) }
     var notificationHistory by remember { mutableStateOf(prefs.getBoolean("notification_history", true)) }
+    BackHandler(enabled = currentPage != SettingsPage.ROOT) { currentPage = SettingsPage.ROOT }
     val packageInfo = remember {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull()
     }
@@ -184,27 +223,23 @@ fun SettingsScreen(
 
     fun recreate() { activity?.recreate() }
 
+    fun toast(text: String) {
+        android.widget.Toast.makeText(context, text, android.widget.Toast.LENGTH_SHORT).show()
+    }
+
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
     ) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
         widgetScope.launch {
             runCatching {
-                withContext(Dispatchers.IO) {
-                    val obj = JSONObject()
-                    prefs.all.forEach { (key, value) ->
-                        when (value) {
-                            is Boolean -> obj.put(key, value)
-                            is String -> obj.put(key, value)
-                            is Int -> obj.put(key, value)
-                            is Long -> obj.put(key, value)
-                            is Float -> obj.put(key, value)
-                        }
-                    }
+                val count = withContext(Dispatchers.IO) {
+                    val obj = SettingsTransfer.export(prefs, currentVersion)
                     context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(obj.toString(2)) }
                         ?: error("无法创建输出文件")
+                    obj.optJSONObject("settings")?.length() ?: 0
                 }
-                message = "设置已导出"
+                message = "已导出 $count 项设置（不含密钥与个人内容）"
             }.onFailure { message = "导出失败：${it.message ?: "未知错误"}" }
         }
     }
@@ -213,59 +248,169 @@ fun SettingsScreen(
         if (uri == null) return@rememberLauncherForActivityResult
         widgetScope.launch {
             runCatching {
-                withContext(Dispatchers.IO) {
+                val plan = withContext(Dispatchers.IO) {
                     val text = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
                         ?: error("无法读取文件")
-                    val obj = JSONObject(text)
-                    val editor = prefs.edit()
-                    obj.keys().forEach { key ->
-                        when (val v = obj.get(key)) {
-                            is Boolean -> editor.putBoolean(key, v)
-                            is String -> editor.putString(key, v)
-                            is Int -> editor.putInt(key, v)
-                            is Long -> editor.putLong(key, v)
-                            is Double -> editor.putFloat(key, v.toFloat())
-                        }
-                    }
-                    editor.apply()
+                    SettingsTransfer.parse(text)
                 }
-                message = "设置已导入，正在刷新界面"
-                recreate()
+                pendingImport = plan
             }.onFailure { message = "导入失败：${it.message ?: "格式错误"}" }
         }
     }
 
+    // R130：设置页主列表接入组件库主题桥，分组卡片、设置行与开关统一改用官方组件。
+    MochiMaterialTheme(useMochiControls = true) {
     LazyColumn(
         // SettingsScreen 无 Scaffold：edge-to-edge 下顶部直接顶到状态栏，
         // 底部悬浮胶囊导航占 ~92dp → 顶部避状态栏 + bottom=110dp
         modifier = Modifier.fillMaxSize().statusBarsPadding(),
         contentPadding = PaddingValues(top = 8.dp, bottom = 110.dp)) {
-        item {
-            FeatureHero(
-                title = "设置与主题",
-                subtitle = "从外观、导航到诊断能力，一处管理清风工具箱的全部体验。",
-                icon = Icons.Default.Settings,
-                eyebrow = "个性化中心",
-                accent = MaterialTheme.colorScheme.primary
-            )
+        if (currentPage != SettingsPage.ROOT) {
+            item { SettingsSubpageHeader(currentPage) { currentPage = SettingsPage.ROOT } }
         }
-        item { SettingsSection("天气", "位置、单位与数据源") }
+        if (currentPage == SettingsPage.ROOT) {
+            item {
+                FeatureHero(
+                    title = "设置与主题",
+                    subtitle = "常用与外观、交互与提醒、工具与权限、数据与安全、系统与关于，五个分组快速直达。",
+                    icon = Icons.Default.Settings,
+                    eyebrow = "个性化中心",
+                    accent = MaterialTheme.colorScheme.primary
+                )
+            }
+            item { SettingsSection("常用与外观", "主题、配色、显示模式与主题工作室") }
+            item {
+                SettingsCard {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp)
+                    ) { ThemePreviewCard(style = themeStyle) }
+                    SettingsDivider()
+                    SettingsItem("主题风格", when (themeStyle) { "glass" -> "液态玻璃"; "ios" -> "iOS 风格"; "voyage" -> "暖纸主题"; "google" -> "清朗风格"; else -> "类原生风格" }, Icons.Default.Layers) { themeDialog = true }
+                    SettingsDivider()
+                    SettingsItem("显示模式", when (darkMode) { "on" -> "深色模式"; "off" -> "浅色模式"; else -> "跟随系统" }, Icons.Default.DarkMode) { choiceDialog = "display_mode" }
+                    SettingsDivider()
+                    SettingsItem("配色方案", when (colorSource) {
+                        "custom" -> "自定义色 ${customHex.uppercase()}"
+                        "preset" -> "预设 · ${ThemePresets.firstOrNull { it.id == accentId }?.name ?: "清风青"}"
+                        else -> "系统动态取色"
+                    }, Icons.Default.Palette) { themeDialog = true }
+                    SettingsDivider()
+                    SettingsItem("主题工作室", "独立制作并实时预览整套主题", Icons.Default.AutoAwesome) { onOpenThemeStudio() }
+                    SettingsDivider()
+                    SettingsItem("更多外观设置", "动态取色、AMOLED、圆角、转场动画、底部导航与模块", Icons.Default.Tune) { currentPage = SettingsPage.APPEARANCE }
+                }
+            }
+        }
+        if (currentPage == SettingsPage.APPEARANCE) {
+        item { SettingsSection("主题与外观", "主题风格、深浅色、色彩、动效与底部导航") }
+        item {
+            ElevatedCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("主题预览", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(10.dp))
+                    ThemePreviewCard(style = themeStyle)
+                    Spacer(Modifier.height(12.dp))
+                    SettingsItem("主题风格", when (themeStyle) { "glass" -> "液态玻璃"; "ios" -> "iOS 风格"; "voyage" -> "暖纸主题"; "google" -> "清朗风格"; else -> "类原生风格" }, Icons.Default.Layers) { themeDialog = true }
+                    SettingsDivider()
+                    SettingsItem("显示模式", when (darkMode) { "on" -> "深色模式"; "off" -> "浅色模式"; else -> "跟随系统" }, Icons.Default.DarkMode) { choiceDialog = "display_mode" }
+                    SettingsDivider()
+                    SettingsItem("自定义主题", when (colorSource) {
+                        "custom" -> "自定义色 ${customHex.uppercase()}"
+                        "preset" -> "预设 · ${ThemePresets.firstOrNull { it.id == accentId }?.name ?: "清风青"}"
+                        else -> "系统动态取色"
+                    }, Icons.Default.Palette) { themeDialog = true }
+                    SettingsDivider()
+                    SettingsSwitch("系统动态取色", "Android 12+ 跟随系统壁纸配色", Icons.Default.Wallpaper, dynamicColor && colorSource == "dynamic") {
+                        dynamicColor = it
+                        colorSource = if (it) "dynamic" else "preset"
+                        save(ThemeKeys.DYNAMIC_COLOR, it); save(ThemeKeys.COLOR_SOURCE, colorSource); refreshWidget(); recreate()
+                    }
+                    SettingsDivider()
+                    SettingsSwitch("纯黑 AMOLED", "深色模式使用真正黑色背景，减少 OLED 发光区域", Icons.Default.Contrast, amoled) {
+                        amoled = it; save(ThemeKeys.AMOLED, it); refreshWidget(); recreate()
+                    }
+                    SettingsDivider()
+                    SettingsItem("控件圆角", when (shapeStyle) { "rounded" -> "柔和大圆角"; "square" -> "简洁小圆角"; else -> "标准圆角" }, Icons.Default.CropSquare) {
+                        shapeStyle = when (shapeStyle) { "standard" -> "rounded"; "rounded" -> "square"; else -> "standard" }; save(ThemeKeys.SHAPE, shapeStyle); refreshWidget(); recreate()
+                    }
+                    SettingsDivider()
+                    SettingsSwitch("页面转场动画", "类原生轻量淡入与滑动；关闭后直接切页并停止持续循环动效", Icons.Default.AutoAwesome, motionEnabled) {
+                        motionEnabled = it
+                        save(ThemeKeys.MOTION_ENABLED, it)
+                    }
+                    SettingsDivider()
+                    SettingsItem("主题工作室", "独立制作并实时预览整套主题", Icons.Default.AutoAwesome) { onOpenThemeStudio() }
+                    SettingsDivider()
+                    SettingsItem("底部导航样式", when (themePrefs(context).getString(ThemeKeys.NAV_STYLE, "glass_capsule")) {
+                        "capsule" -> "胶囊型 · 弹性选中动画"
+                        "glass" -> "液态玻璃胶囊"
+                        "glass_capsule" -> "液态玻璃胶囊"
+                        else -> "原生导航栏"
+                    }, Icons.Default.ViewAgenda) { choiceDialog = "nav_style" }
+                    SettingsDivider()
+                    SettingsItem("自定义导航模块", "选择 3～5 个常驻模块，可把文件/备忘录/计算器等加入底栏", Icons.Default.Tune) { navCustomizeDialog = true }
+                    SettingsDivider()
+                    SettingsItem("设计规范预览", "集中查看颜色、圆角、按钮、卡片与组件状态", Icons.Default.Palette) { onOpenDesignPreview() }
+                    SettingsDivider()
+                    SettingsItem("设计组件图册", "查看官方组件库的列表、按钮、滑块、弹窗、外观与图标演示", Icons.Default.AutoAwesome) { onOpenMochiGallery() }
+                }
+            }
+        }
+        }
+
+        if (currentPage == SettingsPage.ROOT) {
+        item { SettingsSection("通知与交互", "触觉反馈、状态通知与自动化提醒") }
         item {
             SettingsCard {
-                SettingsItem("温度单位", "当前: ${if (tempUnit == "celsius") "摄氏 °C" else "华氏 °F"}", Icons.Default.Thermostat) {
-                    tempUnit = if (tempUnit == "celsius") "fahrenheit" else "celsius"; save("temp_unit", tempUnit)
+                SettingsSwitch("通知开关", "天气预警、计时器、测速结果等状态通知", Icons.Default.Notifications, showNotif) { showNotif = it; save("show_notif", it) }
+                SettingsDivider()
+                SettingsSwitch("通知历史", "仅记录清风工具箱自己的通知，不读取第三方应用", Icons.Default.History, notificationHistory) { notificationHistory = it; save("notification_history", it) }
+                SettingsDivider()
+                SettingsItem("自动化中心", "按时间触发通知，并可跳转到指定功能", Icons.Default.AutoMode) { onOpenAutomation() }
+                SettingsDivider()
+                SettingsItem("通知聚合中心", "查看工具箱内部通知、任务完成和提醒历史", Icons.Default.Notifications) { onOpenNotifications() }
+                SettingsDivider()
+                SettingsSwitch("触觉反馈", "按钮与卡片点击时提供轻触感", Icons.Default.Vibration, hapticFeedback) { hapticFeedback = it; save("haptic", it) }
+            }
+        }
+        }
+
+        if (currentPage == SettingsPage.ROOT) {
+            item { SettingsSection("工具与权限", "天气、红外、密钥与权限管理") }
+            item {
+                SettingsCard {
+                    SettingsItem("天气设置", "温度单位：${if (tempUnit == "celsius") "摄氏度" else "华氏度"} · 风速：${if (windUnit == "kmh") "km/h" else "m/s"} · 数据源与刷新", Icons.Default.Thermostat) { currentPage = SettingsPage.WEATHER }
+                    SettingsDivider()
+                    SettingsItem("红外遥控", "发射反馈、连发间隔、码日志与码库设置", Icons.Default.SettingsRemote) { currentPage = SettingsPage.INFRARED }
+                    SettingsDivider()
+                    SettingsItem("密钥保管箱", "本地加密保存天气 API Key、服务密钥和个人凭据", Icons.Default.VpnKey) { onOpenSecretVault() }
+                    SettingsDivider()
+                    SettingsItem("全局权限管理", "集中查看天气、闹钟、计步等权限状态", Icons.Default.Security) { onOpenPermissions() }
                 }
-                SettingsDivider()
-                SettingsItem("风速单位", "当前: ${if (windUnit == "kmh") "km/h" else "m/s"}", Icons.Default.Air) {
-                    windUnit = if (windUnit == "kmh") "ms" else "kmh"; save("wind_unit", windUnit)
-                }
-                SettingsDivider()
-                SettingsSwitch("自动刷新天气", "仅首次打开或超过 60 分钟未更新时自动获取，其余情况请下拉刷新", Icons.Default.Refresh, autoRefresh) { autoRefresh = it; save("auto_refresh", it) }
-                SettingsDivider()
-                SettingsItem("和风天气独立 API Key", if (apiKey.isBlank()) "未配置；也可在天气主页选择免 Key 的 Open-Meteo" else "已加密保存（与自定义接口密钥分开）", Icons.Default.Key) { apiKeyDialog = true }
             }
         }
 
+        if (currentPage == SettingsPage.WEATHER) {
+        item { SettingsSection("天气", "位置、单位与数据源") }
+        item {
+            SettingsCard {
+                SettingsItem("温度单位", "当前: ${if (tempUnit == "celsius") "摄氏 °C" else "华氏 °F"} · 点击选择", Icons.Default.Thermostat) { choiceDialog = "temp_unit" }
+                SettingsDivider()
+                SettingsItem("风速单位", "当前: ${if (windUnit == "kmh") "km/h" else "m/s"} · 天气页同步生效", Icons.Default.Air) { choiceDialog = "wind_unit" }
+                SettingsDivider()
+                SettingsSwitch("自动刷新天气", "仅首次打开或超过 60 分钟未更新时自动获取，其余情况请下拉刷新", Icons.Default.Refresh, autoRefresh) { autoRefresh = it; save("auto_refresh", it) }
+                SettingsDivider()
+                SettingsItem(
+                    "和风天气独立 API Key",
+                    if (apiKey.isBlank()) "未配置；也可在天气主页选择免 Key 的 Open-Meteo"
+                    else "已加密保存 · 尾号 ${apiKey.takeLast(4)}（与自定义接口密钥分开）",
+                    Icons.Default.Key
+                ) { apiKeyDialog = true }
+            }
+        }
+        }
+
+        if (currentPage == SettingsPage.INFRARED) {
         item { SettingsSection("红外遥控", "设备能力、发送反馈与码库") }
         item {
             SettingsCard {
@@ -283,25 +428,54 @@ fun SettingsScreen(
                 SettingsItem("红外遥控模块", "设备检测、遥控器库、学习、导入导出", Icons.Default.SettingsRemote) { onOpenInfrared() }
             }
         }
-
-        item { SettingsSection("安全与凭据", "密钥、权限与敏感数据") }
-        item {
-            SettingsCard {
-                SettingsItem("密钥保管箱", "本地加密保存天气 API Key、服务密钥和个人凭据", Icons.Default.VpnKey) { onOpenSecretVault() }
-                SettingsDivider()
-                SettingsItem("全局权限管理", "集中查看天气、闹钟、计步等权限状态", Icons.Default.Security) { onOpenPermissions() }
-            }
         }
 
-        item { SettingsSection("自动化与通知", "定时动作、内部通知与提醒历史") }
+        if (currentPage == SettingsPage.ROOT) {
+        item { SettingsSection("数据与安全", "本机数据统计、设置迁移、完整备份与清理") }
         item {
             SettingsCard {
-                SettingsItem("自动化中心", "按时间触发通知，并可跳转到指定功能", Icons.Default.AutoMode) { onOpenAutomation() }
+                SettingsItem("应用数据备份与恢复", "备忘、闹钟（恢复后默认关闭）、计步、城市、生活记录、书架和收藏；不含文件本体与密钥", Icons.Default.Backup) { onOpenBackupRestore() }
                 SettingsDivider()
-                SettingsItem("通知聚合中心", "查看工具箱内部通知、任务完成和提醒历史", Icons.Default.Notifications) { onOpenNotifications() }
+                SettingsItem("导出设置", "仅导出主题、导航、单位与开关等安全设置；不含密钥、备忘录和个人内容", Icons.Default.FileUpload) { exportLauncher.launch(SettingsTransfer.FILE_NAME) }
+                SettingsDivider()
+                SettingsItem("导入设置", "从 JSON 文件恢复设置，导入前逐项校验并确认；兼容旧版导出文件", Icons.Default.FileDownload) { importLauncher.launch(arrayOf("application/json", "text/*")) }
+                SettingsDivider()
+                SettingsItem("数据中心", "本机统计、趋势、操作记录与导出入口", Icons.Default.Assessment) { onOpenDataCenter() }
+                SettingsDivider()
+                SettingsItem("清理与重置", "清除天气缓存、删除全部备忘录与恢复默认设置", Icons.Default.DeleteSweep) { currentPage = SettingsPage.CLEANUP }
             }
         }
+        }
 
+        if (currentPage == SettingsPage.CLEANUP) {
+        item { SettingsSection("清理与重置", "可释放空间或恢复初始状态的敏感操作") }
+        item {
+            SettingsCard {
+                SettingsItem("清除天气缓存", "清除天气数据与全国天气地图缓存，保留 API Key 与已保存城市", Icons.Default.DeleteSweep) { clearDialog = "weather" }
+                SettingsDivider()
+                SettingsItem("清除备忘录", "删除全部本地备忘录（含回收站），删除后无法恢复", Icons.Default.DeleteForever) {
+                    widgetScope.launch {
+                        val count = withContext(Dispatchers.IO) {
+                            runCatching {
+                                val memo = AppContainer.from(context).memo
+                                memo.loadActive().size + memo.trash().size
+                            }.getOrDefault(0)
+                        }
+                        if (count <= 0) {
+                            toast("没有可清除的备忘录")
+                        } else {
+                            memoCount = count
+                            clearDialog = "memo"
+                        }
+                    }
+                }
+                SettingsDivider()
+                SettingsItem("恢复默认设置", "重置主题、导航、动效、单位、开关与工具布局；保留密钥和个人数据", Icons.Default.Restore) { showResetDialog = true }
+            }
+        }
+        }
+
+        if (currentPage == SettingsPage.SYSTEM) {
         item { SettingsSection("调试与诊断", "运行环境、日志、接口与设备工具") }
         item {
             DebugEnvironmentCard(
@@ -331,112 +505,36 @@ fun SettingsScreen(
                 SettingsDivider()
                 SettingsItem("错误与诊断日志", "按日期查看已落盘的运行日志", Icons.Default.BugReport) { onOpenLogs() }
                 SettingsDivider()
-                SettingsItem("网络诊断", "Ping、DNS、TCP 端口探测与延迟结果", Icons.Default.Language) { onOpenNetworkDiagnostics() }
-                SettingsDivider()
-                SettingsItem("API 调试器", "构造 GET/POST 请求，查看响应头、状态码与耗时", Icons.Default.Code) { onOpenApiDebugger() }
+                SettingsItem("网络诊断", "Ping、DNS、TCP 端口探测、延迟结果与 IP 子网计算", Icons.Default.Language) { onOpenNetworkDiagnostics() }
                 SettingsDivider()
                 SettingsItem("设备与系统信息", "CPU、内存、存储、屏幕、相机与传感器详情", Icons.Default.PhoneAndroid) { onOpenDeviceInfo() }
 
             }
         }
+        }
 
-        item { SettingsSection("主题与外观", "深浅色、液态玻璃、导航与壁纸") }
-        item {
-            ElevatedCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("主题预览", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(10.dp))
-                    ThemePreviewCard(style = themeStyle)
-                    Spacer(Modifier.height(12.dp))
-                    SettingsItem("主题风格", when (themeStyle) { "glass" -> "液态玻璃"; "ios" -> "iOS 风格"; "voyage" -> "暖纸主题"; "google" -> "Google 风格"; else -> "类原生风格" }, Icons.Default.Layers) { themeDialog = true }
+        if (currentPage == SettingsPage.ROOT) {
+            item { SettingsSection("系统与关于", "诊断工具、版本公告、开源信息与关于") }
+            item {
+                SettingsCard {
+                    SettingsItem("诊断与工具", "运行环境、日志控制台、网络诊断与设备信息", Icons.Default.Build) { currentPage = SettingsPage.SYSTEM }
                     SettingsDivider()
-                    SettingsItem("主题工作室", "独立制作并实时预览整套主题", Icons.Default.AutoAwesome) { onOpenThemeStudio() }
+                    SettingsItem("关于与作者", "版本 v$currentVersion · 产品介绍、项目资料与作者主页", Icons.Default.Info) { currentPage = SettingsPage.ABOUT }
                     SettingsDivider()
-                    SettingsItem("自定义导航模块", "选择 3～5 个常驻模块，可把文件/备忘录/计算器等加入底栏", Icons.Default.Tune) { navCustomizeDialog = true }
+                    SettingsItem("源码参考与使用", "上游项目、许可证与移植范围", Icons.Default.Code) { onOpenOpenSource() }
                     SettingsDivider()
-                    SettingsItem("底部导航样式", when (themePrefs(context).getString(ThemeKeys.NAV_STYLE, "glass_capsule")) {
-                        "capsule" -> "胶囊型 · 弹性选中动画"
-                        "glass" -> "液态玻璃胶囊"
-                        "glass_capsule" -> "液态玻璃胶囊"
-                        else -> "原生导航栏"
-                    }, Icons.Default.ViewAgenda) {
-                        val currentNav = themePrefs(context).getString(ThemeKeys.NAV_STYLE, "glass_capsule") ?: "native"
-                        val nextNav = when (currentNav) { "native" -> "glass_capsule"; "glass_capsule", "glass" -> "capsule"; else -> "native" }
-                        save(ThemeKeys.NAV_STYLE, nextNav)
-                        recreate()
-                    }
+                    SettingsItem("版本公告", "v$currentVersion · 全量公告历史", Icons.Default.Campaign) { showAnnouncement = true }
                     SettingsDivider()
-                    SettingsItem("自定义主题", when (colorSource) {
-                        "custom" -> "自定义色 ${customHex.uppercase()}"
-                        "preset" -> "预设 · ${ThemePresets.firstOrNull { it.id == accentId }?.name ?: "清风青"}"
-                        else -> "系统动态取色"
-                    }, Icons.Default.Palette) { themeDialog = true }
-                    SettingsDivider()
-                    SettingsItem("显示模式", when (darkMode) { "on" -> "深色模式"; "off" -> "浅色模式"; else -> "跟随系统" }, Icons.Default.DarkMode) {
-                        darkMode = when (darkMode) { "system" -> "on"; "on" -> "off"; else -> "system" }; save(ThemeKeys.MODE, darkMode); refreshWidget(); recreate()
-                    }
-                    SettingsDivider()
-                    SettingsSwitch("系统动态取色", "Android 12+ 跟随系统壁纸配色", Icons.Default.Wallpaper, dynamicColor && colorSource == "dynamic") {
-                        dynamicColor = it
-                        colorSource = if (it) "dynamic" else "preset"
-                        save(ThemeKeys.DYNAMIC_COLOR, it); save(ThemeKeys.COLOR_SOURCE, colorSource); refreshWidget(); recreate()
-                    }
-                    SettingsDivider()
-                    SettingsSwitch("纯黑 AMOLED", "深色模式使用真正黑色背景，减少 OLED 发光区域", Icons.Default.Contrast, amoled) {
-                        amoled = it; save(ThemeKeys.AMOLED, it); refreshWidget(); recreate()
-                    }
-                    SettingsDivider()
-                    SettingsItem("控件圆角", when (shapeStyle) { "rounded" -> "柔和大圆角"; "square" -> "简洁小圆角"; else -> "标准圆角" }, Icons.Default.CropSquare) {
-                        shapeStyle = when (shapeStyle) { "standard" -> "rounded"; "rounded" -> "square"; else -> "standard" }; save(ThemeKeys.SHAPE, shapeStyle); refreshWidget(); recreate()
-                    }
-                    SettingsDivider()
-                    SettingsSwitch("页面转场动画", "类原生轻量淡入与滑动；关闭后直接切页并停止持续循环动效", Icons.Default.AutoAwesome, motionEnabled) {
-                        motionEnabled = it
-                        save(ThemeKeys.MOTION_ENABLED, it)
-                    }
-                    SettingsDivider()
-                    SettingsItem("设计规范预览", "集中查看颜色、圆角、按钮、卡片与组件状态", Icons.Default.Palette) { onOpenDesignPreview() }
+                    SettingsItem(
+                        "软件更新",
+                        "从 GitHub Releases 检查并应用内下载安装；下载前弹窗显示各加速地址延迟并自动选最低延迟",
+                        Icons.Default.SystemUpdate,
+                    ) { showSoftwareUpdate = true }
                 }
             }
         }
 
-        item { SettingsSection("通用", "通知、触觉和日常体验") }
-        item {
-            SettingsCard {
-                SettingsSwitch("通知开关", "天气预警、计时器、测速结果等状态通知", Icons.Default.Notifications, showNotif) { showNotif = it; save("show_notif", it) }
-                SettingsDivider()
-                SettingsSwitch("通知历史", "仅记录清风工具箱自己的通知，不读取第三方应用", Icons.Default.History, notificationHistory) { notificationHistory = it; save("notification_history", it) }
-                SettingsDivider()
-                SettingsSwitch("触觉反馈", "按钮点击振动", Icons.Default.Vibration, hapticFeedback) { hapticFeedback = it; save("haptic", it) }
-            }
-        }
-
-        item { SettingsSection("数据与存储", "缓存、备忘录和设置迁移") }
-        item {
-            SettingsCard {
-                SettingsItem("数据中心", "本机统计、趋势、操作记录与导出入口", Icons.Default.Assessment) { onOpenDataCenter() }
-                SettingsDivider()
-                SettingsItem("清除天气缓存", "删除本地天气配置缓存，不影响 API Key", Icons.Default.DeleteSweep) { clearDialog = "weather" }
-                SettingsDivider()
-                SettingsItem("清除备忘录", "删除全部本地备忘录", Icons.Default.DeleteForever) { clearDialog = "memo" }
-                SettingsDivider()
-                SettingsItem("导出设置", "保存为 JSON 文件（包含主题配置）", Icons.Default.FileUpload) { exportLauncher.launch("qingfeng-toolbox-settings.json") }
-                SettingsDivider()
-                SettingsItem("导入设置", "从 JSON 文件恢复配置", Icons.Default.FileDownload) { importLauncher.launch(arrayOf("application/json", "text/*")) }
-                SettingsDivider()
-                SettingsItem("应用数据备份与恢复", "备忘、闹钟（恢复后默认关闭）、计步、城市、生活记录、书架和收藏；不含文件本体与密钥", Icons.Default.Backup) { onOpenBackupRestore() }
-            }
-        }
-
-        item { SettingsSection("公告与更新", "版本说明和更新检查") }
-        item {
-            SettingsCard {
-                SettingsItem("版本公告", "v$currentVersion · 全量公告历史", Icons.Default.Campaign) {
-                    showAnnouncement = true
-                }
-            }
-        }
-
+        if (currentPage == SettingsPage.ABOUT) {
         item { SettingsSection("关于清风工具箱", "产品介绍、版本信息与项目资料") }
         item {
             ElevatedCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), shape = RoundedCornerShape(24.dp)) {
@@ -481,7 +579,8 @@ fun SettingsScreen(
                         AboutInfoLine("技术架构", "Kotlin · Jetpack Compose · MVVM · Room · WorkManager")
                         AboutInfoLine("项目许可", "AGPL-3.0；第三方组件遵循各自许可")
                         AboutInfoLine("开源参考", "上游项目、许可证与移植范围", onClick = onOpenOpenSource)
-                        AboutInfoLine("更新通道", "GitHub Releases；启动时自动检查")
+                        AboutInfoLine("更新通道", "设置 → 软件更新：GitHub Releases 检查、应用内下载校验安装；下载前弹窗显示各加速地址延迟并自动选最低延迟，不跳转网页")
+                        AboutInfoLine("加速下载", "6 条公开 gh-proxy 线路 + 官方直连，先并发探活再按最快排序，结果缓存 10 分钟")
                         AboutInfoLine("数据原则", "本地优先；不接入统计 SDK，联网按需")
                         AboutInfoLine("项目仓库", "github.com/qingfengOfficial/qingfeng-kit", onClick = { openProjectPage(context) })
                     }
@@ -495,28 +594,11 @@ fun SettingsScreen(
                             Icon(Icons.Default.Campaign, null); Spacer(Modifier.width(6.dp)); Text("版本公告")
                         }
                         Button(
-                            enabled = !checkingUpdate,
-                            onClick = {
-                                if (!checkingUpdate) {
-                                    checkingUpdate = true
-                                    widgetScope.launch {
-                                        val result = com.toolbox.allinone.update.Updater.checkDetailed(currentVersion)
-                                        checkingUpdate = false
-                                        when (result) {
-                                            is UpdateCheckResult.Available -> updateInfo = result.info
-                                            is UpdateCheckResult.UpToDate -> message = if (result.installedIsNewerThanPublished) {
-                                                "本机 v${result.installedVersion} 高于仓库公开版本 v${result.latestVersion}；仓库尚未发布当前版本。"
-                                            } else "当前已是最新版本 v${result.installedVersion}"
-                                            is UpdateCheckResult.Failed -> message = "检查更新失败：${result.reason}"
-                                        }
-                                    }
-                                }
-                            },
+                            onClick = { showSoftwareUpdate = true },
                             modifier = Modifier.weight(1f),
                         ) {
-                            if (checkingUpdate) CircularProgressIndicator(modifier = Modifier.size(17.dp), strokeWidth = 2.dp)
-                            else Icon(Icons.Default.SystemUpdate, null)
-                            Spacer(Modifier.width(6.dp)); Text(if (checkingUpdate) "检查中" else "检查更新")
+                            Icon(Icons.Default.SystemUpdate, null)
+                            Spacer(Modifier.width(6.dp)); Text("软件更新")
                         }
                     }
                 }
@@ -550,15 +632,13 @@ fun SettingsScreen(
                 }
             }
         }
+        }
         item { Spacer(Modifier.height(16.dp)) }
     }
+    }
 
-    updateInfo?.let { info ->
-        UpdateAvailableDialog(
-            info = info,
-            currentVersion = currentVersion,
-            onDismiss = { updateInfo = null },
-        )
+    if (showSoftwareUpdate) {
+        com.toolbox.allinone.update.SoftwareUpdateDialog(onDismiss = { showSoftwareUpdate = false })
     }
 
     if (navCustomizeDialog) {
@@ -566,22 +646,36 @@ fun SettingsScreen(
             onDismissRequest = { navCustomizeDialog = false },
             title = { Text("自定义底部导航（最多 5 项）") },
             text = {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(customizableBottomTabs, key = { it.route }) { item ->
-                        val selected = item.route in navItems
-                        ListItem(
-                            headlineContent = { Text(item.title) },
-                            leadingContent = { Icon(item.icon, contentDescription = null) },
-                            trailingContent = {
-                                Checkbox(
-                                    checked = selected,
-                                    enabled = selected || navItems.size < 5,
-                                    onCheckedChange = { checked ->
-                                        navItems = if (checked) navItems + item.route else navItems - item.route
-                                    }
-                                )
-                            }
-                        )
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        "已选 ${navItems.size}/5 · 至少保留 3 项，点整行即可切换",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (navItems.size in 3..5) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error
+                    )
+                    LazyColumn(
+                        modifier = Modifier.heightIn(max = 320.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        items(customizableBottomTabs, key = { it.route }) { item ->
+                            val selected = item.route in navItems
+                            val canToggle = selected || navItems.size < 5
+                            ListItem(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .clickable(enabled = canToggle) {
+                                        navItems = if (selected) navItems - item.route else navItems + item.route
+                                    },
+                                headlineContent = { Text(item.title) },
+                                leadingContent = { Icon(item.icon, contentDescription = null) },
+                                trailingContent = {
+                                    Checkbox(
+                                        checked = selected,
+                                        enabled = canToggle,
+                                        onCheckedChange = null,
+                                    )
+                                }
+                            )
+                        }
                     }
                 }
             },
@@ -621,35 +715,29 @@ fun SettingsScreen(
                             }
                         }
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            ThemeStyleCard("iOS", "ios", themeStyle, modifier = Modifier.weight(1f)) {
+                            ThemeStyleCard("iOS 风格", "ios", themeStyle, modifier = Modifier.weight(1f)) {
                                 themeStyle = "ios"; save(ThemeKeys.STYLE, "ios"); refreshWidget(); recreate(); themeDialog = false
                             }
                             ThemeStyleCard("暖纸主题", "voyage", themeStyle, modifier = Modifier.weight(1f)) {
                                 themeStyle = "voyage"; save(ThemeKeys.STYLE, "voyage"); refreshWidget(); recreate(); themeDialog = false
                             }
                         }
-                        ThemeStyleCard("Google 风格", "google", themeStyle, modifier = Modifier.fillMaxWidth()) {
+                        ThemeStyleCard("清朗风格", "google", themeStyle, modifier = Modifier.fillMaxWidth()) {
                             themeStyle = "google"; save(ThemeKeys.STYLE, "google"); refreshWidget(); recreate(); themeDialog = false
                         }
                     }
                     Spacer(Modifier.height(12.dp))
                     Text("配色方案", style = MaterialTheme.typography.labelLarge)
-                    ThemePresets.chunked(4).forEach { row ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                            row.forEach { preset ->
-                                ThemeSwatch(
-                                    color = preset.color,
-                                    label = preset.name,
-                                    selected = colorSource == "preset" && accentId == preset.id,
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    accentId = preset.id; colorSource = "preset"; dynamicColor = false
-                                    save(ThemeKeys.ACCENT, accentId); save(ThemeKeys.COLOR_SOURCE, colorSource); save(ThemeKeys.DYNAMIC_COLOR, false); refreshWidget(); recreate()
-                                    themeDialog = false
-                                }
-                            }
-                        }
-                    }
+                    ThemePalettePicker(
+                        selectedId = accentId,
+                        presetSelected = colorSource == "preset",
+                        onSelect = { preset ->
+                            accentId = preset.id; colorSource = "preset"; dynamicColor = false
+                            save(ThemeKeys.ACCENT, accentId); save(ThemeKeys.COLOR_SOURCE, colorSource); save(ThemeKeys.DYNAMIC_COLOR, false); refreshWidget(); recreate()
+                            themeDialog = false
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
                     OutlinedButton(onClick = { themeDialog = false; customColorDialog = true }, modifier = Modifier.fillMaxWidth()) {
                         Icon(Icons.Default.Tune, null); Spacer(Modifier.width(8.dp)); Text("输入自定义 HEX 颜色")
                     }
@@ -667,7 +755,12 @@ fun SettingsScreen(
             title = { Text("自定义主题色") },
             text = {
                 Column {
-                    OutlinedTextField(value = editingHex, onValueChange = { editingHex = it }, label = { Text("HEX 颜色") }, singleLine = true)
+                    MochiTextField(
+                        value = editingHex,
+                        onValueChange = { editingHex = it },
+                        placeholder = "HEX 颜色",
+                        singleLine = true,
+                    )
                     Spacer(Modifier.height(12.dp))
                     parseHexColor(editingHex)?.let { preview ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -692,20 +785,208 @@ fun SettingsScreen(
 
     if (apiKeyDialog) {
         AlertDialog(onDismissRequest = { apiKeyDialog = false }, title = { Text("和风天气 API Key") }, text = {
-            OutlinedTextField(value = apiKey, onValueChange = { apiKey = it }, label = { Text("API Key") }, singleLine = true)
+            MochiTextField(
+                value = apiKey,
+                onValueChange = { apiKey = it },
+                placeholder = "API Key",
+                singleLine = true,
+            )
         }, confirmButton = { TextButton(onClick = {
                 val value = apiKey.trim()
-                if (value.isBlank()) SecureVaultStore.remove(context, WeatherProviderSettingsStore.KEY_QWEATHER)
-                else SecureVaultStore.put(context, WeatherProviderSettingsStore.KEY_QWEATHER, value)
-                apiKeyDialog = false; message = "和风天气 Key 已独立加密保存"
+                if (value.isBlank()) {
+                    SecureVaultStore.remove(context, WeatherProviderSettingsStore.KEY_QWEATHER)
+                    apiKey = ""
+                    message = "和风天气 Key 已移除"
+                } else {
+                    SecureVaultStore.put(context, WeatherProviderSettingsStore.KEY_QWEATHER, value)
+                    apiKey = value
+                    message = "和风天气 Key 已独立加密保存"
+                }
+                apiKeyDialog = false
             }) { Text("保存") } }, dismissButton = { TextButton(onClick = { apiKeyDialog = false }) { Text("取消") } })
     }
 
     clearDialog?.let { type ->
-        val title = if (type == "memo") "清除全部备忘录？" else "清除天气缓存？"
-        AlertDialog(onDismissRequest = { clearDialog = null }, title = { Text(title) }, text = { Text(if (type == "memo") "删除后无法恢复。" else "会删除天气相关缓存配置，API Key 将保留。") }, confirmButton = {
-            TextButton(onClick = { if (type == "memo") prefs.edit().putString("memo_items", "[]").apply() else prefs.edit().remove("weather_cache").apply(); clearDialog = null; message = "已清除" }) { Text("确定") }
-        }, dismissButton = { TextButton(onClick = { clearDialog = null }) { Text("取消") } })
+        val isMemo = type == "memo"
+        val weatherBytes = remember(clearDialog) {
+            val wc = context.getSharedPreferences("weather_cache", Context.MODE_PRIVATE)
+            val wm = context.getSharedPreferences("weather_map_cache", Context.MODE_PRIVATE)
+            (wc.all.values.sumOf { it.toString().toByteArray().size.toLong() }) +
+                (wm.all.values.sumOf { it.toString().toByteArray().size.toLong() })
+        }
+        val title = if (isMemo) "清除全部备忘录？" else "清除天气缓存？"
+        val detail = if (isMemo) {
+            "将删除 $memoCount 条备忘录（包含回收站），删除后无法恢复；不会影响其他工具数据。"
+        } else {
+            val sizeText = if (weatherBytes > 0) android.text.format.Formatter.formatShortFileSize(context, weatherBytes) else "0 B"
+            "将清除天气数据缓存与全国天气地图缓存（约 $sizeText），下次打开天气页会重新联网获取；API Key 与已保存城市会保留。"
+        }
+        AlertDialog(
+            onDismissRequest = { if (!clearBusy) clearDialog = null },
+            title = { Text(title) },
+            text = { Text(detail) },
+            confirmButton = {
+                TextButton(enabled = !clearBusy, onClick = {
+                    if (isMemo) {
+                        if (clearBusy) return@TextButton
+                        clearBusy = true
+                        widgetScope.launch {
+                            runCatching {
+                                withContext(Dispatchers.IO) { AppContainer.from(context).memo.clearAll() }
+                            }.onSuccess {
+                                prefs.edit().putString("memo_items", "[]").putBoolean("memo_seeded", true).apply()
+                                message = "已清除 $memoCount 条备忘录"
+                            }.onFailure {
+                                message = "清除失败：${it.message ?: "未知错误"}"
+                            }
+                            clearBusy = false
+                            clearDialog = null
+                        }
+                    } else {
+                        context.getSharedPreferences("weather_cache", Context.MODE_PRIVATE).edit().clear().apply()
+                        context.getSharedPreferences("weather_map_cache", Context.MODE_PRIVATE).edit().clear().apply()
+                        prefs.edit().remove("weather_cache").apply()
+                        clearDialog = null
+                        message = "已清除天气缓存"
+                    }
+                }) { Text(if (isMemo && clearBusy) "清除中…" else "确定清除") }
+            },
+            dismissButton = { TextButton(enabled = !clearBusy, onClick = { clearDialog = null }) { Text("取消") } }
+        )
+    }
+
+    pendingImport?.let { plan ->
+        AlertDialog(
+            onDismissRequest = { pendingImport = null },
+            title = { Text("导入设置？") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("将导入 ${plan.values.size} 项设置，涉及：${plan.groups}。")
+                    if (plan.sourceAppVersion.isNotBlank()) {
+                        Text("来源版本：v${plan.sourceAppVersion}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    plan.warnings.forEach { warning ->
+                        Text("· $warning", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Text(
+                        "导入只覆盖主题、导航、单位、天气开关、红外与工具布局等偏好；不会修改 API Key、备忘录、书架、城市与文件数据。导入后会刷新界面。",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val editor = prefs.edit()
+                    val applied = SettingsTransfer.applyTo(editor, plan.values)
+                    editor.apply()
+                    plan.values["temp_unit"]?.let { WeatherUnits.setFahrenheit(context, it == "fahrenheit") }
+                    plan.values["wind_unit"]?.let { WeatherUnits.setWindUnit(context, it.toString()) }
+                    pendingImport = null
+                    refreshWidget()
+                    toast("已导入 $applied 项设置" + if (plan.skippedCount > 0) "，忽略 ${plan.skippedCount} 项" else "")
+                    recreate()
+                }) { Text("确认导入") }
+            },
+            dismissButton = { TextButton(onClick = { pendingImport = null }) { Text("取消") } }
+        )
+    }
+
+    if (showResetDialog) {
+        AlertDialog(
+            onDismissRequest = { showResetDialog = false },
+            title = { Text("恢复默认设置？") },
+            text = {
+                Text("将重置主题与外观、底部导航、动效、天气单位、通知与触觉开关、红外设置和工具布局。不会删除备忘录、闹钟、城市、书架、API Key 或其他个人数据。")
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val removed = SettingsTransfer.resetDefaults(prefs)
+                    WeatherUnits.setFahrenheit(context, false)
+                    WeatherUnits.setWindUnit(context, "kmh")
+                    showResetDialog = false
+                    refreshWidget()
+                    toast("已恢复默认设置（重置 $removed 项）")
+                    recreate()
+                }) { Text("恢复默认") }
+            },
+            dismissButton = { TextButton(onClick = { showResetDialog = false }) { Text("取消") } }
+        )
+    }
+
+    when (choiceDialog) {
+        "temp_unit" -> SettingsChoiceDialog(
+            title = "温度单位",
+            subtitle = "只影响显示，天气数据与缓存仍按摄氏度保存",
+            selected = tempUnit,
+            options = listOf(
+                SettingsChoiceOption("celsius", "摄氏 °C", "中国常用温标，0°C 为冰点"),
+                SettingsChoiceOption("fahrenheit", "华氏 °F", "部分地区常用温标，32°F 为冰点"),
+            ),
+            onSelect = { value ->
+                tempUnit = value
+                save("temp_unit", value)
+                WeatherUnits.setFahrenheit(context, value == "fahrenheit")
+                choiceDialog = null
+                message = "温度单位已切换为 ${if (value == "fahrenheit") "华氏 °F" else "摄氏 °C"}"
+            },
+            onDismiss = { choiceDialog = null },
+        )
+        "wind_unit" -> SettingsChoiceDialog(
+            title = "风速单位",
+            subtitle = "天气页风向风力卡片会立即使用所选单位",
+            selected = windUnit,
+            options = listOf(
+                SettingsChoiceOption("kmh", "km/h", "千米每小时，默认单位"),
+                SettingsChoiceOption("ms", "m/s", "米每秒，自动按 3.6 换算"),
+            ),
+            onSelect = { value ->
+                windUnit = value
+                save("wind_unit", value)
+                WeatherUnits.setWindUnit(context, value)
+                choiceDialog = null
+                message = "风速单位已切换为 ${if (value == "ms") "m/s" else "km/h"}"
+            },
+            onDismiss = { choiceDialog = null },
+        )
+        "display_mode" -> SettingsChoiceDialog(
+            title = "显示模式",
+            subtitle = "跟随系统会根据系统深浅色自动切换",
+            selected = darkMode,
+            options = listOf(
+                SettingsChoiceOption("system", "跟随系统", "根据系统设置自动切换浅色与深色"),
+                SettingsChoiceOption("off", "浅色模式", "始终使用浅色背景与深色文字"),
+                SettingsChoiceOption("on", "深色模式", "始终使用深色背景与浅色文字"),
+            ),
+            onSelect = { value ->
+                darkMode = value
+                save(ThemeKeys.MODE, value)
+                choiceDialog = null
+                refreshWidget()
+                toast("显示模式已更新")
+                recreate()
+            },
+            onDismiss = { choiceDialog = null },
+        )
+        "nav_style" -> {
+            val storedNav = themePrefs(context).getString(ThemeKeys.NAV_STYLE, "glass_capsule") ?: "glass_capsule"
+            SettingsChoiceDialog(
+                title = "底部导航样式",
+                subtitle = "切换后立即重建界面生效",
+                selected = if (storedNav == "glass") "glass_capsule" else storedNav,
+                options = listOf(
+                    SettingsChoiceOption("native", "原生导航栏", "跟随系统底部导航条与 Material 指示器"),
+                    SettingsChoiceOption("capsule", "胶囊型", "弹性选中动画与胶囊指示块，无背景模糊"),
+                    SettingsChoiceOption("glass_capsule", "液态玻璃胶囊", "真实背景模糊、镜面高光与渐变折射边"),
+                ),
+                onSelect = { value ->
+                    save(ThemeKeys.NAV_STYLE, value)
+                    choiceDialog = null
+                    toast("底部导航样式已更新")
+                    recreate()
+                },
+                onDismiss = { choiceDialog = null },
+            )
+        }
     }
 
     if (showAnnouncement) {
@@ -723,16 +1004,70 @@ fun SettingsScreen(
     }
 }
 
+private data class SettingsChoiceOption(
+    val value: String,
+    val title: String,
+    val subtitle: String = "",
+)
+
+@Composable
+private fun SettingsChoiceDialog(
+    title: String,
+    subtitle: String,
+    options: List<SettingsChoiceOption>,
+    selected: String,
+    onSelect: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                options.forEach { option ->
+                    val isSelected = option.value == selected
+                    Surface(
+                        onClick = { onSelect(option.value) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.62f)
+                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
+                        border = if (isSelected) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null,
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            RadioButton(selected = isSelected, onClick = null)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(option.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                                if (option.subtitle.isNotBlank()) {
+                                    Text(option.subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+    )
+}
+
 @Composable
 private fun ThemePreviewCard(style: String) {
     val title = when (style) {
         "glass" -> "液态玻璃主题"
+        "ios" -> "iOS 风格"
         "voyage" -> "暖纸主题"
         "google" -> "Google Material 3"
         else -> "清风主题"
     }
     val subtitle = when (style) {
-        "glass" -> "半透明层叠 · 高光边缘 · 柔和动态过渡"
+        "glass" -> "中性玻璃浮层 · 实色分组卡 · 28dp 连续圆角"
+        "ios" -> "分组列表 · 系统色板 · 26dp 连续圆角 · 无描边白卡"
         "voyage" -> "米纸底 · 陶土红 · 衬线标题 · 纸卡列表"
         "google" -> "动态取色 · 色调表面 · 胶囊按钮 · 16dp 卡片"
         else -> "主色、容器、按钮、导航栏统一联动"
@@ -812,13 +1147,20 @@ private fun ThemeStyleCard(
 }
 
 @Composable
-private fun ThemeSwatch(color: Color, label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Column(modifier = modifier.clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(modifier = Modifier.size(38.dp).background(color, CircleShape).border(if (selected) 3.dp else 1.dp, if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant, CircleShape)) {
-            if (selected) Icon(Icons.Default.Check, null, tint = Color.White, modifier = Modifier.align(Alignment.Center).size(18.dp))
+private fun SettingsSubpageHeader(page: SettingsPage, onBack: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = onBack) {
+            Icon(Icons.Default.ArrowBack, contentDescription = "返回设置")
         }
-        Spacer(Modifier.height(3.dp))
-        Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+        Column(modifier = Modifier.weight(1f).padding(start = 2.dp, end = 12.dp)) {
+            Text(page.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            if (page.subtitle.isNotBlank()) {
+                Text(page.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }
 
@@ -836,7 +1178,7 @@ private fun AboutFeatureLine(label: String, detail: String) {
 @Composable
 private fun AboutInfoLine(label: String, value: String, onClick: (() -> Unit)? = null) {
     Row(
-        modifier = Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable { onClick() } else Modifier).padding(vertical = 3.dp),
+        modifier = Modifier.fillMaxWidth().then(if (onClick != null) Modifier.qfClickable { onClick() } else Modifier).padding(vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, modifier = Modifier.width(78.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -899,73 +1241,85 @@ private fun DebugEnvironmentCard(
 
 @Composable
 fun SettingsSection(title: String, subtitle: String? = null) {
-    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 3.dp)) {
-        Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+    // R130：分组标题改用组件库分组小标题字阶，副标题使用脚注字阶。
+    Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp).feelEnter()) {
+        Text(
+            title,
+            style = MochiTheme.textStyles.navTitle,
+            color = MaterialTheme.colorScheme.primary,
+        )
         subtitle?.takeIf { it.isNotBlank() }?.let {
-            Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
+            Text(
+                it,
+                style = MochiTheme.textStyles.footnote,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 2.dp, start = 2.dp)
+            )
         }
     }
 }
 
 @Composable
 fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
-    ElevatedCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 1.dp)) { Column(modifier = Modifier.padding(vertical = 1.dp), content = content) }
+    // R130：设置分组卡片改用组件库 MochiListCard（连续圆角、分组底色、内建行分隔容器）。
+    MochiListCard(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+    ) {
+        Column(modifier = Modifier.padding(vertical = 2.dp), content = content)
+    }
+}
+
+@Composable
+private fun SettingsLeadingIcon(icon: ImageVector) {
+    val grouped = LocalThemeStyle.current == ThemeStyle.IOS || LocalThemeStyle.current == ThemeStyle.GLASS
+    Surface(
+        modifier = Modifier.size(36.dp),
+        shape = if (grouped) QfShapes26.small else RoundedCornerShape(11.dp),
+        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(19.dp))
+        }
+    }
 }
 
 @Composable
 fun SettingsItem(title: String, subtitle: String, icon: ImageVector, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Surface(
-            modifier = Modifier.size(36.dp),
-            shape = MaterialTheme.shapes.small,
-            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.62f)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(19.dp))
-            }
-        }
-        Spacer(Modifier.width(11.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, fontWeight = FontWeight.Medium, maxLines = 1)
-            Text(subtitle, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-        }
-        Icon(Icons.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-    }
+    // R130：设置行改用组件库 MochiListRow（标题/副标题字阶、行尾箭头与按压缩放统一）。
+    MochiListRow(
+        title = title,
+        subtitle = subtitle.takeIf { it.isNotBlank() },
+        onClick = onClick,
+        leading = { SettingsLeadingIcon(icon) },
+        chevron = true,
+    )
 }
 
 @Composable
 fun SettingsSwitch(title: String, subtitle: String, icon: ImageVector, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Surface(
-            modifier = Modifier.size(36.dp),
-            shape = MaterialTheme.shapes.small,
-            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.62f)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(19.dp))
-            }
-        }
-        Spacer(Modifier.width(11.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, fontWeight = FontWeight.Medium, maxLines = 1)
-            Text(subtitle, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-        }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
-    }
+    // R130：设置开关改用组件库 MochiSwitch（弹簧滑块、触感与主题配色统一）。
+    MochiListRow(
+        title = title,
+        subtitle = subtitle.takeIf { it.isNotBlank() },
+        leading = { SettingsLeadingIcon(icon) },
+        trailing = {
+            MochiSwitchControl(
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+            )
+        },
+    )
 }
 
 @Composable
 fun SettingsDivider() {
-    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+    val grouped = LocalThemeStyle.current == ThemeStyle.IOS || LocalThemeStyle.current == ThemeStyle.GLASS
+    HorizontalDivider(
+        // 文本起点 16 + 图标 36 + 间距 12 = 64dp；与 iOS/玻璃分组列表规整对齐。
+        modifier = Modifier.padding(start = if (grouped) 64.dp else 62.dp, end = if (grouped) 16.dp else 14.dp),
+        thickness = 0.6.dp,
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (grouped) 0.55f else 0.45f)
+    )
 }
 
 
@@ -984,10 +1338,10 @@ internal fun GoogleThemeCardsPreview() {
                     ThemeStyleCard("液态玻璃", "glass", "google", Modifier.weight(1f)) {}
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ThemeStyleCard("iOS", "ios", "google", Modifier.weight(1f)) {}
+                    ThemeStyleCard("iOS 风格", "ios", "google", Modifier.weight(1f)) {}
                     ThemeStyleCard("暖纸主题", "voyage", "google", Modifier.weight(1f)) {}
                 }
-                ThemeStyleCard("Google 风格", "google", "google", Modifier.fillMaxWidth()) {}
+                ThemeStyleCard("清朗风格", "google", "google", Modifier.fillMaxWidth()) {}
             }
         }
     }

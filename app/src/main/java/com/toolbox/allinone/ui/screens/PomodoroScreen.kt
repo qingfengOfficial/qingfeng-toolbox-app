@@ -3,7 +3,11 @@
 package com.toolbox.allinone.ui.screens
 
 import android.content.Context
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.os.SystemClock
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,13 +31,13 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SkipNext
 import com.toolbox.allinone.ui.theme.QfButton as Button
-import com.toolbox.allinone.ui.theme.QfFilterChip as FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -54,11 +58,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import com.toolbox.allinone.ui.theme.NativeSurfaceCard
+import com.toolbox.allinone.ui.theme.LocalMotionEnabled
 import com.toolbox.allinone.ui.theme.QfSectionHeader
 import com.toolbox.allinone.ui.theme.QfTopAppBarBack
 import kotlinx.coroutines.delay
 import java.time.LocalDate
+import ui.feice.mochi.list.MochiListCard
+import ui.feice.mochi.basic.MochiChip
+
+
 
 private const val POMODORO_PREFS = "toolbox_pomodoro"
 private const val POMODORO_DATE = "date"
@@ -76,6 +84,11 @@ private val pomodoroModes = listOf(
 fun PomodoroScreen(navController: NavController) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
+    val motionEnabled = LocalMotionEnabled.current
+    val tone = remember { runCatching { ToneGenerator(AudioManager.STREAM_NOTIFICATION, 80) }.getOrNull() }
+    DisposableEffect(tone) {
+        onDispose { runCatching { tone?.release() } }
+    }
     var modeIndex by remember { mutableIntStateOf(0) }
     var remaining by remember { mutableIntStateOf(pomodoroModes[0].minutes * 60) }
     var running by remember { mutableStateOf(false) }
@@ -117,10 +130,12 @@ fun PomodoroScreen(navController: NavController) {
             if (left <= 0) {
                 running = false
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                runCatching { tone?.startTone(ToneGenerator.TONE_PROP_BEEP2, 300) }
                 if (modeIndex == 0) {
                     todayCount += 1
                     persistCount(todayCount)
-                    switchMode(1)
+                    // 每完成 4 个番茄进入长休，其余进入短休，和页面提示保持一致。
+                    switchMode(if (todayCount % 4 == 0) 2 else 1)
                 } else {
                     switchMode(0)
                 }
@@ -131,6 +146,11 @@ fun PomodoroScreen(navController: NavController) {
     }
 
     val progress = if (total <= 0) 0f else (1f - remaining.toFloat() / total).coerceIn(0f, 1f)
+    val animatedProgress by animateFloatAsState(
+        targetValue = progress,
+        animationSpec = if (motionEnabled) tween(220) else tween(0),
+        label = "pomodoroRingProgress"
+    )
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         QfTopAppBarBack(
@@ -162,17 +182,17 @@ fun PomodoroScreen(navController: NavController) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     pomodoroModes.forEachIndexed { index, item ->
-                        FilterChip(
+                        MochiChip(
+                            label = "${item.label} ${item.minutes}",
                             selected = modeIndex == index,
                             onClick = { switchMode(index) },
-                            label = { Text("${item.label} ${item.minutes}") },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
                         )
                     }
                 }
             }
             item {
-                NativeSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                MochiListCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 22.dp, horizontal = 16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -196,7 +216,7 @@ fun PomodoroScreen(navController: NavController) {
                                 drawArc(
                                     color = accent,
                                     startAngle = -90f,
-                                    sweepAngle = 360f * progress,
+                                    sweepAngle = 360f * animatedProgress,
                                     useCenter = false,
                                     topLeft = Offset(inset, inset),
                                     size = Size(size.width - stroke, size.height - stroke),
@@ -240,7 +260,7 @@ fun PomodoroScreen(navController: NavController) {
                 }
             }
             item {
-                NativeSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                MochiListCard(modifier = Modifier.fillMaxWidth()) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -266,7 +286,7 @@ fun PomodoroScreen(navController: NavController) {
                 QfSectionHeader("用法", "一个番茄 = 25 分钟专注 + 5 分钟休息")
             }
             item {
-                NativeSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                MochiListCard(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("1. 选「专注 25」，点开始，中途只做一件事。", style = MaterialTheme.typography.bodySmall)
                         Text("2. 计时结束自动切到短休，起身喝水、看远处。", style = MaterialTheme.typography.bodySmall)

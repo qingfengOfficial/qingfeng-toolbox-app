@@ -37,7 +37,7 @@ import kotlinx.coroutines.launch
 class MusicPlaybackService : Service() {
 
     companion object {
-        private const val CHANNEL_ID = "media_playback"
+        const val CHANNEL_ID = "media_playback"
         const val NOTIFICATION_ID = 1001
         private const val ACTION_PLAY = "com.toolbox.allinone.media.ACTION_PLAY"
         private const val ACTION_STOP = "com.toolbox.allinone.media.ACTION_STOP"
@@ -259,13 +259,13 @@ class MusicPlaybackService : Service() {
     private var session: MediaSessionCompat? = null
 
     /**
-     * 耳机拔出/蓝牙断开自动暂停。ExoPlayer 自己只处理音频焦点（来电、导航播报），
-     * 不会处理 ACTION_AUDIO_BECOMING_NOISY；不补这个接收器时，拔耳机后声音会从外放继续放。
+     * 耳机拔出/蓝牙断开（ACTION_AUDIO_BECOMING_NOISY）。R94 起统一交给播放仓库按
+     * 「耳机断开时暂停」设置决定：开启时暂停（保持旧行为），关闭时继续播放。
      */
     private val noisyReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
-                runCatching { media().pause() }
+                runCatching { media().onAudioBecomingNoisy() }
             }
         }
     }

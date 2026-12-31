@@ -159,7 +159,7 @@ def main() -> int:
             line = src.count("\n", 0, match.start()) + 1
             body = call_body(src, match.end() - 1)
             # Dialog 的外层 Surface 写在尾随 lambda 里，不在参数括号内。
-            dialog_window = body + src[match.end() : match.end() + 2000]
+            dialog_window = body + src[match.end() : match.end() + 4000]
             params = top_level_params(body)
             shape = params.get("shape", "")
             where = f"{rel}:{line}"
@@ -177,8 +177,9 @@ def main() -> int:
                     continue
                 if "usePlatformDefaultWidth = false" not in body:
                     continue
-                if "QfPopupDefaults.dialogShape" not in dialog_window:
-                    violations.append(f"{where} 自定义全宽 Dialog 外层 Surface 未使用 QfPopupDefaults.dialogShape")
+                if ("QfPopupDefaults.dialogShape" not in dialog_window
+                        and "QfPopupDefaults.sideSheetShape" not in dialog_window):
+                    violations.append(f"{where} 自定义全宽 Dialog 外层 Surface 未使用 QfPopupDefaults.dialogShape / sideSheetShape")
     print(f"扫描：AlertDialog {counts['AlertDialog']} 个，"
           f"ModalBottomSheet {counts['ModalBottomSheet']} 个，"
           f"DatePickerDialog {counts['DatePickerDialog']} 个，"

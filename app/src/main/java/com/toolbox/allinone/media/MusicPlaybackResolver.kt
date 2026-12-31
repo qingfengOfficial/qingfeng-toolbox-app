@@ -28,6 +28,7 @@ object MusicPlaybackResolver {
         val qq: List<LxMusicResolver.LxSearchItem>,
         val kugou: List<LxMusicResolver.LxSearchItem>,
         val netease: List<OnlineSong>,
+        val migu: List<LxMusicResolver.LxSearchItem> = emptyList(),
     )
 
     /** 回退链总预算（外层 resolveUrlAnySource 总闸 AUTO 12s / 指定 9s）：JS 多源/原生/跨源/JS 兜底共享。 */
@@ -58,6 +59,18 @@ object MusicPlaybackResolver {
             br >= 192_000 -> "192k"
             else -> "128k"
         }
+        val wantKuwo = preferredSource == MusicPlaybackPreferences.AUTO || preferredSource == MusicPlaybackPreferences.KUWO
+        val wantQq = preferredSource == MusicPlaybackPreferences.AUTO || preferredSource == MusicPlaybackPreferences.QQ
+        val wantNetease = preferredSource == MusicPlaybackPreferences.AUTO || preferredSource == MusicPlaybackPreferences.NETEASE
+        // 已登录账号 Cookie：只在本机原生取链使用，不发送到第三方代理或 JS 源。
+        val neteaseAccountCookie = runCatching {
+            MusicAccountRepository.session(context, MusicAccountPlatform.NETEASE)?.allCookies()?.takeIf { it.isNotBlank() }
+        }.getOrNull()
+        val qqAccountCookie = runCatching {
+            MusicAccountRepository.session(context, MusicAccountPlatform.QQ)?.allCookies()?.takeIf { it.isNotBlank() }
+        }.getOrNull()
+        var accountNeteaseTried = false
+        var accountQqTried = false
 
         // 【时间预算】整条回退链共享一个截止时刻：由调用方传入全量预算，
         // 避免内层固定 8s 与外层总闸不匹配导致第二轮被截断。
@@ -174,9 +187,42 @@ object MusicPlaybackResolver {
         MusicLog.trace(traceId, "resolver.start", "running", "quality=$quality itemPlatform=${item?.platform ?: "none"} budget=${budgetMs}ms")
         val wantJs = preferredSource == MusicPlaybackPreferences.AUTO || preferredSource == MusicPlaybackPreferences.JS
 
+        // ⓪ 已登录账号原生取链优先：仅当用户明确选择网易云/QQ 时，登录账号链路才排在最前。
+        // AUTO 模式不再让账号原生取链抢跑 JS：网易云会员/非会员可能返回 30 秒试听链接，
+        // 先试 JS 源才能优先拿到完整版；AUTO 下账号原生取链仍在 ② 原生层按顺序尝试。
+        val accountPriority = preferredSource == MusicPlaybackPreferences.NETEASE ||
+            preferredSource == MusicPlaybackPreferences.QQ
+        if (accountPriority && item != null && remainingMs() > 0 &&
+            (!neteaseAccountCookie.isNullOrBlank() || !qqAccountCookie.isNullOrBlank())
+        ) {
+            val accountCandidates = mutableListOf<UrlCandidate>()
+            if (wantNetease && !neteaseAccountCookie.isNullOrBlank() && item.platform.equals("wy", true) &&
+                !item.songmid.isNullOrBlank() && item.songmid.all(Char::isDigit)) {
+                accountNeteaseTried = true
+                withTimeoutOrNull(sliceMs(0.3f, 4_000L)) {
+                    runCatchingCancellable {
+                        NcmDirectClient.songUrlAccountOrGuest(item.songmid.toLong(), br, neteaseAccountCookie)
+                    }.getOrNull()?.let { accountCandidates += UrlCandidate(it, "网易云 · 登录账号", quality) }
+                }
+            }
+            if (wantQq && !qqAccountCookie.isNullOrBlank() && item.platform.equals("tx", true) && !item.songmid.isNullOrBlank()) {
+                accountQqTried = true
+                withTimeoutOrNull(sliceMs(0.3f, 4_000L)) {
+                    runCatchingCancellable { LxMusicResolver.qqPlayUrl(item.songmid, quality, qqAccountCookie) }
+                        .getOrNull()?.let { accountCandidates += UrlCandidate(it, "QQ · 登录账号", quality) }
+                }
+            }
+            MusicLog.trace(traceId, "resolver.account", if (accountCandidates.isEmpty()) "empty" else "candidates", "count=${accountCandidates.size}")
+            if (accountCandidates.isNotEmpty()) {
+                probeCandidates(accountCandidates)?.let { return@withContext it }
+            }
+        }
+
         // ① 【多源】所有启用 JS 源并发取链 → probeCandidates 并发探测 → 谁先可播用谁（选最快）。
         // 全部失败后继续走原生链（不在此阻塞等待）。
         if (wantJs && item != null && LxRuntime.isLxActive(context) && remainingMs() > 0) {
+            // JS 按无平台约束取链：支持多平台的脚本优先匹配歌曲原平台；单平台脚本（如只有 QQ 源）
+            // 也能参与同曲回退，不再因为歌曲来自网易云而整源被跳过。
             val multi = withTimeoutOrNull(sliceMs(0.5f, 8_500L)) {
                 runCatchingCancellable { LxRuntime.resolveUrlAll(context, item, quality, traceId) }.getOrDefault(emptyList())
             } ?: emptyList()
@@ -188,7 +234,7 @@ object MusicPlaybackResolver {
             } else {
                 // 兼容单源场景：退化为主源取链（旧行为）
                 val lx = if (remainingMs() > 0) withTimeoutOrNull(sliceMs(0.4f, 6_000L)) {
-                    runCatchingCancellable { LxRuntime.resolveUrl(context, item, quality, traceId) }.getOrNull()
+                    runCatchingCancellable { LxRuntime.resolveUrl(context, item.copy(platform = ""), quality, traceId) }.getOrNull()
                 } else null
                 if (!lx.isNullOrBlank()) {
                     probeCandidates(listOf(UrlCandidate(lx, "${platformLabel(item.platform)} · JS", quality)))?.let { return@withContext it }
@@ -199,20 +245,21 @@ object MusicPlaybackResolver {
         // ② 已知平台 ID 的原生取链，优先于跨源搜索。
         val nativeCandidates = mutableListOf<UrlCandidate>()
         if (item != null && remainingMs() > 0) withTimeoutOrNull(sliceMs(0.3f, 4_000L)) {
-            val wantKuwo = preferredSource == MusicPlaybackPreferences.AUTO || preferredSource == MusicPlaybackPreferences.KUWO
-            val wantQq = preferredSource == MusicPlaybackPreferences.AUTO || preferredSource == MusicPlaybackPreferences.QQ
-            val wantNetease = preferredSource == MusicPlaybackPreferences.AUTO || preferredSource == MusicPlaybackPreferences.NETEASE
             if (wantKuwo && item.platform.equals("kw", true) && !item.hash.isNullOrBlank() && item.hash.all(Char::isDigit)) {
                 runCatchingCancellable { LxMusicResolver.kuwoPlayUrl(item.hash, "mp3") }
                     .getOrNull()?.let { nativeCandidates += UrlCandidate(it, "酷我 · 原生", quality) }
             }
-            if (wantQq && item.platform.equals("tx", true) && !item.songmid.isNullOrBlank()) {
-                runCatchingCancellable { LxMusicResolver.qqPlayUrl(item.songmid, quality) }
-                    .getOrNull()?.let { nativeCandidates += UrlCandidate(it, "QQ · 原生", quality) }
+            if (wantQq && item.platform.equals("tx", true) && !item.songmid.isNullOrBlank() && !accountQqTried) {
+                runCatchingCancellable { LxMusicResolver.qqPlayUrl(item.songmid, quality, qqAccountCookie) }
+                    .getOrNull()?.let {
+                        nativeCandidates += UrlCandidate(it, if (!qqAccountCookie.isNullOrBlank()) "QQ · 登录账号" else "QQ · 原生", quality)
+                    }
             }
-            if (wantNetease && item.platform.equals("wy", true) && !item.songmid.isNullOrBlank() && item.songmid.all(Char::isDigit)) {
-                runCatchingCancellable { NcmDirectClient.songUrlGet(item.songmid.toLong(), br) }
-                    .getOrNull()?.let { nativeCandidates += UrlCandidate(it, "网易云 · 原生", quality) }
+            if (wantNetease && item.platform.equals("wy", true) && !item.songmid.isNullOrBlank() && item.songmid.all(Char::isDigit) && !accountNeteaseTried) {
+                runCatchingCancellable { NcmDirectClient.songUrlAccountOrGuest(item.songmid.toLong(), br, neteaseAccountCookie) }
+                    .getOrNull()?.let {
+                        nativeCandidates += UrlCandidate(it, if (!neteaseAccountCookie.isNullOrBlank()) "网易云 · 登录账号" else "网易云 · 原生", quality)
+                    }
             }
         }
         MusicLog.trace(traceId, "resolver.native", if (nativeCandidates.isEmpty()) "empty" else "candidates", "count=${nativeCandidates.size}")
@@ -224,10 +271,13 @@ object MusicPlaybackResolver {
         val fallbackCandidates = mutableListOf<UrlCandidate>()
         if (item != null && item.title.isNotBlank() && remainingMs() > 0) withTimeoutOrNull(sliceMs(0.6f, 6_000L)) {
             val query = listOf(item.title, item.artist).filter { it.isNotBlank() }.joinToString(" ")
-            val needKuwo = preferredSource == MusicPlaybackPreferences.AUTO || preferredSource == MusicPlaybackPreferences.KUWO
-            val needNetease = preferredSource == MusicPlaybackPreferences.AUTO || preferredSource == MusicPlaybackPreferences.NETEASE
-            val needQq = preferredSource == MusicPlaybackPreferences.AUTO || preferredSource == MusicPlaybackPreferences.QQ
-            val needKugou = preferredSource == MusicPlaybackPreferences.AUTO
+            // 指定平台严格只搜该平台；「自动」搜全部平台；「咪咕」公开接口只能搜目录/陪配，
+            // 需先确认咪咕有同曲，再按同曲跨平台匹配取链（播放器会标注实际音源）。
+            val needMigu = preferredSource == MusicPlaybackPreferences.MIGU
+            val needKuwo = preferredSource == MusicPlaybackPreferences.AUTO || preferredSource == MusicPlaybackPreferences.KUWO || needMigu
+            val needNetease = preferredSource == MusicPlaybackPreferences.AUTO || preferredSource == MusicPlaybackPreferences.NETEASE || needMigu
+            val needQq = preferredSource == MusicPlaybackPreferences.AUTO || preferredSource == MusicPlaybackPreferences.QQ || needMigu
+            val needKugou = preferredSource == MusicPlaybackPreferences.AUTO || preferredSource == MusicPlaybackPreferences.KUGOU || needMigu
 
             // 对照 LX Music Mobile 的多平台并行搜索：启动所有候选平台后统一收集，避免串行等待最慢平台。
             // 【单平台时限】最慢的平台只会超时变空，不再拖住其它已返回平台（原 await 全部 = 等最慢者）。
@@ -257,19 +307,36 @@ object MusicPlaybackResolver {
                     } ?: emptyList()
                     else emptyList()
                 }
-                SearchBatch(kwTask.await(), qqTask.await(), kgTask.await(), ncmTask.await())
+                val mgTask = async {
+                    if (needMigu) withTimeoutOrNull(searchCapMs) {
+                        runCatchingCancellable { LxMusicResolver.searchByPlatform("migu", query, 5) }.getOrDefault(emptyList())
+                    } ?: emptyList()
+                    else emptyList()
+                }
+                SearchBatch(kwTask.await(), qqTask.await(), kgTask.await(), ncmTask.await(), mgTask.await())
             }
 
-            val bestKw = chooseBest(item, searches.kuwo)
-            val bestQq = chooseBest(item, searches.qq)
-            val bestKg = chooseBest(item, searches.kugou)
-            val bestNcm = LxMusicMatching.bestSimilarityMatch(
+            // 咪咕模式：只有咪咕目录确实匹配到同曲，才允许同曲跨平台取链接管；否则不冒充咪咕命中。
+            val bestMigu = if (needMigu) chooseBest(item, searches.migu) else null
+            val miguMatched = !needMigu || bestMigu != null
+            MusicLog.trace(
+                traceId, "resolver.migu_match",
+                if (!needMigu) "skipped" else if (bestMigu != null) "matched" else "not_found",
+                "needMigu=$needMigu count=${searches.migu.size}",
+            )
+            val bestKw = if (miguMatched) chooseBest(item, searches.kuwo) else null
+            val bestQq = if (miguMatched) chooseBest(item, searches.qq) else null
+            val bestKg = if (miguMatched) chooseBest(item, searches.kugou) else null
+            // 歌曲本来就来自网易云时，不再把“网易云同曲回退”放进跨源候选：
+            // 原生/账号与 JS 都拿不到完整版时，重复请求网易云通常只会再拿到 30 秒试听。
+            val itemIsNetease = item.platform.equals("wy", true) || item.platform.equals("netease", true)
+            val bestNcm = if (miguMatched && !itemIsNetease) LxMusicMatching.bestSimilarityMatch(
                 item,
                 searches.netease.map { it.toLxSearchItem() },
                 minScore = 0.72,
             )?.let { matched ->
                 searches.netease.firstOrNull { it.id.toString() == matched.songmid }
-            }
+            } else null
 
             // 跨平台取 URL 也并行执行：某个平台的签名/网络慢，不得挡住其它已经匹配好的候选。
             val urlCapMs = minOf(remainingMs(), 7_000L)
@@ -287,7 +354,7 @@ object MusicPlaybackResolver {
                 if (bestQq != null && !bestQq.songmid.isNullOrBlank()) {
                     tasks += async {
                         withTimeoutOrNull(urlCapMs) {
-                            runCatchingCancellable { LxMusicResolver.qqPlayUrl(bestQq.songmid, quality) }
+                            runCatchingCancellable { LxMusicResolver.qqPlayUrl(bestQq.songmid, quality, qqAccountCookie) }
                                 .getOrNull()?.let { listOf(UrlCandidate(it, "QQ · 同曲回退", quality)) }
                                 .orEmpty()
                         } ?: emptyList<UrlCandidate>()
@@ -296,7 +363,7 @@ object MusicPlaybackResolver {
                 if (bestNcm != null) {
                     tasks += async {
                         withTimeoutOrNull(urlCapMs) {
-                            runCatchingCancellable { NcmDirectClient.songUrlGet(bestNcm.id, br) }
+                            runCatchingCancellable { NcmDirectClient.songUrlAccountOrGuest(bestNcm.id, br, neteaseAccountCookie) }
                                 .getOrNull()?.let { listOf(UrlCandidate(it, "网易云 · 同曲回退", quality)) }
                                 .orEmpty()
                         } ?: emptyList<UrlCandidate>()
@@ -306,7 +373,7 @@ object MusicPlaybackResolver {
                     tasks += async {
                         withTimeoutOrNull(urlCapMs) {
                             runCatchingCancellable {
-                                LxRuntime.resolveUrlAll(context, bestKg.copy(platform = "kg"), quality)
+                                LxRuntime.resolveUrlAll(context, bestKg.copy(platform = "kg"), quality, strictPlatform = true)
                             }.getOrDefault(emptyList()).map { candidate ->
                                 UrlCandidate(
                                     candidate.url,
@@ -326,11 +393,12 @@ object MusicPlaybackResolver {
             probeCandidates(fallbackCandidates)?.let { return@withContext it }
         } else unprobed += fallbackCandidates
 
-        // ④ 原生与跨源都失败时，允许所有 JS 源再以"无平台约束"并发试一次，兼容单源脚本。
-        // 【放开 JS 兜底】之前要求 wantJs（仅自动/JS 模式）——手动切到某个平台失败时 JS 兜底被关死，
-        // 表现就是"切音源没反应"。JS 兜底不抢指定源的优先级（①层仍只有 AUTO/JS 才优先 JS），
-        // 只在指定源取链全军覆没时兜底，保证切源一定有结果。
-        if (item != null && LxRuntime.isLxActive(context) && remainingMs() > 0) {
+        // ④ 原生与跨源都失败时，只有「自动 / JS」模式才允许所有 JS 源以"无平台约束"再并发试一次。
+        // 指定平台不能走这里：用户明确选 QQ/酷我/酷狗/网易云/咪咕时，失败必须如实返回失败，
+        // 不能拿其它平台（尤其是网易云）悄悄顶替，否则就成了“切了音源还是只有网易云”。
+        if (item != null && (preferredSource == MusicPlaybackPreferences.AUTO || preferredSource == MusicPlaybackPreferences.JS) &&
+            LxRuntime.isLxActive(context) && remainingMs() > 0
+        ) {
             val multiFallback = withTimeoutOrNull(sliceMs(1.0f, 8_500L)) {
                 runCatchingCancellable { LxRuntime.resolveUrlAll(context, item.copy(platform = ""), quality, traceId) }.getOrDefault(emptyList())
             } ?: emptyList()

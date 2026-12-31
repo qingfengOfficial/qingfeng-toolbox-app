@@ -1,0 +1,13 @@
+墨澜聚合音源 2.4.0 获取说明
+Copyright (c) 2026 baiji6（白姬9527）
+MIT License（全文见同目录 MOLAN_MIT.txt，同一上游作者与许可）
+
+上游：https://github.com/baiji6/molanyinyueyuan（MIT），仓库文件「墨澜音乐源v2.4.0.js」。
+
+R109 起不在安装包里内置脚本，改为运行时从仓库 main 分支实时拉取
+（raw 与 jsDelivr 双地址，2026-12-26 实测均返回 126,684 字节，
+SHA-256 = 0caf26e8d20b6546c0487c7f69701926b52140f3c0be5138580d7ceddfc8cc2e）；
+下载走应用已有的 GitHub 加速前缀，失败回退官方直连；清风不修改脚本、不注入凭据。
+
+与 2.3.0 的差异（上游 changelog 要点）：汽水音乐新增音质档位、酷我改用官方 nmobi 接口。
+2.4.1 尚未在上游发布（仓库与 Release 最新均为 2.4.0），需要 2.4.1 时请用「本地导入」。

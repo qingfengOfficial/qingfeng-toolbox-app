@@ -17,6 +17,7 @@ import androidx.compose.material3.SelectableChipColors
 import androidx.compose.material3.SelectableChipElevation
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
@@ -37,7 +38,8 @@ object QfButtonDefaults {
             ThemeStyle.GOOGLE -> QfShape.capsule
             ThemeStyle.GLASS -> QfShape.capsule
             // iOS 的 filled button 是 12–14dp 圆角矩形，不是 Android 的胶囊。
-            ThemeStyle.IOS -> androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+            // iOS 26：按钮统一胶囊形（主操作读系统蓝，次要按钮读 secondaryFill 中性灰底）。
+            ThemeStyle.IOS -> QfShape.capsule
             ThemeStyle.VOYAGE -> QfShape.extraSmall
         }
 
@@ -48,7 +50,7 @@ object QfButtonDefaults {
     val textShape: Shape
         @Composable get() = when (LocalThemeStyle.current) {
             ThemeStyle.GLASS -> QfShape.capsule
-            ThemeStyle.IOS -> androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
+            ThemeStyle.IOS -> QfShape.capsule
             ThemeStyle.GOOGLE -> QfShape.small
             else -> QfShape.small
         }
@@ -70,16 +72,17 @@ fun QfButton(
     interactionSource: MutableInteractionSource? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
+    val source = interactionSource ?: remember { MutableInteractionSource() }
     Button(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.qfPressScale(source, enabled = enabled),
         enabled = enabled,
         shape = shape,
         colors = colors,
         elevation = elevation,
         border = border,
         contentPadding = contentPadding,
-        interactionSource = interactionSource,
+        interactionSource = source,
         content = content,
     )
 }
@@ -97,16 +100,17 @@ fun QfFilledTonalButton(
     interactionSource: MutableInteractionSource? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
+    val source = interactionSource ?: remember { MutableInteractionSource() }
     FilledTonalButton(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.qfPressScale(source, enabled = enabled),
         enabled = enabled,
         shape = shape,
         colors = colors,
         elevation = elevation,
         border = border,
         contentPadding = contentPadding,
-        interactionSource = interactionSource,
+        interactionSource = source,
         content = content,
     )
 }
@@ -124,16 +128,17 @@ fun QfOutlinedButton(
     interactionSource: MutableInteractionSource? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
+    val source = interactionSource ?: remember { MutableInteractionSource() }
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.qfPressScale(source, enabled = enabled),
         enabled = enabled,
         shape = shape,
         colors = colors,
         elevation = elevation,
         border = border,
         contentPadding = contentPadding,
-        interactionSource = interactionSource,
+        interactionSource = source,
         content = content,
     )
 }
@@ -151,16 +156,17 @@ fun QfTextButton(
     interactionSource: MutableInteractionSource? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
+    val source = interactionSource ?: remember { MutableInteractionSource() }
     TextButton(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.qfPressScale(source, enabled = enabled),
         enabled = enabled,
         shape = shape,
         colors = colors,
         elevation = elevation,
         border = border,
         contentPadding = contentPadding,
-        interactionSource = interactionSource,
+        interactionSource = source,
         content = content,
     )
 }
@@ -182,11 +188,12 @@ fun QfFilterChip(
     contentPadding: PaddingValues = FilterChipDefaults.ContentPadding,
     interactionSource: MutableInteractionSource? = null,
 ) {
+    val source = interactionSource ?: remember { MutableInteractionSource() }
     FilterChip(
         selected = selected,
         onClick = onClick,
         label = label,
-        modifier = modifier,
+        modifier = modifier.qfPressScale(source, enabled = enabled),
         enabled = enabled,
         leadingIcon = leadingIcon,
         trailingIcon = trailingIcon,
@@ -196,6 +203,6 @@ fun QfFilterChip(
         border = border,
         horizontalArrangement = horizontalArrangement,
         contentPadding = contentPadding,
-        interactionSource = interactionSource,
+        interactionSource = source,
     )
 }

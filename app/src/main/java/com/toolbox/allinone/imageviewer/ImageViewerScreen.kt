@@ -1,5 +1,8 @@
 package com.toolbox.allinone.imageviewer
 
+import com.toolbox.allinone.ui.QfTypedRoute
+import com.toolbox.allinone.ui.navigateTyped
+
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -38,15 +41,15 @@ import androidx.compose.material.icons.filled.RotateRight
 import androidx.compose.material.icons.filled.SaveAlt
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
+import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
+import com.toolbox.allinone.ui.theme.QfHorizontalDivider as HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -71,8 +74,9 @@ import coil.compose.SubcomposeAsyncImage
 import coil.compose.SubcomposeAsyncImageContent
 import coil.request.ImageRequest
 import kotlinx.coroutines.launch
-import net.engawapg.lib.zoomable.rememberZoomState
-import net.engawapg.lib.zoomable.zoomable
+import me.saket.telephoto.zoomable.ZoomSpec
+import me.saket.telephoto.zoomable.rememberZoomableState
+import me.saket.telephoto.zoomable.zoomable
 
 /**
  * 全屏看图页：黑底、双指缩放/双击放大、左右切换与缩略条、旋转、存相册、分享、信息面板。
@@ -98,7 +102,7 @@ fun ImageViewerScreen(navController: NavController, uri: Uri) {
     }
     val current = gallery[index.coerceIn(0, gallery.lastIndex.coerceAtLeast(0))]
 
-    val zoomState = rememberZoomState(maxScale = 5f)
+    val zoomState = rememberZoomableState(zoomSpec = ZoomSpec(maxZoomFactor = 5f))
     var rotation by remember(current.uri) { mutableIntStateOf(0) }
     var chromeVisible by remember { mutableStateOf(true) }
     var facts by remember(current.uri) { mutableStateOf<ImageFacts?>(null) }
@@ -109,7 +113,7 @@ fun ImageViewerScreen(navController: NavController, uri: Uri) {
 
     LaunchedEffect(current.uri) {
         facts = ImageProbe.read(context, current.uri)
-        zoomState.reset()
+        zoomState.resetZoom()
     }
 
     LaunchedEffect(message) {
@@ -155,7 +159,7 @@ fun ImageViewerScreen(navController: NavController, uri: Uri) {
             )
             saving = false
             message = when (result) {
-                is ImageSaveResult.Success -> "已保存到相册：${result.displayName}"
+                is ImageSaveResult.Success -> "已保存到 清风工具箱/photos：${result.displayName}"
                 is ImageSaveResult.Failure -> "保存失败：${result.message}"
             }
         }
@@ -174,8 +178,8 @@ fun ImageViewerScreen(navController: NavController, uri: Uri) {
             modifier = Modifier
                 .fillMaxSize()
                 .zoomable(
-                    zoomState = zoomState,
-                    onTap = { chromeVisible = !chromeVisible },
+                    state = zoomState,
+                    onClick = { chromeVisible = !chromeVisible },
                 ),
             loading = {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -234,7 +238,7 @@ fun ImageViewerScreen(navController: NavController, uri: Uri) {
                     if (saving) {
                         CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
                     } else {
-                        Icon(Icons.Default.SaveAlt, "保存到相册", tint = Color.White)
+                        Icon(Icons.Default.SaveAlt, "保存到 清风工具箱/photos", tint = Color.White)
                     }
                 }
                 Box {
@@ -256,7 +260,7 @@ fun ImageViewerScreen(navController: NavController, uri: Uri) {
                             text = { Text("重置缩放") },
                             onClick = {
                                 menuVisible = false
-                                scope.launch { zoomState.reset() }
+                                scope.launch { zoomState.resetZoom() }
                             },
                         )
                         HorizontalDivider()
@@ -264,7 +268,7 @@ fun ImageViewerScreen(navController: NavController, uri: Uri) {
                             text = { Text("在图片工具箱处理") },
                             onClick = {
                                 menuVisible = false
-                                navController.navigate(com.toolbox.allinone.ui.QfRoutes.IMAGE_TOOLBOX)
+                                navController.navigateTyped(QfTypedRoute.ImageToolbox)
                             },
                         )
                     }
@@ -398,7 +402,7 @@ fun ImageViewerScreen(navController: NavController, uri: Uri) {
                 }
             },
             confirmButton = { TextButton(onClick = { infoVisible = false }) { Text("关闭") } },
-            dismissButton = { TextButton(onClick = { infoVisible = false; saveToGallery() }) { Text("存到相册") } },
+            dismissButton = { TextButton(onClick = { infoVisible = false; saveToGallery() }) { Text("保存到 photos") } },
         )
     }
 }
@@ -412,7 +416,7 @@ private fun PageArrow(
     Box(
         modifier = Modifier
             .padding(horizontal = 6.dp)
-            .size(44.dp)
+            .size(48.dp)
             .background(Color.Black.copy(alpha = 0.38f), CircleShape)
             .clickable(onClickLabel = label, onClick = onClick),
         contentAlignment = Alignment.Center,

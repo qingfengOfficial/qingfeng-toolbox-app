@@ -22,6 +22,11 @@
     <cache-path name="cache_logs" path="logs/" />
     <!-- 崩溃日志目录：filesDir/crash -->
     <files-path name="files_crash" path="crash/" />
+    <!-- 清风工具箱应用内更新：filesDir/updates（由既有 ${applicationId}.fileprovider 授权给系统安装器） -->
+    <files-path name="update_apks" path="updates/" />
+    <!-- 本地更新导入/扫描：filesDir/local_updates 与外部私有目录 qingfeng-updates，缺失会导致选中 APK 后安装时 FileProvider 抛异常 -->
+    <files-path name="local_update_apks" path="local_updates/" />
+    <external-files-path name="external_update_apks" path="qingfeng-updates/" />
     <!-- 公共下载目录：Environment.getExternalStoragePublicDirectory(DIRECTORY_DOWNLOADS)（Android 9- 保存位置） -->
     <external-path name="downloads" path="Download/" />
     <!-- 兜底：外部存储根下其他目录（部分设备下载目录路径差异） -->

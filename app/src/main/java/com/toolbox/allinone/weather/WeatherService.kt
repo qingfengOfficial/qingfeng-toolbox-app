@@ -38,7 +38,7 @@ private data class MetNoPoint(
 
 class WeatherService(
     private var apiKeyValue: String = "",
-    private var provider: String = "auto",
+    private var provider: String = "caiyun",
     private var customUrl: String = "",
     private var customKeyParam: String = "key",
     private var customKeyHeader: String = "",
@@ -53,6 +53,13 @@ class WeatherService(
                 "https://devapi.qweather.com"
             }
         }
+
+    /** 国内免 Key 公共天气 + 天气预警接口。 */
+    private val publicWeatherApi by lazy {
+        PublicWeatherApi { url ->
+            getJson(url, userAgent = "QingfengToolbox/${com.toolbox.allinone.core.AppVersion.NAME} (https://github.com/qingfengOfficial/qingfeng-kit)")
+        }
+    }
 
     @Volatile private var visualCrossingCacheKey: String? = null
     @Volatile private var visualCrossingCacheAt: Long = 0L
@@ -98,13 +105,14 @@ class WeatherService(
     private fun createDiagnostics(): WeatherDiagnostics {
         val failures = synchronized(diagnosticLock) { degradedSections.toMap() }
         val qweatherCredentials = provider in setOf("auto", "qweather") && apiKeyValue.isNotBlank()
-        val unavailable = if (qweatherCredentials) emptyList()
+        val unavailable = if (qweatherCredentials || provider == "caiyun") emptyList()
         else listOf("官方天气预警", "生活指数")
         val source = when (provider) {
             "openmeteo" -> "Open-Meteo"
             "metno" -> "MET Norway + Open-Meteo（逐日/AQI）"
             "visualcrossing" -> "Visual Crossing"
             "weatherapi" -> "WeatherAPI.com"
+            "caiyun" -> "国内天气接口"
             "custom" -> "自定义接口 + Open-Meteo 预报"
             "auto" -> if (apiKeyValue.isBlank()) "Open-Meteo（自动免 Key）" else if (fallbackUsed) "和风天气 / Open-Meteo 备用" else "和风天气（自动模式）"
             else -> if (fallbackUsed) "和风天气 / Open-Meteo 备用" else "和风天气"
@@ -199,6 +207,7 @@ class WeatherService(
     }
 
     suspend fun getCurrentWeather(city: CityInfo): CurrentWeather = withContext(Dispatchers.IO) {
+        if (provider == "caiyun") return@withContext publicWeatherApi.current(city)
         if (provider == "metno") {
             return@withContext fetchCurrentFromMetNo(city)
         }
@@ -244,6 +253,7 @@ class WeatherService(
     }
 
     suspend fun getHourlyForecast(city: CityInfo): List<HourlyForecast> = withContext(Dispatchers.IO) {
+        if (provider == "caiyun") return@withContext publicWeatherApi.hourly(city)
         if (provider == "metno") return@withContext fetchHourlyFromMetNo(city)
         if (provider == "openmeteo" || provider == "custom" || (provider == "auto" && apiKeyValue.isBlank())) return@withContext fetchHourlyFromOpenMeteo(city)
         if (provider == "visualcrossing") return@withContext parseVisualCrossingHourly(getVisualCrossingJson(city))
@@ -288,6 +298,7 @@ class WeatherService(
     }
 
     suspend fun getDailyForecast(city: CityInfo): List<DailyForecast> = withContext(Dispatchers.IO) {
+        if (provider == "caiyun") return@withContext publicWeatherApi.daily(city)
         if (provider == "metno") return@withContext fetchDailyFromMetNo(city)
         if (provider == "openmeteo" || provider == "custom" || (provider == "auto" && apiKeyValue.isBlank())) return@withContext fetchDailyFromOpenMeteo(city)
         if (provider == "visualcrossing") return@withContext parseVisualCrossingDaily(getVisualCrossingJson(city))
@@ -342,6 +353,16 @@ class WeatherService(
     }
 
     suspend fun getAirQuality(city: CityInfo): AirQuality? = withContext(Dispatchers.IO) {
+        if (provider == "caiyun") {
+            return@withContext try {
+                publicWeatherApi.airQuality(city)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                markDegraded("空气质量", error)
+                null
+            }
+        }
         if (provider in setOf("auto", "qweather") && apiKeyValue.isNotBlank()) {
             try {
                 val url = "${qweatherBase}/v7/air/now?location=${city.lon},${city.lat}&key=$apiKeyValue"
@@ -390,6 +411,16 @@ class WeatherService(
     suspend fun getWeatherAlerts(city: CityInfo): List<WeatherAlert> = getWeatherAlertsDetailed(city).alerts
 
     private suspend fun getWeatherAlertsDetailed(city: CityInfo): WeatherAlertFetchResult = withContext(Dispatchers.IO) {
+        if (provider == "caiyun") {
+            return@withContext try {
+                WeatherAlertFetchResult(publicWeatherApi.alerts(city), available = true)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                markDegraded("官方天气预警", error)
+                WeatherAlertFetchResult(emptyList(), available = false)
+            }
+        }
         if (provider !in setOf("auto", "qweather") || apiKeyValue.isBlank()) {
             return@withContext WeatherAlertFetchResult(emptyList(), available = false)
         }
@@ -433,6 +464,16 @@ class WeatherService(
     }
 
     suspend fun getLifeIndices(city: CityInfo): List<LifeIndex> = withContext(Dispatchers.IO) {
+        if (provider == "caiyun") {
+            return@withContext try {
+                publicWeatherApi.lifeIndices(city)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                markDegraded("生活指数", error)
+                emptyList()
+            }
+        }
         if (provider !in setOf("auto", "qweather") || apiKeyValue.isBlank()) return@withContext emptyList()
         try {
             val url = "${qweatherBase}/v7/indices/1d?type=1,2,3,4,5,6,7,8&location=${city.lon},${city.lat}&key=$apiKeyValue"
@@ -463,7 +504,7 @@ class WeatherService(
         if (query.isBlank()) return@withContext emptyList()
         try {
             val encoded = URLEncoder.encode(query.trim(), "UTF-8")
-            if (provider == "openmeteo" || provider == "metno" || provider == "visualcrossing" || provider == "custom" || (provider == "auto" && apiKeyValue.isBlank())) {
+            if (provider == "openmeteo" || provider == "metno" || provider == "visualcrossing" || provider == "caiyun" || provider == "custom" || (provider == "auto" && apiKeyValue.isBlank())) {
                 return@withContext searchCityOpenMeteo(encoded)
             }
             if (provider == "weatherapi") return@withContext searchCityWeatherApi(encoded)
@@ -1045,7 +1086,7 @@ class WeatherService(
         val url = "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=$lat&lon=$lon"
         val json = getJson(
             url,
-            userAgent = "QingfengToolbox/2.3 (https://github.com/qingfengOfficial/qingfeng-kit)",
+            userAgent = "QingfengToolbox/${com.toolbox.allinone.core.AppVersion.NAME} (https://github.com/qingfengOfficial/qingfeng-kit)",
         )
         if (json.optJSONObject("properties")?.optJSONArray("timeseries") == null) {
             throw IllegalStateException("MET Norway 响应缺少 timeseries 数据")

@@ -1,0 +1,114 @@
+{
+  "source_apk": "voyage-release-1.0.17-alpha.01-arm64-v8a.apk",
+  "sha256": "b613a36e7a061969015f3e74e97379d2ae9bbda7a9ad5ad7b37cfed6944e5593",
+  "top_level": [
+    {
+      "file": "bazi.txt",
+      "upstream": [
+        "chxb/chenggu",
+        "Ficere/tianji",
+        "hkargc/paipan"
+      ],
+      "license": "MIT/WTFPL v2/Public Domain",
+      "status": "已落地（含Round v38c称骨）"
+    },
+    {
+      "file": "garbage-sort.txt",
+      "upstream": [
+        "Lee-Jp/RefuseClassification",
+        "rangyue624/GarbageClassificationSystem",
+        "WinriseF/WEB-garbage-sort",
+        "chriswangweb/KGData",
+        "BoYanZh/QQ-Group-Repeater"
+      ],
+      "license": "Apache-2.0/MIT",
+      "status": "已落地"
+    },
+    {
+      "file": "online-music.txt",
+      "upstream": [
+        "baiji6/molanyinyueyuan",
+        "Replica0110/Lyrico",
+        "Replica0110/Lyrico-Plugins",
+        "nlohmann/json",
+        "Signalsmith-Audio/signalsmith-stretch",
+        "Signalsmith-Audio/linear",
+        "jiixyj/libebur128",
+        "shazamio/shazamio-core",
+        "NeteaseCloudMusicApiEnhanced/api-enhanced"
+      ],
+      "license": "MIT/Apache-2.0/BSD",
+      "status": "部分落地；变速变调/响度/听歌识曲未移植"
+    },
+    {
+      "file": "id-photo.txt",
+      "upstream": [
+        "opencv/opencv_zoo YuNet",
+        "Zeyi-Lin/HivisionIDPhotos",
+        "ZHKKKe/MODNet",
+        "OpenCV"
+      ],
+      "license": "MIT/Apache-2.0",
+      "status": "部分落地；构图已移植，YuNet/MODNet未移植"
+    },
+    {
+      "file": "white-noise.txt",
+      "upstream": [
+        "Freesound",
+        "remvze/moodist",
+        "Pixabay"
+      ],
+      "license": "CC0/MIT/Pixabay Content License",
+      "status": "部分落地；5段双耳节拍已移植，环境音未移植"
+    },
+    {
+      "file": "cube-run.txt",
+      "upstream": [
+        "Eve-146T/cube-run",
+        "Fredoka font"
+      ],
+      "license": "GPL-3.0/SIL OFL 1.1",
+      "status": "未移植（游戏）"
+    },
+    {
+      "file": "dino.txt",
+      "upstream": [
+        "Chromium dino_game"
+      ],
+      "license": "Chromium BSD-style",
+      "status": "未移植（游戏）"
+    },
+    {
+      "file": "fastboot.txt",
+      "upstream": [
+        "AOSP fastboot 35.0.2",
+        "e2fsprogs mke2fs",
+        "f2fs-tools make_f2fs"
+      ],
+      "license": "Apache-2.0/GPL-2.0",
+      "status": "未移植（需root）"
+    },
+    {
+      "file": "flipside.txt",
+      "upstream": [
+        "Nitrome Ltd. Flipside"
+      ],
+      "license": "专有游戏资产 + zlib(Box2DFlashAS3)",
+      "status": "未移植（授权不清晰）"
+    },
+    {
+      "file": "tank-trouble.txt",
+      "upstream": [
+        "Mads Purup Tank Trouble 2"
+      ],
+      "license": "专有游戏资产",
+      "status": "未移植（授权不清晰）"
+    }
+  ],
+  "meta_inf": [
+    "jsoup (MIT) 已引入",
+    "FastDoubleParser (Apache-2.0) 未引入",
+    "fast_float (MIT) 不适用",
+    "bigint (BSD-2-Clause) 不适用"
+  ]
+}

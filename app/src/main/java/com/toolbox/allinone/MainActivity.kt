@@ -24,7 +24,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CircularProgressIndicator
+import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -49,10 +49,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
+import com.toolbox.allinone.core.feature.FeatureRegistry
 import com.toolbox.allinone.data.db.AppDatabase
 import com.toolbox.allinone.data.db.NoteEntity
 import com.toolbox.allinone.ui.MainScreen
+import com.toolbox.allinone.ui.QfTypedRoute
 import com.toolbox.allinone.ui.theme.ToolboxTheme
+import ui.feice.mochi.material3.MochiMaterialTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -117,15 +120,29 @@ class MainActivity : ComponentActivity() {
     private fun sanitizeRoute(raw: String?): String? {
         val route = raw?.trim().orEmpty()
         if (route.isEmpty()) return null
-        val allowed = com.toolbox.allinone.core.feature.FeatureRegistry.all.map { it.route } +
-            com.toolbox.allinone.core.feature.FeatureRegistry.bottom.map { it.route } +
+        // R142：白名单直接纳入全部类型路由，避免通知/自动化/小组件新增路由后
+        // 忘记同步手写列表，出现「点了通知或卡片却打不开对应页面」。
+        val allowed = FeatureRegistry.all.map { it.route } +
+            FeatureRegistry.bottom.map { it.route } +
+            QfTypedRoute.all.map { it.route } +
             listOf(
                 "media_player", "file_share", "cloud_lan_share", "music", "records", "conversion",
                 "tool_infrared", "battery", "exercise", "temperature", "widget_center", "music_library",
                 "music_search", "music_rankings", "music_recommendations", "music_downloads",
                 "reader_hub", "file_browser", "conversion_tasks", "tool_index", "global_search",
+                com.toolbox.allinone.ui.QfRoutes.TOOL_COLLAGE_MAKER,
+                com.toolbox.allinone.ui.QfRoutes.TOOL_DICTIONARY,
+                com.toolbox.allinone.ui.QfRoutes.TOOL_HANZI_STROKES,
+                com.toolbox.allinone.ui.QfRoutes.TOOL_OFFICE_LEGACY,
+                com.toolbox.allinone.ui.QfRoutes.TOOL_CALENDAR_PAGER,
             )
-        return route.takeIf { it in allowed }
+        val lifeVoyageId = route.removePrefix(com.toolbox.allinone.ui.QfRoutes.LIFE_VOYAGE_PREFIX)
+        val isLifeVoyage = route.startsWith(com.toolbox.allinone.ui.QfRoutes.LIFE_VOYAGE_PREFIX) &&
+            lifeVoyageId in com.toolbox.allinone.ui.QfRoutes.LIFE_VOYAGE_TOOL_IDS
+        val lifeSkillId = route.removePrefix(com.toolbox.allinone.ui.QfRoutes.LIFE_SKILL_PREFIX)
+        val isLifeSkill = route.startsWith(com.toolbox.allinone.ui.QfRoutes.LIFE_SKILL_PREFIX) &&
+            lifeSkillId in com.toolbox.allinone.ui.QfRoutes.LIFE_SKILL_TOOL_IDS
+        return route.takeIf { it in allowed || isLifeVoyage || isLifeSkill }
     }
 
     private fun sharedStream(intent: Intent): Uri? {
@@ -251,6 +268,8 @@ class MainActivity : ComponentActivity() {
         handleSharedIntent(intent)
         setContent {
             ToolboxTheme {
+                // 全局组件库主题桥：只读取当前 MaterialTheme 映射给 mochi 控件，不改主题定义/配色/偏好键。
+                MochiMaterialTheme(useMochiControls = true) {
                 // 启动画面只留系统那一层（Android 12+ 的 windowSplashScreen*）：
                 // 系统启动图标撤走时第一帧已经是主界面，不再叠一层自绘加载页。
                 Box(modifier = Modifier.fillMaxSize()) {
@@ -265,6 +284,11 @@ class MainActivity : ComponentActivity() {
                     }
                     // 【启动自动更新检查】每次进入应用检查 GitHub 最新 release，有更新弹窗提示
                     com.toolbox.allinone.update.AutoUpdateDialog()
+                    // 【上次闪退报告】崩溃时落盘，重新进入应用后弹出，可复制 / 另存 / 删除
+                    com.toolbox.allinone.ui.components.CrashReportDialog()
+                    // 【GitHub 加速探活弹窗】软件更新与云端音源下载共用：列出各线路延迟并自动选最低延迟
+                    com.toolbox.allinone.update.GithubAccelProbeHost()
+                }
                 }
             }
         }

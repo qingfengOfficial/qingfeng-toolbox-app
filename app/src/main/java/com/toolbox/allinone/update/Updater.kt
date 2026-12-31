@@ -15,6 +15,21 @@ data class UpdateInfo(
     val body: String,
     val downloadUrl: String?,
     val releaseUrl: String,
+    val downloadSizeBytes: Long? = null,
+    val downloadFileName: String? = null,
+)
+
+/** 公开的 GitHub 加速前缀（兼容 hunshcn/gh-proxy 的「前缀 + 原始 GitHub URL」协议）。 */
+data class UpdateMirror(
+    val label: String,
+    val prefix: String,
+)
+
+/** 一次更新下载可用的线路：先加速前缀，最后官方直连。 */
+data class UpdateDownloadSource(
+    val label: String,
+    val url: String,
+    val accelerated: Boolean,
 )
 
 /** 将“无更新”和“网络/API 出错”分开，避免把离线误报成已经是最新版。 */
@@ -38,6 +53,41 @@ object Updater {
     private const val RELEASES_LATEST = "https://github.com/$REPO/releases/latest"
     private const val USER_AGENT = "QingfengToolbox-Android"
 
+    /**
+     * 2026-12-20 实测可用、基于开源 gh-proxy 协议的公开加速前缀。
+     * 仅用于本应用官方 Release 的 API 查询与 APK 下载；失败会按顺序切换，最后回退官方直连。
+     * 上游参考：https://github.com/hunshcn/gh-proxy （MIT）
+     */
+    val ACCEL_MIRRORS: List<UpdateMirror> = listOf(
+        UpdateMirror("gh-proxy.org", "https://gh-proxy.org/"),
+        UpdateMirror("gh-proxy.com", "https://gh-proxy.com/"),
+        UpdateMirror("gh.monlor.com", "https://gh.monlor.com/"),
+        UpdateMirror("ghfile.geekertao.top", "https://ghfile.geekertao.top/"),
+        UpdateMirror("tvv.tw", "https://tvv.tw/"),
+        UpdateMirror("ghproxy.net", "https://ghproxy.net/"),
+    )
+
+    private val API_ENDPOINTS: List<String> = buildList {
+        add(API_LATEST)
+        add("https://gh-proxy.org/$API_LATEST")
+        add("https://gh-proxy.com/$API_LATEST")
+    }
+
+    /** 下载线路（未探活，固定顺序）：公开加速前缀 → GitHub 官方直连。仅供展示与兜底。 */
+    fun downloadSources(info: UpdateInfo): List<UpdateDownloadSource> {
+        val raw = info.downloadUrl ?: return emptyList()
+        return GithubAccel.legacySources(raw)
+    }
+
+    /**
+     * 下载线路（R110）：先并发探活所有线路，按响应最快排序再交给下载器。
+     * 探活结果有 10 分钟缓存，避免每次重试都重新打一轮请求。
+     */
+    suspend fun orderedDownloadSources(info: UpdateInfo, force: Boolean = false): List<UpdateDownloadSource> {
+        val raw = info.downloadUrl ?: return emptyList()
+        return GithubAccel.orderedDownloadSources(raw, force)
+    }
+
     suspend fun checkDetailed(currentVersion: String): UpdateCheckResult = withContext(Dispatchers.IO) {
         try {
             val json = fetchLatest()
@@ -56,17 +106,36 @@ object Updater {
 
             val releaseUrl = json.optString("html_url")
                 .takeIf(::isTrustedReleaseUrl) ?: RELEASES_LATEST
+            // 发布里同时有 universal / arm64 / x86_64 三份，不能拿第一份了事：
+            // 先找 universal，再按设备 ABI 匹配，最后才退回任意一份。
+            val abiTokens = android.os.Build.SUPPORTED_ABIS.map { abi ->
+                when {
+                    abi.startsWith("arm64") -> "arm64"
+                    abi.startsWith("armeabi") -> "armeabi"
+                    abi.startsWith("x86_64") -> "x86_64"
+                    abi.startsWith("x86") -> "x86"
+                    else -> abi
+                }
+            }
             var apkUrl: String? = null
+            var apkName: String? = null
+            var apkSize: Long? = null
             json.optJSONArray("assets")?.let { assets ->
+                val candidates = mutableListOf<Triple<String, String, Long?>>()
                 for (index in 0 until assets.length()) {
                     val asset = assets.optJSONObject(index) ?: continue
                     val name = asset.optString("name")
                     val candidate = asset.optString("browser_download_url")
                     if (name.endsWith(".apk", ignoreCase = true) && isTrustedDownloadUrl(candidate)) {
-                        apkUrl = candidate
-                        break
+                        candidates += Triple(name, candidate, asset.optLong("size").takeIf { it > 0L })
                     }
                 }
+                apkUrl = candidates.firstOrNull { it.first.contains("universal", ignoreCase = true) }?.second
+                    ?: candidates.firstOrNull { (name, _, _) -> abiTokens.any { token -> name.contains(token, ignoreCase = true) } }?.second
+                    ?: candidates.firstOrNull()?.second
+                val picked = candidates.firstOrNull { it.second == apkUrl }
+                apkName = picked?.first
+                apkSize = picked?.third
             }
 
             UpdateCheckResult.Available(
@@ -76,6 +145,8 @@ object Updater {
                     body = json.optString("body"),
                     downloadUrl = apkUrl,
                     releaseUrl = releaseUrl,
+                    downloadSizeBytes = apkSize,
+                    downloadFileName = apkName,
                 )
             )
         } catch (cancelled: CancellationException) {
@@ -89,10 +160,36 @@ object Updater {
     suspend fun check(currentVersion: String): UpdateInfo? =
         (checkDetailed(currentVersion) as? UpdateCheckResult.Available)?.info
 
-    private fun fetchLatest(): JSONObject {
-        val connection = (URI(API_LATEST).toURL().openConnection() as HttpURLConnection).apply {
-            connectTimeout = 10_000
-            readTimeout = 15_000
+    /**
+     * 依次尝试 GitHub 官方 API 与公开加速 API：
+     * 直连在部分网络下会超时或被未认证 IP 限流（403/429），此时仍能通过加速线路拿到同一份 Release。
+     */
+    private suspend fun fetchLatest(): JSONObject {
+        val failures = mutableListOf<String>()
+        // R110：优先用已缓存的探活顺序（下载 APK 时探活过就走最快线路），
+        // 没有缓存时按原顺序试。这里故意不主动探活：API 有 60 次/小时限额，探活一次就是 7 个请求。
+        val ordered = GithubAccel.cachedOrder(API_LATEST) ?: API_ENDPOINTS
+        for (endpoint in ordered) {
+            val direct = endpoint == API_LATEST
+            val attempt = runCatching {
+                fetchJson(
+                    endpoint = endpoint,
+                    connectTimeoutMs = if (direct) 6_000 else 9_000,
+                    readTimeoutMs = if (direct) 12_000 else 18_000,
+                )
+            }
+            val json = attempt.getOrNull()
+            if (json != null && (json.has("tag_name") || json.has("assets"))) return json
+            failures += attempt.exceptionOrNull()?.message
+                ?: if (json == null) "返回为空" else "返回内容不是 Release JSON"
+        }
+        throw IllegalStateException(failures.lastOrNull()?.takeIf { it.isNotBlank() } ?: "直连与加速线路均无法访问 GitHub Release")
+    }
+
+    private fun fetchJson(endpoint: String, connectTimeoutMs: Int, readTimeoutMs: Int): JSONObject {
+        val connection = (URI(endpoint).toURL().openConnection() as HttpURLConnection).apply {
+            connectTimeout = connectTimeoutMs
+            readTimeout = readTimeoutMs
             requestMethod = "GET"
             useCaches = false
             instanceFollowRedirects = true

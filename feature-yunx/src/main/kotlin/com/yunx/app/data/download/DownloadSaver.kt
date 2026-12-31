@@ -18,6 +18,8 @@
 
 package com.yunx.app.data.download
 
+import com.yunx.app.util.StorageDirs
+
 import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.ContentValues
@@ -69,7 +71,7 @@ class DownloadDestination internal constructor(
 }
 
 /**
- * 完成文件保存到公共 Download 目录：
+ * 完成文件保存到统一目录 Download/清风工具箱/files：
  * - Android 10+（Q）：MediaStore.Downloads，无需存储权限；
  * - Android 9-：Environment.getExternalStoragePublicDirectory + WRITE_EXTERNAL_STORAGE；
  * - 自定义目录：SAF 文档树。
@@ -239,9 +241,9 @@ object DownloadSaver {
     ): DownloadDestination? {
         val resolver = context.contentResolver
         val relativePath = if (subDir.isBlank()) {
-            Environment.DIRECTORY_DOWNLOADS
+            StorageDirs.filesRelativePath()
         } else {
-            "${Environment.DIRECTORY_DOWNLOADS}/$subDir"
+            "${StorageDirs.filesRelativePath()}/$subDir"
         }
         for (candidate in nameCandidates(fileName)) {
             try {
@@ -274,7 +276,7 @@ object DownloadSaver {
 
     /** 传统文件路径目标（Android 9-）：createNewFile 原子占位，占用失败则换候选名 */
     private fun legacyDestination(fileName: String, subDir: String): DownloadDestination? = runCatching {
-        val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).canonicalFile
+        val dir = StorageDirs.defaultDownloadDir().canonicalFile
         val destDir = (if (subDir.isBlank()) dir else File(dir, subDir)).canonicalFile
         if (destDir != dir && !DownloadPathPolicy.isContained(dir, destDir)) {
             throw SecurityException(AppStrings.get(R.string.ed_path_out_of_bounds))

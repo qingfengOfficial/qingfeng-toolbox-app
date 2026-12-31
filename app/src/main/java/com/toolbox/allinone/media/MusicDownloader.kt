@@ -1,14 +1,17 @@
 package com.toolbox.allinone.media
 
+import com.toolbox.allinone.core.storage.AppStorage
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.provider.MediaStore
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
@@ -128,7 +131,7 @@ object MusicDownloader {
         artist: String,
         key: String,
         progress: Progress? = null,
-        folder: String = "清风工具箱",
+        folder: String = AppStorage.MUSIC,
         requestedQuality: String = "320k",
     ): Uri? = withContext(Dispatchers.IO) {
         if (!downloading.add(key)) return@withContext null
@@ -161,7 +164,7 @@ object MusicDownloader {
                 progress?.onProgress(value)
                 if (value >= 0f) update(key) { it.copy(progress = value, status = Status.DOWNLOADING) }
             }
-            // 【下载目录·改版 2026-10-07】File 直写 Download/清风工具箱/<folder>（需所有文件访问权限）。
+            // File 直写 Download/清风工具箱/music（需所有文件访问权限）；统一存储布局见 AppStorage。
             // 原 MediaStore.Audio.Media 写 Download 目录被系统拒绝（Primary directory Download not allowed），
             // 用户拍板：直接申请全部文件访问权限，File 直写，不再依赖 MediaStore 集合限制。
             val uri = writeFileDirect(
@@ -183,8 +186,8 @@ object MusicDownloader {
                 notifyDownloadResult(context, key, safeTitle, true, null)
                 uri
             } else {
-                update(key) { it.copy(status = Status.FAILED, error = "无法保存文件") }
-                notifyDownloadResult(context, key, safeTitle, false, "无法保存文件")
+                update(key) { it.copy(status = Status.FAILED, error = "无法保存文件（请检查存储空间或权限）") }
+                notifyDownloadResult(context, key, safeTitle, false, "无法保存文件（请检查存储空间或权限）")
                 null
             }
         } catch (t: CancellationException) {
@@ -278,8 +281,8 @@ object MusicDownloader {
                 notifyDownloadResult(context, key, safeTitle, true, null)
                 uri
             } else {
-                update(key) { it.copy(status = Status.FAILED, error = "无法保存文件（目录无写入权限？）") }
-                notifyDownloadResult(context, key, safeTitle, false, "无法保存文件（目录无写入权限？）")
+                update(key) { it.copy(status = Status.FAILED, error = "无法保存文件（请检查存储空间或权限）") }
+                notifyDownloadResult(context, key, safeTitle, false, "无法保存文件（请检查存储空间或权限）")
                 null
             }
         } catch (t: CancellationException) {
@@ -434,7 +437,7 @@ object MusicDownloader {
                     source = { FileInputStream(tmpFile) },
                     total = tmpFile.length(),
                     title = safeTitle,
-                    folder = folder ?: "清风工具箱",
+                    folder = folder ?: AppStorage.MUSIC,
                     extension = extension,
                     progress = wrappedProgress,
                     shouldCancel = { cancelled.contains(key) },
@@ -448,8 +451,8 @@ object MusicDownloader {
                 notifyDownloadResult(context, key, safeTitle, true, null)
                 uri
             } else {
-                update(key) { it.copy(status = Status.FAILED, error = "无法保存文件（目录无写入权限？）") }
-                notifyDownloadResult(context, key, safeTitle, false, "无法保存文件（目录无写入权限？）")
+                update(key) { it.copy(status = Status.FAILED, error = "无法保存文件（请检查存储空间或权限）") }
+                notifyDownloadResult(context, key, safeTitle, false, "无法保存文件（请检查存储空间或权限）")
                 null
             }
         } catch (t: CancellationException) {
@@ -567,6 +570,31 @@ object MusicDownloader {
                 requestedQuality = task.quality,
             )
         }
+        if (task.quality != "128k") {
+            val lyricPayload = if (songId != null) {
+                try {
+                    MusicApiClient.lyricDetailedAny(songId)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Throwable) {
+                    null
+                }
+            } else null
+            val lyrics = lyricPayload?.let { if (it.yrc.isNotBlank()) it.yrc else it.lrc }.orEmpty()
+            return downloadHighQualityToDir(
+                context = context,
+                url = url,
+                title = task.title,
+                artist = task.artist,
+                album = task.album,
+                coverUrl = task.coverUrl,
+                lyricContent = lyrics.ifBlank { null },
+                key = key,
+                dirUri = null,
+                folder = AppStorage.MUSIC,
+                requestedQuality = task.quality,
+            )
+        }
         return download(
             context = context,
             url = url,
@@ -614,9 +642,14 @@ object MusicDownloader {
     private fun sanitize(value: String, fallback: String): String =
         value.replace(Regex("[/\\\\:*?\"<>|]"), "_").trim().ifBlank { fallback }
 
-    /** 所有文件访问权限（MANAGE_EXTERNAL_STORAGE）检查；Android 10 以下恒 true（无此权限概念）。 */
+    /**
+     * 公共目录直写能力检查（按 Android 版本区分）：
+     * - Android 11+：MANAGE_EXTERNAL_STORAGE / isExternalStorageManager；
+     * - Android 10：旧版共享存储 READ/WRITE_EXTERNAL_STORAGE（配合 Manifest requestLegacyExternalStorage）；
+     * 无权限时写入链路自动改走 MediaStore.Downloads，不再直接失败。
+     */
     fun hasAllFilesAccess(context: Context): Boolean =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Environment.isExternalStorageManager()
+        com.toolbox.allinone.core.permission.PermissionCenter.allFilesAccessAllowed(context)
 
     /** 跳转系统「所有文件访问权限」设置页（Android 11+ 才需要；失败时退回通用全部文件设置页）。 */
     fun openAllFilesSettings(context: Context) {
@@ -630,14 +663,13 @@ object MusicDownloader {
         }
     }
 
-    /** 下载目录：/storage/emulated/0/Download/清风工具箱/<folder>（File 直写，需所有文件访问权限）。 */
-    private fun downloadDir(folder: String): File {
-        val base = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-        return File(base, "清风工具箱" + File.separator + sanitize(folder, "清风工具箱"))
-    }
+    /** 下载目录：/storage/emulated/0/Download/清风工具箱/music[/子目录]（File 直写，需所有文件访问权限）。 */
+    private fun downloadDir(folder: String): File = AppStorage.musicDir(folder)
 
-    /** File 直写公共目录（Download/清风工具箱/<folder>）：音频/歌词通用。
-     *  需要 MANAGE_EXTERNAL_STORAGE（所有文件访问权限）；未授权返回 null。 */
+    /** 写入公共目录 Download/清风工具箱/music（音频/歌词通用）。
+     *  1) 有所有文件访问权限：File 直写（旧链路，保持毫秒级路径）；
+     *  2) Android 10+ 无该权限：MediaStore.Downloads 写同一个可见目录，不需要 SAF 选目录，也不弹权限；
+     *  3) Android 9 及以下且无写权限：返回 null。 */
     private fun writeFileDirect(
         context: Context,
         source: () -> java.io.InputStream,
@@ -648,19 +680,85 @@ object MusicDownloader {
         progress: Progress?,
         shouldCancel: () -> Boolean,
     ): Uri? {
-        if (!hasAllFilesAccess(context)) return null
-        val safeTitle = sanitize(title, "歌曲")
-        val dir = downloadDir(folder)
-        if (!dir.exists() && !dir.mkdirs()) return null
-        val file = File(dir, "$safeTitle.$extension")
-        if (file.exists()) file.delete()
-        return try {
-            java.io.FileOutputStream(file).use { out ->
-                copyWithProgress(source(), out, total, progress, shouldCancel)
+        if (hasAllFilesAccess(context)) {
+            val safeTitle = sanitize(title, "歌曲")
+            val dir = downloadDir(folder)
+            if (dir.exists() || dir.mkdirs()) {
+                val file = File(dir, "$safeTitle.$extension")
+                if (file.exists()) file.delete()
+                val direct = try {
+                    java.io.FileOutputStream(file).use { out ->
+                        copyWithProgress(source(), out, total, progress, shouldCancel)
+                    }
+                    Uri.fromFile(file)
+                } catch (t: Throwable) {
+                    runCatching { file.delete() }
+                    null
+                }
+                if (direct != null) return direct
             }
-            Uri.fromFile(file)
+            // 直写失败（Android 10 旧版目录权限异常/厂商限制）时继续尝试 MediaStore 兜底。
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            return writeViaMediaStore(
+                context = context,
+                source = source,
+                total = total,
+                title = title,
+                folder = folder,
+                extension = extension,
+                progress = progress,
+                shouldCancel = shouldCancel,
+            )
+        }
+        return null
+    }
+
+    /** Android 10+ 无「所有文件访问」权限时，用 MediaStore.Downloads 写 Download/清风工具箱/music。 */
+    private fun writeViaMediaStore(
+        context: Context,
+        source: () -> java.io.InputStream,
+        total: Long,
+        title: String,
+        folder: String,
+        extension: String,
+        progress: Progress?,
+        shouldCancel: () -> Boolean,
+    ): Uri? {
+        val safeTitle = sanitize(title, "歌曲")
+        val relativePath = runCatching {
+            val targetDir = downloadDir(folder)
+            val extra = targetDir.relativeTo(AppStorage.publicRoot()).path
+                .replace(File.separatorChar, '/')
+                .trim('/')
+                .takeIf { it.isNotBlank() && it != AppStorage.MUSIC }
+            if (extra.isNullOrBlank()) AppStorage.relativePath(AppStorage.MUSIC)
+            else AppStorage.relativePath(AppStorage.MUSIC) + "/" + extra
+        }.getOrDefault(AppStorage.relativePath(AppStorage.MUSIC))
+        val mime = if (extension == "lrc") "text/plain" else mimeForExtension(extension)
+        val resolver = context.contentResolver
+        val collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        val values = ContentValues().apply {
+            put(MediaStore.Downloads.DISPLAY_NAME, "$safeTitle.$extension")
+            put(MediaStore.Downloads.MIME_TYPE, mime)
+            put(MediaStore.Downloads.RELATIVE_PATH, "$relativePath/")
+            put(MediaStore.Downloads.IS_PENDING, 1)
+        }
+        val item = runCatching { resolver.insert(collection, values) }.getOrNull() ?: return null
+        return try {
+            val written = resolver.openOutputStream(item)?.use { out ->
+                copyWithProgress(source(), out, total, progress, shouldCancel)
+                true
+            } ?: false
+            if (!written) {
+                runCatching { resolver.delete(item, null, null) }
+                return null
+            }
+            val done = ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }
+            runCatching { resolver.update(item, done, null, null) }
+            item
         } catch (t: Throwable) {
-            runCatching { file.delete() }
+            runCatching { resolver.delete(item, null, null) }
             null
         }
     }
@@ -702,7 +800,7 @@ object MusicDownloader {
 
 
 
-    /** 下载歌词（.lrc）到 File 直写公共目录（Download/清风工具箱/<folder>），
+    /** 下载歌词（.lrc）到 File 直写公共目录（Download/清风工具箱/music），
      *  与音频同目录。需所有文件访问权限（MANAGE_EXTERNAL_STORAGE）。 */
     suspend fun downloadLyricFile(
         context: Context,
@@ -758,6 +856,7 @@ object MusicDownloader {
         "m4a" -> "audio/mp4"
         "ogg" -> "audio/ogg"
         "webm" -> "audio/webm"
+        "lrc" -> "text/plain"
         else -> "audio/mpeg"
     }
 }

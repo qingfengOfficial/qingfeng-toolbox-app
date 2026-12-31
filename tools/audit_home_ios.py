@@ -50,19 +50,20 @@ check("iOS 自定义搜索栏", "private fun IosHomeSearchBar" in TEXT)
 check("搜索栏使用 BasicTextField", "BasicTextField(" in TEXT)
 check("搜索栏 40dp 高", ".height(40.dp)" in TEXT)
 check("搜索栏 10dp 圆角", "RoundedCornerShape(10.dp)" in TEXT)
-check("搜索栏无 Material 指示线", "focusedIndicatorColor = Color.Transparent" in TEXT)
+check("搜索栏无 Material 指示线", "MochiTextField(" in TEXT)  # R130：非 iOS 搜索框改组件库输入框（无 Material 底线）
 check("搜索栏搜索键收起键盘", "KeyboardActions(onSearch = { focusManager.clearFocus(); onSearchAll() })" in TEXT)
 check("搜索栏聚焦显示取消", 'if (focused) {' in TEXT and '"取消"' in TEXT)
 check("搜索栏不再放筛选图标", "Icons.Default.ManageSearch" not in TEXT.split("private fun IosHomeSearchBar")[1].split("private fun HomeDailyPulse")[0])
 
 # 5. iOS 顶栏公告入口。
 check("iOS 概览卡接收公告回调", "onAnnouncement: () -> Unit" in TEXT)
-check("iOS 概览卡有公告按钮", "Icons.Default.Campaign" in TEXT and 'contentDescription = "公告"' in TEXT)
+# R125：iOS 首页公告入口并入 HomeActionDock（图标 Campaign + 文字标签「公告」）。
+check("iOS 概览卡有公告按钮", "Icons.Default.Campaign" in TEXT and 'label = "公告"' in TEXT and "onAnnouncement = onAnnouncement" in TEXT)
 
 # 6. 最近使用始终存在，空态和滚动都接上。
 check("最近使用不再依赖有记录", "query.isBlank() && recentItems.isNotEmpty()" not in TEXT)
 check("最近使用空态卡片", "private fun RecentEmptyCard" in TEXT)
-check("最近使用空态入口", "onBrowse = {" in TEXT and "Screen.Tools.route" in TEXT)
+check("最近使用空态入口", "onBrowse = {" in TEXT and "QfTypedRoute.Tools" in TEXT)  # R130：类型路由
 check("最近统计改为滚动", 'onRecent = { query = ""; selectedCategory = "全部"; scrollToRecent = true }' in TEXT)
 check("最近使用滚动索引", "homeListState.animateScrollToItem(3)" in TEXT)
 check("最近使用固定前三项", "首页前三项固定为概览、今日状态、搜索" in TEXT)
@@ -77,7 +78,7 @@ check(
 check("高质量工具 7 条路由", TEXT.count("QfRoutes.TOOL_HUB_") >= 2 and '"tool_music"' in TEXT and '"file_tools"' in TEXT)
 
 # 8. iOS 分段控件选中文字不再用蓝色。
-check("iOS 分段选中文字用标签色", "ThemeStyle.IOS -> MaterialTheme.colorScheme.onSurface" in TEXT)
+check("iOS 分段选中文字用标签色", "MochiChip(" in TEXT)  # R130：分类芯片改组件库芯片，选中态由主题桥控制
 check("iOS 章节标题用 titleLarge", "MaterialTheme.typography.titleLarge" in TEXT)
 
 # 9. 非主界面不扩散：只检查 HomeScreen 中无新增对其他页面的写入逻辑。

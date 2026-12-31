@@ -28,7 +28,7 @@ import androidx.compose.material.icons.filled.RadioButtonChecked
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material3.AlertDialog
 import com.toolbox.allinone.ui.theme.QfButton as Button
-import androidx.compose.material3.Checkbox
+import com.toolbox.allinone.ui.theme.QfCheckbox as Checkbox
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -98,30 +98,7 @@ fun OnlinePlaylistScreenHost(
     var selectionMode by rememberSaveable { mutableStateOf(false) }
     var selectedSongKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
     var batchDownloading by remember { mutableStateOf(false) }
-    val downloadPrefs = context.getSharedPreferences("music_download", Context.MODE_PRIVATE)
-    // 【下载目录·文件管理应用选择】OpenDocumentTree 选目录（SAF 持久授权，无需 MANAGE_EXTERNAL_STORAGE）
-    val savedDirUri = remember { downloadPrefs.getString("dir_uri", null) }
-    var downloadDirUri by remember { mutableStateOf(savedDirUri?.let { runCatching { Uri.parse(it) }.getOrNull() }) }
-    var downloadDirName by remember { mutableStateOf(downloadPrefs.getString("dir_name", null) ?: "未选择文件夹") }
-    val chooseDownloadDir = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        val persisted = runCatching {
-            context.contentResolver.takePersistableUriPermission(
-                uri,
-                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-            )
-        }.isSuccess
-        if (!persisted) {
-            feedback = "未能保存文件夹授权，请重新选择可写文件夹。"
-            return@rememberLauncherForActivityResult
-        }
-        downloadDirUri = uri
-        val name = runCatching {
-            androidx.documentfile.provider.DocumentFile.fromTreeUri(context, uri)?.name
-        }.getOrNull()?.takeIf { it.isNotBlank() }
-        downloadDirName = name ?: uri.lastPathSegment?.substringAfterLast(':') ?: "已选择文件夹"
-        downloadPrefs.edit().putString("dir_uri", uri.toString()).putString("dir_name", downloadDirName).apply()
-    }
+    var downloadAlsoLyric by rememberSaveable { mutableStateOf(false) }
 
     fun reloadPlaylist() {
         val generation = ++loadGeneration
@@ -217,10 +194,10 @@ fun OnlinePlaylistScreenHost(
         downloadDialogSongs = targets
     }
 
-    fun doDownload(song: OnlineSong, quality: String, dirUri: Uri) {
+    fun doDownload(song: OnlineSong, quality: String, alsoLyric: Boolean) {
         scope.launch {
             feedback = "正在获取《${song.title}》下载地址…"
-            val result = MusicPlaylistDownload.download(context, song, quality, dirUri)
+            val result = MusicPlaylistDownload.download(context, song, quality, directoryUri = null, alsoLyric = alsoLyric)
             feedback = when (result.status) {
                 MusicPlaylistDownload.Status.COMPLETED -> "《${song.title}》下载完成。${result.detail}"
                 MusicPlaylistDownload.Status.ALREADY_RUNNING -> "《${song.title}》已在下载中，不重复提交。"
@@ -231,7 +208,7 @@ fun OnlinePlaylistScreenHost(
         }
     }
 
-    fun doDownloadBatch(list: List<OnlineSong>, quality: String, dirUri: Uri) {
+    fun doDownloadBatch(list: List<OnlineSong>, quality: String, alsoLyric: Boolean) {
         val targets = list.distinctBy { songSelectionKey(it) }
         if (targets.isEmpty()) {
             feedback = "没有可下载的歌曲"
@@ -250,7 +227,7 @@ fun OnlinePlaylistScreenHost(
             try {
                 targets.forEachIndexed { index, song ->
                     feedback = "批量下载 ${index + 1}/${targets.size} · ${song.title}"
-                    when (MusicPlaylistDownload.download(context, song, quality, dirUri).status) {
+                    when (MusicPlaylistDownload.download(context, song, quality, directoryUri = null, alsoLyric = alsoLyric).status) {
                         MusicPlaylistDownload.Status.COMPLETED -> completed++
                         MusicPlaylistDownload.Status.ALREADY_RUNNING -> skipped++
                         MusicPlaylistDownload.Status.FAILED -> {
@@ -303,72 +280,32 @@ fun OnlinePlaylistScreenHost(
             feedback?.let { msg ->
                 Text(msg, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             }
-            // ── 单曲、勾选歌曲、整单共用下载设置 ──
+            // ── 单曲、勾选歌曲、整单共用下载设置（固定保存到 Download/清风工具箱/music） ──
             if (downloadDialogSongs.isNotEmpty()) {
                 val targets = downloadDialogSongs
                 val isBatch = targets.size > 1
                 val target = targets.first()
-                AlertDialog(
-                    onDismissRequest = { downloadDialogSongs = emptyList() },
-                    title = { Text(if (isBatch) "批量下载 ${targets.size} 首歌曲" else "下载《${target.title}》") },
-                    text = {
-                        Column {
-                            if (isBatch) Text("将按顺序下载，避免多个大文件同时占用网络。失败歌曲会继续处理后续任务。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text("选择音质：", style = MaterialTheme.typography.labelLarge)
-                            listOf("128k", "320k", "flac").forEach { q ->
-                                Row(
-                                    Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
-                                        .clickable { downloadQuality = q }
-                                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Icon(
-                                        if (downloadQuality == q) Icons.Default.RadioButtonChecked else Icons.Default.RadioButtonUnchecked,
-                                        null,
-                                        tint = if (downloadQuality == q) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                    Spacer(Modifier.width(10.dp))
-                                    Text(q, style = MaterialTheme.typography.bodyMedium)
-                                }
-                            }
-                            Spacer(Modifier.height(12.dp))
-                            Text("下载到文件夹：", style = MaterialTheme.typography.labelLarge)
-                            Row(
-                                Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
-                                    .clickable { chooseDownloadDir.launch(null) }
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(Icons.Default.FolderOpen, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    downloadDirName,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = if (downloadDirUri != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.weight(1f),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Icon(Icons.Default.KeyboardArrowRight, "选择文件夹", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
-                            }
-                        }
+                MusicDownloadDialog(
+                    title = if (isBatch) "批量下载 ${targets.size} 首歌曲" else "下载《${target.title}》",
+                    subtitle = if (isBatch) {
+                        "将按顺序下载，避免多个大文件同时占用网络"
+                    } else {
+                        listOf(target.artist, target.album).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "在线歌曲" }
                     },
-                    confirmButton = {
-                        TextButton(
-                            enabled = downloadDirUri != null,
-                            onClick = {
-                                val selectedTargets = downloadDialogSongs.toList()
-                                val directory = downloadDirUri
-                                downloadDialogSongs = emptyList()
-                                if (directory != null) {
-                                    if (selectedTargets.size == 1) doDownload(selectedTargets.first(), downloadQuality, directory)
-                                    else doDownloadBatch(selectedTargets, downloadQuality, directory)
-                                }
-                            },
-                        ) { Text(if (isBatch) "开始批量下载" else "下载") }
+                    initialQuality = downloadQuality,
+                    note = if (isBatch) "失败歌曲会继续处理后续任务，可在「下载管理」查看结果。" else null,
+                    batchCount = targets.size,
+                    busy = batchDownloading,
+                    initialLyric = downloadAlsoLyric,
+                    onDismiss = { if (!batchDownloading) downloadDialogSongs = emptyList() },
+                    onConfirm = { quality, alsoLyric ->
+                        val selectedTargets = downloadDialogSongs.toList()
+                        downloadQuality = quality
+                        downloadAlsoLyric = alsoLyric
+                        downloadDialogSongs = emptyList()
+                        if (selectedTargets.size == 1) doDownload(selectedTargets.first(), quality, alsoLyric)
+                        else doDownloadBatch(selectedTargets, quality, alsoLyric)
                     },
-                    dismissButton = { TextButton(onClick = { downloadDialogSongs = emptyList() }) { Text("取消") } },
                 )
             }
             PullToRefreshBox(

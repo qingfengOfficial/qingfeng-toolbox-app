@@ -35,6 +35,7 @@ interface StepGateway {
 interface MemoGateway {
     suspend fun loadActive(): List<com.toolbox.allinone.ui.screens.MemoItem>
     suspend fun trash(): List<com.toolbox.allinone.ui.screens.MemoItem>
+    suspend fun clearAll()
 }
 
 interface LifeToolGateway {

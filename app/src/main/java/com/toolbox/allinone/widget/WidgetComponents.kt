@@ -4,7 +4,6 @@ import android.app.UiModeManager
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Color
-import android.util.TypedValue
 import android.view.View
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -58,14 +57,9 @@ object WidgetComponents {
         views.setTextColor(R.id.widget_footer, palette.accent)
         views.setInt(R.id.widget_icon, "setBackgroundResource", if (isDark(context)) R.drawable.widget_icon_surface_dark else R.drawable.widget_icon_surface)
         views.setInt(R.id.widget_icon, "setBackgroundColor", Color.TRANSPARENT)
-        views.setInt(R.id.widget_footer, "setBackgroundColor", Color.TRANSPARENT)
+        // 字号由各尺寸 XML 布局自己决定；不要在这里统一覆盖，否则 2×2/横条布局会被撑爆。
         // iOS 组件没有左侧彩条与图标底板；保留 id 兼容旧渲染入口，但彻底隐藏。
         views.setViewVisibility(R.id.widget_accent_strip, View.GONE)
-        views.setTextViewTextSize(R.id.widget_title, TypedValue.COMPLEX_UNIT_SP, 13f)
-        views.setTextViewTextSize(R.id.widget_header_trailing, TypedValue.COMPLEX_UNIT_SP, 11f)
-        views.setTextViewTextSize(R.id.widget_secondary, TypedValue.COMPLEX_UNIT_SP, 12f)
-        views.setTextViewTextSize(R.id.widget_meta, TypedValue.COMPLEX_UNIT_SP, 11f)
-        views.setTextViewTextSize(R.id.widget_footer, TypedValue.COMPLEX_UNIT_SP, 12f)
     }
 
     fun setPill(views: RemoteViews, @IdRes id: Int, text: String?, color: Int) {

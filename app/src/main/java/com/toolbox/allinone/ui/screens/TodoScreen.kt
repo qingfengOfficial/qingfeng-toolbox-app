@@ -16,6 +16,9 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -26,14 +29,11 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
-import androidx.compose.material3.Checkbox
-import com.toolbox.allinone.ui.theme.QfFilterChip as FilterChip
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import com.toolbox.allinone.ui.theme.QfLinearProgressIndicator as LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
@@ -52,7 +52,17 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.toolbox.allinone.ui.theme.NativeSurfaceCard
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.basic.MochiTextField
+import ui.feice.mochi.list.MochiListCard
+import ui.feice.mochi.material3.MochiMaterialTheme
+import com.toolbox.allinone.ui.animation.AnimatedItemVisibility
+import com.toolbox.allinone.feel.BurstStar
+import com.toolbox.allinone.feel.FeelCheckBox
+import com.toolbox.allinone.feel.FeelSpec
+import com.toolbox.allinone.feel.rememberCountUp
+import com.toolbox.allinone.feel.rememberFeelConfig
+import kotlin.math.roundToInt
 import com.toolbox.allinone.ui.theme.QfEmptyPanel
 import com.toolbox.allinone.ui.theme.QfSectionHeader
 import com.toolbox.allinone.ui.theme.QfTopAppBarBack
@@ -107,6 +117,13 @@ fun TodoScreen(navController: NavController) {
 
     val doneCount = items.count { it.done }
     val progress = if (items.isEmpty()) 0f else doneCount.toFloat() / items.size
+    val feel = rememberFeelConfig()
+    val animatedProgress by animateFloatAsState(
+        targetValue = progress,
+        animationSpec = if (feel.enabled) tween(feel.ms(320), easing = FeelSpec.smoothEase) else tween(0),
+        label = "todoProgress",
+    )
+    val shownPercent = rememberCountUp(progress * 100f)
     val visible = items.filter {
         when (filter) {
             "未完成" -> !it.done
@@ -120,6 +137,8 @@ fun TodoScreen(navController: NavController) {
             .thenByDescending { it.createdAt }
     )
 
+    // R134：待办页接入组件库主题桥，输入框、筛选芯片与卡片统一改用组件库。
+    MochiMaterialTheme(useMochiControls = true) {
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         QfTopAppBarBack(
             onBack = { navController.popBackStack() },
@@ -145,7 +164,7 @@ fun TodoScreen(navController: NavController) {
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item {
-                NativeSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                MochiListCard(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
@@ -157,14 +176,14 @@ fun TodoScreen(navController: NavController) {
                                 )
                             }
                             Text(
-                                "${(progress * 100).toInt()}%",
+                                "${shownPercent.roundToInt()}%",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
                         LinearProgressIndicator(
-                            progress = { progress },
+                            progress = { animatedProgress },
                             modifier = Modifier.fillMaxWidth(),
                             color = MaterialTheme.colorScheme.primary,
                             trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
@@ -174,16 +193,15 @@ fun TodoScreen(navController: NavController) {
             }
 
             item {
-                NativeSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                MochiListCard(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            OutlinedTextField(
+                            MochiTextField(
                                 value = draft,
                                 onValueChange = { draft = it },
                                 modifier = Modifier.weight(1f),
                                 singleLine = true,
-                                shape = RoundedCornerShape(14.dp),
-                                placeholder = { Text("添加一件事…") },
+                                placeholder = "添加一件事…",
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                                 keyboardActions = KeyboardActions(onDone = { add() })
                             )
@@ -193,10 +211,10 @@ fun TodoScreen(navController: NavController) {
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                            FilterChip(
+                            MochiChip(
+                                label = "重要",
                                 selected = draftImportant,
                                 onClick = { draftImportant = !draftImportant },
-                                label = { Text("重要") },
                                 leadingIcon = {
                                     Icon(
                                         if (draftImportant) Icons.Default.Star else Icons.Default.StarBorder,
@@ -205,15 +223,15 @@ fun TodoScreen(navController: NavController) {
                                     )
                                 }
                             )
-                            FilterChip(
+                            MochiChip(
+                                label = "今天",
                                 selected = draftDue != null && isSameDay(draftDue!!, LocalDate.now()),
                                 onClick = { draftDue = endOfDayMillis(LocalDate.now()) },
-                                label = { Text("今天") }
                             )
-                            FilterChip(
+                            MochiChip(
+                                label = "明天",
                                 selected = draftDue != null && isSameDay(draftDue!!, LocalDate.now().plusDays(1)),
                                 onClick = { draftDue = endOfDayMillis(LocalDate.now().plusDays(1)) },
-                                label = { Text("明天") }
                             )
                             if (draftDue != null) {
                                 TextButton(onClick = { draftDue = null }) { Text("清除日期") }
@@ -229,17 +247,15 @@ fun TodoScreen(navController: NavController) {
                     horizontalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
                     listOf("全部", "未完成", "已完成").forEach { label ->
-                        FilterChip(
+                        val count = when (label) {
+                            "未完成" -> items.count { !it.done }
+                            "已完成" -> doneCount
+                            else -> items.size
+                        }
+                        MochiChip(
+                            label = "$label $count",
                             selected = filter == label,
                             onClick = { filter = label },
-                            label = {
-                                val count = when (label) {
-                                    "未完成" -> items.count { !it.done }
-                                    "已完成" -> doneCount
-                                    else -> items.size
-                                }
-                                Text("$label $count")
-                            }
                         )
                     }
                 }
@@ -256,8 +272,10 @@ fun TodoScreen(navController: NavController) {
                     )
                 }
             } else {
-                items(visible, key = { it.id }) { item ->
+                itemsIndexed(visible, key = { _, it -> it.id }) { index, item ->
+                    AnimatedItemVisibility(index) {
                     TodoRow(
+                        modifier = Modifier.animateItem(),
                         item = item,
                         onToggleDone = {
                             val index = items.indexOfFirst { it.id == item.id }
@@ -279,6 +297,7 @@ fun TodoScreen(navController: NavController) {
                             persist()
                         }
                     )
+                    }
                 }
             }
 
@@ -291,6 +310,7 @@ fun TodoScreen(navController: NavController) {
             }
         }
     }
+    }
 }
 
 @Composable
@@ -298,14 +318,16 @@ private fun TodoRow(
     item: TodoItem,
     onToggleDone: () -> Unit,
     onToggleImportant: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    NativeSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+    MochiListCard(modifier = Modifier.fillMaxWidth().then(modifier)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 6.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Checkbox(checked = item.done, onCheckedChange = { onToggleDone() })
+            Spacer(Modifier.width(8.dp))
+            FeelCheckBox(checked = item.done, onCheckedChange = { onToggleDone() })
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     item.title,
@@ -337,15 +359,15 @@ private fun TodoRow(
                     }
                 }
             }
-            IconButton(onClick = onToggleImportant, modifier = Modifier.size(32.dp)) {
-                Icon(
-                    if (item.important) Icons.Default.Star else Icons.Default.StarBorder,
-                    "重要",
-                    Modifier.size(17.dp),
-                    tint = if (item.important) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
-                )
-            }
-            IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
+            BurstStar(
+                selected = item.important,
+                onToggle = onToggleImportant,
+                tint = MaterialTheme.colorScheme.tertiary,
+                iconSize = 17.dp,
+                boxSize = 32.dp,
+                idleTint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
+            )
+            IconButton(onClick = onDelete, modifier = Modifier.size(40.dp)) {
                 Icon(Icons.Default.DeleteOutline, "删除", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

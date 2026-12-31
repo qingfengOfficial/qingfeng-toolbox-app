@@ -21,12 +21,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import com.toolbox.allinone.ui.theme.QfFilterChip as FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import com.toolbox.allinone.ui.theme.QfSlider as Slider
 import com.toolbox.allinone.ui.theme.QfSwitch as Switch
 import androidx.compose.material3.Text
+import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +38,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import java.util.Locale
+import com.toolbox.allinone.ui.theme.QfSwitch
+import com.toolbox.allinone.ui.theme.QfSlider
+import ui.feice.mochi.basic.MochiChip
+
 
 /** Returns a copy where one band was edited; editing a built-in preset forks it into "Custom". */
 private fun MusicEqualizerPreferences.Settings.withBand(index: Int, gain: Float): MusicEqualizerPreferences.Settings {
@@ -54,6 +58,7 @@ private fun formatDb(value: Float): String = String.format(Locale.US, "%+.0f dB"
 fun MusicEqualizerSheet(onDismiss: () -> Unit) {
     val context = LocalContext.current
     var settings by remember { mutableStateOf(MusicEqualizerPreferences.load(context)) }
+    var showSoundSheet by remember { mutableStateOf(false) }
 
     // Persist + push to the live audio effect. Called on discrete changes and when a drag finishes.
     fun commit(next: MusicEqualizerPreferences.Settings) {
@@ -84,16 +89,21 @@ fun MusicEqualizerSheet(onDismiss: () -> Unit) {
                     )
                 }
                 Spacer(Modifier.width(12.dp))
-                Switch(checked = settings.enabled, onCheckedChange = { commit(settings.copy(enabled = it)) })
+                QfSwitch(checked = settings.enabled, onCheckedChange = { commit(settings.copy(enabled = it)) })
             }
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(6.dp))
+            TextButton(onClick = { showSoundSheet = true }) {
+                Text(MusicSoundText.EFFECT_ENHANCE + " · " + MusicSoundText.EFFECT_DYNAMICS)
+            }
+
+            Spacer(Modifier.height(6.dp))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(MusicEqualizerPreferences.PRESETS.keys.toList()) { preset ->
-                    FilterChip(
+                    MochiChip(
+                        label = MusicEqualizerPreferences.presetLabel(preset),
                         selected = settings.preset == preset,
                         onClick = { commit(settings.copy(preset = preset)) },
-                        label = { Text(MusicEqualizerPreferences.presetLabel(preset)) },
                     )
                 }
             }
@@ -108,7 +118,7 @@ fun MusicEqualizerSheet(onDismiss: () -> Unit) {
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
-            Slider(
+            QfSlider(
                 value = settings.preampDb,
                 onValueChange = { settings = settings.copy(preampDb = it) },
                 onValueChangeFinished = { commit(settings) },
@@ -127,7 +137,7 @@ fun MusicEqualizerSheet(onDismiss: () -> Unit) {
                         style = MaterialTheme.typography.labelMedium,
                         modifier = Modifier.width(56.dp),
                     )
-                    Slider(
+                    QfSlider(
                         value = gain,
                         onValueChange = { settings = settings.withBand(index, it) },
                         onValueChangeFinished = { commit(settings) },
@@ -144,5 +154,11 @@ fun MusicEqualizerSheet(onDismiss: () -> Unit) {
                 }
             }
         }
+    }
+    if (showSoundSheet) {
+        MusicSoundSheet(onDismiss = {
+            showSoundSheet = false
+            settings = MusicEqualizerPreferences.load(context)
+        })
     }
 }

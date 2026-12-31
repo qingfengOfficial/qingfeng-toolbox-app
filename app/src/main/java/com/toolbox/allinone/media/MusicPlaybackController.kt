@@ -38,6 +38,8 @@ class MusicPlaybackController(
         preferredSource: String = MusicPlaybackPreferences.sourceName(appContext),
     ): StartResult? = withContext(Dispatchers.IO) {
         if (!MusicNetworkPolicy.canUseOnline(appContext)) return@withContext null
+        // 先记住元信息：后续切平台/恢复取链时，网易云目录歌曲也能用歌名+歌手跨平台搜索。
+        MusicApiClient.rememberOnlineSong(appContext, song)
         val token = requestToken.incrementAndGet()
         val qualityName = MusicPlaybackPreferences.qualityName(appContext)
         val br = MusicPlaybackPreferences.effectiveBr(appContext, qualityName)
@@ -62,6 +64,7 @@ class MusicPlaybackController(
                 album = song.album,
                 playbackSource = resolved.source,
                 playbackQuality = resolved.quality,
+                onlineSongId = song.id,
             )
         )
         val requestedLabel = MusicPlaybackPreferences.qualityLabelForBr(br)

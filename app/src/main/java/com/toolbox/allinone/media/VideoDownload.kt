@@ -50,14 +50,14 @@ internal fun enqueueVideoDownload(
     }
 
     val fileName = buildVideoDownloadFileName(entry.title, pathSegment, extension)
-    val relativePath = "${Environment.DIRECTORY_MOVIES}/清风影厅/$fileName"
+    val relativePath = "${Environment.DIRECTORY_DOWNLOADS}/清风工具箱/video/$fileName"
     val request = DownloadManager.Request(uri)
     request.setTitle(entry.title.trim().ifBlank { fileName }.take(120))
-    request.setDescription("清风影厅 · 保存到 Movies/清风影厅")
+    request.setDescription("清风影厅 · 保存到 Download/清风工具箱/video")
     request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
     request.setAllowedOverMetered(true)
     request.setAllowedOverRoaming(false)
-    request.setDestinationInExternalPublicDir(Environment.DIRECTORY_MOVIES, "清风影厅/$fileName")
+    request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "清风工具箱/video/$fileName")
 
     val mimeType = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension)
     if (!mimeType.isNullOrBlank()) request.setMimeType(mimeType)

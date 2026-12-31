@@ -18,6 +18,8 @@
 
 package com.yunx.app.data.backup
 
+import com.yunx.app.util.StorageDirs
+
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
@@ -458,7 +460,7 @@ class AuthBackupManager(
                             MediaStore.Downloads.MIME_TYPE,
                             if (encrypted) "application/octet-stream" else "application/json"
                         )
-                        put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                        put(MediaStore.Downloads.RELATIVE_PATH, StorageDirs.filesRelativePath())
                     }
                     val uri: Uri = context.contentResolver
                         .insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
@@ -468,7 +470,7 @@ class AuthBackupManager(
                     } ?: return@runCatching false
                     true
                 } else {
-                    val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                    val dir = StorageDirs.defaultDownloadDir()
                     if (!dir.exists()) dir.mkdirs()
                     val file = File(dir, fileName)
                     FileOutputStream(file).use { it.write(content.toByteArray(Charsets.UTF_8)) }

@@ -32,5 +32,3 @@ local.properties.*
 # Kotlin 增量缓存
 .kotlin/
 
-# 暂时不上传 CI：当前令牌缺 workflow scope
-.github/workflows/

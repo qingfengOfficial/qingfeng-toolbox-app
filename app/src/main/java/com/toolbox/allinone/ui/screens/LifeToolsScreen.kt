@@ -1,4 +1,7 @@
 package com.toolbox.allinone.ui.screens
+
+import com.toolbox.allinone.ui.QfTypedRoute
+import com.toolbox.allinone.ui.navigateTyped
 import com.toolbox.allinone.ui.theme.QfDatePickerDialog
 import com.toolbox.allinone.ui.theme.QfTopAppBar
 
@@ -37,12 +40,10 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import com.toolbox.allinone.ui.theme.QfButton as Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import com.toolbox.allinone.ui.theme.QfFilterChip as FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
@@ -72,11 +73,14 @@ import com.toolbox.allinone.lifetools.LifeToolRepository
 import com.toolbox.allinone.lifetools.DecisionScoreSnapshot
 import com.toolbox.allinone.lifetools.LocalSecretBox
 import com.toolbox.allinone.ui.theme.NativeSectionTitle
-import com.toolbox.allinone.ui.theme.NativeSurfaceCard
 import com.toolbox.allinone.ui.theme.QfInfoColor
 import com.toolbox.allinone.ui.theme.QfSpacing
 import com.toolbox.allinone.ui.theme.QfSuccessColor
 import com.toolbox.allinone.ui.theme.qfClickable
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.list.MochiListCard
+import ui.feice.mochi.list.MochiListRow
+import ui.feice.mochi.material3.MochiMaterialTheme
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -93,6 +97,8 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
 import com.toolbox.allinone.ui.theme.QfSlider
+import ui.feice.mochi.basic.MochiTextField
+
 
 private const val TOOL_WISH = "wish_capsule"
 private const val TOOL_DECISION = "decision_weight"
@@ -108,6 +114,8 @@ fun LifeToolsScreen(navController: NavController) {
         if (selected == "全部") LifeToolCatalog.all else LifeToolCatalog.all.filter { it.category.title == selected }
     }
 
+    // R133：生活工具入口接入组件库主题桥，分类芯片与工具卡片统一改用组件库。
+    MochiMaterialTheme(useMochiControls = true) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp, 14.dp, 16.dp, 28.dp),
@@ -122,45 +130,38 @@ fun LifeToolsScreen(navController: NavController) {
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
                 categories.forEach { category ->
-                    FilterChip(
+                    MochiChip(
+                        label = category,
                         selected = selected == category,
                         onClick = { selected = category },
-                        label = { Text(category) }
                     )
                 }
             }
         }
         items(visible, key = { it.id }) { tool ->
-            NativeSurfaceCard(
-                modifier = Modifier.fillMaxWidth().qfClickable {
-                    navController.navigate(tool.mvpRoute ?: "life_tool/${tool.id}")
-                }
-            ) {
-                Row(
-                    Modifier.fillMaxWidth().padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    androidx.compose.material3.Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer
-                    ) {
-                        Icon(tool.icon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.padding(10.dp).size(23.dp))
-                    }
-                    Spacer(Modifier.size(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(tool.title, fontWeight = FontWeight.SemiBold)
-                        Text(tool.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            if (tool.mvpRoute != null) "核心功能 · 已接入" else "已落地 · 本地工作台",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = QfSuccessColor
-                        )
-                    }
-                    Icon(Icons.Default.LockOpen, contentDescription = "已开放", tint = QfSuccessColor)
-                }
+            MochiListCard(modifier = Modifier.fillMaxWidth()) {
+                MochiListRow(
+                    title = tool.title,
+                    subtitle = tool.description,
+                    leading = {
+                        androidx.compose.material3.Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        ) {
+                            Icon(tool.icon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.padding(10.dp).size(23.dp))
+                        }
+                    },
+                    trailing = {
+                        Icon(Icons.Default.LockOpen, contentDescription = "已开放", tint = QfSuccessColor)
+                    },
+                    chevron = true,
+                    onClick = {
+                        navController.navigateTyped(tool.mvpRoute?.let { QfTypedRoute.fromLegacy(it) } ?: QfTypedRoute.LifeTool(tool.id))
+                    },
+                )
             }
         }
+    }
     }
 }
 
@@ -205,12 +206,24 @@ fun WishCapsuleScreen(navController: NavController) {
     Scaffold(topBar = { QfTopAppBar(title = { Text("愿望胶囊") }, navigationIcon = { IconButton(onClick = { navController.popBackStack() }) { Icon(Icons.Default.Lock, null) } }) }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
-                NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                MochiListCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("写给未来的自己", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Text("内容会在本机加密保存；在解锁时间之前，列表不会显示正文。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        OutlinedTextField(title, { title = it; validationError = null }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("胶囊标题") })
-                        OutlinedTextField(message, { message = it; validationError = null }, modifier = Modifier.fillMaxWidth(), minLines = 5, label = { Text("想封存的内容") })
+                        MochiTextField(
+                            value = title,
+                            onValueChange = { title = it; validationError = null },
+                            modifier = Modifier.fillMaxWidth(),
+                            placeholder = "胶囊标题",
+                            singleLine = true,
+                        )
+                        MochiTextField(
+                            value = message,
+                            onValueChange = { message = it; validationError = null },
+                            modifier = Modifier.fillMaxWidth(),
+                            placeholder = "想封存的内容",
+                            singleLine = false,
+                        )
                         Text("解锁时间：${formatDate(unlockAt)}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf("30天" to 30L, "90天" to 90L, "1年" to 365L).forEach { (label, days) ->
@@ -250,7 +263,7 @@ fun WishCapsuleScreen(navController: NavController) {
             item { NativeSectionTitle("已封存（${records.size}）", "解锁前只显示标题和日期；打开已解锁的胶囊查看正文") }
             if (records.isEmpty()) {
                 item {
-                    NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                    MochiListCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Icon(Icons.Default.EventNote, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(32.dp))
                             Text("还没有封存内容", fontWeight = FontWeight.SemiBold)
@@ -261,7 +274,7 @@ fun WishCapsuleScreen(navController: NavController) {
             }
             items(records, key = { it.id }) { record ->
                 val unlocked = record.lockedUntil == null || record.lockedUntil <= now
-                NativeSurfaceCard(Modifier.fillMaxWidth().qfClickable {
+                MochiListCard(Modifier.fillMaxWidth().qfClickable {
                     if (unlocked) scope.launch {
                         openedText = withContext(Dispatchers.IO) {
                             runCatching { LocalSecretBox.decrypt(record.payload) }.getOrElse { "这条胶囊暂时无法解锁。请确认本机密钥仍可用。" }
@@ -329,14 +342,29 @@ fun KnowledgeBaseScreen(navController: NavController) {
     Scaffold(topBar = { QfTopAppBar(title = { Text("个人知识库") }, navigationIcon = { IconButton(onClick = { navController.popBackStack() }) { Icon(Icons.Default.EventNote, "返回") } }, actions = { IconButton(onClick = { openEditor() }) { Icon(Icons.Default.Add, "新建笔记") } }) }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 32.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
-                NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                MochiListCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("把知识、灵感与经验留在本机", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Text("支持关键词检索、标签整理、收藏、编辑和删除；无需登录或联网。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        OutlinedTextField(query, { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("搜索标题、正文或标签") }, leadingIcon = { Icon(Icons.Default.Search, null) })
+                        MochiTextField(
+                            value = query,
+                            onValueChange = { query = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            placeholder = "搜索标题、正文或标签",
+                            singleLine = true,
+                            leading = { Icon(Icons.Default.Search, null) },
+                        )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(selected = !favoritesOnly, onClick = { favoritesOnly = false }, label = { Text("全部笔记") })
-                            FilterChip(selected = favoritesOnly, onClick = { favoritesOnly = true }, label = { Text("只看收藏") })
+                            MochiChip(
+                                label = "全部笔记",
+                                selected = !favoritesOnly,
+                                onClick = { favoritesOnly = false },
+                            )
+                            MochiChip(
+                                label = "只看收藏",
+                                selected = favoritesOnly,
+                                onClick = { favoritesOnly = true },
+                            )
                         }
                         Button(onClick = { openEditor() }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.Add, null); Spacer(Modifier.size(6.dp)); Text("新建知识卡片") }
                     }
@@ -346,7 +374,7 @@ fun KnowledgeBaseScreen(navController: NavController) {
             item { NativeSectionTitle("知识卡片", "共 ${filtered.size} 条${if (favoritesOnly) "收藏" else "记录"}") }
             if (filtered.isEmpty()) {
                 item {
-                    NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                    MochiListCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Icon(Icons.Default.Search, null, modifier = Modifier.size(30.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(if (query.isBlank() && !favoritesOnly) "知识库还是空的" else "没有找到匹配内容", fontWeight = FontWeight.SemiBold)
@@ -357,7 +385,7 @@ fun KnowledgeBaseScreen(navController: NavController) {
             }
             items(filtered, key = { it.id }) { record ->
                 val decoded = remember(record.payload) { decodeKnowledgePayload(record.payload) }
-                NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                MochiListCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
@@ -386,9 +414,27 @@ fun KnowledgeBaseScreen(navController: NavController) {
             title = { Text(if (editingId == null) "新建知识卡片" else "编辑知识卡片") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(draftTitle, { draftTitle = it; validation = null }, modifier = Modifier.fillMaxWidth(), label = { Text("标题") }, singleLine = true)
-                    OutlinedTextField(draftTags, { draftTags = it }, modifier = Modifier.fillMaxWidth(), label = { Text("标签（用逗号分隔）") }, singleLine = true)
-                    OutlinedTextField(draftContent, { draftContent = it; validation = null }, modifier = Modifier.fillMaxWidth(), minLines = 5, label = { Text("正文 / 经验 / 灵感") })
+                    MochiTextField(
+                        value = draftTitle,
+                        onValueChange = { draftTitle = it; validation = null },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = "标题",
+                        singleLine = true,
+                    )
+                    MochiTextField(
+                        value = draftTags,
+                        onValueChange = { draftTags = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = "标签（用逗号分隔）",
+                        singleLine = true,
+                    )
+                    MochiTextField(
+                        value = draftContent,
+                        onValueChange = { draftContent = it; validation = null },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = "正文 / 经验 / 灵感",
+                        singleLine = false,
+                    )
                     validation?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 }
             },
@@ -494,13 +540,25 @@ fun DecisionWeightScreen(navController: NavController) {
     Scaffold(topBar = { QfTopAppBar(title = { Text("现实权衡决策器") }, navigationIcon = { IconButton(onClick = { navController.popBackStack() }) { Icon(Icons.Default.Assessment, null) } }) }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
-                NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                MochiListCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("把模糊纠结拆成可复查的条件", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Text("统一评分：收益 50%、代价反向分 25%、个人偏好 25%。评分仅用于整理输入，不代表成功概率。", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                            OutlinedTextField(a, { a = it; snapshot = null }, modifier = Modifier.weight(1f), label = { Text("选择 A") }, singleLine = true)
-                            OutlinedTextField(b, { b = it; snapshot = null }, modifier = Modifier.weight(1f), label = { Text("选择 B") }, singleLine = true)
+                            MochiTextField(
+                                value = a,
+                                onValueChange = { a = it; snapshot = null },
+                                modifier = Modifier.weight(1f),
+                                placeholder = "选择 A",
+                                singleLine = true,
+                            )
+                            MochiTextField(
+                                value = b,
+                                onValueChange = { b = it; snapshot = null },
+                                modifier = Modifier.weight(1f),
+                                placeholder = "选择 B",
+                                singleLine = true,
+                            )
                         }
                         Text("A 预期收益：${aBenefit.roundToInt()} / 10")
                         QfSlider(value = aBenefit, onValueChange = { aBenefit = it; snapshot = null }, valueRange = 0f..10f)
@@ -518,18 +576,18 @@ fun DecisionWeightScreen(navController: NavController) {
             }
             snapshot?.let { value ->
                 item {
-                    NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                    MochiListCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text("结构化结果", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text("${value.optionA} · ${String.format(Locale.US, "%.1f", value.scoreA)}", fontWeight = FontWeight.SemiBold)
-                                    androidx.compose.material3.LinearProgressIndicator(progress = { com.toolbox.allinone.ui.animation.safeProgress(value.scoreA / 10f) }, modifier = Modifier.fillMaxWidth())
+                                    com.toolbox.allinone.ui.theme.QfLinearProgressIndicator(progress = { com.toolbox.allinone.ui.animation.safeProgress(value.scoreA / 10f) }, modifier = Modifier.fillMaxWidth())
                                 }
                                 Spacer(Modifier.size(12.dp))
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text("${value.optionB} · ${String.format(Locale.US, "%.1f", value.scoreB)}", fontWeight = FontWeight.SemiBold)
-                                    androidx.compose.material3.LinearProgressIndicator(progress = { com.toolbox.allinone.ui.animation.safeProgress(value.scoreB / 10f) }, modifier = Modifier.fillMaxWidth())
+                                    com.toolbox.allinone.ui.theme.QfLinearProgressIndicator(progress = { com.toolbox.allinone.ui.animation.safeProgress(value.scoreB / 10f) }, modifier = Modifier.fillMaxWidth())
                                 }
                             }
                             Text(value.comparison)
@@ -550,7 +608,7 @@ fun DecisionWeightScreen(navController: NavController) {
             }
             feedback?.let { message -> item { Text(message, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) } }
             legacyText?.let { text -> item {
-                NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                MochiListCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("旧版决策原文", fontWeight = FontWeight.SemiBold)
                         androidx.compose.foundation.text.selection.SelectionContainer { Text(text) }
@@ -563,7 +621,7 @@ fun DecisionWeightScreen(navController: NavController) {
             }
             items(records, key = { it.id }) { record ->
                 val historical = remember(record.payload) { DecisionScoreSnapshot.fromJson(record.payload) }
-                NativeSurfaceCard(Modifier.fillMaxWidth().qfClickable { restore(record) }) {
+                MochiListCard(Modifier.fillMaxWidth().qfClickable { restore(record) }) {
                     Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(record.title, fontWeight = FontWeight.SemiBold)
@@ -614,7 +672,7 @@ fun WeeklyReviewScreen(navController: NavController) {
             }
             saved?.let { content ->
                 item {
-                    NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                    MochiListCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("已保存", color = QfSuccessColor, fontWeight = FontWeight.SemiBold)
                             androidx.compose.foundation.text.selection.SelectionContainer { Text(content) }
@@ -629,7 +687,13 @@ fun WeeklyReviewScreen(navController: NavController) {
 
 @Composable
 private fun ReviewField(label: String, value: String, onValueChange: (String) -> Unit) {
-    OutlinedTextField(value, onValueChange, modifier = Modifier.fillMaxWidth(), minLines = 3, label = { Text(label) })
+    MochiTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = Modifier.fillMaxWidth(),
+        placeholder = label,
+        singleLine = false,
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -660,13 +724,19 @@ fun GrowthTreeScreen(navController: NavController) {
     val progress = (count / 30f).coerceIn(0f, 1f)
     Scaffold(topBar = { QfTopAppBar(title = { Text("技能打卡成长树") }, navigationIcon = { IconButton(onClick = { navController.popBackStack() }) { Icon(Icons.Default.AutoGraph, null) } }) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            NativeSurfaceCard(Modifier.fillMaxWidth()) {
+            MochiListCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(stage, style = MaterialTheme.typography.headlineMedium, color = QfInfoColor, fontWeight = FontWeight.Bold)
                     Text(if (habit.isBlank()) "先写下一个你想培养的技能或习惯" else habit, fontWeight = FontWeight.SemiBold)
                     Text("已打卡 $count 次")
-                    androidx.compose.material3.LinearProgressIndicator(progress = { com.toolbox.allinone.ui.animation.safeProgress(progress) }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(habit, { habit = it }, modifier = Modifier.fillMaxWidth(), label = { Text("习惯名称") }, singleLine = true)
+                    com.toolbox.allinone.ui.theme.QfLinearProgressIndicator(progress = { com.toolbox.allinone.ui.animation.safeProgress(progress) }, modifier = Modifier.fillMaxWidth())
+                    MochiTextField(
+                        value = habit,
+                        onValueChange = { habit = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = "习惯名称",
+                        singleLine = true,
+                    )
                     Button(
                         onClick = {
                             if (!loaded) return@Button
@@ -707,9 +777,15 @@ fun LifeTimelineScreen(navController: NavController) {
     Scaffold(topBar = { QfTopAppBar(title = { Text("人生大事时间轴") }, navigationIcon = { IconButton(onClick = { navController.popBackStack() }) { Icon(Icons.Default.CalendarMonth, null) } }) }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 32.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
-                NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                MochiListCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(title, { title = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("重要节点") })
+                        MochiTextField(
+                            value = title,
+                            onValueChange = { title = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            placeholder = "重要节点",
+                            singleLine = true,
+                        )
                         OutlinedButton(onClick = { showDatePicker = true }, modifier = Modifier.fillMaxWidth()) { Text("日期：${formatDate(dateAt)}") }
                         Button(onClick = {
                             if (title.isBlank()) return@Button
@@ -724,7 +800,7 @@ fun LifeTimelineScreen(navController: NavController) {
             }
             items(ordered, key = { it.id }) { record ->
                 val json = remember(record.payload) { runCatching { JSONObject(record.payload) }.getOrNull() }
-                NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                MochiListCard(Modifier.fillMaxWidth()) {
                     Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         androidx.compose.material3.Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primaryContainer) {
                             Column(Modifier.size(54.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {

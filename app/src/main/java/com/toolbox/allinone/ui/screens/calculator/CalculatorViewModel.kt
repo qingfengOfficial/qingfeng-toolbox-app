@@ -1,9 +1,15 @@
 package com.toolbox.allinone.ui.screens.calculator
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import android.content.Context
+import androidx.lifecycle.AndroidViewModel
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import net.objecthunter.exp4j.ExpressionBuilder
+import net.objecthunter.exp4j.function.Function as ExpFunction
+import org.json.JSONArray
+import org.json.JSONObject
 import java.text.DecimalFormat
 import java.util.Locale
 
@@ -12,8 +18,17 @@ import java.util.Locale
  * Inheritance-Michael/Compose-Calculator-ViewModel (MIT).
  * The implementation is intentionally native to Qingfeng's minSdk 29 / Kotlin 1.9 line.
  */
-class CalculatorViewModel : ViewModel() {
-    var state by mutableStateOf(CalculatorState())
+class CalculatorViewModel(application: Application) : AndroidViewModel(application) {
+    private val prefs = application.getSharedPreferences("toolbox_calculator", Context.MODE_PRIVATE)
+
+    var state by mutableStateOf(
+        CalculatorState(
+            history = loadHistory(),
+            scientific = prefs.getBoolean("scientific", false),
+            degrees = prefs.getBoolean("degrees", true),
+            memory = prefs.getString("memory", null)?.toDoubleOrNull(),
+        )
+    )
         private set
 
     fun onAction(action: CalculatorAction) {
@@ -27,12 +42,94 @@ class CalculatorViewModel : ViewModel() {
             CalculatorAction.Delete -> delete()
             CalculatorAction.Clear -> state = state.copy(expression = "", display = "0", lastResult = null)
             CalculatorAction.Calculate -> calculate()
-            CalculatorAction.ClearHistory -> state = state.copy(history = emptyList())
-            CalculatorAction.ToggleScientific -> state = state.copy(scientific = !state.scientific)
-            CalculatorAction.ToggleAngleMode -> state = state.copy(degrees = !state.degrees)
-            is CalculatorAction.UseHistory -> state = state.copy(expression = action.record.result, display = action.record.result, lastResult = null)
+            CalculatorAction.ClearHistory -> {
+                state = state.copy(history = emptyList())
+                persistHistory(emptyList())
+            }
+            CalculatorAction.ToggleScientific -> {
+                val next = !state.scientific
+                prefs.edit().putBoolean("scientific", next).apply()
+                state = state.copy(scientific = next)
+            }
+            CalculatorAction.ToggleAngleMode -> {
+                val next = !state.degrees
+                prefs.edit().putBoolean("degrees", next).apply()
+                state = state.copy(degrees = next)
+            }
+            is CalculatorAction.UseHistory -> state = state.copy(
+                expression = action.record.result,
+                display = action.record.result,
+                lastResult = null
+            )
             is CalculatorAction.InsertText -> insertText(action.value)
+            CalculatorAction.MemoryAdd -> {
+                val value = currentValue() ?: return
+                updateMemory((state.memory ?: 0.0) + value)
+            }
+            CalculatorAction.MemorySubtract -> {
+                val value = currentValue() ?: return
+                updateMemory((state.memory ?: 0.0) - value)
+            }
+            CalculatorAction.MemoryRecall -> {
+                val memory = state.memory ?: return
+                val text = memory.formatNumber()
+                state = state.copy(expression = text, display = text, lastResult = null)
+            }
+            CalculatorAction.MemoryClear -> {
+                prefs.edit().remove("memory").apply()
+                state = state.copy(memory = null)
+            }
         }
+    }
+
+    fun preview(): String? {
+        val source = state.expression.trim()
+        if (source.isEmpty() || state.lastResult != null) return null
+        return runCatching {
+            val value = ExpressionParser.evaluate(source, state.degrees)
+            if (value.isFinite()) value.formatNumber() else null
+        }.getOrNull()
+    }
+
+    private fun currentValue(): Double? {
+        state.lastResult?.toDoubleOrNull()?.let { return it }
+        val source = state.expression.trim()
+        if (source.isEmpty()) return null
+        return runCatching { ExpressionParser.evaluate(source, state.degrees) }
+            .getOrNull()
+            ?.takeIf { it.isFinite() }
+    }
+
+    private fun updateMemory(value: Double) {
+        if (!value.isFinite()) return
+        prefs.edit().putString("memory", value.toString()).apply()
+        state = state.copy(memory = value)
+    }
+
+    private fun loadHistory(): List<CalculationRecord> {
+        val raw = prefs.getString("history", null) ?: return emptyList()
+        return runCatching {
+            val array = JSONArray(raw)
+            (0 until array.length()).mapNotNull { index ->
+                val obj = array.optJSONObject(index) ?: return@mapNotNull null
+                val expression = obj.optString("expression")
+                val result = obj.optString("result")
+                if (expression.isBlank() || result.isBlank()) null else CalculationRecord(expression, result)
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    private fun persistHistory(records: List<CalculationRecord>) {
+        val array = JSONArray()
+        records.forEach { record ->
+            array.put(
+                JSONObject().apply {
+                    put("expression", record.expression)
+                    put("result", record.result)
+                }
+            )
+        }
+        prefs.edit().putString("history", array.toString()).apply()
     }
 
     private fun insertText(value: String) {
@@ -82,6 +179,10 @@ class CalculatorViewModel : ViewModel() {
     }
 
     private fun enterFunction(name: String) {
+        if (name == "pow") {
+            insertText("^")
+            return
+        }
         if (name == "(" || name == ")") {
             val next = if (name == "(" && state.expression.lastOrNull()?.isDigit() == true) {
                 state.expression + "*("
@@ -96,7 +197,11 @@ class CalculatorViewModel : ViewModel() {
             state = state.copy(expression = next, display = next, lastResult = null)
             return
         }
-        val allowed = setOf("sin", "cos", "tan", "sqrt", "log", "ln", "abs")
+        val allowed = setOf(
+            "sin", "cos", "tan", "asin", "acos", "atan",
+            "sinh", "cosh", "tanh", "sqrt", "cbrt", "log", "ln", "abs",
+            "exp", "floor", "ceil", "round", "square", "cube", "inv", "fact", "pow"
+        )
         if (name !in allowed) return
         val next = when {
             state.lastResult != null && state.expression.isEmpty() -> "$name(${state.lastResult})"
@@ -112,7 +217,23 @@ class CalculatorViewModel : ViewModel() {
         val segment = currentNumberSegment(expression)
         val value = segment.toDoubleOrNull() ?: return
         val prefixLength = expression.length - segment.length
-        val updated = expression.take(prefixLength) + value.div(100.0).formatNumber()
+        val parentExpression = expression.take(prefixLength)
+        val operator = parentExpression.lastOrNull()
+        if ((operator == '+' || operator == '-') && parentExpression.length > 1) {
+            val baseExpression = parentExpression.dropLast(1)
+            val base = runCatching { ExpressionParser.evaluate(baseExpression, state.degrees) }
+                .getOrNull()
+                ?.takeIf { it.isFinite() }
+            if (base != null) {
+                val delta = base * value / 100.0
+                if (delta.isFinite()) {
+                    val updated = baseExpression + operator + delta.formatNumber()
+                    state = state.copy(expression = updated, display = updated, lastResult = null)
+                    return
+                }
+            }
+        }
+        val updated = parentExpression + value.div(100.0).formatNumber()
         state = state.copy(expression = updated, display = updated, lastResult = null)
     }
 
@@ -122,11 +243,20 @@ class CalculatorViewModel : ViewModel() {
             state = state.copy(expression = "-", display = "-")
             return
         }
+        if (expression.endsWith(')')) {
+            val updated = if (expression.startsWith("-(") && expression.endsWith(")")) {
+                expression.removePrefix("-(").dropLast(1)
+            } else {
+                "-($expression)"
+            }
+            state = state.copy(expression = updated, display = updated, lastResult = null)
+            return
+        }
         val start = findCurrentNumberStart(expression)
         val current = expression.substring(start)
         val replacement = when {
             current.startsWith("-") -> current.removePrefix("-")
-            current.isNotEmpty() && current != ")" -> "-$current"
+            current.isNotEmpty() -> "-$current"
             else -> ""
         }
         val next = expression.substring(0, start) + replacement
@@ -151,11 +281,13 @@ class CalculatorViewModel : ViewModel() {
             if (!result.isFinite()) throw ArithmeticException("invalid")
             val formatted = result.formatNumber()
             val record = CalculationRecord(source, formatted)
+            val nextHistory = (listOf(record) + state.history).take(20)
+            persistHistory(nextHistory)
             state = state.copy(
                 expression = "",
                 display = formatted,
                 lastResult = formatted,
-                history = (listOf(record) + state.history).take(20)
+                history = nextHistory
             )
         } catch (_: Exception) {
             state = state.copy(display = "错误", lastResult = null)
@@ -190,76 +322,90 @@ private fun Double.formatNumber(): String {
 private class DecimalFormatSymbolsCompat(locale: Locale) : java.text.DecimalFormatSymbols(locale)
 
 private object ExpressionParser {
-    private var position = 0
-    private var input = ""
+    private const val MAX_LENGTH = 2000
+
+    private fun custom(name: String, argumentCount: Int, block: (DoubleArray) -> Double): ExpFunction =
+        object : ExpFunction(name, argumentCount) {
+            override fun apply(vararg args: Double): Double = block(args)
+        }
+
+    private fun functions(degrees: Boolean): List<ExpFunction> = buildList {
+        add(custom("ln", 1) { a -> kotlin.math.ln(a[0]) })
+        add(custom("log", 1) { a -> kotlin.math.log10(a[0]) })
+        add(custom("log10", 1) { a -> kotlin.math.log10(a[0]) })
+        add(custom("log2", 1) { a -> kotlin.math.log2(a[0]) })
+        add(custom("floor", 1) { a -> kotlin.math.floor(a[0]) })
+        add(custom("ceil", 1) { a -> kotlin.math.ceil(a[0]) })
+        add(custom("round", 1) { a -> kotlin.math.round(a[0]) })
+        add(custom("abs", 1) { a -> kotlin.math.abs(a[0]) })
+        add(custom("exp", 1) { a -> kotlin.math.exp(a[0]) })
+        add(custom("sqrt", 1) { a -> kotlin.math.sqrt(a[0]) })
+        add(custom("cbrt", 1) { a -> Math.cbrt(a[0]) })
+        add(custom("square", 1) { a -> a[0] * a[0] })
+        add(custom("cube", 1) { a -> a[0] * a[0] * a[0] })
+        add(custom("inv", 1) { a ->
+            if (a[0] == 0.0) Double.NaN else 1.0 / a[0]
+        })
+        add(custom("fact", 1) { a -> factorial(a[0]) })
+        add(custom("signum", 1) { a -> Math.signum(a[0]) })
+        if (degrees) {
+            add(custom("sin", 1) { a -> kotlin.math.sin(Math.toRadians(a[0])) })
+            add(custom("cos", 1) { a -> kotlin.math.cos(Math.toRadians(a[0])) })
+            add(custom("tan", 1) { a -> kotlin.math.tan(Math.toRadians(a[0])) })
+            add(custom("asin", 1) { a -> Math.toDegrees(kotlin.math.asin(a[0])) })
+            add(custom("acos", 1) { a -> Math.toDegrees(kotlin.math.acos(a[0])) })
+            add(custom("atan", 1) { a -> Math.toDegrees(kotlin.math.atan(a[0])) })
+        }
+    }
 
     fun evaluate(expression: String, degrees: Boolean): Double {
-        input = expression.replace("×", "*").replace("÷", "/").replace(" ", "")
-        position = 0
-        if (input.isEmpty()) return 0.0
-        val result = parseExpression(degrees)
-        if (position != input.length) throw IllegalArgumentException("invalid expression")
-        return result
+        val source = expression
+            .replace("×", "*")
+            .replace("÷", "/")
+            .replace("π", "pi")
+            .replace("−", "-")
+            .replace(" ", "")
+            .trim()
+        if (source.isEmpty()) return 0.0
+        if (source.length > MAX_LENGTH) throw IllegalArgumentException("表达式过长")
+        return ExpressionBuilder(source)
+            .functions(functions(degrees))
+            .build()
+            .evaluate()
     }
 
-    private fun parseExpression(degrees: Boolean): Double {
-        var value = parseTerm(degrees)
-        while (position < input.length) {
-            when (input[position]) {
-                '+' -> { position++; value += parseTerm(degrees) }
-                '-' -> { position++; value -= parseTerm(degrees) }
-                else -> return value
+    private fun factorial(value: Double): Double {
+        if (!value.isFinite() || value < 0.0 || value > 170.0) return Double.NaN
+        if (value == kotlin.math.floor(value)) {
+            var result = 1.0
+            var index = 2
+            while (index <= value.toInt()) {
+                result *= index
+                index++
             }
+            return result
         }
-        return value
+        return gammaLanczos(value + 1.0)
     }
 
-    private fun parseTerm(degrees: Boolean): Double {
-        var value = parseFactor(degrees)
-        while (position < input.length) {
-            when (input[position]) {
-                '*' -> { position++; value *= parseFactor(degrees) }
-                '/' -> { position++; val divisor = parseFactor(degrees); if (divisor == 0.0) throw ArithmeticException("divide by zero"); value /= divisor }
-                else -> return value
-            }
+    private fun gammaLanczos(x: Double): Double {
+        val coefficients = doubleArrayOf(
+            676.5203681218851,
+            -1259.1392167224028,
+            771.3234287776531,
+            -176.6150291621406,
+            12.507343278686905,
+            -0.13857109526572012,
+            9.984369578019572e-6,
+            1.5056327351493116e-7
+        )
+        val g = 7.0
+        val z = x - 1.0
+        var a = 0.9999999999998099
+        for (index in coefficients.indices) {
+            a += coefficients[index] / (z + index + 1.0)
         }
-        return value
-    }
-
-    private fun parseFactor(degrees: Boolean): Double {
-        if (position < input.length && input[position] == '-') {
-            position++
-            return -parseFactor(degrees)
-        }
-        if (position < input.length && input[position] == '(') {
-            position++
-            val value = parseExpression(degrees)
-            if (position >= input.length || input[position] != ')') throw IllegalArgumentException("missing parenthesis")
-            position++
-            return value
-        }
-        val start = position
-        while (position < input.length && input[position].isLetter()) position++
-        if (start != position) {
-            val name = input.substring(start, position)
-            if (position >= input.length || input[position] != '(') throw IllegalArgumentException("missing function parenthesis")
-            position++
-            val value = parseExpression(degrees)
-            if (position >= input.length || input[position] != ')') throw IllegalArgumentException("missing function parenthesis")
-            position++
-            return when (name) {
-                "sin" -> kotlin.math.sin(if (degrees) Math.toRadians(value) else value)
-                "cos" -> kotlin.math.cos(if (degrees) Math.toRadians(value) else value)
-                "tan" -> kotlin.math.tan(if (degrees) Math.toRadians(value) else value)
-                "sqrt" -> kotlin.math.sqrt(value)
-                "log" -> kotlin.math.log10(value)
-                "ln" -> kotlin.math.ln(value)
-                "abs" -> kotlin.math.abs(value)
-                else -> throw IllegalArgumentException("unknown function")
-            }
-        }
-        while (position < input.length && (input[position].isDigit() || input[position] == '.')) position++
-        if (start == position) throw IllegalArgumentException("invalid number")
-        return input.substring(start, position).toDouble()
+        val t = z + g + 0.5
+        return kotlin.math.sqrt(2.0 * Math.PI) * Math.pow(t, z + 0.5) * kotlin.math.exp(-t) * a
     }
 }

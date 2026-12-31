@@ -1,7 +1,6 @@
 package com.toolbox.allinone.media
 
 import android.content.Context
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -9,7 +8,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Shape
+import com.toolbox.allinone.core.storage.safeBoolean
+import com.toolbox.allinone.core.storage.safeString
+import com.toolbox.allinone.ui.theme.QfShapes26
 import com.toolbox.allinone.ui.theme.ThemePresets
 import com.toolbox.allinone.ui.theme.parseHexColor
 
@@ -26,23 +28,23 @@ object MusicThemePrefs {
     const val KEY_CUSTOM_HEX = "music_custom_hex"
     private const val KEY_VOYAGE_MIGRATED = "music_voyage_migrated"
 
-    /** Voyage 纸感主题：米纸底、陶土红强调、衬线标题。 */
+    /** 暖纸纸感主题：米纸底、陶土红强调、衬线标题。 */
     const val STYLE_VOYAGE = "voyage"
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     /**
-     * 音乐主题默认从旧的液态玻璃迁移到 Voyage 一次。
+     * 音乐主题默认从旧的液态玻璃迁移到 暖纸 一次。
      *
      * 规则：
-     * - 全新安装直接使用 Voyage；
-     * - 老用户如果仍是默认的 glass（没有主动选过其它样式），升级后也迁移到 Voyage；
-     * - 已经选过 native / ios 的用户保持原选择，只在面板里新增 Voyage 选项。
+     * - 全新安装直接使用 暖纸；
+     * - 老用户如果仍是默认的 glass（没有主动选过其它样式），升级后也迁移到 暖纸；
+     * - 已经选过 native / ios 的用户保持原选择，只在面板里新增 暖纸 选项。
      * - 用户之后主动点选任一风格时写入 migrated=true，不再被迁移逻辑覆盖。
      */
     fun style(context: Context): String {
         val p = prefs(context)
-        val stored = p.getString(KEY_STYLE, null)
+        val stored = p.safeString(KEY_STYLE, null)
         if (stored.isNullOrBlank()) {
             p.edit()
                 .putString(KEY_STYLE, STYLE_VOYAGE)
@@ -50,7 +52,7 @@ object MusicThemePrefs {
                 .apply()
             return STYLE_VOYAGE
         }
-        if (!p.getBoolean(KEY_VOYAGE_MIGRATED, false)) {
+        if (!p.safeBoolean(KEY_VOYAGE_MIGRATED, false)) {
             p.edit().putBoolean(KEY_VOYAGE_MIGRATED, true).apply()
             if (stored == "glass") {
                 p.edit().putString(KEY_STYLE, STYLE_VOYAGE).apply()
@@ -69,13 +71,13 @@ object MusicThemePrefs {
 
     // ── 音乐模块独立配色（与全局主题配色隔离） ──
     fun colorSource(context: Context): String =
-        prefs(context).getString(KEY_COLOR_SOURCE, "dynamic") ?: "dynamic"
+        prefs(context).safeString(KEY_COLOR_SOURCE, "dynamic") ?: "dynamic"
 
     fun accent(context: Context): String =
-        prefs(context).getString(KEY_ACCENT, "cyan") ?: "cyan"
+        prefs(context).safeString(KEY_ACCENT, "cyan") ?: "cyan"
 
     fun customHex(context: Context): String =
-        prefs(context).getString(KEY_CUSTOM_HEX, "#00A6B7") ?: "#00A6B7"
+        prefs(context).safeString(KEY_CUSTOM_HEX, "#00A6B7") ?: "#00A6B7"
 
     fun setColor(context: Context, source: String, accent: String, customHex: String) {
         prefs(context).edit()
@@ -90,7 +92,7 @@ object MusicThemePrefs {
 
 /** 解析音乐模块配色 seed（独立配色：dynamic→预设默认 / preset→选中预设 / custom→自定义 hex） */
 fun musicSeedColor(): Color {
-    // Voyage 样式固定使用陶土红，用户自定义配色只在其它样式下生效，避免米纸底被青紫染脏。
+    // 暖纸样式固定使用陶土红，用户自定义配色只在其它样式下生效，避免米纸底被青紫染脏。
     if (MusicThemeState.isVoyage()) return MusicVoyage.Clay
     return when (MusicThemeState.colorSource) {
         "custom" -> parseHexColor(MusicThemeState.customHex) ?: ThemePresets.first().color
@@ -100,7 +102,7 @@ fun musicSeedColor(): Color {
     }
 }
 
-/** Voyage 专用 ColorScheme：米纸/深咖啡两套，强调色固定陶土红。 */
+/** 暖纸 专用 ColorScheme：米纸/深咖啡两套，强调色固定陶土红。 */
 private fun voyageColorScheme(isDark: Boolean): androidx.compose.material3.ColorScheme {
     return if (isDark) {
         androidx.compose.material3.darkColorScheme(
@@ -156,11 +158,16 @@ private fun voyageColorScheme(isDark: Boolean): androidx.compose.material3.Color
 fun musicColorScheme(isDark: Boolean): androidx.compose.material3.ColorScheme {
     // seed 直接读（内部订阅 MusicThemeState 的 mutableStateOf，配色切换时自动重算）
     val seed = musicSeedColor()
-    val scheme = remember(seed, isDark, MusicThemeState.style) {
-        if (MusicThemeState.isVoyage()) {
-            voyageColorScheme(isDark)
-        } else if (isDark) {
-            androidx.compose.material3.darkColorScheme(
+    // 跟随主题工作室选中的液态玻璃子方案（清透/雾面/液态/深雾），避免音乐页仍停留在默认雾面。
+    val glassScheme = com.toolbox.allinone.ui.theme.LocalGlassScheme.current
+    val scheme = remember(seed, isDark, MusicThemeState.style, glassScheme) {
+        when {
+            MusicThemeState.isVoyage() -> voyageColorScheme(isDark)
+            // R125：iOS 档走系统色板映射（分组列表语义色），强调色为系统蓝。
+            MusicThemeState.isIos() -> com.toolbox.allinone.ui.theme.qfIosColorScheme(isDark)
+            // R125：液态玻璃档走中性分组色板（画布 #F2F2F7/#000，卡片 #FFFFFF/#1C1C1E），强调色仅留给主按钮/选中态。
+            MusicThemeState.style == "glass" -> com.toolbox.allinone.ui.theme.qfGlassColorScheme(seed, isDark, false, glassScheme)
+            isDark -> androidx.compose.material3.darkColorScheme(
             primary = musicBlend(seed, Color.White, 0.28f),
             onPrimary = musicBlend(seed, Color.Black, 0.76f),
             primaryContainer = musicBlend(seed, Color.Black, 0.40f),
@@ -182,8 +189,7 @@ fun musicColorScheme(isDark: Boolean): androidx.compose.material3.ColorScheme {
             outline = Color(0xFFA8B2BC),
             outlineVariant = Color(0xFF66717C),
         )
-    } else {
-        androidx.compose.material3.lightColorScheme(
+        else -> androidx.compose.material3.lightColorScheme(
             primary = musicBlend(seed, Color.Black, 0.10f),
             onPrimary = Color.White,
             primaryContainer = musicBlend(seed, Color.White, 0.70f),
@@ -263,11 +269,13 @@ fun musicCardColor(
     isDark: Boolean,
     style: String = MusicThemeState.style,
 ): Color = when (style) {
-    // Voyage：纸卡轻底色，列表与米纸背景之间有清楚的层级。
+    // 暖纸：纸卡轻底色，列表与米纸背景之间有清楚的层级。
     MusicThemePrefs.STYLE_VOYAGE -> MusicVoyage.card(isDark).copy(alpha = if (isDark) 0.92f else 0.86f)
-    // 其它三种风格保持完全透明：用户明确要求卡片背景全部变透明，不叠任何图块
+    // 原生：保持完全透明
     "native" -> Color.Transparent
-    "ios" -> Color.Transparent
+    // R125：iOS / 液态玻璃两档正文卡片改为实色分组卡（浅白 / 深 #1C1C1E），无描边无阴影
+    "ios" -> if (isDark) Color(0xFF1C1C1E) else Color.White
+    "glass" -> if (isDark) Color(0xFF1C1C1E) else Color.White
     else -> Color.Transparent
 }
 
@@ -286,26 +294,25 @@ fun musicCardColor(
  */
 object MobiGlass {
 
-    /** 玻璃底（glass 风格，Round11 浅色白色系提亮版） */
+    /**
+     * 玻璃底（glass 风格，R125 中性厚玻璃）：
+     * 中性分组底色（浅 #F2F2F7 系 / 深 #1C1C1E 系）+ 顶部高光，不再用品牌色/主色染底渐变。
+     */
     fun glassBrush(isDark: Boolean): Brush = if (isDark) {
         Brush.verticalGradient(
             listOf(
-                Color(0xAA2A2E38),
-                Color(0xAA1B1F29),
-                Color(0xAA0F1218),
+                Color(0xC41C1C1E),
+                Color(0xC4141416),
+                Color(0xC4101012),
             )
         )
     } else {
-        // 浅色主题玻璃必须"透光提亮"而不是"压暗发灰"：
-        // 旧值 F4F6FA→E0E4EB（alpha 0.6）叠在浅色页面背景上越往下越暗，
-        // 胶囊下半截变成实心灰带 + 底部投影边缘形成"白框/分割线"错觉。
-        // 改为白色系低透明渐变：顶部最亮、底部轻微回落但仍亮于页面背景。
-        // 【用户反馈】透明度调实（0x66/0x4D/0x40 → 0xAA/0x99/0x8C），配合毛玻璃 blur 透出背后内容
+        // 浅色：#F2F2F7 系中透明渐变，顶部最亮、底部轻微回落但仍亮于页面分组背景。
         Brush.verticalGradient(
             listOf(
-                Color(0xAAFFFFFF),
-                Color(0x99FAFCFF),
-                Color(0x8CF3F7FD),
+                Color(0xB8F2F2F7),
+                Color(0xAEE9E9EF),
+                Color(0xA6E2E2E8),
             )
         )
     }
@@ -313,21 +320,24 @@ object MobiGlass {
     /** 兼容别名：round14 原命名为 brush（已确认 0 调用，作为历史兼容保留一行说明） */
     // 注：原 brush() 别名已删除（全项目 0 引用），统一使用 glassBrush()。
 
-    /** iOS 风格玻璃底（浅色：亮灰白半透明；深色：近黑半透明，alpha 更低让模糊更明显） */
+    /**
+     * iOS 风格玻璃底（中性 iOS 玻璃，R125）：
+     * 浅色 #D9F2F2F7 系垂直渐变、深色 #E61C1C1E 系，不再用主色 tint。
+     */
     fun iosBrush(isDark: Boolean): Brush = if (isDark) {
         Brush.verticalGradient(
             listOf(
-                Color(0xCC2C2C2E),
-                Color(0xCC1C1C1E),
-                Color(0xCC161618),
+                Color(0xE61C1C1E),
+                Color(0xE6161616),
+                Color(0xE6121214),
             )
         )
     } else {
         Brush.verticalGradient(
             listOf(
-                Color(0xE6F2F2F7),
-                Color(0xE6E9E9EF),
-                Color(0xE6E2E2E8),
+                Color(0xD9F2F2F7),
+                Color(0xD9E9E9EF),
+                Color(0xD9E2E2E8),
             )
         )
     }
@@ -359,14 +369,17 @@ object MobiGlass {
     fun shadowSpot(isDark: Boolean): Color =
         Color.Black.copy(alpha = if (isDark) 0.24f else 0.07f)
 
-    // ── iOS 风格（控制中心式毛玻璃）：更圆角 + 更强模糊 + iOS 灰白/近黑底色 ──
+    // ── iOS 风格（控制中心式毛玻璃）：G2 连续圆角 + 中性底色 + 细描边高光 ──
 
-    /** iOS 风格浮层圆角 */
-    fun iosShape(): RoundedCornerShape = RoundedCornerShape(26.dp)
+    /** iOS 风格浮层圆角：G2 连续圆角 26dp（QfShapes26.section） */
+    fun iosShape(): Shape = QfShapes26.section
 
-    /** iOS 风格边缘高光（更亮，模拟控制中心描边） */
+    /** 厚玻璃浮层圆角：G2 连续圆角 28dp（QfShapes26.card） */
+    fun glassShape(): Shape = QfShapes26.card
+
+    /** iOS 风格边缘高光（细描边高光：深色 0.14 / 浅色 0.50） */
     fun iosEdge(isDark: Boolean): Color =
-        Color.White.copy(alpha = if (isDark) 0.16f else 0.35f)
+        Color.White.copy(alpha = if (isDark) 0.14f else 0.50f)
 
     /** iOS 风格选中滑块（更亮，毛玻璃内嵌层次更强） */
     fun iosSlider(isDark: Boolean): Color =

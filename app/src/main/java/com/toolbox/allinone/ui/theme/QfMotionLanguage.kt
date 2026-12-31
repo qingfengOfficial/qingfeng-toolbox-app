@@ -62,11 +62,18 @@ data class QfMotionLanguage(
     val albumBreathMs: Int,
     val albumGlowAlpha: Float,
 ) {
+    // 转场与控件读数同源：时长按主题人格收在 260..360 / 200..290，曲线统一 smoothEase。
     fun navEnterSpec(): FiniteAnimationSpec<Float> =
-        tween(durationMillis = navEnterMs, easing = enterEasing())
+        tween(
+            durationMillis = navEnterMs.coerceIn(260, 360),
+            easing = com.toolbox.allinone.feel.FeelSpec.smoothEase,
+        )
 
     fun navExitSpec(): FiniteAnimationSpec<Float> =
-        tween(durationMillis = navExitMs, easing = LinearOutSlowInEasing)
+        tween(
+            durationMillis = navExitMs.coerceIn(200, 290),
+            easing = com.toolbox.allinone.feel.FeelSpec.smoothEase,
+        )
 
     fun itemEnterSpec(): FiniteAnimationSpec<Float> =
         tween(durationMillis = itemEnterMs, easing = enterEasing())

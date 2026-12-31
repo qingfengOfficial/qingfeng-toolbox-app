@@ -4,6 +4,7 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.toolbox.allinone.core.storage.safeString
 
 sealed class Screen(
     val route: String,
@@ -65,7 +66,7 @@ val customizableBottomTabs = listOf(
 )
 
 fun configuredBottomTabs(prefs: android.content.SharedPreferences): List<Screen> {
-    val raw = prefs.getString("bottom_nav_items", "")?.trim().orEmpty()
+    val raw = prefs.safeString("bottom_nav_items", "")?.trim().orEmpty()
     if (raw.isBlank()) return defaultBottomTabs
     val legacy = listOf("home", "weather", "clock", "tools", "infrared", "settings").joinToString(",")
     if (raw == legacy) return defaultBottomTabs
@@ -81,6 +82,12 @@ fun navigateToRootTab(
     navController: androidx.navigation.NavHostController,
     route: String,
 ) {
+    // R130：底栏/根模块路由优先走类型安全路由层；未迁移路由保留字符串兼容分支。
+    val typed = QfTypedRoute.fromLegacy(route)
+    if (typed != null) {
+        navController.navigateRootTabTyped(typed)
+        return
+    }
     if (navController.currentDestination?.route == route) return
     navController.navigate(route) {
         popUpTo(navController.graph.findStartDestination().id) { saveState = true }

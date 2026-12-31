@@ -33,6 +33,12 @@ import java.text.SimpleDateFormat
 import java.time.LocalDate
 import java.util.Date
 import java.util.Locale
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.basic.MochiTextField
+import com.toolbox.allinone.ui.theme.QfLinearProgressIndicator as LinearProgressIndicator
+import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
+
+
 
 private val currencyCodes = listOf(
     "CNY" to "人民币", "USD" to "美元", "EUR" to "欧元", "JPY" to "日元",
@@ -67,6 +73,7 @@ fun CurrencyScreen(navController: NavController) {
     var offline by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var updatedAt by remember { mutableStateOf("") }
+    var boardSource by remember { mutableStateOf<String?>(null) }
     var fromExpanded by remember { mutableStateOf(false) }
     var toExpanded by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -75,28 +82,33 @@ fun CurrencyScreen(navController: NavController) {
         loading = true
         error = null
         offline = false
+        val base = from
         val fetched = withContext(Dispatchers.IO) {
-            runCatching { fetchLatestRates(from) }
+            runCatching { fetchLatestRates(base) }
         }
         fetched.onSuccess { values ->
             board = values
-            saveCurrencyCache(prefs, from, values)
-            rate = if (from == to) 1.0 else values[to]
+            boardSource = base
+            saveCurrencyCache(prefs, base, values)
+            rate = if (base == to) 1.0 else values[to]
             updatedAt = "更新于 ${SimpleDateFormat("HH:mm:ss", Locale.CHINA).format(Date())}"
-            if (rate == null && from != to) {
-                val pair = withContext(Dispatchers.IO) { runCatching { fetchPairRate(from, to) } }
+            if (rate == null && base != to) {
+                val pair = withContext(Dispatchers.IO) { runCatching { fetchPairRate(base, to) } }
                 pair.onSuccess { rate = it }
                     .onFailure { error = "汇率获取失败：${it.message ?: "网络不可用"}" }
             }
         }.onFailure {
-            val cached = loadCurrencyCache(prefs, from)
+            val cached = withContext(Dispatchers.IO) { loadCurrencyCache(prefs, base) }
             if (cached != null) {
                 board = cached
-                rate = if (from == to) 1.0 else cached[to]
+                boardSource = base
+                rate = if (base == to) 1.0 else cached[to]
                 offline = true
-                updatedAt = "离线缓存 · ${cacheTime(prefs, from)}"
+                updatedAt = "离线缓存 · ${cacheTime(prefs, base)}"
                 error = "网络不可用，已显示上次缓存汇率"
             } else {
+                board = emptyMap()
+                boardSource = null
                 rate = null
                 error = "汇率获取失败：${it.message ?: "网络不可用"}"
             }
@@ -104,28 +116,37 @@ fun CurrencyScreen(navController: NavController) {
         loading = false
     }
 
-    LaunchedEffect(from) {
-        refresh()
+    LaunchedEffect(from, to) {
         trend = emptyList()
-        if (from == to) return@LaunchedEffect
-        trendLoading = true
-        trend = withContext(Dispatchers.IO) {
-            runCatching { fetchTrend(from, to) }.getOrDefault(emptyList())
-        }
         trendLoading = false
-    }
-
-    LaunchedEffect(to) {
         if (from == to) {
             rate = 1.0
-            trend = emptyList()
+            error = null
+            offline = false
+            loading = false
             return@LaunchedEffect
         }
-        board[to]?.let { rate = it }
-        trend = emptyList()
+        loading = false
+        if (!offline) error = null
+        val needLatest = boardSource != from
+        if (needLatest) {
+            rate = null
+            refresh()
+        } else {
+            val inBoard = board[to]
+            if (inBoard != null) {
+                rate = inBoard
+            } else {
+                rate = null
+                loading = true
+                val pair = withContext(Dispatchers.IO) { runCatching { fetchPairRate(from, to) } }
+                pair.onSuccess { rate = it }
+                    .onFailure { if (!offline) error = "汇率获取失败：${it.message ?: "网络不可用"}" }
+                loading = false
+            }
+        }
+        if (from == to) return@LaunchedEffect
         trendLoading = true
-        val pair = withContext(Dispatchers.IO) { runCatching { fetchPairRate(from, to) } }
-        pair.onSuccess { rate = it }
         trend = withContext(Dispatchers.IO) {
             runCatching { fetchTrend(from, to) }.getOrDefault(emptyList())
         }
@@ -194,14 +215,14 @@ fun CurrencyScreen(navController: NavController) {
                                     color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.82f)
                                 )
                             }
-                            OutlinedTextField(
+                            MochiTextField(
                                 value = amount,
                                 onValueChange = { amount = it.filter { c -> c.isDigit() || c == '.' } },
-                                label = { Text("金额") },
-                                singleLine = true,
                                 modifier = Modifier.fillMaxWidth(),
+                                placeholder = "金额",
+                                singleLine = true,
+                                leading = { Text(currencySymbols[from] ?: from, fontSize = 20.sp) },
                                 textStyle = LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace, fontSize = 24.sp),
-                                leadingIcon = { Text(currencySymbols[from] ?: from, fontSize = 20.sp) }
                             )
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(Modifier.weight(1f)) {
@@ -247,9 +268,10 @@ fun CurrencyScreen(navController: NavController) {
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     listOf("100", "500", "1000", "5000").forEach { quick ->
-                        AssistChip(
+                        MochiChip(
+                            label = "$quick ${currencySymbols[from] ?: ""}",
+                            selected = false,
                             onClick = { amount = quick },
-                            label = { Text("$quick ${currencySymbols[from] ?: ""}") }
                         )
                     }
                 }
@@ -467,13 +489,13 @@ private fun CurrencySelector(
 ) {
     val name = currencyCodes.firstOrNull { it.first == value }?.second ?: value
     ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = onExpandedChange) {
-        OutlinedTextField(
+        MochiTextField(
             value = "$value · $name",
             onValueChange = {},
-            readOnly = true,
-            label = { Text(label) },
+            placeholder = label,
             modifier = Modifier.menuAnchor().fillMaxWidth(),
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) }
+            trailing = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
+            clearButton = false,
         )
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { onExpandedChange(false) }) {
             currencyCodes.forEach { (code, display) ->
@@ -496,7 +518,7 @@ private fun formatCurrency(value: Double, code: String): String {
 }
 
 private suspend fun fetchLatestRates(base: String): Map<String, Double> = withContext(Dispatchers.IO) {
-    val body = httpGet("https://api.frankfurter.app/latest?from=$base")
+    val body = fetchFrankfurter("/latest?from=$base")
     val rates = JSONObject(body).getJSONObject("rates")
     rates.keys().asSequence().associateWith { code ->
         rates.getDouble(code)
@@ -505,7 +527,7 @@ private suspend fun fetchLatestRates(base: String): Map<String, Double> = withCo
 
 private suspend fun fetchPairRate(from: String, to: String): Double = withContext(Dispatchers.IO) {
     if (from == to) return@withContext 1.0
-    val body = httpGet("https://api.frankfurter.app/latest?from=$from&to=$to")
+    val body = fetchFrankfurter("/latest?from=$from&to=$to")
     JSONObject(body).getJSONObject("rates").getDouble(to)
 }
 
@@ -513,7 +535,7 @@ private suspend fun fetchTrend(from: String, to: String): List<RatePoint> = with
     if (from == to) return@withContext emptyList()
     val end = LocalDate.now()
     val start = end.minusDays(6)
-    val body = httpGet("https://api.frankfurter.app/$start..$end?from=$from&to=$to")
+    val body = fetchFrankfurter("/$start..$end?from=$from&to=$to")
     val rates = JSONObject(body).getJSONObject("rates")
     rates.keys().asSequence().mapNotNull { key ->
         val rate = rates.getJSONObject(key).optDouble(to, Double.NaN)
@@ -521,12 +543,28 @@ private suspend fun fetchTrend(from: String, to: String): List<RatePoint> = with
     }.sortedBy { it.date }.toList()
 }
 
+/** 汇率数据源：优先直连 frankfurter.dev/v1（省一次 301 跳转），失败时回退旧域名。 */
+private fun fetchFrankfurter(path: String): String {
+    val bases = listOf("https://api.frankfurter.dev/v1", "https://api.frankfurter.app")
+    var lastError: Throwable? = null
+    for (base in bases) {
+        try {
+            return httpGet(base + path)
+        } catch (t: Throwable) {
+            lastError = t
+        }
+    }
+    throw lastError ?: IllegalStateException("汇率接口不可用")
+}
+
 private fun httpGet(url: String): String {
     val connection = (URL(url).openConnection() as HttpURLConnection).apply {
         requestMethod = "GET"
-        connectTimeout = 6000
-        readTimeout = 6000
+        connectTimeout = 8000
+        readTimeout = 10000
+        instanceFollowRedirects = true
         setRequestProperty("Accept", "application/json")
+        setRequestProperty("User-Agent", "QingFengToolbox/2.6 (Android; life-tools)")
     }
     return try {
         if (connection.responseCode !in 200..299) error("HTTP ${connection.responseCode}")

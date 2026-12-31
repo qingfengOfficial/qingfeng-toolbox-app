@@ -1,0 +1,12 @@
+开源换算参考项目（单位因子校对）来源说明
+
+上游仓库：https://github.com/sadellie/unitto
+固定提交：02791d63a0ad0d9866322889ae980a923e53fd82
+上游版权：Copyright (c) 2023-2025 Elshan Agaev
+上游许可：GNU General Public License v3.0（全文见同目录 GPL-3.0.txt）
+参考文件：core/data/src/commonMain/kotlin/com/sadellie/unitto/core/data/converter/collections/
+  Acceleration.kt、Force.kt、Torque.kt、FlowRate.kt
+移植范围：核对并改写加速度、力、扭矩、流量四类换算因子为项目内 UnitDef 表，
+  落在 app/src/main/java/com/toolbox/allinone/ui/screens/ConverterScreen.kt。
+修改披露：未引入其 KBigDecimal、Compose 界面或 KMP 工程结构，仅采用标准单位换算因子并改为 Double。
+组合分发说明：本项目整体以 AGPL-3.0 发布，与 GPL-3.0 数据组合分发；上游版权归原作者所有。

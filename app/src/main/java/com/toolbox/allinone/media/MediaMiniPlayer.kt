@@ -1,6 +1,16 @@
 package com.toolbox.allinone.media
 import com.toolbox.allinone.ui.theme.LocalThemeDark
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -10,21 +20,24 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import com.toolbox.allinone.ui.theme.QfLinearProgressIndicator as LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,11 +52,16 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import com.toolbox.allinone.ui.theme.LocalMotionEnabled
+import com.toolbox.allinone.ui.theme.LocalMotionScale
+import com.toolbox.allinone.ui.theme.QfShapes26
 
 @Composable
 fun MediaMiniPlayer(
@@ -55,6 +73,7 @@ fun MediaMiniPlayer(
     onNext: () -> Unit,
     onPrevious: () -> Unit,
     onClose: () -> Unit = {},
+    onCollapseToBall: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val state by stateFlow.collectAsStateWithLifecycle()
@@ -76,6 +95,53 @@ fun MediaMiniPlayer(
         }
     }
     if (visible && state.uri != null) {
+        if (MusicThemeState.isVoyage()) {
+            val openPlayer: () -> Unit = {
+                val uri = state.uri
+                if (uri != null) {
+                    navController.navigate(MediaPlayerRoute.create(uri)) { launchSingleTop = true }
+                }
+            }
+            MusicVoyageMiniPlayer(
+                model = MusicVoyageMiniModel(
+                    title = state.title,
+                    artist = state.artist,
+                    album = state.album.ifBlank { sourceLabel },
+                    quality = state.playbackQuality,
+                    coverUrl = state.coverUrl,
+                    isPlaying = state.isPlaying,
+                    progress = if (state.durationMs > 0L) {
+                        (state.positionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f)
+                    } else 0f,
+                ),
+                onOpen = openPlayer,
+                onToggle = onToggle,
+                onNext = onNext,
+                onClose = onClose,
+                onCollapse = onCollapseToBall,
+                modifier = modifier
+                    .width((LocalConfiguration.current.screenWidthDp.dp - 48.dp).coerceAtMost(360.dp))
+                    .pointerInput(state.uri, state.queueIndex) {
+                        var dx = 0f
+                        detectHorizontalDragGestures(
+                            onHorizontalDrag = { change, amount ->
+                                change.consume()
+                                dx += amount
+                            },
+                            onDragEnd = {
+                                val threshold = 60.dp.toPx()
+                                when {
+                                    dx <= -threshold -> onNext()
+                                    dx >= threshold -> onPrevious()
+                                }
+                                dx = 0f
+                            },
+                            onDragCancel = { dx = 0f },
+                        )
+                    },
+            )
+            return
+        }
         val isDark = LocalThemeDark.current
         // 音乐模块专属主题（Compose 状态驱动即时刷新）：原生=不透明实色 / 玻璃=玻璃渐变 / iOS=玻璃渐变
         val isNative = MusicThemeState.isNative()
@@ -85,10 +151,26 @@ fun MediaMiniPlayer(
             isVoyage -> RoundedCornerShape(18.dp)
             isNative -> RoundedCornerShape(12.dp)
             isIos -> MobiGlass.iosShape()
-            else -> RoundedCornerShape(22.dp)
+            // R125：液态玻璃档浮层走 G2 连续圆角 28dp
+            else -> QfShapes26.card
         }
         val ink = if (isVoyage) MusicVoyage.ink(isDark) else MobiGlass.iconTint(isDark, true)
         val inkMuted = if (isVoyage) MusicVoyage.muted(isDark) else MobiGlass.iconTint(isDark, false)
+        val motionEnabled = LocalMotionEnabled.current
+        val motionScale = LocalMotionScale.current.coerceIn(0.7f, 1.35f)
+        val targetProgress = if (state.durationMs > 0L) {
+            (state.positionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f)
+        } else 0f
+        // R62：进度条用缓动追赶播放位置，避免每秒跳变；关闭动效时直接 snap。
+        val animatedProgress by animateFloatAsState(
+            targetValue = targetProgress,
+            animationSpec = if (motionEnabled) {
+                tween((480 / motionScale).toInt().coerceAtLeast(150), easing = LinearEasing)
+            } else {
+                snap()
+            },
+            label = "miniProgress",
+        )
 
         // round10s 重写：Box + glassBrush 玻璃结构（对照 LiquidCapsuleNav），杜绝实色黑块
         Box(
@@ -100,9 +182,9 @@ fun MediaMiniPlayer(
                     shape = shape,
                     clip = false,
                     ambientColor = if (isVoyage) androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.08f)
-                        else if (isIos) androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.28f) else MobiGlass.shadowAmbient(isDark),
+                        else MobiGlass.shadowAmbient(isDark),
                     spotColor = if (isVoyage) androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.10f)
-                        else if (isIos) androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.32f) else MobiGlass.shadowSpot(isDark),
+                        else MobiGlass.shadowSpot(isDark),
                 )
                 .clip(shape)
                 .musicGlassSurface(shape)
@@ -148,22 +230,69 @@ fun MediaMiniPlayer(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    SongCoverImage(
-                        uri = state.uri,
-                        coverUrl = state.coverUrl,
-                        size = 42.dp,
-                        // 【封面补全】本地歌曲无内嵌封面时，靠 title/artist 触发 LocalCoverResolver 网络搜图补全
-                        title = state.title,
-                        artist = state.artist,
-                    )
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            text = state.title.ifBlank { "正在播放" },
-                            maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = ink,
+                    Box(contentAlignment = Alignment.TopEnd) {
+                        SongCoverImage(
+                            uri = state.uri,
+                            coverUrl = state.coverUrl,
+                            size = 42.dp,
+                            // 【封面补全】本地歌曲无内嵌封面时，靠 title/artist 触发 LocalCoverResolver 网络搜图补全
+                            title = state.title,
+                            artist = state.artist,
                         )
+                        // R82：标准/玻璃/iOS 主题的迷你条操作位已满，收起悬浮球做成封面右上角角标，不挤占标题宽度。
+                        onCollapseToBall?.let { collapse ->
+                            Box(
+                                modifier = Modifier
+                                    .size(26.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primary)
+                                    .clickable(onClick = collapse)
+                                    .semantics { contentDescription = "收回悬浮球" },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    Icons.Default.PictureInPictureAlt,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimary,
+                                    modifier = Modifier.size(14.dp),
+                                )
+                            }
+                        }
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            MiniEqualizerBars(
+                                playing = state.isPlaying,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.width(13.dp).height(12.dp),
+                            )
+                            Spacer(Modifier.width(5.dp))
+                            AnimatedContent(
+                                targetState = state.title.ifBlank { "正在播放" },
+                                transitionSpec = {
+                                    if (!motionEnabled) {
+                                        fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                                    } else {
+                                        fadeIn(tween((170 * motionScale).toInt().coerceAtLeast(80))) togetherWith
+                                            fadeOut(tween((110 * motionScale).toInt().coerceAtLeast(60)))
+                                    }
+                                },
+                                label = "miniTitleCrossfade",
+                                modifier = Modifier.weight(1f),
+                                contentAlignment = Alignment.CenterStart,
+                            ) { title ->
+                                Text(
+                                    text = title,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = ink,
+                                )
+                            }
+                        }
                         val secondaryInfo = buildList {
                             add(state.artist.ifBlank { "未知歌手" })
                             val album = state.album.takeIf { it.isNotBlank() }
@@ -178,11 +307,24 @@ fun MediaMiniPlayer(
                         )
                     }
                     IconButton(onClick = onToggle) {
-                        Icon(
-                            if (state.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                            contentDescription = if (state.isPlaying) "暂停" else "播放",
-                            tint = ink,
-                        )
+                        AnimatedContent(
+                            targetState = state.isPlaying,
+                            transitionSpec = {
+                                if (!motionEnabled) {
+                                    fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                                } else {
+                                    (fadeIn(tween(140)) + scaleIn(initialScale = 0.82f, animationSpec = tween(160))) togetherWith
+                                        (fadeOut(tween(90)) + scaleOut(targetScale = 0.82f, animationSpec = tween(90)))
+                                }
+                            },
+                            label = "miniPlayPause",
+                        ) { playing ->
+                            Icon(
+                                if (playing) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                contentDescription = if (playing) "暂停" else "播放",
+                                tint = ink,
+                            )
+                        }
                     }
                     IconButton(onClick = onNext, modifier = Modifier.size(44.dp)) {
                         Icon(Icons.Default.FastForward, contentDescription = "下一首", modifier = Modifier.size(20.dp), tint = ink)
@@ -199,10 +341,12 @@ fun MediaMiniPlayer(
                 }
                 if (state.durationMs > 0L) {
                     LinearProgressIndicator(
-                        progress = { com.toolbox.allinone.ui.animation.safeProgress(state.positionMs.toFloat() / state.durationMs.toFloat()) },
-                        modifier = Modifier.fillMaxWidth().height(2.dp),
+                        progress = { animatedProgress },
+                        modifier = Modifier.fillMaxWidth().height(2.5.dp),
                         color = MaterialTheme.colorScheme.primary,
                         trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                        gapSize = (-1).dp,
+                        drawStopIndicator = {},
                     )
                 }
             }

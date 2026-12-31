@@ -8,6 +8,17 @@ import android.media.AudioFormat
 import android.media.AudioTrack
 import android.media.MediaPlayer
 import android.os.SystemClock
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +33,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -31,9 +43,9 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Waves
 import com.toolbox.allinone.ui.theme.QfButton as Button
-import com.toolbox.allinone.ui.theme.QfFilterChip as FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import com.toolbox.allinone.ui.theme.QfSwitch as Switch
 import com.toolbox.allinone.ui.theme.QfSlider as Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -49,19 +61,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import com.toolbox.allinone.ui.theme.NativeSurfaceCard
 import com.toolbox.allinone.ui.theme.QfSectionHeader
 import com.toolbox.allinone.ui.theme.QfTopAppBarBack
 import com.toolbox.allinone.ui.theme.qfClickable
 import kotlinx.coroutines.delay
 import kotlin.math.sin
 import kotlin.random.Random
+import com.toolbox.allinone.ui.theme.QfSlider
+import ui.feice.mochi.list.MochiListCard
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.basic.MochiTextField
+
+
+
 
 private enum class NoiseType(
     val label: String,
@@ -94,17 +113,47 @@ private val noiseIcons = mapOf(
     NoiseType.BINAURAL_GAMMA to Icons.Default.GraphicEq
 )
 
+private const val NOISE_PREFS = "toolbox_white_noise"
+private const val FADE_OUT_MS = 15_000L
+private val SLEEP_PRESETS = listOf(0, 10, 15, 20, 30, 45, 60, 90)
+
 @Composable
 fun WhiteNoiseScreen(navController: NavController) {
     val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences(NOISE_PREFS, Context.MODE_PRIVATE) }
     val player = remember { NoisePlayer() }
     val binauralPlayer = remember { BinauralPlayer(context) }
-    var type by remember { mutableStateOf(NoiseType.WHITE) }
+    var type by remember {
+        mutableStateOf(
+            runCatching { NoiseType.valueOf(prefs.getString("type", NoiseType.WHITE.name) ?: NoiseType.WHITE.name) }
+                .getOrDefault(NoiseType.WHITE)
+        )
+    }
     var playing by remember { mutableStateOf(false) }
-    var volume by remember { mutableFloatStateOf(0.6f) }
-    var timerMinutes by remember { mutableIntStateOf(0) }
+    var volume by remember { mutableFloatStateOf(prefs.getFloat("volume", 0.6f).coerceIn(0f, 1f)) }
+    var timerMinutes by remember { mutableIntStateOf(prefs.getInt("timer", 0).coerceIn(0, 240)) }
+    var fadeOutEnabled by remember { mutableStateOf(prefs.getBoolean("fade_out", true)) }
     var endAt by remember { mutableLongStateOf(0L) }
     var remainingMinutes by remember { mutableIntStateOf(0) }
+    var customMinutes by remember { mutableStateOf("") }
+    var timerInputError by remember { mutableStateOf<String?>(null) }
+
+    val pulseTransition = rememberInfiniteTransition(label = "noisePulse")
+    val pulse by pulseTransition.animateFloat(
+        initialValue = 0.94f,
+        targetValue = 1.06f,
+        animationSpec = infiniteRepeatable(tween(2200, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "noisePulseScale"
+    )
+
+    LaunchedEffect(type, volume, timerMinutes, fadeOutEnabled) {
+        prefs.edit()
+            .putString("type", type.name)
+            .putFloat("volume", volume)
+            .putInt("timer", timerMinutes)
+            .putBoolean("fade_out", fadeOutEnabled)
+            .apply()
+    }
 
     fun stopPlayback() {
         playing = false
@@ -120,6 +169,43 @@ fun WhiteNoiseScreen(navController: NavController) {
             player.start(target, volume)
             true
         }
+
+    fun applyTimer(minutes: Int) {
+        val safe = minutes.coerceIn(0, 240)
+        timerMinutes = safe
+        timerInputError = null
+        if (playing) {
+            if (safe > 0) {
+                endAt = SystemClock.elapsedRealtime() + safe * 60_000L
+                remainingMinutes = safe
+            } else {
+                endAt = 0L
+                remainingMinutes = 0
+                player.setVolume(volume)
+                binauralPlayer.setVolume(volume)
+            }
+        }
+    }
+
+    fun selectType(item: NoiseType) {
+        if (item == type) return
+        val wasPlaying = playing
+        if (wasPlaying) {
+            player.stop()
+            binauralPlayer.stop()
+        }
+        type = item
+        if (wasPlaying) {
+            if (startType(item)) {
+                player.setVolume(volume)
+                binauralPlayer.setVolume(volume)
+            } else {
+                playing = false
+                endAt = 0L
+                remainingMinutes = 0
+            }
+        }
+    }
 
     fun toggle() {
         if (playing) {
@@ -147,16 +233,28 @@ fun WhiteNoiseScreen(navController: NavController) {
         }
     }
 
-    LaunchedEffect(playing, endAt) {
+    LaunchedEffect(playing, endAt, volume, fadeOutEnabled) {
         if (!playing || endAt <= 0L) return@LaunchedEffect
         while (playing) {
             val leftMillis = endAt - SystemClock.elapsedRealtime()
             remainingMinutes = ((leftMillis + 59_999L) / 60_000L).coerceAtLeast(0L).toInt()
             if (leftMillis <= 0L) {
+                if (fadeOutEnabled) {
+                    player.setVolume(0f)
+                    binauralPlayer.setVolume(0f)
+                }
                 stopPlayback()
                 break
             }
-            delay(500)
+            val fading = fadeOutEnabled && leftMillis <= FADE_OUT_MS
+            val gain = if (fading) {
+                volume * (leftMillis.toFloat() / FADE_OUT_MS.toFloat()).coerceIn(0f, 1f)
+            } else {
+                volume
+            }
+            player.setVolume(gain)
+            binauralPlayer.setVolume(gain)
+            delay(if (fading) 100L else 500L)
         }
     }
 
@@ -175,7 +273,7 @@ fun WhiteNoiseScreen(navController: NavController) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                NativeSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                MochiListCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -183,7 +281,12 @@ fun WhiteNoiseScreen(navController: NavController) {
                     ) {
                         Surface(
                             shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                            modifier = Modifier.graphicsLayer {
+                                val scale = if (playing) pulse else 1f
+                                scaleX = scale
+                                scaleY = scale
+                            }
                         ) {
                             Icon(
                                 noiseIcons[type] ?: Icons.Default.GraphicEq,
@@ -192,11 +295,26 @@ fun WhiteNoiseScreen(navController: NavController) {
                                 tint = MaterialTheme.colorScheme.primary
                             )
                         }
-                        Text(type.label, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                        Text(type.desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        AnimatedContent(
+                            targetState = type,
+                            transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
+                            label = "noiseTypeTransition"
+                        ) { current ->
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(current.label, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                                Text(current.desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
                         if (playing) {
                             Text(
-                                if (endAt > 0) "播放中 · 剩余 $remainingMinutes 分钟" else "播放中 · 不限时",
+                                if (endAt > 0) {
+                                    "播放中 · 剩余 $remainingMinutes 分钟" + if (fadeOutEnabled) " · 结束前渐弱" else ""
+                                } else {
+                                    "播放中 · 不限时"
+                                },
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -210,14 +328,14 @@ fun WhiteNoiseScreen(navController: NavController) {
                 }
             }
             item {
-                NativeSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                MochiListCard(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("音量", fontWeight = FontWeight.SemiBold)
                             Spacer(Modifier.weight(1f))
                             Text("${(volume * 100).toInt()}%", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Slider(
+                        QfSlider(
                             value = volume,
                             onValueChange = {
                                 volume = it
@@ -241,16 +359,7 @@ fun WhiteNoiseScreen(navController: NavController) {
                                     selected = type == item,
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    type = item
-                                    if (playing) {
-                                        player.stop()
-                                        binauralPlayer.stop()
-                                        if (!startType(item)) {
-                                            playing = false
-                                            endAt = 0L
-                                            remainingMinutes = 0
-                                        }
-                                    }
+                                    selectType(item)
                                 }
                             }
                         }
@@ -270,16 +379,7 @@ fun WhiteNoiseScreen(navController: NavController) {
                                     selected = type == item,
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    type = item
-                                    if (playing) {
-                                        player.stop()
-                                        binauralPlayer.stop()
-                                        if (!startType(item)) {
-                                            playing = false
-                                            endAt = 0L
-                                            remainingMinutes = 0
-                                        }
-                                    }
+                                    selectType(item)
                                 }
                             }
                         }
@@ -287,34 +387,91 @@ fun WhiteNoiseScreen(navController: NavController) {
                 }
             }
             item {
-                QfSectionHeader("定时关闭", "到点自动停止，适合睡前")
+                QfSectionHeader("定时关闭", "到点自动停止，适合睡前；可选结束前 15 秒渐弱")
             }
             item {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    listOf(0, 15, 30, 60).forEach { minutes ->
-                        FilterChip(
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    SLEEP_PRESETS.forEach { minutes ->
+                        MochiChip(
+                            label = if (minutes == 0) "不限时" else "$minutes 分钟",
                             selected = timerMinutes == minutes,
-                            onClick = {
-                                timerMinutes = minutes
-                                if (playing) {
-                                    if (minutes > 0) {
-                                        endAt = SystemClock.elapsedRealtime() + minutes * 60_000L
-                                        remainingMinutes = minutes
-                                    } else {
-                                        endAt = 0L
-                                        remainingMinutes = 0
-                                    }
-                                }
-                            },
-                            label = { Text(if (minutes == 0) "不限时" else "$minutes 分钟") },
-                            modifier = Modifier.weight(1f)
+                            onClick = { applyTimer(minutes) },
                         )
                     }
                 }
             }
             item {
+                MochiListCard(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("结束前 15 秒渐弱", fontWeight = FontWeight.SemiBold)
+                            Text(
+                                "倒计时最后 15 秒平滑降低音量，避免突然静音",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(checked = fadeOutEnabled, onCheckedChange = { fadeOutEnabled = it })
+                    }
+                }
+            }
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    MochiTextField(
+                        value = customMinutes,
+                        onValueChange = {
+                            customMinutes = it.filter(Char::isDigit).take(3)
+                            timerInputError = null
+                        },
+                        modifier = Modifier.weight(1f),
+                        placeholder = "自定义分钟",
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                    )
+                    Button(
+                        onClick = {
+                            val value = customMinutes.toIntOrNull()
+                            if (value == null || value !in 1..240) {
+                                timerInputError = "请输入 1–240 分钟"
+                            } else {
+                                applyTimer(value)
+                                customMinutes = ""
+                            }
+                        },
+                        modifier = Modifier.height(56.dp)
+                    ) { Text("设置") }
+                }
+                if (timerMinutes > 0 && timerMinutes !in SLEEP_PRESETS) {
+                    Text(
+                        "当前自定义定时：$timerMinutes 分钟",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
+                timerInputError?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
+            }
+            item {
                 Text(
-                    "实时噪音通过 AudioTrack 生成；双耳节拍播放 Moodist 的 5 段 WAV，需耳机才能听到差频。锁屏后是否继续取决于系统对后台音频的策略，当前版本离开本页会停止。双耳节拍不是医疗手段，不适请立即停止。",
+                    "实时噪音通过 AudioTrack 生成；双耳节拍播放内置的 5 段音频，需耳机才能听到差频。定时结束前可平滑渐弱；锁屏后是否继续取决于系统对后台音频的策略，当前版本离开本页会停止。双耳节拍不是医疗手段，不适请立即停止。",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -326,7 +483,7 @@ fun WhiteNoiseScreen(navController: NavController) {
 @Composable
 private fun NoiseCard(item: NoiseType, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val accent = MaterialTheme.colorScheme.primary
-    NativeSurfaceCard(modifier = modifier.qfClickable(onClick)) {
+    MochiListCard(modifier = modifier.qfClickable(onClick)) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(13.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -467,7 +624,7 @@ private class NoisePlayer {
 
 
 /**
- * 双耳节拍播放器：读取 APK 内置的 Moodist WAV，循环播放。
+ * 双耳节拍播放器：读取 APK 内置 WAV，循环播放。
  * 与实时合成 NoisePlayer 分开，避免把音频文件路径塞进 AudioTrack 生成分支。
  */
 private class BinauralPlayer(private val context: Context) {

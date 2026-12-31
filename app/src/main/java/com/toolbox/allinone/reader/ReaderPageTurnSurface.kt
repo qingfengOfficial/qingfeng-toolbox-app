@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import io.legado.app.feature.reader.core.model.ReaderPage
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -70,7 +72,10 @@ internal fun ReaderPageTurnSurface(
     var skipNextAnimation by remember { mutableStateOf(false) }
 
     // 跟手拖拽位移（负值 = 下一页，正值 = 上一页）。
+    // 手指事件按累计值同步推进，snapTo 协程只保留最新一条，避免高刷屏拖动时堆积协程。
     val dragOffset = remember { Animatable(0f) }
+    val dragJobHolder = remember { arrayOfNulls<Job>(1) }
+    var dragAccumulated by remember { mutableFloatStateOf(0f) }
     var dragging by remember { mutableStateOf(false) }
     var dragForward by remember { mutableStateOf(true) }
 
@@ -107,30 +112,37 @@ internal fun ReaderPageTurnSurface(
                 if (!dragEnabled) return@pointerInput
                 detectHorizontalDragGestures(
                     onDragStart = {
-                        scope.launch { dragOffset.snapTo(0f) }
+                        dragAccumulated = 0f
+                        dragJobHolder[0]?.cancel()
+                        dragJobHolder[0] = scope.launch { dragOffset.snapTo(0f) }
                     },
                     onHorizontalDrag = { change, amount ->
                         change.consume()
                         val forwardDrag = amount < 0f
                         if (!canTurnNow(forwardDrag)) {
                             // 章首/章末没有可去的页面时不跟手，避免空白页闪动。
-                            scope.launch { dragOffset.snapTo(0f) }
+                            dragAccumulated = 0f
+                            dragJobHolder[0]?.cancel()
+                            dragJobHolder[0] = scope.launch { dragOffset.snapTo(0f) }
                         } else {
                             dragForward = forwardDrag
                             if (!dragging) dragging = true
-                            scope.launch {
-                                val next = (dragOffset.value + amount).coerceIn(-widthPx, widthPx)
-                                dragOffset.snapTo(next)
-                            }
+                            dragAccumulated = (dragAccumulated + amount).coerceIn(-widthPx, widthPx)
+                            val next = dragAccumulated
+                            dragJobHolder[0]?.cancel()
+                            dragJobHolder[0] = scope.launch { dragOffset.snapTo(next) }
                         }
                     },
                     onDragEnd = {
                         if (dragging) {
-                            val settled = dragOffset.value
+                            val settled = dragAccumulated.coerceIn(-widthPx, widthPx)
                             val commit = ReaderPageTurnGeometry.shouldCommit(settled, widthPx)
+                            dragJobHolder[0]?.cancel()
                             scope.launch {
+                                dragOffset.snapTo(settled)
                                 if (!commit) {
                                     dragOffset.animateTo(0f, tween(160))
+                                    dragAccumulated = 0f
                                     dragging = false
                                     return@launch
                                 }
@@ -144,12 +156,15 @@ internal fun ReaderPageTurnSurface(
                                 dragging = false
                                 onTurnNow(settled < 0f)
                                 dragOffset.snapTo(0f)
+                                dragAccumulated = 0f
                                 delay(120)
                                 if (latestIndex == fromIndex) skipNextAnimation = false
                             }
                         }
                     },
                     onDragCancel = {
+                        dragJobHolder[0]?.cancel()
+                        dragAccumulated = 0f
                         scope.launch {
                             dragOffset.animateTo(0f, tween(160))
                             dragging = false

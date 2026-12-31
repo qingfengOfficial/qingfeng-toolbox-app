@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -32,14 +33,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Key
-import androidx.compose.material.icons.filled.LibraryMusic
-import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
@@ -48,15 +46,14 @@ import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.AlertDialog
 import com.toolbox.allinone.ui.theme.QfButton as Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Checkbox
+import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
+import com.toolbox.allinone.ui.theme.QfCheckbox as Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
@@ -89,6 +86,8 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import ui.feice.mochi.basic.MochiTextField
+
 
 private const val MUSIC_DESKTOP_USER_AGENT_FALLBACK =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
@@ -116,6 +115,38 @@ fun MusicAccountCenterSheet(
     val scope = rememberCoroutineScope()
     val player = remember { MusicPlaybackController(context, container.media) }
     var refreshTick by remember { mutableIntStateOf(0) }
+    var profileRefreshTick by remember { mutableIntStateOf(0) }
+    var profiles by remember { mutableStateOf<Map<MusicAccountPlatform, MusicAccountProfile>>(emptyMap()) }
+    val loggedInMap = remember(refreshTick) {
+        MusicAccountPlatform.entries.associateWith { MusicAccountRepository.isLoggedIn(context, it) }
+    }
+    val loggedPlatforms = remember(loggedInMap) {
+        MusicAccountPlatform.entries.filter { loggedInMap[it] == true }
+    }
+    LaunchedEffect(refreshTick, profileRefreshTick) {
+        // 先展示本机缓存，再后台刷新已登录平台的头像/昵称/会员标识；网络失败不阻塞账号列表。
+        profiles = MusicAccountPlatform.entries.mapNotNull { platform ->
+            if (loggedInMap[platform] != true) null
+            else MusicAccountRepository.cachedProfile(context, platform)?.let { platform to it }
+        }.toMap()
+        val targets = loggedPlatforms
+        if (targets.isNotEmpty()) {
+            val refreshed = coroutineScope {
+                targets.map { platform ->
+                    async {
+                        val profile = if (profileRefreshTick > 0) {
+                            MusicAccountRepository.forceRefreshProfile(context, platform)
+                        } else {
+                            MusicAccountRepository.refreshProfile(context, platform)
+                        }
+                        platform to profile
+                    }
+                }.awaitAll()
+            }
+            val latest = refreshed.mapNotNull { (platform, profile) -> profile?.let { platform to it } }.toMap()
+            if (latest.isNotEmpty()) profiles = profiles + latest
+        }
+    }
     // Ignore outdated list requests when the user switches platforms/playlists quickly.
     var accountLoadGeneration by remember { mutableIntStateOf(0) }
     var loginTarget by remember { mutableStateOf<MusicAccountPlatform?>(null) }
@@ -132,33 +163,13 @@ fun MusicAccountCenterSheet(
     var error by remember { mutableStateOf<String?>(null) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
     var showBridgeInfo by remember { mutableStateOf(false) }
+    var showAccountTools by remember { mutableStateOf(false) }
     var selectionMode by remember { mutableStateOf(false) }
     var selectedTrackKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
     var downloadDialogTracks by remember { mutableStateOf<List<MusicAccountTrack>>(emptyList()) }
     var downloadQuality by remember { mutableStateOf("320k") }
+    var downloadAlsoLyric by remember { mutableStateOf(false) }
     var batchDownloading by remember { mutableStateOf(false) }
-    val downloadPrefs = remember { context.getSharedPreferences("music_download", Context.MODE_PRIVATE) }
-    val savedDirUri = remember { downloadPrefs.getString("dir_uri", null) }
-    var downloadDirUri by remember { mutableStateOf(savedDirUri?.let { runCatching { Uri.parse(it) }.getOrNull() }) }
-    var downloadDirName by remember { mutableStateOf(downloadPrefs.getString("dir_name", null) ?: "未选择文件夹") }
-    val chooseDownloadDir = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) {
-            val permissionSaved = runCatching {
-                context.contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-                )
-            }.isSuccess
-            if (permissionSaved) {
-                downloadDirUri = uri
-                downloadDirName = runCatching { androidx.documentfile.provider.DocumentFile.fromTreeUri(context, uri)?.name }
-                    .getOrNull()?.takeIf { it.isNotBlank() } ?: uri.lastPathSegment?.substringAfterLast(':') ?: "已选择文件夹"
-                downloadPrefs.edit().putString("dir_uri", uri.toString()).putString("dir_name", downloadDirName).apply()
-            } else {
-                statusMessage = "未能保存文件夹授权，请重新选择一个可写文件夹。"
-            }
-        }
-    }
 
     fun clearListState() {
         accountLoadGeneration++
@@ -238,16 +249,15 @@ fun MusicAccountCenterSheet(
     fun playTrack(track: MusicAccountTrack) {
         scope.launch {
             statusMessage = "正在匹配并准备播放《${track.title}》…"
-            val nativeId = track.id.toLongOrNull()
+            val nativeSong = MusicApiClient.rememberAccountTrack(context, track)
             val candidateList: List<OnlineSong>
             val targetSong: OnlineSong
-            if (track.platformId == "netease" && nativeId != null && nativeId > 0L) {
-                candidateList = tracks.mapNotNull { item ->
-                    val id = item.id.toLongOrNull()?.takeIf { it > 0L } ?: return@mapNotNull null
-                    OnlineSong(id, item.title, item.artist, item.album, item.durationMs, item.coverUrl, null, platformTag = "网易云")
-                }
-                targetSong = candidateList.firstOrNull { it.id == nativeId }
-                    ?: OnlineSong(nativeId, track.title, track.artist, track.album, track.durationMs, track.coverUrl, null, platformTag = "网易云")
+            if (nativeSong != null) {
+                // 网易云 / QQ 使用账号歌单里的原生歌曲 ID 直接取链，避免被二次搜索改写成匿名其它平台结果。
+                targetSong = nativeSong
+                candidateList = tracks.mapNotNull { MusicApiClient.rememberAccountTrack(context, it) }
+                    .distinctBy { it.id }
+                    .ifEmpty { listOf(nativeSong) }
             } else {
                 val query = listOf(track.title, track.artist).filter { it.isNotBlank() }.joinToString(" ")
                 val matches = try {
@@ -298,18 +308,8 @@ fun MusicAccountCenterSheet(
     }
 
     suspend fun resolveTrackForDownload(track: MusicAccountTrack, platform: MusicAccountPlatform): OnlineSong? {
-        if (platform == MusicAccountPlatform.NETEASE) {
-            val nativeId = track.id.toLongOrNull()?.takeIf { it > 0L } ?: return null
-            return OnlineSong(
-                id = nativeId,
-                title = track.title,
-                artist = track.artist,
-                album = track.album,
-                durationMs = track.durationMs,
-                coverUrl = track.coverUrl,
-                songUrl = null,
-                platformTag = "网易云",
-            )
+        if (platform == MusicAccountPlatform.NETEASE || platform == MusicAccountPlatform.QQ) {
+            MusicApiClient.rememberAccountTrack(context, track)?.let { return it }
         }
         val query = listOf(track.title, track.artist).filter { it.isNotBlank() }.joinToString(" ")
         if (query.isBlank()) return null
@@ -341,7 +341,7 @@ fun MusicAccountCenterSheet(
         )
     }
 
-    fun downloadAccountTracks(items: List<MusicAccountTrack>, quality: String, directoryUri: Uri) {
+    fun downloadAccountTracks(items: List<MusicAccountTrack>, quality: String, alsoLyric: Boolean) {
         val platform = activePlatform
         if (platform == null || batchDownloading) return
         val targets = items.distinctBy(::trackSelectionKey)
@@ -378,12 +378,12 @@ fun MusicAccountCenterSheet(
                             error = "没有匹配到可用音源，请检查搜索音源或平台曲目标题。",
                             album = track.album,
                             coverUrl = track.coverUrl,
-                            targetDirUri = directoryUri.toString(),
+                            targetDirUri = null,
                         )
                     } else if (!resolvedIds.add(resolved.id)) {
                         skipped++
                     } else {
-                        when (MusicPlaylistDownload.download(context, resolved, quality, directoryUri).status) {
+                        when (MusicPlaylistDownload.download(context, resolved, quality, directoryUri = null, alsoLyric = alsoLyric).status) {
                             MusicPlaylistDownload.Status.COMPLETED -> completed++
                             MusicPlaylistDownload.Status.ALREADY_RUNNING -> skipped++
                             MusicPlaylistDownload.Status.FAILED -> {
@@ -414,13 +414,12 @@ fun MusicAccountCenterSheet(
         scope.launch {
             loading = true
             error = null
-            statusMessage = if (platform == MusicAccountPlatform.NETEASE) "正在准备完整歌单队列…" else "正在匹配歌单歌曲并准备播放队列（最多前 20 首）…"
+            statusMessage = if (platform == MusicAccountPlatform.NETEASE || platform == MusicAccountPlatform.QQ) "正在准备完整歌单队列…" else "正在匹配歌单歌曲并准备播放队列（最多前 20 首）…"
             try {
-                val queue: List<OnlineSong> = if (platform == MusicAccountPlatform.NETEASE) {
-                    sourceTracks.mapNotNull { item ->
-                        val id = item.id.toLongOrNull()?.takeIf { it > 0L } ?: return@mapNotNull null
-                        OnlineSong(id, item.title, item.artist, item.album, item.durationMs, item.coverUrl, null, platformTag = "网易云")
-                    }.distinctBy { it.id }
+                val nativeQueue = sourceTracks.mapNotNull { MusicApiClient.rememberAccountTrack(context, it) }
+                    .distinctBy { it.id }
+                val queue: List<OnlineSong> = if (nativeQueue.isNotEmpty()) {
+                    nativeQueue
                 } else {
                     val candidates = sourceTracks.take(20)
                     val semaphore = Semaphore(3)
@@ -458,7 +457,7 @@ fun MusicAccountCenterSheet(
                 if (started == null) {
                     statusMessage = "歌单已加载，但当前音源未能取得可播放地址。"
                 } else {
-                    statusMessage = if (platform == MusicAccountPlatform.NETEASE) "已开始播放歌单。" else "已开始播放，已匹配 ${queue.size} 首歌曲。"
+                    statusMessage = if (platform == MusicAccountPlatform.NETEASE || platform == MusicAccountPlatform.QQ) "已开始播放歌单（${queue.size} 首）。" else "已开始播放，已匹配 ${queue.size} 首歌曲。"
                     navController.navigate(MediaPlayerRoute.create(android.net.Uri.parse(started.url))) { launchSingleTop = true }
                 }
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
@@ -478,78 +477,64 @@ fun MusicAccountCenterSheet(
         Column(
             Modifier.fillMaxWidth().heightIn(max = 760.dp)
                 .verticalScroll(rememberScrollState())
+                .imePadding()
                 .padding(horizontal = 18.dp).padding(bottom = 36.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(44.dp).clip(RoundedCornerShape(15.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.LibraryMusic, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(25.dp))
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("平台账号与歌单", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text("登录自己的账号，读取个人歌单与收藏", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                if (activePlatform != null) {
-                    IconButton(onClick = { activePlatform?.let(::loadPlaylists) }) { Icon(Icons.Default.Refresh, "刷新歌单") }
-                }
-            }
-
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.24f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Security, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(7.dp))
-                        Text("账号凭据保护", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleSmall)
-                    }
-                    Text("登录 Cookie 使用 Android Keystore 的 AES-GCM 加密后保存在本机。退出登录会删除本应用保存的会话并清理内嵌页面的该平台 Cookie；不会把账号密码交给清风工具箱。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-
             if (activePlatform == null) {
-                Text("选择音乐平台", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                MusicAccountPlatform.entries.forEach { platform ->
-                    val loggedIn = remember(refreshTick, platform) { MusicAccountRepository.isLoggedIn(context, platform) }
-                    Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        border = BorderStroke(1.dp, if (loggedIn) MaterialTheme.colorScheme.primary.copy(alpha = 0.28f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(42.dp).clip(RoundedCornerShape(13.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
-                                Icon(if (loggedIn) Icons.Default.CheckCircle else Icons.Default.MusicNote, null, tint = if (loggedIn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(23.dp))
-                            }
-                            Spacer(Modifier.width(11.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(platform.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                                Text(if (loggedIn) "已保存登录态 · ${platform.hint}" else platform.hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            }
-                            if (loggedIn) {
-                                TextButton(onClick = { loadPlaylists(platform) }) { Text("歌单") }
-                                IconButton(onClick = {
-                                    MusicAccountRepository.logout(context, platform)
-                                    clearProviderWebCookies(platform)
-                                    refreshTick++
-                                    if (activePlatform == platform) clearListState()
-                                }) { Icon(Icons.Default.Logout, "退出登录", tint = MaterialTheme.colorScheme.error) }
-                            } else {
-                                Button(onClick = { loginError = null; loginTarget = platform; webView = null }) { Text("登录") }
-                            }
-                        }
+                MusicAccountOverviewContent(
+                    loggedInPlatforms = loggedPlatforms,
+                    profiles = profiles,
+                    statusMessage = statusMessage,
+                    onOpenPlaylists = { loadPlaylists(it) },
+                    onLogin = { platform ->
+                        loginError = null
+                        loginTarget = platform
+                        webView = null
+                    },
+                    onLogout = { platform ->
+                        MusicAccountRepository.logout(context, platform)
+                        clearProviderWebCookies(platform)
+                        MusicUrlCache.clear(context)
+                        profiles = profiles - platform
+                        refreshTick++
+                        if (activePlatform == platform) clearListState()
+                    },
+                    onRefreshProfiles = { profileRefreshTick++ },
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                    TextButton(onClick = { showAccountTools = true }) {
+                        Text(MusicAccountText.TITLE + " · " + MusicAccountText.VERIFY + " / " + MusicAccountText.METHOD_COOKIE)
                     }
                 }
             } else {
+                val activeProfile = activePlatform?.let { profiles[it] }
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     IconButton(onClick = { clearListState() }) { Icon(Icons.Default.ArrowBack, "返回平台列表") }
+                    activePlatform?.let { platform ->
+                        MusicAccountBrandAvatar(platform, activeProfile, loggedIn = true, size = 36.dp)
+                        Spacer(Modifier.width(9.dp))
+                    }
                     Column(Modifier.weight(1f)) {
-                        Text(selectedPlaylist?.name ?: "${activePlatform?.title.orEmpty()} · 我的歌单", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(if (selectedPlaylist == null) "${playlists.size} 个歌单" else "${tracks.size} 首歌曲", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                selectedPlaylist?.name ?: "${activePlatform?.title.orEmpty()} · 我的歌单",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                            if (activeProfile?.vip == true) MusicAccountVipChip(activeProfile.vipLabel.ifBlank { "会员" })
+                        }
+                        Text(
+                            buildString {
+                                if (activeProfile?.nickname?.isNotBlank() == true) append(activeProfile.nickname).append(" · ")
+                                append(if (selectedPlaylist == null) "${playlists.size} 个歌单" else "${tracks.size} 首歌曲")
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                     IconButton(onClick = { if (selectedPlaylist == null) activePlatform?.let(::loadPlaylists) else selectedPlaylist?.let(::loadTracks) }) { Icon(Icons.Default.Refresh, "刷新") }
                 }
@@ -588,13 +573,13 @@ fun MusicAccountCenterSheet(
                                 Text("一键下载")
                             }
                         }
-                        OutlinedTextField(
+                        MochiTextField(
                             value = trackFilter,
                             onValueChange = { trackFilter = it; selectedTrackKeys = emptySet() },
                             modifier = Modifier.fillMaxWidth(),
+                            placeholder = "搜索歌名、歌手或专辑",
                             singleLine = true,
-                            leadingIcon = { Icon(Icons.Default.Search, null) },
-                            placeholder = { Text("搜索歌名、歌手或专辑") },
+                            leading = { Icon(Icons.Default.Search, null) },
                         )
                         val visibleTracks = tracks.filter { item ->
                             val query = trackFilter.trim()
@@ -678,6 +663,13 @@ fun MusicAccountCenterSheet(
                 )
             }
         }
+    }
+
+    if (showAccountTools) {
+        MusicAccountSheet(
+            onDismiss = { showAccountTools = false },
+            onChanged = { refreshTick++; profileRefreshTick++ },
+        )
     }
 
     loginTarget?.let { platform ->
@@ -770,9 +762,23 @@ fun MusicAccountCenterSheet(
                             } else {
                                 MusicAccountRepository.saveCookies(context, platform, cookies)
                                     .onSuccess {
+                                        MusicUrlCache.clear(context)
                                         refreshTick++
                                         statusMessage = "${platform.title}登录态已加密保存。"
                                         closeLoginPage()
+                                        scope.launch {
+                                            val profile = MusicAccountRepository.forceRefreshProfile(context, platform)
+                                            if (profile != null) {
+                                                profiles = profiles + (platform to profile)
+                                                statusMessage = buildString {
+                                                    append("${platform.title}登录态已加密保存")
+                                                    if (profile.vip && profile.vipLabel.isNotBlank()) {
+                                                        append(" · ${profile.vipLabel} 已识别")
+                                                    }
+                                                    append("。")
+                                                }
+                                            }
+                                        }
                                     }
                                     .onFailure { loginError = it.message ?: "保存登录态失败" }
                             }
@@ -787,7 +793,7 @@ fun MusicAccountCenterSheet(
         AlertDialog(
             onDismissRequest = { showBridgeInfo = false },
             title = { Text("多平台歌单接口") },
-            text = { Text("QQ、酷我、酷狗和汽水音乐的个人歌单读取接口并不统一。本应用通过兼容桥接 API 读取这些平台：支持 /api/v1/playlist/user?source=平台标识 与 /api/v1/playlist/detail?source=平台标识&id=歌单ID 形式。请仅填写你信任的 HTTPS 自建服务；桥接服务会收到你所选平台的 Cookie。未配置时不会把登录凭据发送给第三方。", style = MaterialTheme.typography.bodyMedium) },
+            text = { Text("网易云、QQ 音乐、酷狗音乐、汽水音乐与 B 站音频已内置个人歌单适配（平台接口若调整可能暂时失效）；酷我音乐个人歌单目前需可选的兼容桥接 API：支持 /api/v1/playlist/user?source=平台标识 与 /api/v1/playlist/detail?source=平台标识&id=歌单ID 形式。请仅填写你信任的 HTTPS 自建服务；桥接服务会收到你所选平台的 Cookie。未配置时不会把登录凭据发送给第三方。", style = MaterialTheme.typography.bodyMedium) },
             confirmButton = { TextButton(onClick = { showBridgeInfo = false }) { Text("知道了") } },
         )
     }
@@ -795,48 +801,26 @@ fun MusicAccountCenterSheet(
     if (downloadDialogTracks.isNotEmpty()) {
         val targets = downloadDialogTracks
         val isBatch = targets.size > 1
-        AlertDialog(
-            onDismissRequest = { downloadDialogTracks = emptyList() },
-            title = { Text(if (isBatch) "批量下载 ${targets.size} 首歌曲" else "下载《${targets.first().title}》") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    if (isBatch) Text("歌曲将逐首匹配当前音源并顺序下载。非网易云平台需要搜索匹配，个别歌曲可能因无可用音源而跳过。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("选择音质", style = MaterialTheme.typography.labelLarge)
-                    listOf("128k", "320k", "flac").forEach { quality ->
-                        Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { downloadQuality = quality }.padding(horizontal = 10.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            androidx.compose.material3.RadioButton(selected = downloadQuality == quality, onClick = { downloadQuality = quality })
-                            Spacer(Modifier.width(7.dp))
-                            Text(quality)
-                        }
-                    }
-                    Text("保存位置", style = MaterialTheme.typography.labelLarge)
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { chooseDownloadDir.launch(null) }.padding(10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(Icons.Default.FolderOpen, null, tint = MaterialTheme.colorScheme.primary)
-                        Spacer(Modifier.width(8.dp))
-                        Text(downloadDirName, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
-                        Icon(Icons.Default.KeyboardArrowRight, "选择文件夹")
-                    }
-                    if (downloadDirUri == null) Text("请先选择可写入的文件夹。", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
-                }
+        MusicDownloadDialog(
+            title = if (isBatch) "批量下载 ${targets.size} 首歌曲" else "下载《${targets.first().title}》",
+            subtitle = if (isBatch) {
+                "逐首匹配当前音源并顺序下载"
+            } else {
+                listOf(targets.first().artist, targets.first().album).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "账号歌单歌曲" }
             },
-            confirmButton = {
-                TextButton(
-                    enabled = downloadDirUri != null && !batchDownloading,
-                    onClick = {
-                        val chosenTracks = downloadDialogTracks.toList()
-                        val directory = downloadDirUri
-                        downloadDialogTracks = emptyList()
-                        if (directory != null) downloadAccountTracks(chosenTracks, downloadQuality, directory)
-                    },
-                ) { Text(if (isBatch) "开始批量下载" else "开始下载") }
+            initialQuality = downloadQuality,
+            note = if (isBatch) "非网易云平台需要搜索匹配，个别歌曲可能因无可用音源而跳过。" else null,
+            batchCount = targets.size,
+            busy = batchDownloading,
+            initialLyric = downloadAlsoLyric,
+            onDismiss = { if (!batchDownloading) downloadDialogTracks = emptyList() },
+            onConfirm = { quality, alsoLyric ->
+                val chosenTracks = downloadDialogTracks.toList()
+                downloadQuality = quality
+                downloadAlsoLyric = alsoLyric
+                downloadDialogTracks = emptyList()
+                downloadAccountTracks(chosenTracks, quality, alsoLyric)
             },
-            dismissButton = { TextButton(onClick = { downloadDialogTracks = emptyList() }) { Text("取消") } },
         )
     }
 }
@@ -855,8 +839,14 @@ private fun HorizontalAccountBridgeSettings(
                 Spacer(Modifier.width(7.dp))
                 Text("多平台歌单桥接（可选）", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             }
-            Text("网易云与 B 站音频有内置读取适配；QQ / 酷我 / 酷狗 / 汽水需一个支持这些平台个人歌单的兼容 API。桥接地址默认留空，不会自动上传登录态。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            OutlinedTextField(value = value, onValueChange = onValueChange, modifier = Modifier.fillMaxWidth(), label = { Text("桥接 API 地址（HTTPS）") }, placeholder = { Text("https://你的可信服务") }, singleLine = true)
+            Text("网易云、QQ 音乐、酷狗音乐、汽水音乐、B 站音频已内置个人歌单读取；酷我音乐及平台接口临时变化时可用兼容桥接兜底。桥接地址默认留空，不会自动上传登录态。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            MochiTextField(
+                value = value,
+                onValueChange = onValueChange,
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = "https://你的可信服务",
+                singleLine = true,
+            )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onSave, enabled = MusicAccountRepository.isTrustedBridgeAddress(value)) { Text("保存地址") }
                 if (saved) Text("已保存", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)

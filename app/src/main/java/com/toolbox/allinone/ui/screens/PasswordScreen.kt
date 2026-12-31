@@ -30,9 +30,15 @@ import kotlin.math.pow
 import com.toolbox.allinone.ui.theme.QfButton as Button
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
-import com.toolbox.allinone.ui.theme.QfFilterChip as FilterChip
 import com.toolbox.allinone.ui.theme.QfSwitch as Switch
 import com.toolbox.allinone.ui.theme.QfSlider as Slider
+import com.toolbox.allinone.ui.theme.QfSwitch
+import com.toolbox.allinone.ui.theme.QfSlider
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.basic.MochiTextField
+import com.toolbox.allinone.ui.theme.QfLinearProgressIndicator as LinearProgressIndicator
+
+
 
 private const val PASSWORD_PREFS = "password_generator_prefs"
 private const val PASSWORD_HISTORY_KEY = "history"
@@ -175,16 +181,17 @@ fun PasswordScreen(navController: NavController) {
                                 fontWeight = FontWeight.SemiBold
                             )
                             Spacer(Modifier.weight(1f))
-                            AssistChip(
+                            MochiChip(
+                                label = if (visible) "隐藏" else "显示",
+                                selected = false,
                                 onClick = { visible = !visible },
-                                label = { Text(if (visible) "隐藏" else "显示") },
                                 leadingIcon = {
                                     Icon(
                                         if (visible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
                                         null,
                                         Modifier.size(16.dp)
                                     )
-                                }
+                                },
                             )
                         }
                         Spacer(Modifier.height(10.dp))
@@ -263,25 +270,25 @@ fun PasswordScreen(navController: NavController) {
                         when (mode) {
                             1 -> {
                                 Text("短语词数：${wordCount.toInt()}", style = MaterialTheme.typography.bodySmall)
-                                Slider(
+                                QfSlider(
                                     value = wordCount,
                                     onValueChange = { wordCount = it },
                                     valueRange = 3f..8f,
                                     steps = 4
                                 )
-                                OutlinedTextField(
+                                MochiTextField(
                                     value = separator,
                                     onValueChange = { separator = it.take(3) },
-                                    label = { Text("分隔符") },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    placeholder = "分隔符",
                                     singleLine = true,
-                                    modifier = Modifier.fillMaxWidth()
                                 )
                                 SwitchRow("单词首字母大写", capitalizeWords) { capitalizeWords = it }
                                 SwitchRow("末尾追加随机数字", appendNumber) { appendNumber = it }
                             }
                             2 -> {
                                 Text("PIN 长度：${pinLength.toInt()}", style = MaterialTheme.typography.bodySmall)
-                                Slider(
+                                QfSlider(
                                     value = pinLength,
                                     onValueChange = { pinLength = it },
                                     valueRange = 4f..12f,
@@ -291,7 +298,7 @@ fun PasswordScreen(navController: NavController) {
                             }
                             else -> {
                                 Text("长度：${length.toInt()}", style = MaterialTheme.typography.bodySmall)
-                                Slider(
+                                QfSlider(
                                     value = length,
                                     onValueChange = { length = it },
                                     valueRange = 6f..64f,
@@ -302,11 +309,11 @@ fun PasswordScreen(navController: NavController) {
                                         Triple("大写", useUpper, { value: Boolean -> useUpper = value }),
                                         Triple("小写", useLower, { value: Boolean -> useLower = value }),
                                     ).forEach { (label, checked, setter) ->
-                                        FilterChip(
+                                        MochiChip(
+                                            label = label,
                                             selected = checked,
                                             onClick = { setter(!checked) },
-                                            label = { Text(label) },
-                                            modifier = Modifier.weight(1f)
+                                            modifier = Modifier.weight(1f),
                                         )
                                     }
                                 }
@@ -315,11 +322,11 @@ fun PasswordScreen(navController: NavController) {
                                         Triple("数字", useDigits, { value: Boolean -> useDigits = value }),
                                         Triple("符号", useSymbols, { value: Boolean -> useSymbols = value }),
                                     ).forEach { (label, checked, setter) ->
-                                        FilterChip(
+                                        MochiChip(
+                                            label = label,
                                             selected = checked,
                                             onClick = { setter(!checked) },
-                                            label = { Text(label) },
-                                            modifier = Modifier.weight(1f)
+                                            modifier = Modifier.weight(1f),
                                         )
                                     }
                                 }
@@ -444,7 +451,7 @@ private fun SwitchRow(title: String, checked: Boolean, onChange: (Boolean) -> Un
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(title, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = onChange)
+        QfSwitch(checked = checked, onCheckedChange = onChange)
     }
 }
 

@@ -1,5 +1,7 @@
 package com.toolbox.allinone.media
 
+import com.toolbox.allinone.ui.theme.QfWavyLoadingProgress
+import com.toolbox.allinone.ui.theme.QfWavyProgress
 import android.app.DownloadManager
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -30,12 +32,11 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import com.toolbox.allinone.ui.theme.QfButton as Button
-import com.toolbox.allinone.ui.theme.QfFilterChip as FilterChip
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
+import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import com.toolbox.allinone.ui.theme.QfLinearProgressIndicator as LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -58,6 +59,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import org.json.JSONObject
+import ui.feice.mochi.basic.MochiChip
+
 
 internal data class VideoDownloadTask(
     val downloadId: Long,
@@ -501,20 +504,20 @@ internal fun VideoDownloadQueueSection(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    FilterChip(
+                    MochiChip(
+                        label = "最新",
                         selected = sortMode == DownloadSort.NEWEST,
                         onClick = { sortMode = DownloadSort.NEWEST },
-                        label = { Text("最新") },
                     )
-                    FilterChip(
+                    MochiChip(
+                        label = "最大",
                         selected = sortMode == DownloadSort.LARGEST,
                         onClick = { sortMode = DownloadSort.LARGEST },
-                        label = { Text("最大") },
                     )
-                    FilterChip(
+                    MochiChip(
+                        label = "状态",
                         selected = sortMode == DownloadSort.STATUS,
                         onClick = { sortMode = DownloadSort.STATUS },
-                        label = { Text("状态") },
                     )
                     if (finishedCount > 0) {
                         TextButton(onClick = { showClearConfirm = true }) {
@@ -525,7 +528,7 @@ internal fun VideoDownloadQueueSection(
             }
             if (tasks.isEmpty()) {
                 Text(
-                    "支持 MP4、MKV、MOV、WebM、AVI、TS 单文件直链，以及 HLS/DASH 清单；单文件保存到 Movies/清风影厅，HLS/DASH 缓存在应用私有空间，可直接在队列播放。",
+                    "支持 MP4、MKV、MOV、WebM、AVI、TS 单文件直链，以及 HLS/DASH 清单；单文件保存到 Download/清风工具箱/video，HLS/DASH 缓存在应用私有空间，可直接在队列播放。",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -577,14 +580,14 @@ internal fun VideoDownloadQueueSection(
                             if (task.state == VideoDownloadTask.STATE_RUNNING || task.state == VideoDownloadTask.STATE_PENDING || task.state == VideoDownloadTask.STATE_PAUSED) {
                                 val progress = if (task.totalBytes > 0L) (task.bytesDownloaded.toFloat() / task.totalBytes.toFloat()).coerceIn(0f, 1f) else null
                                 if (progress != null) {
-                                    LinearProgressIndicator(
-                                        progress = progress,
-                                        modifier = Modifier.fillMaxWidth().height(4.dp),
+                                    QfWavyProgress(
+                                        progress = { progress },
+                                        modifier = Modifier.fillMaxWidth().height(14.dp),
                                         color = MaterialTheme.colorScheme.primary,
                                         trackColor = MaterialTheme.colorScheme.surfaceVariant,
                                     )
                                 } else {
-                                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth().height(4.dp))
+                                    QfWavyLoadingProgress(modifier = Modifier.fillMaxWidth().height(14.dp))
                                 }
                             }
                             if (task.error.isNotBlank()) {
@@ -696,7 +699,7 @@ internal fun VideoDownloadQueueSection(
             title = { Text("清理已完成/失败任务？") },
             text = {
                 Text(
-                    "将移除 $finishedCount 条记录。HLS/DASH 缓存会被删除；单文件不会删除 Movies/清风影厅中的文件。"
+                    "将移除 $finishedCount 条记录。HLS/DASH 缓存会被删除；单文件不会删除 Download/清风工具箱/video 中的文件。"
                 )
             },
             confirmButton = {

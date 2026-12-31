@@ -3,10 +3,10 @@ package com.toolbox.allinone.media
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
-import android.os.Environment
 import android.os.SystemClock
 import android.provider.MediaStore
 import android.util.Log
+import com.toolbox.allinone.core.storage.AppStorage
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -16,15 +16,14 @@ import java.util.concurrent.atomic.AtomicLong
 
 /**
  * 音乐模块运行日志收集器。
- * 内存环形缓冲 + 私有文件 + Download/清风工具箱/logs 持久化。
+ * 内存环形缓冲 + 私有文件 + Download/清风工具箱/log 持久化。
  * 所有输出统一脱敏；支持跨 resolver/runtime/JS bridge 的 Trace ID 关联。
  */
 object MusicLog {
     private const val TAG = "QFMUSIC"
     private const val MAX_MEMORY = 400
     private const val MAX_FILE_BYTES = 512 * 1024L
-    private const val ROOT_DIR = "清风工具箱"
-    private const val LOG_SUBDIR = "logs"
+    private const val LOG_SUBDIR = AppStorage.LOG
     private const val FILE_NAME = "music_log.txt"
 
     data class Entry(val time: String, val level: String, val tag: String, val msg: String)
@@ -55,7 +54,7 @@ object MusicLog {
     @Volatile private var privateFile: File? = null
     @Volatile private var publicUri: Uri? = null
     private val publicPath: String
-        get() = "${Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)}/$ROOT_DIR/$LOG_SUBDIR/$FILE_NAME"
+        get() = "${AppStorage.publicRoot().absolutePath}/$LOG_SUBDIR/$FILE_NAME"
 
     fun init(context: Context) {
         if (appContext != null) return
@@ -63,7 +62,7 @@ object MusicLog {
             if (appContext != null) return
             appContext = context.applicationContext
             runCatching {
-                val dir = File(context.filesDir, LOG_SUBDIR)
+                val dir = File(context.filesDir, "logs")
                 if (!dir.exists()) dir.mkdirs()
                 privateFile = File(dir, FILE_NAME)
             }
@@ -84,9 +83,10 @@ object MusicLog {
 
     private fun findOrCreatePublicFile(context: Context): Uri? {
         val projection = arrayOf(MediaStore.Downloads._ID, MediaStore.Downloads.SIZE)
-        val selection = "${MediaStore.Downloads.DISPLAY_NAME} = ?"
+        val selection = "${MediaStore.Downloads.DISPLAY_NAME} = ? AND ${MediaStore.Downloads.RELATIVE_PATH} LIKE ?"
+        val relativePrefix = AppStorage.relativePath(LOG_SUBDIR)
         context.contentResolver.query(
-            MediaStore.Downloads.EXTERNAL_CONTENT_URI, projection, selection, arrayOf(FILE_NAME), null
+            MediaStore.Downloads.EXTERNAL_CONTENT_URI, projection, selection, arrayOf(FILE_NAME, "$relativePrefix%"), null
         )?.use { cursor ->
             if (cursor.moveToFirst()) {
                 val id = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Downloads._ID))
@@ -98,7 +98,7 @@ object MusicLog {
         val values = ContentValues().apply {
             put(MediaStore.Downloads.DISPLAY_NAME, FILE_NAME)
             put(MediaStore.Downloads.MIME_TYPE, "text/plain")
-            put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/" + ROOT_DIR + "/" + LOG_SUBDIR)
+            put(MediaStore.Downloads.RELATIVE_PATH, AppStorage.relativePath(LOG_SUBDIR))
         }
         publicBytes.set(0L)
         return context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)

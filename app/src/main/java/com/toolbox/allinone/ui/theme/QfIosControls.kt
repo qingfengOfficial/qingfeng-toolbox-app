@@ -1,6 +1,19 @@
 package com.toolbox.allinone.ui.theme
 
 import androidx.compose.animation.core.Spring
+import kotlin.math.abs
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -10,6 +23,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -68,6 +82,8 @@ import androidx.compose.ui.window.DialogProperties
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneOffset
+import com.toolbox.allinone.ui.theme.QfSwitch
+import com.toolbox.allinone.ui.theme.QfSlider
 
 /**
  * iOS 2.0 控件层。
@@ -78,12 +94,12 @@ import java.time.ZoneOffset
 
 private val IosGreen = Color(0xFF34C759)
 private val IosGreenDark = Color(0xFF30D158)
-private val IosBlue = Color(0xFF007AFF)
-private val IosBlueDark = Color(0xFF0A84FF)
+private val IosBlue = Color(0xFF0088FF)
+private val IosBlueDark = Color(0xFF0091FF)
 private val IosTrackOffLight = Color(0xFFE9E9EA)
 private val IosTrackOffDark = Color(0xFF39393D)
-private val IosHairlineLight = Color(0x33000000)
-private val IosHairlineDark = Color(0x33FFFFFF)
+private val IosHairlineLight = Color(0x1F3C3C43)
+private val IosHairlineDark = Color(0x80545458)
 
 @Composable
 fun QfSwitch(
@@ -96,12 +112,24 @@ fun QfSwitch(
     interactionSource: MutableInteractionSource? = null,
 ) {
     val interaction = interactionSource ?: remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val feel = com.toolbox.allinone.feel.rememberFeelConfig()
+    val pressAmount by animateFloatAsState(
+        targetValue = if (pressed && enabled) 1f else 0f,
+        animationSpec = feel.pressSpec(),
+        label = "qfSwitchPress",
+    )
+    // 全主题统一：按下横向撑开 5%、纵向压扁 6%，像被指肚压住；松开 45ms 回位。
+    val squash = Modifier.graphicsLayer {
+        scaleX = 1f + 0.05f * pressAmount
+        scaleY = 1f - 0.06f * pressAmount
+    }
     // 带图标 thumb 的开关仍交给 Material，避免吞掉调用方传入的 thumbContent。
     if (LocalThemeStyle.current != ThemeStyle.IOS || thumbContent != null) {
         MaterialSwitch(
             checked = checked,
             onCheckedChange = onCheckedChange,
-            modifier = modifier,
+            modifier = modifier.then(squash),
             thumbContent = thumbContent,
             enabled = enabled,
             colors = colors,
@@ -112,20 +140,49 @@ fun QfSwitch(
 
     val dark = LocalThemeDark.current
     val motionEnabled = LocalMotionEnabled.current
-    val knobOffset by animateDpAsState(
-        targetValue = if (checked) 22.dp else 2.dp,
-        animationSpec = if (motionEnabled) {
-            spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow)
-        } else {
-            snap()
-        },
-        label = "qfIosSwitchKnob",
-    )
-    val trackColor = when {
-        !enabled -> (if (dark) IosTrackOffDark else IosTrackOffLight).copy(alpha = 0.55f)
-        checked -> if (dark) IosGreenDark else IosGreen
-        else -> if (dark) IosTrackOffDark else IosTrackOffLight
+    val motionScale = LocalMotionScale.current
+    val hapticEnabled = LocalHapticEnabled.current
+    val haptics = LocalHapticFeedback.current
+    val density = LocalDensity.current
+    val canToggle = enabled && onCheckedChange != null
+    // 轨道 51dp、圆钮 27dp，可走行程 20dp。
+    val travelPx = with(density) { 20.dp.toPx() }.coerceAtLeast(1f)
+
+    // R126：进度 0（关）..1（开）由同一个 Animatable 持有，点按/拖动/松手都从当前位置与速度续上。
+    val knobFraction = remember { Animatable(if (checked) 1f else 0f) }
+    var dragging by remember { mutableStateOf(false) }
+    var dragRaw by remember { mutableFloatStateOf(knobFraction.value) }
+    var dragDisplay by remember { mutableFloatStateOf(knobFraction.value) }
+    val checkedState = rememberUpdatedState(checked)
+    val changeState = rememberUpdatedState(onCheckedChange)
+
+    LaunchedEffect(checked, dragging, motionEnabled, motionScale) {
+        if (!dragging) {
+            val target = if (checked) 1f else 0f
+            if (motionEnabled) {
+                knobFraction.animateTo(target, QfMochiMotion.spec(QfSpringToken.Control, motionScale))
+            } else {
+                knobFraction.snapTo(target)
+            }
+        }
     }
+
+    val dragState = rememberDraggableState { delta ->
+        // 越界按 0.28 阻力拉出，最多 ±0.14，松手弹回（mochi 橡皮筋：先接近跟手，越拉阻力越大）。
+        dragRaw = (dragRaw + delta / travelPx).coerceIn(-0.35f, 1.35f)
+        dragDisplay = rubberBandFraction(dragRaw)
+    }
+
+    val display = if (dragging) dragDisplay else knobFraction.value
+    val clamped = display.coerceIn(0f, 1f)
+    val overshoot = abs(display - clamped)
+
+    val trackOn = if (dark) IosGreenDark else IosGreen
+    val trackOff = if (dark) IosTrackOffDark else IosTrackOffLight
+    val accent = if (enabled) trackOn else trackOn.copy(alpha = 0.55f)
+    val base = if (enabled) trackOff else trackOff.copy(alpha = 0.55f)
+    // 轨道颜色随圆钮行程连续混色，不再在跨过中点时瞬切。
+    val trackColor = lerp(base, accent, clamped)
     val borderColor = if (dark) IosHairlineDark else IosHairlineLight
     val toggleModifier = if (onCheckedChange != null) {
         Modifier.toggleable(
@@ -139,11 +196,38 @@ fun QfSwitch(
     } else {
         Modifier
     }
+    val dragModifier = Modifier.draggable(
+        state = dragState,
+        orientation = Orientation.Horizontal,
+        enabled = canToggle,
+        onDragStarted = {
+            dragRaw = knobFraction.value
+            dragDisplay = knobFraction.value
+            dragging = true
+        },
+        onDragStopped = {
+            val target = dragDisplay >= 0.5f
+            val changed = target != checkedState.value
+            // 把动画状态对齐到松手位置，随后的 LaunchedEffect 从该处带弹簧落位。
+            knobFraction.snapTo(dragDisplay)
+            dragging = false
+            if (changed) {
+                changeState.value?.invoke(target)
+                if (hapticEnabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            }
+        },
+    )
 
     Box(
         modifier = modifier
+            .graphicsLayer {
+                // 按下横向撑开 5%、纵向压扁 6%；越界时整块软弹拉伸（mochi M3 开关同款反馈）。
+                scaleX = 1f + 0.05f * pressAmount + if (dragging) 0.04f else 0f + overshoot * 0.55f
+                scaleY = 1f - 0.06f * pressAmount - overshoot * 0.20f
+            }
             .size(width = 51.dp, height = 44.dp)
-            .then(toggleModifier),
+            .then(toggleModifier)
+            .then(dragModifier),
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -156,7 +240,13 @@ fun QfSwitch(
         ) {
             Box(
                 modifier = Modifier
-                    .offset(x = knobOffset, y = 2.dp)
+                    .offset(x = 2.dp + 20.dp * clamped, y = 2.dp)
+                    .graphicsLayer {
+                        // 拖动中圆钮轻微横向拉伸，松手回弹。
+                        val stretch = if (dragging) 0.10f else 0f
+                        scaleX = 1f + stretch
+                        scaleY = 1f - stretch * 0.25f
+                    }
                     .size(27.dp)
                     .shadow(1.5.dp, CircleShape)
                     .background(Color.White, CircleShape)
@@ -164,6 +254,13 @@ fun QfSwitch(
             )
         }
     }
+}
+
+/** 越界橡皮筋：0..1 之外按 0.28 系数阻尼，最多 ±0.14。 */
+private fun rubberBandFraction(raw: Float): Float = when {
+    raw < 0f -> (-(-raw * 0.28f)).coerceAtLeast(-0.14f)
+    raw > 1f -> 1f + ((raw - 1f) * 0.28f).coerceAtMost(0.14f)
+    else -> raw
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -182,6 +279,7 @@ fun QfSlider(
 ) {
     val interaction = interactionSource ?: remember { MutableInteractionSource() }
     if (LocalThemeStyle.current != ThemeStyle.IOS) {
+        val thumbColor = colors.thumbColor
         Slider(
             value = value,
             onValueChange = onValueChange,
@@ -192,6 +290,7 @@ fun QfSlider(
             onValueChangeFinished = onValueChangeFinished,
             colors = colors,
             interactionSource = interaction,
+            thumb = { state -> QfSliderThumb(state, thumbColor) },
         )
         return
     }
@@ -231,11 +330,37 @@ fun QfSlider(
 }
 
 @Composable
-private fun IosSliderThumb(state: SliderState, thumbColor: Color) {
+private fun QfSliderThumb(state: SliderState, thumbColor: Color) {
+    // R126：圆钮放大改 mochi Bounce 档（0.34 / 0.55），与 iOS 圆钮同一套弹簧语言。
     val scale by animateFloatAsState(
-        targetValue = if (state.isDragging) 1.12f else 1f,
-        animationSpec = spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow),
+        targetValue = if (state.isDragging) 1.18f else 1f,
+        animationSpec = qfMochiSpec(QfSpringToken.Bounce),
+        label = "qfSliderThumbScale",
+    )
+    Box(
+        modifier = Modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .size(20.dp)
+            .shadow(2.dp, CircleShape)
+            .background(thumbColor, CircleShape),
+    )
+}
+
+@Composable
+private fun IosSliderThumb(state: SliderState, thumbColor: Color) {
+    // R126：拖动时圆钮放大 1.14 + 抬升阴影 2→6dp，统一走 mochi Control 档（0.34 / 0.86）。
+    val scale by animateFloatAsState(
+        targetValue = if (state.isDragging) 1.14f else 1f,
+        animationSpec = qfMochiSpec(QfSpringToken.Control),
         label = "qfIosSliderThumbScale",
+    )
+    val elevation by animateDpAsState(
+        targetValue = if (state.isDragging) 6.dp else 2.dp,
+        animationSpec = qfMochiSpec(QfSpringToken.Control),
+        label = "qfIosSliderThumbElevation",
     )
     Box(
         modifier = Modifier
@@ -244,7 +369,7 @@ private fun IosSliderThumb(state: SliderState, thumbColor: Color) {
                 scaleX = scale
                 scaleY = scale
             }
-            .shadow(2.dp, CircleShape)
+            .shadow(elevation, CircleShape)
             .background(thumbColor, CircleShape)
             .border(0.5.dp, Color.Black.copy(alpha = 0.08f), CircleShape),
     )
@@ -252,8 +377,14 @@ private fun IosSliderThumb(state: SliderState, thumbColor: Color) {
 
 @Composable
 private fun IosSliderTrack(state: SliderState, inactive: Color, active: Color) {
+    // R126：拖动时轨道 4dp→6dp，松手回到 4dp，让“被抓住”的状态在轨道上也有反馈。
+    val trackThickness by animateDpAsState(
+        targetValue = if (state.isDragging) 6.dp else 4.dp,
+        animationSpec = qfMochiSpec(QfSpringToken.Control),
+        label = "qfIosSliderTrackThickness",
+    )
     Canvas(Modifier.fillMaxWidth().height(28.dp)) {
-        val trackHeight = 4.dp.toPx()
+        val trackHeight = trackThickness.toPx()
         val top = (size.height - trackHeight) / 2f
         val radius = CornerRadius(trackHeight / 2f, trackHeight / 2f)
         drawRoundRect(
@@ -364,7 +495,8 @@ fun QfIosDatePickerCard(
             .fillMaxWidth(0.9f),
         shape = QfPopupDefaults.dialogShape,
         color = surface,
-        border = BorderStroke(0.5.dp, hairline),
+        // iOS 分组卡片无装饰描边；grouped 弹窗用连续 28dp 圆角。
+        border = BorderStroke(0.5.dp, if (LocalThemeStyle.current == ThemeStyle.IOS) Color.Transparent else hairline),
         shadowElevation = 0.dp,
         tonalElevation = 0.dp,
     ) {
@@ -400,7 +532,7 @@ fun QfIosDatePickerCard(
                         .align(Alignment.Center)
                         .fillMaxWidth()
                         .height(44.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(QfContinuousShape(10.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)),
                 )
                 Row(Modifier.fillMaxSize()) {

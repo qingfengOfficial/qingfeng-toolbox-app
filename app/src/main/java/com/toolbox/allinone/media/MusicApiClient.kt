@@ -89,6 +89,65 @@ object MusicApiClient {
     /** LX 搜索结果缓存：网易云兼容 songId → LX 原生 id（hash/songmid），取链用 */
     private val lxSearchCache = java.util.concurrent.ConcurrentHashMap<Long, LxMusicResolver.LxSearchItem>()
     private const val MAX_LX_CACHE = 256
+    /** 网易云/目录歌曲的元信息缓存：用户切换平台时必须能用歌名+歌手跨平台搜索，不能因缺 LX 项直接锁死网易云。 */
+    private val catalogMetaCache = java.util.concurrent.ConcurrentHashMap<Long, LxMusicResolver.LxSearchItem>()
+    private const val SONG_META_PREFIX = "song_meta_"
+
+    /**
+     * QQ 歌手/专辑目录：QQ 侧实体 id 是数字 singer_id / albumID，但接口要用字符串 mid。
+     * 目录路由只传 Long catalogId，这里把 QQ 目录实体编码为负数（网易云目录 id 全为正数，不会冲突）：
+     * `-(rawId * 10 + kind)`，kind=1 歌手、kind=2 专辑；mid/名称/封面写入 music_api prefs 以便进程重建后仍可打开。
+     */
+    private const val QQ_CATALOG_PREFIX = "qq_catalog_"
+    private const val QQ_CATALOG_KIND_ARTIST = 1
+    private const val QQ_CATALOG_KIND_ALBUM = 2
+    private data class QqCatalogRef(
+        val mid: String,
+        val name: String = "",
+        val coverUrl: String = "",
+        val subtitle: String = "",
+        val detail: String = "",
+        val kind: Int = 0,
+    )
+    private val qqCatalogCache = java.util.concurrent.ConcurrentHashMap<Long, QqCatalogRef>()
+
+    private fun qqCatalogId(rawId: Long, kind: Int): Long = -(rawId * 10L + kind)
+
+    private fun qqCatalogKind(id: Long): Int = ((-id) % 10L).toInt()
+
+    private fun rememberQqCatalog(context: Context?, id: Long, ref: QqCatalogRef) {
+        qqCatalogCache[id] = ref
+        val ctx = context ?: return
+        val o = JSONObject().apply {
+            put("mid", ref.mid)
+            put("name", ref.name)
+            put("coverUrl", ref.coverUrl)
+            put("subtitle", ref.subtitle)
+            put("detail", ref.detail)
+            put("kind", ref.kind)
+        }
+        ctx.getSharedPreferences("music_api", Context.MODE_PRIVATE)
+            .edit().putString("$QQ_CATALOG_PREFIX$id", o.toString()).apply()
+    }
+
+    private fun restoreQqCatalog(context: Context?, id: Long): QqCatalogRef? {
+        qqCatalogCache[id]?.let { return it }
+        val ctx = context ?: return null
+        val raw = ctx.getSharedPreferences("music_api", Context.MODE_PRIVATE)
+            .getString("$QQ_CATALOG_PREFIX$id", null) ?: return null
+        val o = runCatching { JSONObject(raw) }.getOrNull() ?: return null
+        val mid = o.optString("mid").takeIf { it.isNotBlank() } ?: return null
+        val ref = QqCatalogRef(
+            mid = mid,
+            name = o.optString("name"),
+            coverUrl = o.optString("coverUrl"),
+            subtitle = o.optString("subtitle"),
+            detail = o.optString("detail"),
+            kind = o.optInt("kind", 0),
+        )
+        qqCatalogCache[id] = ref
+        return ref
+    }
 
     /** 记住用户在设置里配置的 baseUrl */
     fun loadBase(context: Context) {
@@ -212,17 +271,18 @@ object MusicApiClient {
                 else -> null
             }
             if (key != null) {
-                val real = runCatching { LxMusicResolver.searchByPlatform(key, keywords, limit) }.getOrNull()
-                if (!real.isNullOrEmpty()) {
+                val real = runCatching { LxMusicResolver.searchByPlatform(key, keywords, limit) }.getOrNull().orEmpty()
+                if (real.isNotEmpty()) {
                     return real.mapIndexed { index, item ->
                         val pseudoId = stableLxId(item)
                         rememberLxItem(ctx, pseudoId, item)
                         item.toOnlineSong(pseudoId)
                     }
                 }
-                // 咪咕只接了搜索/目录，取链仍在 Voyage 的 JNI+授权里；空结果直接返回，
-                // 不能落到下面的网易云直连，否则选“咪咕”会显示网易云歌曲。
-                if (plat == MusicSourceStore.SearchPlatform.MIGU) return emptyList()
+                // 关键：QQ/酷狗/酷我/咪咕/聚合这些显式平台通道失败时必须返回空，
+                // 绝不能继续落到下面的网易云直连——否则界面选的是 QQ，列表却全是网易云歌曲。
+                MusicLog.w("search", "平台=${plat.title} 搜索无结果（不回退网易云） keyword=$keywords")
+                return emptyList()
             }
         }
         if (isDirectMode()) {
@@ -270,10 +330,18 @@ object MusicApiClient {
                 else -> discoverHotAny(fetchLimit).drop(safeOffset)
             }
         }
+        val keyword = when (category) { 2 -> "新歌榜"; 4 -> "飙升榜"; 5 -> "原创榜"; else -> "热歌榜" }
+        val fetchLimit = (safeOffset + safeLimit).coerceAtMost(100)
         if (platform in setOf("qq", "kugou", "kuwo", "migu")) {
             val items = runCatching {
                 LxMusicResolver.discoverRanking(platform, category, safeLimit, safeOffset)
-            }.getOrDefault(emptyList())
+            }.getOrDefault(emptyList()).ifEmpty {
+                // 某个平台的榜单接口临时失效时，用同平台自己的分类搜索兜底，
+                // 不再让界面只剩网易云有内容或把别家榜单冒充成本平台。
+                runCatching {
+                    LxMusicResolver.searchByPlatform(platform, keyword, fetchLimit)
+                }.getOrDefault(emptyList()).drop(safeOffset)
+            }
             if (ctx != null && items.isNotEmpty()) return items.map { item ->
                 val pseudoId = stableLxId(item)
                 rememberLxItem(ctx, pseudoId, item)
@@ -282,8 +350,6 @@ object MusicApiClient {
         }
         // B 站/汽水等目前没有统一可用的公开榜单协议：使用当前平台搜索通道检索分类词，
         // 不静默冒充官方榜单；返回空时由界面显示明确的不可用提示。
-        val keyword = when (category) { 2 -> "新歌榜"; 4 -> "飙升榜"; 5 -> "原创榜"; else -> "热歌榜" }
-        val fetchLimit = (safeOffset + safeLimit).coerceAtMost(100)
         return runCatching { searchAny(keyword, MusicSearchType.SONG, fetchLimit) }
             .getOrDefault(emptyList()).drop(safeOffset)
     }
@@ -338,9 +404,15 @@ object MusicApiClient {
         return runCatching { NcmDirectClient.toplistListGet() }.getOrDefault(emptyList())
     }
 
-    /** MeloX NeteaseAPI.topArtists 的 Android 适配：独立获取歌手榜，不混入歌曲榜单。 */
+    /**
+     * 热门歌手：网易云/聚合走网易云歌手榜；QQ 走 musicu
+     * `music.musichallSinger.SingerList/GetSingerListIndex`（匿名实测可用），点开进入 QQ 歌手详情。
+     */
     suspend fun topArtistsAny(limit: Int = 50): List<MusicCatalogEntry> = withContext(Dispatchers.IO) {
         val selected = appContext?.let { MusicSourceStore.searchPlatform(it) }
+        if (selected == MusicSourceStore.SearchPlatform.QQ) {
+            return@withContext runCatching { qqArtistEntries(limit) }.getOrDefault(emptyList())
+        }
         if (selected != null && selected != MusicSourceStore.SearchPlatform.NETEASE &&
             selected != MusicSourceStore.SearchPlatform.AGGREGATE
         ) return@withContext emptyList()
@@ -354,6 +426,120 @@ object MusicApiClient {
             ?: json.optJSONObject("data")?.optJSONArray("artists")
             ?: return@withContext emptyList()
         parseArtistEntries(array, limit)
+    }
+
+    /** QQ 热门歌手列表：结果注册到负数 catalogId，供目录详情页按 singerMid 查询歌曲与专辑。 */
+    private suspend fun qqArtistEntries(limit: Int): List<MusicCatalogEntry> {
+        val ctx = appContext ?: return emptyList()
+        val singers = LxMusicResolver.qqSingerList(page = 1, limit = limit.coerceIn(1, 100))
+        return singers.mapNotNull { singer ->
+            if (singer.id <= 0L || singer.mid.isBlank()) return@mapNotNull null
+            val catalogId = qqCatalogId(singer.id, QQ_CATALOG_KIND_ARTIST)
+            val subtitle = singer.area.ifBlank { "QQ音乐" }
+            val cover = singer.coverUrl.ifBlank {
+                "https://y.gtimg.cn/music/photo_new/T001R500x500M000${singer.mid}.jpg"
+            }
+            rememberQqCatalog(ctx, catalogId, QqCatalogRef(
+                mid = singer.mid,
+                name = singer.name,
+                coverUrl = cover,
+                subtitle = subtitle,
+                detail = "",
+                kind = QQ_CATALOG_KIND_ARTIST,
+            ))
+            MusicCatalogEntry(
+                id = catalogId,
+                type = MusicSearchType.ARTIST,
+                title = singer.name,
+                subtitle = subtitle,
+                coverUrl = cover,
+                detail = "",
+            )
+        }
+    }
+
+    /** 把 LxSearchItem 列表转为 OnlineSong 列表：注册稳定伪 id，保证目录页点播能回查 songmid/hash。 */
+    private fun rememberQqSongs(ctx: Context, items: List<LxMusicResolver.LxSearchItem>): List<OnlineSong> =
+        items.map { item ->
+            val pseudoId = stableLxId(item)
+            rememberLxItem(ctx, pseudoId, item)
+            item.toOnlineSong(pseudoId)
+        }
+
+    /** QQ 歌手/专辑目录详情：数据来自匿名可用的 musicu 歌手/专辑模块。 */
+    private suspend fun qqCatalogDetail(
+        ctx: Context,
+        type: MusicSearchType,
+        catalogId: Long,
+        ref: QqCatalogRef,
+    ): MusicCatalogPage? {
+        if (type == MusicSearchType.ALBUM) {
+            val items = LxMusicResolver.qqAlbumSongs(ref.mid, 200)
+            val songs = rememberQqSongs(ctx, items)
+            if (songs.isEmpty() && ref.name.isBlank()) return null
+            val first = items.firstOrNull()
+            val cover = ref.coverUrl.ifBlank { first?.coverUrl.orEmpty() }
+            val title = ref.name.ifBlank { first?.album.orEmpty() }.ifBlank { "未知专辑" }
+            val subtitle = ref.subtitle.ifBlank { first?.artist.orEmpty() }
+            val metadata = listOfNotNull(
+                songs.size.takeIf { it > 0 }?.let { "$it 首" },
+                ref.detail.takeIf { it.isNotBlank() },
+            ).joinToString(" · ")
+            return MusicCatalogPage(
+                id = catalogId,
+                type = MusicSearchType.ALBUM,
+                title = title,
+                subtitle = subtitle,
+                coverUrl = cover,
+                metadata = metadata,
+                songs = songs,
+            )
+        }
+        if (type == MusicSearchType.ARTIST) {
+            val songItems = LxMusicResolver.qqSingerSongs(ref.mid, 100)
+            val songs = rememberQqSongs(ctx, songItems)
+            val albums = LxMusicResolver.qqSingerAlbums(ref.mid, 50).mapNotNull { album ->
+                if (album.id <= 0L || album.mid.isBlank()) return@mapNotNull null
+                val albumCatalogId = qqCatalogId(album.id, QQ_CATALOG_KIND_ALBUM)
+                val detail = listOfNotNull(
+                    album.publishDate.takeIf { it.isNotBlank() },
+                    album.albumType.takeIf { it.isNotBlank() },
+                ).joinToString(" · ")
+                rememberQqCatalog(ctx, albumCatalogId, QqCatalogRef(
+                    mid = album.mid,
+                    name = album.name,
+                    coverUrl = album.coverUrl,
+                    subtitle = album.singerName.ifBlank { ref.name },
+                    detail = detail,
+                    kind = QQ_CATALOG_KIND_ALBUM,
+                ))
+                MusicCatalogEntry(
+                    id = albumCatalogId,
+                    type = MusicSearchType.ALBUM,
+                    title = album.name,
+                    subtitle = album.singerName.ifBlank { ref.name },
+                    coverUrl = album.coverUrl.ifBlank {
+                        "https://y.gtimg.cn/music/photo_new/T002R300x300M000${album.mid}.jpg"
+                    },
+                    detail = detail,
+                )
+            }
+            val metadata = listOfNotNull(
+                songs.size.takeIf { it > 0 }?.let { "热门歌曲 $it 首" },
+                albums.size.takeIf { it > 0 }?.let { "专辑 $it 张" },
+            ).joinToString(" · ")
+            return MusicCatalogPage(
+                id = catalogId,
+                type = MusicSearchType.ARTIST,
+                title = ref.name.ifBlank { "未知歌手" },
+                subtitle = ref.subtitle,
+                coverUrl = ref.coverUrl,
+                metadata = metadata,
+                songs = songs,
+                relatedAlbums = albums,
+            )
+        }
+        return null
     }
 
     /**
@@ -644,7 +830,7 @@ object MusicApiClient {
     suspend fun resolveUrlAny(songId: Long, br: Int = 320000): UrlResolution? =
         resolveUrlAnySource(songId, br, MusicPlaybackPreferences.AUTO)
 
-    /** 按用户指定音源取链：自动=默认策略；JS/QQ/酷我/网易云=只优先该平台（失败自动回退默认策略）。只要 URL 时用这个。 */
+    /** 按用户指定音源取链：自动=多平台择优；JS/QQ/酷我/酷狗/网易云/咪咕=严格只用该平台，失败如实返回。只要 URL 时用这个。 */
     suspend fun songUrlAnySource(songId: Long, br: Int = 320000, source: String = MusicPlaybackPreferences.AUTO): String? =
         resolveUrlAnySource(songId, br, source)?.url
 
@@ -664,8 +850,12 @@ object MusicApiClient {
         // 【截断根因】旧实现把外层总闸的全部预算（16s/12s）原样交给 MusicPlaybackResolver.resolve，
         // 回退链一旦跑满，后面的 neteaseFallback（同在这个总闸内）一毫秒都拿不到就被取消，表现为“链路总是截断”。
         // 现在总闸 = 回退链预算 + 网易云兜底预留；回退链的截止时刻从总闸起点反推，排队等 urlGate 的时间也算在内。
+        // 【禁止默认回退网易云】只有用户明确选择“网易云”时才允许最终网易云兜底；
+        // AUTO 模式走 JS 优先、再原生/跨源，失败就如实失败，避免 VIP 曲目被 30 秒试听接管。
+        val allowNeteaseFallback = source == MusicPlaybackPreferences.NETEASE
         val chainBudgetMs = if (source == MusicPlaybackPreferences.AUTO) 18_000L else 12_000L
-        val fallbackReserveMs = 6_000L
+        // 只有明确选“网易云”需要给最终兜底预留时间；AUTO/QQ/酷我/酷狗/咪咕/JS 不再偷偷回退网易云。
+        val fallbackReserveMs = if (allowNeteaseFallback) 6_000L else 0L
         val budgetMs = chainBudgetMs + fallbackReserveMs
         val startedAt = android.os.SystemClock.elapsedRealtime()
         val gateDeadlineAt = startedAt + budgetMs
@@ -691,14 +881,13 @@ object MusicApiClient {
                 trace.event("cache.lookup", if (bypassCache) "bypass" else "miss")
                 trace.event("request.gate", "acquired", "wait=${startedAt - (gateDeadlineAt - budgetMs)}ms")
                 val lxItem = if (ctx != null) {
-                    lxSearchCache[songId] ?: restoreLxItem(ctx, songId)
+                    lxSearchCache[songId] ?: restoreLxItem(ctx, songId) ?: restoreCatalogMeta(ctx, songId)
                 } else null
                 if (ctx != null && lxItem != null) {
                     trace.event("request.metadata", "ready", "title=${lxItem.title.take(60)} artist=${lxItem.artist.take(60)} platform=${lxItem.platform}")
                     trace.event("resolver.start", "running", "budget=${(gateDeadlineAt - android.os.SystemClock.elapsedRealtime() - fallbackReserveMs).coerceAtLeast(0)}ms")
                     // 【单轮取链】指定源取链直接用全量预算调用 resolve；
-                    // 失败后不再重跑 resolveUrlAnyInner（旧设计两轮各 8s=16s > 总闸 12s 导致必截断），
-                    // 而是直接走网易云兜底。
+                    // 只有「自动 / 网易云」在链失败后才走网易云兜底；手动指定其它平台严格按所选平台，失败如实返回。
                     val chainLeftMs = (gateDeadlineAt - android.os.SystemClock.elapsedRealtime() - fallbackReserveMs)
                         .coerceIn(4_000L, chainBudgetMs)
                     val resolved = try {
@@ -727,11 +916,19 @@ object MusicApiClient {
                         rememberUrlSongId(ctx, resolved.url, songId)
                         return@withPermit UrlResolution(resolved.url, resolved.source, resolved.quality)
                     }
-                    trace.event("resolver.result", "no_candidate", "fallback=netease")
-                    // 【网易云兜底】resolve 四层回退全失败后直接走网易云，不再重跑 resolve
-                    val fallback = neteaseFallback(songId, br, cacheSource = source, ctx = ctx, traceId = trace.id)
-                    trace.event("fallback.netease", if (fallback == null) "failed" else "success", "actualSource=${fallback?.source ?: "none"}")
-                    return@withPermit fallback
+                    val itemPlatform = lxItem.platform.lowercase()
+                    val isNeteaseItem = itemPlatform == "wy" || itemPlatform == "netease" || itemPlatform.contains("网易")
+                    val realNcmId = (lxItem.sourceSongId.ifBlank { lxItem.songmid.orEmpty() }).toLongOrNull()?.takeIf { it > 0L }
+                    if (allowNeteaseFallback && isNeteaseItem && realNcmId != null) {
+                        trace.event("resolver.result", "no_candidate", "fallback=netease id=$realNcmId")
+                        // 【网易云兜底】仅用于网易云歌曲（且只用真实网易云 id，不能拿 LX 伪 id 当网易云 id 请求）
+                        val fallback = neteaseFallback(realNcmId, br, cacheSource = source, ctx = ctx, traceId = trace.id)
+                        trace.event("fallback.netease", if (fallback == null) "failed" else "success", "actualSource=${fallback?.source ?: "none"}")
+                        return@withPermit fallback
+                    }
+                    // 指定平台/非网易云歌曲：不跨平台冒充，明确失败，由播放器保持当前播放并提示。
+                    trace.event("resolver.result", "no_candidate", "fallback=disabled source=$source platform=${lxItem.platform}")
+                    return@withPermit null
                 }
                 resolveUrlAnyInner(songId, br, cacheSource = source, traceId = trace.id)
                 }
@@ -750,7 +947,7 @@ object MusicApiClient {
         return resolved
     }
 
-    /** 缓存取链结果：指定音源的回退结果同时写入 AUTO 键（反之亦然），避免另一条链路 miss 后重复取链。 */
+    /** 缓存取链结果：只写请求音源对应的键，绝不把指定音源结果镜像进 AUTO，避免 AUTO 读回网易云试听/旧结果。 */
     private fun cacheResolution(
         ctx: Context?,
         songId: Long,
@@ -761,9 +958,6 @@ object MusicApiClient {
         if (ctx == null) return
         val payload = MusicPlaybackResolver.Result(result.url, result.source, result.quality)
         MusicUrlCache.put(ctx, songId, br, cacheSource, payload)
-        if (cacheSource != MusicPlaybackPreferences.AUTO) {
-            MusicUrlCache.put(ctx, songId, br, MusicPlaybackPreferences.AUTO, payload)
-        }
     }
 
     /**
@@ -780,12 +974,16 @@ object MusicApiClient {
     ): UrlResolution? {
         MusicLog.trace(traceId, "fallback.netease.start", "running", "song=$songId br=$br mode=${if (isDirectMode()) "direct" else "proxy"}")
         val quality = MusicPlaybackPreferences.qualityLabelForBr(br)
+        val accountCookie = ctx?.let { app ->
+            runCatching { MusicAccountRepository.session(app, MusicAccountPlatform.NETEASE)?.allCookies() }.getOrNull()
+        }?.takeIf { it.isNotBlank() }
+        val accountLabel = if (accountCookie != null) "网易云 · 登录账号" else "网易云 · 直连"
         if (isDirectMode()) {
             val directStartedAt = android.os.SystemClock.elapsedRealtime()
             MusicLog.trace(traceId, "fallback.netease.direct_get", "running")
-            runCatchingCancellable { NcmDirectClient.songUrlGet(songId, br) }.getOrNull()?.let {
+            runCatchingCancellable { NcmDirectClient.songUrlGet(songId, br, accountCookie) }.getOrNull()?.let {
                 ctx?.let { app -> MusicSourceHealthManager.recordSuccess(app, "网易云", android.os.SystemClock.elapsedRealtime() - directStartedAt) }
-                val result = UrlResolution(it, "网易云 · 直连", quality)
+                val result = UrlResolution(it, accountLabel, quality)
                 cacheResolution(ctx, songId, br, cacheSource, result)
                 MusicLog.trace(traceId, "fallback.netease.end", "success", "actualSource=${result.source} elapsed=${android.os.SystemClock.elapsedRealtime() - directStartedAt}ms")
                 return result
@@ -793,9 +991,9 @@ object MusicApiClient {
             MusicLog.trace(traceId, "fallback.netease.direct_get", "empty", "elapsed=${android.os.SystemClock.elapsedRealtime() - directStartedAt}ms")
             val fallbackStartedAt = android.os.SystemClock.elapsedRealtime()
             MusicLog.trace(traceId, "fallback.netease.direct_api", "running")
-            runCatchingCancellable { NcmDirectClient.songUrl(songId, br) }.getOrNull()?.let {
+            runCatchingCancellable { NcmDirectClient.songUrl(songId, br, accountCookie) }.getOrNull()?.let {
                 ctx?.let { app -> MusicSourceHealthManager.recordSuccess(app, "网易云", android.os.SystemClock.elapsedRealtime() - fallbackStartedAt) }
-                val result = UrlResolution(it, "网易云 · 直连", quality)
+                val result = UrlResolution(it, accountLabel, quality)
                 cacheResolution(ctx, songId, br, cacheSource, result)
                 MusicLog.trace(traceId, "fallback.netease.end", "success", "actualSource=${result.source} elapsed=${android.os.SystemClock.elapsedRealtime() - fallbackStartedAt}ms")
                 return result
@@ -815,6 +1013,15 @@ object MusicApiClient {
             return null
         }
         val proxyStartedAt = android.os.SystemClock.elapsedRealtime()
+        // 自定义代理模式下也优先尝试本机原生账号取链：Cookie 不经过第三方代理。
+        if (accountCookie != null) {
+            runCatchingCancellable { NcmDirectClient.songUrlAccountOrGuest(songId, br, accountCookie) }.getOrNull()?.let {
+                ctx?.let { app -> MusicSourceHealthManager.recordSuccess(app, "网易云", android.os.SystemClock.elapsedRealtime() - proxyStartedAt) }
+                val result = UrlResolution(it, "网易云 · 登录账号", quality)
+                cacheResolution(ctx, songId, br, cacheSource, result)
+                return result
+            }
+        }
         MusicLog.trace(traceId, "fallback.netease.proxy", "running")
         return runCatchingCancellable { songUrl(songId, neteaseLevelForBr(br)) }.getOrNull()
             ?.let {
@@ -838,7 +1045,7 @@ object MusicApiClient {
     ): UrlResolution? {
         val ctx = appContext
         val lxItem = if (ctx != null) {
-            lxSearchCache[songId] ?: restoreLxItem(ctx, songId)
+            lxSearchCache[songId] ?: restoreLxItem(ctx, songId) ?: restoreCatalogMeta(ctx, songId)
         } else null
 
         if (ctx != null && lxItem != null) {
@@ -857,11 +1064,21 @@ object MusicApiClient {
                 rememberUrlSongId(ctx, resolved.url, songId)
                 return UrlResolution(resolved.url, resolved.source, resolved.quality)
             }
-            MusicLog.d("play", "智能取链 failed item=${lxItem.title}; fallback to NetEase API")
+            MusicLog.d("play", "智能取链 failed item=${lxItem.title}; platform=${lxItem.platform}")
+            val itemPlatform = lxItem.platform.lowercase()
+            val isNeteaseItem = itemPlatform == "wy" || itemPlatform == "netease" || itemPlatform.contains("网易")
+            val realNcmId = (lxItem.sourceSongId.ifBlank { lxItem.songmid.orEmpty() }).toLongOrNull()?.takeIf { it > 0L }
+            if (cacheSource == MusicPlaybackPreferences.NETEASE && isNeteaseItem && realNcmId != null) {
+                return neteaseFallback(realNcmId, br, cacheSource = cacheSource, ctx = ctx, traceId = traceId)
+            }
+            return null
         }
 
-        // 网易云兜底
-        return neteaseFallback(songId, br, cacheSource = cacheSource, ctx = ctx, traceId = traceId)
+        // 无歌曲元信息：只有明确选择“网易云”才可按真实网易云 id 走兜底；AUTO/其它平台不静默切网易云。
+        if (cacheSource == MusicPlaybackPreferences.NETEASE) {
+            return neteaseFallback(songId, br, cacheSource = cacheSource, ctx = ctx, traceId = traceId)
+        }
+        return null
     }
 
     /** runCatching for suspend operations without swallowing coroutine cancellation. */
@@ -964,20 +1181,28 @@ object MusicApiClient {
             parseSongs(songs, limit)
         }.getOrDefault(emptyList())
     }
+    /** 代理返回的网易云 URL：跳过 freeTrialInfo 非空的 30 秒试听链接，只接受完整版。 */
+    private fun firstFullNcmUrl(json: JSONObject?): String? {
+        val data = json?.optJSONArray("data") ?: return null
+        for (i in 0 until data.length()) {
+            val song = data.optJSONObject(i) ?: continue
+            val trial = song.opt("freeTrialInfo")
+            if (trial != null && trial != JSONObject.NULL) continue
+            val url = song.optString("url")
+            if (url.isNotBlank() && url != "null") return url
+        }
+        return null
+    }
+
     /** 获取歌曲播放地址（可指定音质） */
     suspend fun songUrl(songId: Long, level: String = "standard"): String? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         runCatching {
             val modern = runCatching {
                 get("/song/url/v1", mapOf("id" to songId.toString(), "level" to level))
             }.getOrNull()
-            val modernUrl = modern?.optJSONArray("data")
-                ?.optJSONObject(0)?.optString("url")
-                ?.takeIf { it.isNotBlank() && it != "null" }
-            if (modernUrl != null) modernUrl else {
+            firstFullNcmUrl(modern) ?: run {
                 val legacy = get("/song/url", mapOf("id" to songId.toString(), "level" to level))
-                legacy.optJSONArray("data")
-                    ?.optJSONObject(0)?.optString("url")
-                    ?.takeIf { it.isNotBlank() && it != "null" }
+                firstFullNcmUrl(legacy)
             }
         }.getOrNull()
     }
@@ -1000,12 +1225,13 @@ object MusicApiClient {
 
     /** 通用搜索：歌曲 / 专辑 / 歌手 / 歌单。直连通道只保证歌曲搜索，其它类型走兼容 API。 */
     suspend fun searchAny(keywords: String, type: MusicSearchType, limit: Int = 30): List<OnlineSong> {
+        // 单曲搜索必须先按当前平台分派（QQ/酷狗/酷我/咪咕各自通道）；只有专辑/歌手/歌单目录仍是网易云能力。
+        if (type == MusicSearchType.SONG) return searchAny(keywords, limit)
         val selectedPlatform = appContext?.let { MusicSourceStore.searchPlatform(it) }
         if (selectedPlatform != null &&
             selectedPlatform != MusicSourceStore.SearchPlatform.NETEASE &&
             selectedPlatform != MusicSourceStore.SearchPlatform.AGGREGATE
         ) return emptyList()
-        if (type == MusicSearchType.SONG) return searchAny(keywords, limit)
         return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             runCatching {
                 val json = get("/cloudsearch", mapOf("keywords" to keywords, "type" to type.code.toString(), "limit" to limit.toString()))
@@ -1121,7 +1347,15 @@ object MusicApiClient {
      * 目录实体不再伪装成 OnlineSong 播放条目，只有 songs 才进入播放队列。
      */
     suspend fun catalogDetail(type: MusicSearchType, id: Long): MusicCatalogPage? = withContext(Dispatchers.IO) {
-        if (id <= 0L || type == MusicSearchType.SONG || type == MusicSearchType.PLAYLIST) return@withContext null
+        if (id == 0L || type == MusicSearchType.SONG || type == MusicSearchType.PLAYLIST) return@withContext null
+        if (id < 0L) {
+            if (type != MusicSearchType.ALBUM && type != MusicSearchType.ARTIST) return@withContext null
+            val ctx = appContext ?: return@withContext null
+            val ref = restoreQqCatalog(ctx, id) ?: return@withContext null
+            val expectedKind = if (type == MusicSearchType.ALBUM) QQ_CATALOG_KIND_ALBUM else QQ_CATALOG_KIND_ARTIST
+            if (qqCatalogKind(id) != expectedKind) return@withContext null
+            return@withContext runCatching { qqCatalogDetail(ctx, type, id, ref) }.getOrNull()
+        }
         runCatching {
             when (type) {
                 MusicSearchType.ALBUM -> {
@@ -1320,10 +1554,121 @@ object MusicApiClient {
             put("durationMs", item.durationMs)
             put("coverUrl", item.coverUrl)
             put("platform", item.platform)
+            put("sourceSongId", item.sourceSongId)
         }
         context.getSharedPreferences("music_api", Context.MODE_PRIVATE)
             .edit().putString("lx_item_$songId", o.toString()).apply()
         sweepMusicApiPrefs(context)
+    }
+
+    /**
+     * 记住在线歌曲（网易云/其它目录结果）的元信息，供之后切换平台时构造跨平台搜索条件。
+     * LX 搜索项已有 lxSearchCache，不在这里覆盖。写入 SharedPreferences，App 重启后仍可切源。
+     */
+    fun rememberOnlineSong(context: Context, song: OnlineSong) {
+        if (song.id <= 0L || song.title.isBlank()) return
+        if (lxSearchCache.containsKey(song.id)) return
+        val firstTag = song.platformTag.split('/').firstOrNull { it.isNotBlank() }.orEmpty()
+        val platform = when {
+            firstTag.contains("酷狗") -> "kg"
+            firstTag.contains("QQ", ignoreCase = true) -> "tx"
+            firstTag.contains("酷我") -> "kw"
+            firstTag.contains("咪咕") -> "mg"
+            else -> "wy"
+        }
+        rememberCatalogSongMeta(context, song.id, song.title, song.artist, song.album, song.durationMs, song.coverUrl, platform)
+    }
+
+    /** 记住当前播放歌曲的元信息（播放页切源/错误恢复时，历史队列可能没有缓存元信息）。 */
+    fun rememberCatalogSongMeta(
+        context: Context,
+        songId: Long,
+        title: String,
+        artist: String,
+        album: String,
+        durationMs: Long,
+        coverUrl: String,
+        platform: String = "wy",
+    ) {
+        if (songId <= 0L || title.isBlank()) return
+        if (lxSearchCache.containsKey(songId)) return
+        val normalizedPlatform = platform.ifBlank { "wy" }
+        val numericId = songId.toString()
+        val item = LxMusicResolver.LxSearchItem(
+            title = title,
+            artist = artist,
+            album = album,
+            songmid = if (normalizedPlatform == "wy" || normalizedPlatform == "netease") numericId else null,
+            durationMs = durationMs,
+            coverUrl = coverUrl,
+            platform = normalizedPlatform,
+            sourceSongId = if (normalizedPlatform == "wy" || normalizedPlatform == "netease") numericId else "",
+        )
+        if (catalogMetaCache.size >= MAX_LX_CACHE) catalogMetaCache.clear()
+        catalogMetaCache[songId] = item
+        val o = org.json.JSONObject().apply {
+            put("title", item.title)
+            put("artist", item.artist)
+            put("album", item.album)
+            put("songmid", item.songmid.orEmpty())
+            put("durationMs", item.durationMs)
+            put("coverUrl", item.coverUrl)
+            put("platform", item.platform)
+            put("sourceSongId", item.sourceSongId)
+        }
+        context.getSharedPreferences("music_api", Context.MODE_PRIVATE)
+            .edit().putString(SONG_META_PREFIX + songId, o.toString()).apply()
+        sweepMusicApiPrefs(context)
+    }
+
+    private fun restoreCatalogMeta(context: Context, songId: Long): LxMusicResolver.LxSearchItem? {
+        catalogMetaCache[songId]?.let { return it }
+        val raw = context.getSharedPreferences("music_api", Context.MODE_PRIVATE)
+            .getString(SONG_META_PREFIX + songId, null) ?: return null
+        return runCatching {
+            val o = org.json.JSONObject(raw)
+            val platform = o.optString("platform").ifBlank { "wy" }
+            LxMusicResolver.LxSearchItem(
+                title = o.optString("title"),
+                artist = o.optString("artist"),
+                album = o.optString("album"),
+                songmid = o.optString("songmid").ifBlank { null },
+                durationMs = o.optLong("durationMs"),
+                coverUrl = o.optString("coverUrl"),
+                platform = platform,
+                sourceSongId = o.optString("sourceSongId"),
+            ).also {
+                if (catalogMetaCache.size >= MAX_LX_CACHE) catalogMetaCache.clear()
+                catalogMetaCache[songId] = it
+            }
+        }.getOrNull()
+    }
+
+    /**
+     * 账号歌单曲目直接按平台原生 ID 注册取链项：
+     * 避免把已登录平台的会员曲目二次搜索成其它平台匿名结果；网易云/QQ 原生取链随后可携带账号 Cookie。
+     */
+    fun rememberAccountTrack(context: Context, track: MusicAccountTrack): OnlineSong? {
+        val platform = when (track.platformId) {
+            "netease" -> "wy"
+            "qq" -> "tx"
+            else -> return null
+        }
+        val id = track.id.trim()
+        if (id.isBlank()) return null
+        val item = LxMusicResolver.LxSearchItem(
+            title = track.title,
+            artist = track.artist,
+            album = track.album,
+            songmid = id,
+            durationMs = track.durationMs,
+            coverUrl = track.coverUrl,
+            platform = platform,
+            sourceSongId = id,
+        )
+        val pseudoId = stableLxId(item)
+        rememberLxItem(context, pseudoId, item)
+        return item.toOnlineSong(pseudoId)
     }
 
     /** 【P2 清理】music_api prefs 键无上限增长（url_song_* 与 lx_item_* 每首歌一条）。
@@ -1331,7 +1676,9 @@ object MusicApiClient {
      *  超量时删除最旧的一半（SharedPreferences 不保存插入时间，退化为删一半缓存键控制总量）。 */
     private fun sweepMusicApiPrefs(context: Context) {
         val prefs = context.getSharedPreferences("music_api", Context.MODE_PRIVATE)
-        val cacheKeys = prefs.all.keys.filter { it.startsWith("url_song_") || it.startsWith("lx_item_") }
+        val cacheKeys = prefs.all.keys.filter {
+            it.startsWith("url_song_") || it.startsWith("lx_item_") || it.startsWith(SONG_META_PREFIX)
+        }
         if (cacheKeys.size <= 1024) return
         val toRemove = cacheKeys.take(cacheKeys.size / 2)
         val editor = prefs.edit()
@@ -1355,6 +1702,7 @@ object MusicApiClient {
                 durationMs = o.optLong("durationMs"),
                 coverUrl = o.optString("coverUrl"),
                 platform = o.optString("platform").ifBlank { "" },
+                sourceSongId = o.optString("sourceSongId"),
             ).also {
                 // 内存缓存上限（与 rememberLxItem 一致）
                 if (lxSearchCache.size >= MAX_LX_CACHE) lxSearchCache.clear()
@@ -1393,7 +1741,8 @@ object MusicApiClient {
     /** 根据在线 URL 反查展示音源，供 Mini Player / 播放器状态展示。 */
     fun sourceLabelForUrl(context: Context, url: String): String {
         val songId = songIdForUrl(context, url) ?: return "本地"
-        val item = restoreLxItem(context, songId) ?: return "网易云"
+        val item = restoreLxItem(context, songId) ?: restoreCatalogMeta(context, songId)
+            ?: return "在线音源"
         return MusicPlaybackResolver.platformLabel(item.platform)
     }
 

@@ -15,4 +15,8 @@ sealed interface CalculatorAction {
     data object ToggleAngleMode : CalculatorAction
     data class UseHistory(val record: CalculationRecord) : CalculatorAction
     data class InsertText(val value: String) : CalculatorAction
+    data object MemoryAdd : CalculatorAction
+    data object MemorySubtract : CalculatorAction
+    data object MemoryRecall : CalculatorAction
+    data object MemoryClear : CalculatorAction
 }

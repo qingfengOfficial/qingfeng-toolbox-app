@@ -39,6 +39,17 @@ object BackupRestoreManager {
 
     suspend fun exportTo(context: Context, uri: Uri) = withContext(Dispatchers.IO) {
         val app = context.applicationContext
+        val serialized = buildExportBytes(app)
+        val output = app.contentResolver.openOutputStream(uri, "wt") ?: error("无法创建备份文件")
+        output.use { it.write(serialized) }
+    }
+
+    /** R66：返回与导出一致的 UTF-8 JSON 字节，供 WebDAV 云备份直接上传，不经过临时文件。 */
+    suspend fun exportBytes(context: Context): ByteArray = withContext(Dispatchers.IO) {
+        buildExportBytes(context.applicationContext)
+    }
+
+    private suspend fun buildExportBytes(app: Context): ByteArray {
         val db = AppDatabase.get(app)
         val prefs = JSONObject()
         prefs.put("toolbox_prefs", exportPreferences(app, "toolbox_prefs", null))
@@ -82,8 +93,7 @@ object BackupRestoreManager {
 
         val serialized = root.toString(2).toByteArray(Charsets.UTF_8)
         require(serialized.size <= MAX_IMPORT_BYTES) { "备份数据超过 20 MB 限制，请先减少超大记录后再导出" }
-        val output = app.contentResolver.openOutputStream(uri, "wt") ?: error("无法创建备份文件")
-        output.use { it.write(serialized) }
+        return serialized
     }
 
     suspend fun restoreFrom(context: Context, uri: Uri): RestoreSummary = withContext(Dispatchers.IO) {
@@ -102,6 +112,16 @@ object BackupRestoreManager {
             }
             output.toString(Charsets.UTF_8.name())
         }
+        restoreFromRaw(app, raw)
+    }
+
+    /** R66：从 WebDAV 下载得到的字节直接恢复；仍走同一套格式校验、合并与冲突保护。 */
+    suspend fun restoreFromBytes(context: Context, bytes: ByteArray): RestoreSummary = withContext(Dispatchers.IO) {
+        require(bytes.size <= MAX_IMPORT_BYTES) { "备份文件超过 20 MB 安全限制" }
+        restoreFromRaw(context.applicationContext, bytes.toString(Charsets.UTF_8))
+    }
+
+    private suspend fun restoreFromRaw(app: Context, raw: String): RestoreSummary {
         val root = runCatching { JSONObject(raw) }.getOrElse { error("备份文件不是有效 JSON") }
         require(root.optString("format") == FORMAT) { "这不是清风工具箱的数据备份文件" }
         val version = root.optInt("version", -1)
@@ -211,7 +231,7 @@ object BackupRestoreManager {
         // SharedPreferences cannot join the Room transaction; all entries are sanitized and staged above,
         // then committed only after the database transaction succeeds.
         safePreferenceImports.forEach { (name, entries, allow) -> importPreferences(app, name, entries, allow) }
-        RestoreSummary(
+        return RestoreSummary(
             notes = notesToWrite,
             alarms = alarmsToWrite.size,
             lifeRecords = lifeToWrite,

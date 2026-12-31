@@ -32,9 +32,9 @@ import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import com.toolbox.allinone.ui.theme.QfButton as Button
-import androidx.compose.material3.CircularProgressIndicator
+import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import com.toolbox.allinone.ui.theme.QfFilterChip as FilterChip
+import ui.feice.mochi.basic.MochiChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -64,17 +64,24 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import com.toolbox.allinone.ui.theme.FeatureHero
-import com.toolbox.allinone.ui.theme.NativeSurfaceCard
+import ui.feice.mochi.list.MochiListCard
+import ui.feice.mochi.material3.MochiMaterialTheme
 import com.toolbox.allinone.ui.theme.QfCapabilityPanel
 import com.toolbox.allinone.ui.theme.QfSectionHeader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
+import com.toolbox.allinone.ui.theme.QfSlider
+
+@Composable
+fun DocScanScreen(navController: NavController) {
+    MochiMaterialTheme(useMochiControls = true) { DocScanScreenContent(navController) }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DocScanScreen(navController: NavController) {
+private fun DocScanScreenContent(navController: NavController) {
     val context = LocalContext.current
     val resolver = context.contentResolver
     val scope = rememberCoroutineScope()
@@ -168,7 +175,7 @@ fun DocScanScreen(navController: NavController) {
             }
             item { QfSectionHeader("页面", "最多 20 页，按列表顺序导出") }
             item {
-                NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                MochiListCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.Description, null, tint = MaterialTheme.colorScheme.primary)
@@ -286,15 +293,15 @@ fun DocScanScreen(navController: NavController) {
             }
             item { QfSectionHeader("扫描参数", "按文档类型选择；参数会应用到每一页") }
             item {
-                NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                MochiListCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("页面增强", fontWeight = FontWeight.SemiBold)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
                             DocScanEngine.Filter.values().forEach { item ->
-                                FilterChip(
+                                MochiChip(
+                                    label = item.label,
                                     selected = filter == item,
                                     onClick = { filterName = item.name },
-                                    label = { Text(item.label) },
                                 )
                             }
                         }
@@ -302,10 +309,10 @@ fun DocScanScreen(navController: NavController) {
                         Text("纸张尺寸", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 2.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             DocScanEngine.Paper.values().forEach { item ->
-                                FilterChip(
+                                MochiChip(
+                                    label = item.label,
                                     selected = paper == item,
                                     onClick = { paperName = item.name },
-                                    label = { Text(item.label) },
                                 )
                             }
                         }
@@ -314,20 +321,20 @@ fun DocScanScreen(navController: NavController) {
                             Spacer(Modifier.width(8.dp))
                             Text("${trim.roundToInt()}%", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                         }
-                        Slider(value = trim, onValueChange = { trim = it }, valueRange = 0f..10f)
+                        QfSlider(value = trim, onValueChange = { trim = it }, valueRange = 0f..10f)
                         Text("去掉桌面、手指或黑边；会按百分比裁掉四边，不做透视矫正。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("JPEG 质量", style = MaterialTheme.typography.labelMedium)
                             Spacer(Modifier.width(8.dp))
                             Text("${quality.roundToInt()}%", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                         }
-                        Slider(value = quality, onValueChange = { quality = it }, valueRange = 55f..95f)
+                        QfSlider(value = quality, onValueChange = { quality = it }, valueRange = 55f..95f)
                     }
                 }
             }
             item { QfSectionHeader("预览与导出", "预览第一页；导出时逐页处理") }
             item {
-                NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                MochiListCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         if (images.isNotEmpty()) {
                             AsyncImage(
@@ -370,7 +377,7 @@ fun DocScanScreen(navController: NavController) {
                 }
             }
             item {
-                NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                MochiListCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Text("能力边界", fontWeight = FontWeight.SemiBold)
                         Text("· 不做自动边缘识别、透视矫正、OCR 或手写签名。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -1,5 +1,9 @@
 package com.toolbox.allinone.filetools
 
+import com.toolbox.allinone.ui.theme.QfTopAppBarBack
+import com.toolbox.allinone.core.permission.PermissionCenter
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -39,7 +43,12 @@ import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DonutLarge
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import com.toolbox.allinone.feel.rememberCountUp
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -64,12 +73,16 @@ import java.util.Locale
 import com.toolbox.allinone.ui.theme.QfButton as Button
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
+import com.toolbox.allinone.ui.theme.QfCheckbox as Checkbox
+import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
+import com.toolbox.allinone.ui.theme.QfHorizontalDivider as HorizontalDivider
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FileCleanerScreen(navController: NavController) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val lifecycleOwner = LocalLifecycleOwner.current
     var summary by remember { mutableStateOf<ScanSummary?>(null) }
     var selectedPaths by remember { mutableStateOf<Set<String>>(emptySet()) }
     var scanning by remember { mutableStateOf(false) }
@@ -124,13 +137,45 @@ fun FileCleanerScreen(navController: NavController) {
         targetValue = if (totalBytes == 0L) 0f else (safeSelectedBytes + riskSelectedBytes).toFloat() / totalBytes.toFloat(),
         label = "cleanProgress"
     ).value
-    val hasDeepAccess = Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Environment.isExternalStorageManager()
-    val openAllFilesSettings = {
+    var hasDeepAccess by remember {
+        mutableStateOf(PermissionCenter.allFilesAccessAllowed(context))
+    }
+    val legacyStorageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
+        results.keys.forEach { PermissionCenter.markPermissionRequested(context, it) }
+        hasDeepAccess = PermissionCenter.allFilesAccessAllowed(context)
+        message = if (hasDeepAccess) "存储读写权限已授予，正在重新扫描" else "未授予存储读写权限，仅能扫描应用缓存"
+        if (hasDeepAccess) scan()
+    }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                hasDeepAccess = PermissionCenter.allFilesAccessAllowed(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    val openAllFilesSettings: () -> Unit = {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             runCatching {
                 context.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${context.packageName}")))
             }.onFailure {
                 context.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+            }
+        } else {
+            val required = PermissionCenter.runtimePermissionsFor(PermissionCenter.Module.ALL_FILES, Build.VERSION.SDK_INT)
+            val missing = required.filter { !PermissionCenter.isRuntimeGranted(context, it) }
+            if (missing.isEmpty()) {
+                hasDeepAccess = PermissionCenter.allFilesAccessAllowed(context)
+                if (hasDeepAccess) scan()
+            } else {
+                required.forEach { PermissionCenter.markPermissionRequested(context, it) }
+                if (missing.any { PermissionCenter.isPermanentlyDenied(context, it) }) {
+                    message = "系统已禁止再次弹出存储权限，请在应用设置中手动开启"
+                    PermissionCenter.openAppSettings(context)
+                } else {
+                    legacyStorageLauncher.launch(missing.toTypedArray())
+                }
             }
         }
     }
@@ -156,9 +201,10 @@ fun FileCleanerScreen(navController: NavController) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("垃圾清理") },
-                navigationIcon = { IconButton(onClick = { navController.popBackStack() }) { Icon(Icons.Default.ArrowBack, "返回") } },
+            QfTopAppBarBack(
+                onBack = { navController.popBackStack() },
+                title = "垃圾清理",
+                subtitle = "扫描本机缓存与残留文件",
                 actions = {
                     IconButton(onClick = { scan() }) { Icon(Icons.Default.Refresh, "重新扫描") }
                     IconButton(onClick = { showReport = true }, enabled = current != null) {
@@ -232,8 +278,13 @@ fun FileCleanerScreen(navController: NavController) {
             }
         }
     ) { padding ->
+        PullToRefreshBox(
+            isRefreshing = scanning,
+            onRefresh = { if (!scanning && !clearing) scan() },
+            modifier = Modifier.fillMaxSize().padding(padding)
+        ) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -284,21 +335,21 @@ fun FileCleanerScreen(navController: NavController) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             CleanerMetric(
                                 label = "安全可清",
-                                value = formatBytes(safeBytes),
+                                bytes = safeBytes,
                                 detail = "$safeCount 项",
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.weight(1f)
                             )
                             CleanerMetric(
                                 label = "需复核",
-                                value = formatBytes(riskBytes),
+                                bytes = riskBytes,
                                 detail = "$riskCount 项",
                                 tint = MaterialTheme.colorScheme.error,
                                 modifier = Modifier.weight(1f)
                             )
                             CleanerMetric(
                                 label = "已扫描",
-                                value = formatBytes(current?.scannedBytes ?: 0L),
+                                bytes = current?.scannedBytes ?: 0L,
                                 detail = "${current?.durationMs ?: 0} ms",
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.weight(1f)
@@ -620,19 +671,28 @@ fun FileCleanerScreen(navController: NavController) {
                 }
             }
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !hasDeepAccess) {
+            if (!hasDeepAccess) {
                 item {
                     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("开启深度清理", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            Text("Android 11+ 未授权全部文件访问时，仅能可靠扫描本应用缓存。", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                            OutlinedButton(onClick = openAllFilesSettings, modifier = Modifier.fillMaxWidth()) { Text("开启深度扫描权限") }
+                            Text(
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
+                                    "Android 11+ 未开启「所有文件访问」时，仅能可靠扫描本应用缓存。"
+                                else "Android 10 未授予存储读写权限时，仅能可靠扫描本应用缓存。",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                            OutlinedButton(onClick = openAllFilesSettings, modifier = Modifier.fillMaxWidth()) {
+                                Text(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) "开启深度扫描权限" else "授予存储读写权限")
+                            }
                         }
                     }
                 }
             }
 
             message?.let { msg -> item { Text(msg, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium) } }
+        }
         }
     }
 
@@ -780,7 +840,7 @@ private fun formatDate(ms: Long): String =
 @Composable
 private fun CleanerMetric(
     label: String,
-    value: String,
+    bytes: Long,
     detail: String,
     tint: Color,
     modifier: Modifier = Modifier
@@ -793,7 +853,7 @@ private fun CleanerMetric(
         Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
             Text(label, style = MaterialTheme.typography.labelSmall, color = tint)
             Text(
-                value,
+                formatBytes(rememberCountUp(bytes.toFloat()).toLong().coerceAtLeast(0L)),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,

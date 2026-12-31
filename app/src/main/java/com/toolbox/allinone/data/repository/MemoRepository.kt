@@ -32,7 +32,7 @@ class MemoRepository(context: Context, private val dao: NoteDao) : MemoGateway {
     suspend fun restore(id: Long) = dao.restore(id, System.currentTimeMillis())
     suspend fun deleteForever(id: Long) = dao.deleteForever(id)
     override suspend fun trash(): List<MemoItem> = dao.getTrash().map(::toModel)
-    suspend fun clearAll() = dao.deleteAll()
+    override suspend fun clearAll() = dao.deleteAll()
 
     private suspend fun migrateLegacyIfNeeded() {
         val prefs = app.getSharedPreferences("toolbox_prefs", Context.MODE_PRIVATE)

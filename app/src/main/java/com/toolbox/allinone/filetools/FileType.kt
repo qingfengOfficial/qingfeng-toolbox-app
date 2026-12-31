@@ -27,7 +27,7 @@ object FileTypeDetector {
         "sql", "sh", "bat", "py", "rs", "go", "swift", "gradle", "pro"
     )
     private val officeExt = setOf("docx", "xlsx", "pptx", "doc", "xls", "ppt", "odt", "ods", "odp", "rtf")
-    private val archiveExt = setOf("zip", "jar", "cbz", "epub", "tar", "tgz", "tar.gz", "tbz2", "tar.bz2", "txz", "tar.xz", "bz2", "xz", "gz", "7z", "rar", "cab", "iso")
+    private val archiveExt = setOf("zip", "jar", "cbz", "epub", "tar", "tgz", "tar.gz", "tbz2", "tar.bz2", "txz", "tar.xz", "bz2", "xz", "gz", "br", "tar.br", "7z", "rar", "cab", "iso")
 
     fun detect(resolver: ContentResolver, uri: Uri, displayName: String? = null): FileDescriptor {
         val name = displayName ?: queryName(resolver, uri) ?: (uri.lastPathSegment ?: "未命名文件")

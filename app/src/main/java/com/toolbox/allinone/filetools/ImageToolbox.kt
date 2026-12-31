@@ -18,8 +18,10 @@ import android.provider.OpenableColumns
 import androidx.exifinterface.media.ExifInterface
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FilterOutputStream
+import java.io.InputStream
 import java.io.OutputStream
 import java.util.Locale
 import kotlin.math.ceil
@@ -148,6 +150,7 @@ object ImageToolbox {
         val whiteBalance: String,
         val software: String,
         val gps: String,
+        val metadata: ImageMetadataSummary? = null,
     )
 
     enum class Format(val label: String, val extension: String, val mime: String) {
@@ -196,6 +199,11 @@ object ImageToolbox {
         }.getOrNull()
         val latLong = FloatArray(2)
         val hasGps = runCatching { exif?.getLatLong(latLong) == true }.getOrDefault(false)
+        val metadata = runCatching {
+            resolver.openInputStream(uri)?.use { input ->
+                ImageMetadataExtractor.extract(readMetadataBytes(input))
+            }
+        }.getOrNull()
         Details(
             width = meta.width,
             height = meta.height,
@@ -216,7 +224,22 @@ object ImageToolbox {
             whiteBalance = exif?.getAttribute(ExifInterface.TAG_WHITE_BALANCE).orEmpty(),
             software = exif?.getAttribute(ExifInterface.TAG_SOFTWARE).orEmpty(),
             gps = if (hasGps) String.format(Locale.US, "%.6f, %.6f", latLong[0], latLong[1]) else "",
+            metadata = metadata,
         )
+    }
+
+    /** 只读取前 16 MiB 用于元数据解析，避免超大图片一次读入过多内存。 */
+    private fun readMetadataBytes(input: InputStream): ByteArray {
+        val out = ByteArrayOutputStream()
+        val buffer = ByteArray(8192)
+        var remaining = 16 * 1024 * 1024
+        while (remaining > 0) {
+            val count = input.read(buffer, 0, minOf(buffer.size, remaining))
+            if (count < 0) break
+            out.write(buffer, 0, count)
+            remaining -= count
+        }
+        return out.toByteArray()
     }
 
     suspend fun process(

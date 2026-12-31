@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import android.os.Process
 import android.util.Log
+import com.toolbox.allinone.core.storage.AppStorage
 import com.toolbox.allinone.BuildConfig
 import java.io.File
 import java.text.SimpleDateFormat
@@ -81,6 +82,7 @@ object QfLog {
         if (appContext === app) return
         appContext = app
         fileThread.execute {
+            runCatching { logDir(app).mkdirs() }
             runCatching { File(app.filesDir, DIR_NAME).mkdirs() }
             drainLoop()
         }
@@ -179,9 +181,11 @@ object QfLog {
     fun clearAll(): Boolean = runCatching {
         clearMemory()
         val ctx = appContext ?: return false
-        File(ctx.filesDir, DIR_NAME).listFiles()
-            ?.filter { it.name.startsWith("qf-") && it.extension == "log" }
-            ?.forEach { it.delete() }
+        AppStorage.logDirs(ctx).forEach { dir ->
+            dir.listFiles()
+                ?.filter { it.name.startsWith("qf-") && it.extension == "log" }
+                ?.forEach { it.delete() }
+        }
         true
     }.getOrDefault(false)
 
@@ -212,7 +216,7 @@ object QfLog {
 
     private fun appendToFile(text: String) {
         val ctx = appContext ?: return
-        val dir = File(ctx.filesDir, DIR_NAME).apply { mkdirs() }
+        val dir = logDir(ctx).apply { mkdirs() }
         val name = "qf-${fileClock.get()!!.format(Date())}.log"
         val file = File(dir, name)
         if (file.exists() && file.length() > MAX_FILE_BYTES) {
@@ -232,12 +236,16 @@ object QfLog {
         logs.drop(MAX_KEEP_FILES).forEach { runCatching { it.delete() } }
     }
 
-    fun logDir(context: Context): File = File(context.filesDir, DIR_NAME)
+    /** 优先公共 Download/清风工具箱/log，无权限时退回私有 filesDir/logs。 */
+    fun logDir(context: Context): File = AppStorage.logDir(context)
 
+    /** 公共 log 与历史私有 logs 合并读取，避免切换目录后旧日志丢失。 */
     fun listFiles(context: Context): List<File> = runCatching {
-        logDir(context).listFiles { f ->
-            f.isFile && (f.extension == "log" || f.name.startsWith("crash-"))
-        }?.sortedByDescending { it.lastModified() }.orEmpty()
+        AppStorage.logDirs(context).flatMap { dir ->
+            dir.listFiles { f ->
+                f.isFile && (f.extension == "log" || f.name.startsWith("crash-"))
+            }?.toList().orEmpty()
+        }.distinctBy { it.name }.sortedByDescending { it.lastModified() }
     }.getOrDefault(emptyList())
 
     fun formatTime(millis: Long): String = clock.get()!!.format(Date(millis))

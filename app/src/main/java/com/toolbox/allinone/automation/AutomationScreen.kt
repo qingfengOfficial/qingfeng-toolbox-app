@@ -28,12 +28,10 @@ import com.toolbox.allinone.ui.theme.QfButton as Button
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
-import com.toolbox.allinone.ui.theme.QfFilterChip as FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import com.toolbox.allinone.ui.theme.QfSwitch as Switch
 import androidx.compose.material3.Text
@@ -54,10 +52,16 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.toolbox.allinone.ui.theme.FeatureHero
 import com.toolbox.allinone.ui.theme.NativeSectionTitle
-import com.toolbox.allinone.ui.theme.NativeSurfaceCard
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.toolbox.allinone.ui.theme.QfSwitch
+import ui.feice.mochi.list.MochiListCard
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.basic.MochiTextField
+
+
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -85,8 +89,8 @@ fun AutomationScreen(navController: NavController) {
         }
     ) { padding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 28.dp),
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
@@ -99,7 +103,7 @@ fun AutomationScreen(navController: NavController) {
                 )
             }
             item {
-                NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                MochiListCard(Modifier.fillMaxWidth()) {
                     Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Schedule, null, tint = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.width(10.dp))
@@ -112,7 +116,7 @@ fun AutomationScreen(navController: NavController) {
             }
             if (rules.isEmpty()) {
                 item {
-                    NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                    MochiListCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(Icons.Default.NotificationsActive, null, modifier = Modifier.size(34.dp), tint = MaterialTheme.colorScheme.primary)
                             Spacer(Modifier.height(8.dp))
@@ -184,7 +188,7 @@ private fun AutomationRuleCard(rule: AutomationRule, onToggle: (Boolean) -> Unit
                     Text(rule.name, fontWeight = FontWeight.SemiBold)
                     Text(String.format(Locale.getDefault(), "%02d:%02d · %s", rule.hour, rule.minute, repeatText), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Switch(checked = rule.enabled, onCheckedChange = onToggle)
+                QfSwitch(checked = rule.enabled, onCheckedChange = onToggle)
             }
             Text(rule.message, style = MaterialTheme.typography.bodyMedium, maxLines = 2)
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -222,25 +226,50 @@ private fun AutomationEditorDialog(initial: AutomationRule, onDismiss: () -> Uni
         title = { Text(if (initial.name == "新自动化") "创建自动化" else "编辑自动化") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                OutlinedTextField(name, { name = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("规则名称") })
+                MochiTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = "规则名称",
+                    singleLine = true,
+                )
                 OutlinedButton(onClick = { showTimePicker = true }, modifier = Modifier.fillMaxWidth()) { Text(String.format(Locale.getDefault(), "执行时间 %02d:%02d", hour, minute)) }
                 Text("重复日期", style = MaterialTheme.typography.labelMedium)
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("一" to 1, "二" to 2, "三" to 3, "四" to 4, "五" to 5, "六" to 6, "日" to 7).forEach { (label, day) ->
-                        FilterChip(selected = day in repeatDays, onClick = { repeatDays = repeatDays.toMutableSet().apply { if (!add(day)) remove(day) } }, label = { Text(label) })
+                        MochiChip(
+                            label = label,
+                            selected = day in repeatDays,
+                            onClick = { repeatDays = repeatDays.toMutableSet().apply { if (!add(day)) remove(day) } },
+                        )
                     }
                 }
                 Text("不选择日期 = 下一次触发后自动关闭", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                OutlinedTextField(message, { message = it }, modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 4, label = { Text("通知内容") })
+                MochiTextField(
+                    value = message,
+                    onValueChange = { message = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = "通知内容",
+                    singleLine = false,
+                    maxLines = 4,
+                )
                 Text("动作", style = MaterialTheme.typography.labelMedium)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    AutomationAction.entries.forEach { item -> FilterChip(selected = action == item, onClick = { action = item }, label = { Text(item.label) }) }
+                    AutomationAction.entries.forEach { item -> MochiChip(
+                        label = item.label,
+                        selected = action == item,
+                        onClick = { action = item },
+                    ) }
                 }
                 if (action == AutomationAction.NotifyAndOpen) {
                     Text("打开功能", style = MaterialTheme.typography.labelMedium)
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         listOf("天气" to "weather", "计算器" to "tool_calc", "备忘录" to "tool_memo", "文件工具" to "file_tools", "统计" to "statistics", "日志" to "system_logs").forEach { (label, value) ->
-                            FilterChip(selected = route == value, onClick = { route = value }, label = { Text(label) })
+                            MochiChip(
+                                label = label,
+                                selected = route == value,
+                                onClick = { route = value },
+                            )
                         }
                     }
                     if (route.isBlank()) Text("请选择一个目标功能", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall)

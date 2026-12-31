@@ -103,13 +103,17 @@ object MusicUrlProbe {
             conn.readTimeout = (timeoutMs / 2).toInt().coerceIn(1_000, 2_000)
             conn.instanceFollowRedirects = true
             conn.requestMethod = "GET"
+            // 用 Range 强制 206 + Content-Range，服务端 chunked 时也能拿到整曲总长度做试听判定。
+            conn.setRequestProperty("Range", "bytes=0-${(targetBytes.coerceAtLeast(1) - 1)}")
             conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13) QingfengToolbox")
             status = conn.responseCode
             currentCoroutineContext().ensureActive()
             contentType = conn.contentType?.substringBefore(';')?.trim()?.lowercase().orEmpty()
             val responseLength = runCatching { conn.contentLengthLong }.getOrDefault(-1L)
             val contentRange = conn.getHeaderField("Content-Range").orEmpty()
-            length = contentRange.substringAfterLast('/', "").toLongOrNull() ?: responseLength
+            val rangeTotal = contentRange.substringAfterLast('/', "").trim().toLongOrNull()
+            // 206 响应缺少 Content-Range 总长度时按“未知”处理，不能把 32KB 分片长度当成整曲体积误判试听。
+            length = rangeTotal ?: if (status == HttpURLConnection.HTTP_OK) responseLength else -1L
             val statusOk = status == HttpURLConnection.HTTP_OK || status == HttpURLConnection.HTTP_PARTIAL
             if (!statusOk) {
                 failure = when (status) {

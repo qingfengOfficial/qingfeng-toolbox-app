@@ -17,6 +17,8 @@ data class QueueSong(
     val playbackSource: String = "",
     /** 建立队列时实际命中的音质。 */
     val playbackQuality: String = "",
+    /** 在线歌曲的 MusicApiClient songId；用于队列恢复、音质/音源切换时稳定反查，不再只靠 URL 哈希。 */
+    val onlineSongId: Long = 0L,
 )
 
 /** 本地音频的真实技术参数；在线流媒体无法读取时字段为 0/空。 */

@@ -19,9 +19,11 @@ import com.toolbox.allinone.domain.ModuleState
 import com.toolbox.allinone.domain.TaskCenter
 import com.toolbox.allinone.domain.TaskEntry
 import com.toolbox.allinone.domain.TaskType
-import com.toolbox.allinone.ui.theme.NativeSurfaceCard
 import com.toolbox.allinone.ui.theme.QfTopAppBar
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
+import ui.feice.mochi.list.MochiListCard
+import com.toolbox.allinone.ui.theme.QfLinearProgressIndicator as LinearProgressIndicator
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -82,7 +84,7 @@ private fun TaskCard(task: TaskEntry) {
         TaskType.GARBAGE_CLEAN -> Icons.Default.CleaningServices
         TaskType.BATCH_PROCESS -> Icons.Default.BatchPrediction
     }
-    NativeSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+    MochiListCard(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.primaryContainer) {

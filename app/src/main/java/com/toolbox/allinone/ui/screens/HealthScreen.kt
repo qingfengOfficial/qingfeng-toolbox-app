@@ -40,6 +40,10 @@ import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
 import com.toolbox.allinone.ui.theme.QfFilledTonalButton as FilledTonalButton
 import com.toolbox.allinone.ui.theme.QfSwitch as Switch
+import com.toolbox.allinone.ui.theme.QfSwitch
+import ui.feice.mochi.basic.MochiTextField
+import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -282,13 +286,16 @@ fun WaterTrackerTab() {
                         }
                     },
                     trailingContent = {
-                        Switch(
+                        QfSwitch(
                             checked = reminder,
                             onCheckedChange = { enabled ->
-                                if (enabled && Build.VERSION.SDK_INT >= 33 &&
-                                    ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-                                ) {
-                                    notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                                if (enabled && Build.VERSION.SDK_INT >= 33 && !PermissionCenter.notificationsAllowed(context)) {
+                                    if (PermissionCenter.isPermanentlyDenied(context, android.Manifest.permission.POST_NOTIFICATIONS)) {
+                                        PermissionCenter.openNotificationSettings(context)
+                                    } else {
+                                        PermissionCenter.markPermissionRequested(context, android.Manifest.permission.POST_NOTIFICATIONS)
+                                        notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                                    }
                                 } else {
                                     reminder = enabled
                                     reminderMessage = if (enabled) "已开启饮水提醒" else "已关闭饮水提醒"
@@ -400,8 +407,20 @@ fun BmiCalculatorTab() {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("BMI", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    OutlinedTextField(height, { height = it.filter(Char::isDigit).take(3) }, modifier = Modifier.fillMaxWidth(), label = { Text("身高（cm）") }, singleLine = true)
-                    OutlinedTextField(weight, { weight = it.filter { c -> c.isDigit() || c == '.' }.take(5) }, modifier = Modifier.fillMaxWidth(), label = { Text("体重（kg）") }, singleLine = true)
+                    MochiTextField(
+                        value = height,
+                        onValueChange = { height = it.filter(Char::isDigit).take(3) },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = "身高（cm）",
+                        singleLine = true,
+                    )
+                    MochiTextField(
+                        value = weight,
+                        onValueChange = { weight = it.filter { c -> c.isDigit() || c == '.' }.take(5) },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = "体重（kg）",
+                        singleLine = true,
+                    )
                 }
             }
         }

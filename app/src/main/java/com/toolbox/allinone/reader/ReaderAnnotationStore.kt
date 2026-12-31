@@ -31,6 +31,10 @@ object ReaderAnnotationStore {
     private const val MAX_NOTE_LENGTH = 2_000
     private const val MAX_QUOTE_LENGTH = 20_000
     private const val MAX_IMPORT_CHARS = 8 * 1024 * 1024
+    private const val MAX_CACHED_BOOKS = 8
+
+    /** 小内存 LRU：滚动翻页时批注直接命中内存，避免每页重复读取/解析 SharedPreferences JSON。 */
+    private val memoryCache = LinkedHashMap<String, List<ReaderAnnotationRecord>>(MAX_CACHED_BOOKS, 0.75f, true)
 
     @Synchronized
     fun load(context: Context, bookKey: String, chapterIndex: Int): List<ReaderAnnotationRecord> =
@@ -203,9 +207,13 @@ object ReaderAnnotationStore {
 
     private fun loadAll(context: Context, bookKey: String): List<ReaderAnnotationRecord> {
         if (bookKey.isBlank()) return emptyList()
-        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(storageKey(bookKey), "[]")
-            ?: return emptyList()
-        return runCatching {
+        memoryCache[bookKey]?.let { return it }
+        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(storageKey(bookKey), null)
+        if (raw == null) {
+            cacheBook(bookKey, emptyList())
+            return emptyList()
+        }
+        val parsed = runCatching {
             val array = JSONArray(raw)
             buildList(array.length()) {
                 for (index in 0 until array.length()) {
@@ -233,12 +241,23 @@ object ReaderAnnotationStore {
                 }
             }
         }.getOrDefault(emptyList())
+        cacheBook(bookKey, parsed)
+        return parsed
+    }
+
+    private fun cacheBook(bookKey: String, records: List<ReaderAnnotationRecord>) {
+        if (bookKey !in memoryCache && memoryCache.size >= MAX_CACHED_BOOKS) {
+            memoryCache.keys.firstOrNull()?.let { memoryCache.remove(it) }
+        }
+        memoryCache[bookKey] = records
     }
 
     private fun writeAll(context: Context, bookKey: String, records: List<ReaderAnnotationRecord>) {
         if (bookKey.isBlank()) return
+        val stored = records.takeLast(MAX_RECORDS_PER_BOOK)
+        cacheBook(bookKey, stored)
         val array = JSONArray()
-        records.takeLast(MAX_RECORDS_PER_BOOK).forEach { record ->
+        stored.forEach { record ->
             array.put(
                 JSONObject()
                     .put("id", record.id)

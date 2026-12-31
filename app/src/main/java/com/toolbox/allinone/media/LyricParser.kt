@@ -107,11 +107,14 @@ object LyricParser {
                 val header = qrcLineRegex.matchEntire(line.trim()) ?: return@any false
                 !header.groupValues[3].trimStart().startsWith('(')
             }
-        return when {
+        val parsed = when {
             krc -> parseKrc(text)
             qrc -> parseQrc(text)
             else -> parseYrc(text).ifEmpty { parse(text) }
         }
+        // R77 / 开源组件 #44：既有 MeloX 适配未产出时回退到 mocharealm lyrics-core 0.4.5，
+        // 额外覆盖 TTML、Lyricify 音节与部分增强 LRC；不改变既有成功路径。
+        return parsed.ifEmpty { runCatching { MochaLyricsCodec.toLyricLines(text) }.getOrDefault(emptyList()) }
     }
 
     /** KRC: [lineStart,lineDuration]&lt;wordOffset,wordDuration,0&gt;text...；词偏移相对行首。 */

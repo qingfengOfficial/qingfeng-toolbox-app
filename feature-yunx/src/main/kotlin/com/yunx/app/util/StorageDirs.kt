@@ -30,16 +30,34 @@ import java.io.File
  */
 object StorageDirs {
 
+    /** 统一根目录：Download/清风工具箱（与清风工具箱主应用一致）。 */
+    const val ROOT_DIR = "清风工具箱"
+    const val FILES_SUBDIR = "files"
+    const val LOG_SUBDIR = "log"
+    const val PHOTOS_SUBDIR = "photos"
+
+    /** MediaStore 相对路径：Download/清风工具箱/files（云析下载/备份）。 */
+    fun filesRelativePath(): String = "Download/$ROOT_DIR/$FILES_SUBDIR"
+
+    /** MediaStore 相对路径：Download/清风工具箱/log（云析日志）。 */
+    fun logRelativePath(): String = "Download/$ROOT_DIR/$LOG_SUBDIR"
+
+    /** MediaStore 相对路径：Download/清风工具箱/photos（云析二维码）。 */
+    fun photosRelativePath(): String = "Download/$ROOT_DIR/$PHOTOS_SUBDIR"
+
     /**
-     * 默认下载目录：公共 `Download` 根目录。
+     * 默认下载目录：Download/清风工具箱/files。
      *
-     * 内置下载器落点就是这里（MediaStore 的 `RELATIVE_PATH = Download`）；引擎直接拿绝对路径。
-     * 注意 `getExternalStoragePublicDirectory` 已废弃（分区存储时代推荐 MediaStore），
-     * 但引擎本来就必须用真实路径，这里没有替代品。
+     * 内置下载器落点就是这里（MediaStore 的 `RELATIVE_PATH = Download/清风工具箱/files`）；
+     * 引擎直接拿绝对路径。注意 `getExternalStoragePublicDirectory` 已废弃（分区存储时代推荐
+     * MediaStore），但引擎本来就必须用真实路径，这里没有替代品。
      */
     @Suppress("DEPRECATION")
     fun defaultDownloadDir(): File =
-        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+        File(
+            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+            "$ROOT_DIR/$FILES_SUBDIR"
+        )
 
     /** 默认下载目录的绝对路径（UI 展示用） */
     fun defaultDownloadPath(): String = defaultDownloadDir().absolutePath

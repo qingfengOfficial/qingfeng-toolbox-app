@@ -27,7 +27,6 @@ import com.toolbox.allinone.ui.theme.QfButton as Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
@@ -57,6 +56,8 @@ import java.util.Date
 import java.util.Locale
 import kotlin.random.Random
 import com.toolbox.allinone.ui.theme.QfSlider
+import ui.feice.mochi.basic.MochiTextField
+
 
 /**
  * 二期生活工具统一工作台：不再显示“锁定/只完成产品定义”，而是把目录中的工具全部落成可操作的小工具。
@@ -198,13 +199,37 @@ fun LifeToolWorkspaceScreen(navController: NavController, toolId: String) {
             if (tool.id != "inspiration" && tool.id != "text_oracle") {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedTextField(inputA, { inputA = it }, Modifier.fillMaxWidth(), label = { Text(labels.first) }, singleLine = tool.id == "life_cost" || tool.id == "rental_eval")
-                        OutlinedTextField(inputB, { inputB = it }, Modifier.fillMaxWidth(), label = { Text(labels.second) }, singleLine = tool.id == "life_cost" || tool.id == "rental_eval")
-                        OutlinedTextField(inputC, { inputC = it }, Modifier.fillMaxWidth(), label = { Text(labels.third) }, minLines = 2)
+                        MochiTextField(
+                            value = inputA,
+                            onValueChange = { inputA = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            placeholder = labels.first,
+                            singleLine = tool.id == "life_cost" || tool.id == "rental_eval",
+                        )
+                        MochiTextField(
+                            value = inputB,
+                            onValueChange = { inputB = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            placeholder = labels.second,
+                            singleLine = tool.id == "life_cost" || tool.id == "rental_eval",
+                        )
+                        MochiTextField(
+                            value = inputC,
+                            onValueChange = { inputC = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            placeholder = labels.third,
+                            singleLine = false,
+                        )
                     }
                 }
             } else if (tool.id == "mood_color") {
-                item { OutlinedTextField(inputA, { inputA = it }, Modifier.fillMaxWidth(), label = { Text("今天想记录什么") }) }
+                item { MochiTextField(
+                    value = inputA,
+                    onValueChange = { inputA = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = "今天想记录什么",
+                    singleLine = false,
+                ) }
             }
             if (tool.id == "time_budget") {
                 item {

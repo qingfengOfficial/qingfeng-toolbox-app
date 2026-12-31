@@ -1,4 +1,6 @@
 package com.toolbox.allinone.reader
+import com.toolbox.allinone.feel.FeelDial
+import kotlin.math.roundToInt
 import com.toolbox.allinone.ui.theme.QfPopupDefaults
 
 import com.toolbox.reader.core.ReaderCore
@@ -38,6 +40,7 @@ import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -54,6 +57,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -89,11 +93,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import com.toolbox.allinone.ui.theme.QfButton as Button
 import com.toolbox.allinone.ui.theme.QfSlider as Slider
 import androidx.compose.material3.Surface
 import com.toolbox.allinone.ui.theme.QfSwitch as Switch
+import ui.feice.mochi.basic.MochiTextField
+import ui.feice.mochi.material3.MochiMaterialTheme
 import androidx.compose.material3.Text
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -116,6 +121,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -154,6 +160,8 @@ import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
+import com.toolbox.allinone.ui.theme.QfSwitch
+import com.toolbox.allinone.ui.theme.QfSlider
 
 /**
  * 独立文档阅读器（微信读书风格）
@@ -161,9 +169,17 @@ import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
  *  - 字号滑杆（12-32sp）+ 行距滑杆（1.0-2.4）
  *  - 书签记忆 + 阅读进度条 + 目录占位
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReaderScreen(
+    navController: NavController,
+    uri: Uri,
+) {
+    MochiMaterialTheme(useMochiControls = true) { ReaderScreenContent(navController, uri) }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReaderScreenContent(
     navController: NavController,
     uri: Uri,
 ) {
@@ -351,6 +367,7 @@ fun ReaderScreen(
     var showSettings by remember { mutableStateOf(false) }
     var showBookmarks by remember { mutableStateOf(false) }
     var readerChromeVisible by remember(uri) { mutableStateOf(false) }
+    var autoTurnRemaining by remember(uri) { mutableIntStateOf(0) }
     val readerLifecycleOwner = LocalLifecycleOwner.current
     var readerResumed by remember {
         mutableStateOf(readerLifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
@@ -390,6 +407,7 @@ fun ReaderScreen(
     var showToc by remember { mutableStateOf(false) }
     var showSearch by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
+    var searchHighlight by remember(uri) { mutableStateOf<IntRange?>(null) }
     var savedProgress by remember(uri) { mutableIntStateOf(0) }
     val shelfRepository = remember { ReaderLibraryRepository(context) }
     val shelfId = remember(uri) { readerShelfId(uri) }
@@ -1090,6 +1108,32 @@ fun ReaderScreen(
         }
     }
 
+    // R62 自动翻页：按设定秒数倒计时，到点调用现有 turnReaderPage(true)，复用分页/卷页/滚动全部翻页逻辑。
+    // 打开菜单、设置、选择文字、进入后台或正在重排时暂停并清零；换页/换章后自动重启计时。
+    LaunchedEffect(
+        uri, preferences.normalizedAutoTurnSeconds, readerResumed, loading, error,
+        readerChromeVisible, showSettings, selectionDragActive, isPaginating,
+        currentPaginatedPageIndex, scrollPageIndex, activeRemoteChapterIndex,
+        remoteChapters.size, paginatedPages.size,
+    ) {
+        val interval = preferences.normalizedAutoTurnSeconds
+        if (
+            interval <= 0 || !readerResumed || loading || error != null ||
+            readerChromeVisible || showSettings || selectionDragActive || isPaginating
+        ) {
+            autoTurnRemaining = 0
+            return@LaunchedEffect
+        }
+        autoTurnRemaining = interval
+        while (isActive && autoTurnRemaining > 0) {
+            delay(1_000L)
+            autoTurnRemaining -= 1
+        }
+        if (isActive && autoTurnRemaining <= 0) {
+            turnReaderPage(true)
+        }
+    }
+
     fun handleReaderTap(x: Float, y: Float) {
         val (pageIndex, localY) = if (preferences.pageTurnMode == ReaderPageTurnMode.VERTICAL_SCROLL) {
             val item = readerLazyListState.layoutInfo.visibleItemsInfo.firstOrNull { visible ->
@@ -1437,7 +1481,7 @@ fun ReaderScreen(
     // Reflow via Legado's original page assembler. The source/book repository and chapter engine
     // remain in Toolbox; only glyph measuring and page geometry are delegated to the upstream core.
     LaunchedEffect(
-        textContent, paginationContent, trustedLocalAssetRoot, paginationBaseUri, loading, preferences.pageTurnMode, preferences.fontSizeSp,
+        textContent, paginationContent, trustedLocalAssetRoot, paginationBaseUri, loading, preferences.fontSizeSp,
         preferences.lineSpacing, preferences.horizontalMarginDp, preferences.firstLineIndent,
         preferences.textAlignment, customTypeface, readingViewportWidthPx, readingViewportHeightPx,
         activeRemoteChapterIndex, fg, preferences.paragraphSpacing, preferences.letterSpacing,
@@ -1452,14 +1496,15 @@ fun ReaderScreen(
             paginationError = null
             return@LaunchedEffect
         }
+        val hadPages = paginatedPages.isNotEmpty()
         val preservedAnchor = restoreReadOffset.takeIf { it >= 0 } ?:
             paginatedPages.getOrNull(currentPaginatedPageIndex)?.elements
                 ?.filterIsInstance<io.legado.app.feature.reader.core.model.ReaderElement.Text>()
                 ?.minOfOrNull { it.chapterPosition } ?: 0
+        // 合并连续拖动字号/行距等滑杆产生的多次重排请求；重排期间保留旧页继续显示，避免闪白与逐帧卡顿
+        if (hadPages) delay(if (restoreReadOffset >= 0) 60L else 180L)
         isPaginating = true
         paginationError = null
-        paginatedPages = emptyList()
-        currentPaginatedPageIndex = 0
         try {
             val pages = withContext(Dispatchers.Default) {
                 ReaderLegadoPagination.paginateContent(
@@ -1498,9 +1543,21 @@ fun ReaderScreen(
         } catch (failure: Exception) {
             paginationError = failure.message.orEmpty().take(120).ifBlank { "未知错误" }
             ReaderLog.e("ReaderPagination", "书源分页失败：${paginationError}")
-            paginatedPages = emptyList()
+            if (!hadPages) paginatedPages = emptyList()
         } finally {
             isPaginating = false
+        }
+    }
+
+    // 搜索跳转后把命中的字符范围写进当前页副本的动态搜索区间，渲染层高亮命中文字
+    val displayPages = remember(paginatedPages, searchHighlight) {
+        val range = searchHighlight
+        if (range == null) paginatedPages else paginatedPages.map { page ->
+            page.copy(
+                searchStart = range.first,
+                searchEndInclusive = range.last,
+                searchIsTitle = false,
+            )
         }
     }
 
@@ -1521,7 +1578,7 @@ fun ReaderScreen(
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         if (motionEnabled) {
-                            androidx.compose.material3.CircularProgressIndicator(
+                            com.toolbox.allinone.ui.theme.QfCircularProgressIndicator(
                                 modifier = Modifier.size(30.dp),
                                 strokeWidth = 2.5.dp,
                                 color = fg.copy(alpha = 0.78f),
@@ -1883,7 +1940,7 @@ fun ReaderScreen(
                                 modifier = Modifier.fillMaxSize().background(bg),
                             ) {
                                 itemsIndexed(
-                                    paginatedPages,
+                                    displayPages,
                                     key = { _, page -> "${page.id.chapterIndex}-${page.id.pageIndex}-${page.layoutRevision}" },
                                 ) { _, page ->
                                     Box(
@@ -1925,7 +1982,7 @@ fun ReaderScreen(
                             }
                         } else if (isPaginating) {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                androidx.compose.material3.CircularProgressIndicator(strokeWidth = 2.dp)
+                                com.toolbox.allinone.ui.theme.QfCircularProgressIndicator(strokeWidth = 2.dp)
                             }
                         } else {
                             Column(
@@ -1951,10 +2008,10 @@ fun ReaderScreen(
                         }
                     } else {
                         Box(Modifier.fillMaxSize().background(bg)) {
-                            val currentPage = paginatedPages.getOrNull(currentPaginatedPageIndex)
+                            val currentPage = displayPages.getOrNull(currentPaginatedPageIndex)
                             if (currentPage != null && preferences.pageTurnMode == ReaderPageTurnMode.IOS_CURL) {
                                 ReaderIosCurlPaginatedSurface(
-                                    pages = paginatedPages,
+                                    pages = displayPages,
                                     pageIndex = currentPaginatedPageIndex,
                                     direction = iosCurlDirection,
                                     turn = iosCurlTurn,
@@ -1976,7 +2033,7 @@ fun ReaderScreen(
                                 val turnMode = preferences.pageTurnMode
                                 if (turnMode == ReaderPageTurnMode.COVER || turnMode == ReaderPageTurnMode.SLIDE) {
                                     ReaderPageTurnSurface(
-                                        pages = paginatedPages,
+                                        pages = displayPages,
                                         pageIndex = currentPaginatedPageIndex,
                                         mode = turnMode,
                                         background = bg,
@@ -2029,7 +2086,7 @@ fun ReaderScreen(
                                     )
                                 }
                             } else if (isPaginating) {
-                                androidx.compose.material3.CircularProgressIndicator(
+                                com.toolbox.allinone.ui.theme.QfCircularProgressIndicator(
                                     modifier = Modifier.align(Alignment.Center).size(26.dp),
                                     strokeWidth = 2.dp,
                                     color = fg.copy(alpha = 0.7f),
@@ -2101,6 +2158,69 @@ fun ReaderScreen(
             }
         }
 
+            // R62：自动翻页倒计时胶囊（仅在正文阅读时显示；点按可重新计时）
+        val autoInterval = preferences.normalizedAutoTurnSeconds
+        AnimatedVisibility(
+            visible = autoInterval > 0 && !readerChromeVisible && !loading && error == null &&
+                readerResumed && !showSettings && !selectionDragActive && !isPaginating,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
+                .padding(end = 14.dp, bottom = 14.dp),
+            enter = if (motionEnabled) fadeIn(tween((150 * motionScale).toInt().coerceAtLeast(1))) else EnterTransition.None,
+            exit = if (motionEnabled) fadeOut(tween((110 * motionScale).toInt().coerceAtLeast(1))) else ExitTransition.None,
+        ) {
+            Surface(
+                onClick = { autoTurnRemaining = autoInterval },
+                shape = RoundedCornerShape(50),
+                color = chrome.copy(alpha = 0.88f),
+                border = BorderStroke(1.dp, fg.copy(alpha = 0.08f)),
+                shadowElevation = 4.dp,
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    com.toolbox.allinone.ui.theme.QfCircularProgressIndicator(
+                        progress = {
+                            (autoTurnRemaining.toFloat() / autoInterval.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
+                        },
+                        modifier = Modifier.size(13.dp),
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = fg.copy(alpha = 0.12f),
+                        strokeWidth = 1.6.dp,
+                    )
+                    Text(
+                        if (autoTurnRemaining > 0) "自动翻页 ${autoTurnRemaining}s" else "自动翻页",
+                        fontSize = 10.sp,
+                        color = fg.copy(alpha = 0.74f),
+                        fontWeight = FontWeight.Medium,
+                    )
+                }
+            }
+        }
+
+            // 重排进度提示：旧页继续显示，仅在中央浮一枚小胶囊，不打断阅读
+            if (isPaginating && paginatedPages.isNotEmpty() && !loading && error == null) {
+                Surface(
+                    modifier = Modifier.align(Alignment.Center),
+                    shape = RoundedCornerShape(99.dp),
+                    color = chrome.copy(alpha = 0.94f),
+                    border = BorderStroke(1.dp, fg.copy(alpha = 0.08f)),
+                    shadowElevation = 6.dp,
+                ) {
+                    Row(
+                        Modifier.padding(horizontal = 13.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.size(5.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)))
+                        Spacer(Modifier.width(7.dp))
+                        Text("正在重新排版…", fontSize = 10.sp, color = fg.copy(alpha = 0.62f), letterSpacing = 0.4.sp)
+                    }
+                }
+            }
+
             AnimatedVisibility(
                 visible = readerChromeVisible || loading,
                 modifier = Modifier.align(Alignment.TopCenter),
@@ -2115,14 +2235,14 @@ fun ReaderScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .padding(horizontal = 12.dp, vertical = 8.dp)
-                    .shadow(12.dp, RoundedCornerShape(22.dp), clip = false),
-                shape = RoundedCornerShape(22.dp),
-                color = chrome.copy(alpha = 0.97f),
-                border = BorderStroke(1.dp, fg.copy(alpha = 0.08f)),
+                    .padding(horizontal = 14.dp, vertical = 8.dp)
+                    .shadow(14.dp, RoundedCornerShape(24.dp), clip = false),
+                shape = RoundedCornerShape(24.dp),
+                color = chrome.copy(alpha = 0.965f),
+                border = BorderStroke(1.dp, fg.copy(alpha = 0.075f)),
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(
@@ -2130,35 +2250,37 @@ fun ReaderScreen(
                         modifier = Modifier
                             .size(38.dp)
                             .clip(CircleShape)
-                            .background(fg.copy(alpha = 0.06f)),
+                            .background(fg.copy(alpha = 0.055f))
+                            .border(1.dp, fg.copy(alpha = 0.07f), CircleShape),
                     ) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             "返回",
-                            tint = fg.copy(alpha = 0.86f),
-                            modifier = Modifier.size(19.dp),
+                            tint = fg.copy(alpha = 0.84f),
+                            modifier = Modifier.size(18.dp),
                         )
                     }
-                    Spacer(Modifier.width(10.dp))
-                    Box(
-                        Modifier
-                            .width(2.dp)
-                            .height(22.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)),
-                    )
-                    Spacer(Modifier.width(9.dp))
-                    Column(Modifier.weight(1f).padding(end = 6.dp)) {
-                        Text(
-                            furnitureChapterTitle,
-                            color = fg.copy(alpha = 0.95f),
-                            fontSize = 15.sp,
-                            fontFamily = FontFamily.Serif,
-                            fontWeight = FontWeight.SemiBold,
-                            letterSpacing = 0.1.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                Modifier
+                                    .size(4.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.9f)),
+                            )
+                            Spacer(Modifier.width(7.dp))
+                            Text(
+                                furnitureChapterTitle,
+                                color = fg.copy(alpha = 0.95f),
+                                fontSize = 15.5.sp,
+                                fontFamily = FontFamily.Serif,
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 0.3.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                         Spacer(Modifier.height(2.dp))
                         val chapterIndexLabel = if (remoteChapters.isNotEmpty()) {
                             "第 ${activeRemoteChapterIndex + 1}/${remoteChapters.size} 章 · "
@@ -2172,9 +2294,9 @@ fun ReaderScreen(
                                     if (textContent.isNotBlank()) append(" · 约 ${estimateReadingMinutes(textContent.length)} 分钟")
                                 }
                             },
-                            color = fg.copy(alpha = 0.44f),
+                            color = fg.copy(alpha = 0.42f),
                             fontSize = 10.sp,
-                            letterSpacing = 0.2.sp,
+                            letterSpacing = 0.25.sp,
                             maxLines = 1,
                         )
                     }
@@ -2194,7 +2316,7 @@ fun ReaderScreen(
                         preferences = preferences.copy(theme = next)
                         scope.launch { container.readerPreferences.save(uri.toString(), preferences) }
                     }
-                    Spacer(Modifier.width(4.dp))
+                    Spacer(Modifier.width(5.dp))
                     ReaderTopAction(
                         icon = Icons.Default.Search,
                         label = "书内搜索",
@@ -2235,16 +2357,26 @@ fun ReaderScreen(
                         .fillMaxWidth()
                         .navigationBarsPadding()
                         .padding(horizontal = 12.dp, vertical = 8.dp)
-                        .shadow(18.dp, RoundedCornerShape(26.dp), clip = false),
-                    shape = RoundedCornerShape(26.dp),
-                    color = chrome.copy(alpha = 0.98f),
+                        .shadow(20.dp, RoundedCornerShape(28.dp), clip = false),
+                    shape = RoundedCornerShape(28.dp),
+                    color = chrome.copy(alpha = 0.985f),
                     border = BorderStroke(1.dp, fg.copy(alpha = 0.08f)),
                 ) {
                     Column(
                         Modifier
                             .fillMaxWidth()
-                            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
+                            .padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 8.dp),
                     ) {
+                        // 顶部小握把：让面板像一张可收起的书签卡
+                        Box(
+                            Modifier
+                                .align(Alignment.CenterHorizontally)
+                                .width(34.dp)
+                                .height(3.dp)
+                                .clip(CircleShape)
+                                .background(fg.copy(alpha = 0.12f)),
+                        )
+                        Spacer(Modifier.height(8.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             ReaderChapterStepButton(
                                 previous = true,
@@ -2259,14 +2391,15 @@ fun ReaderScreen(
                                     if (progressScope == ReaderProgressScope.BOOK) "全书进度" else "本章进度",
                                     fontSize = 9.5.sp,
                                     fontWeight = FontWeight.Medium,
-                                    letterSpacing = 1.4.sp,
+                                    letterSpacing = 1.8.sp,
                                     color = fg.copy(alpha = 0.42f),
                                 )
-                                Spacer(Modifier.height(1.dp))
-                                Row(verticalAlignment = Alignment.Bottom) {
+                                Spacer(Modifier.height(2.dp))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
                                         "${(displayProgress * 100).toInt()}",
-                                        fontSize = 27.sp,
+                                        fontSize = 30.sp,
+                                        lineHeight = 32.sp,
                                         fontFamily = FontFamily.Serif,
                                         fontWeight = FontWeight.Medium,
                                         color = fg,
@@ -2274,15 +2407,25 @@ fun ReaderScreen(
                                     Text(
                                         "%",
                                         fontSize = 10.sp,
-                                        color = fg.copy(alpha = 0.48f),
-                                        modifier = Modifier.padding(start = 1.dp, bottom = 4.dp),
+                                        color = fg.copy(alpha = 0.46f),
+                                        modifier = Modifier.padding(start = 1.dp, top = 12.dp),
+                                    )
+                                    Spacer(Modifier.width(11.dp))
+                                    Box(
+                                        Modifier
+                                            .width(1.dp)
+                                            .height(13.dp)
+                                            .background(fg.copy(alpha = 0.12f)),
+                                    )
+                                    Spacer(Modifier.width(11.dp))
+                                    Text(
+                                        pageLabel,
+                                        fontSize = 10.5.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = fg.copy(alpha = 0.60f),
+                                        maxLines = 1,
                                     )
                                 }
-                                Text(
-                                    pageLabel,
-                                    fontSize = 10.sp,
-                                    color = fg.copy(alpha = 0.42f),
-                                )
                             }
                             ReaderChapterStepButton(
                                 previous = false,
@@ -2290,7 +2433,7 @@ fun ReaderScreen(
                                 fg = fg,
                             ) { openRemoteChapter(activeRemoteChapterIndex + 1) }
                         }
-                        Spacer(Modifier.height(6.dp))
+                        Spacer(Modifier.height(4.dp))
                         ReaderSeekBar(
                             fraction = displayProgress,
                             enabled = if (progressScope == ReaderProgressScope.BOOK) {
@@ -2336,12 +2479,19 @@ fun ReaderScreen(
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            ReaderScopeChip("本章", progressScope == ReaderProgressScope.CHAPTER) {
-                                progressScope = ReaderProgressScope.CHAPTER
-                            }
-                            Spacer(Modifier.width(8.dp))
-                            ReaderScopeChip("全书", progressScope == ReaderProgressScope.BOOK) {
-                                progressScope = ReaderProgressScope.BOOK
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(99.dp))
+                                    .background(fg.copy(alpha = 0.045f))
+                                    .padding(2.dp),
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                ReaderScopeChip("本章", progressScope == ReaderProgressScope.CHAPTER) {
+                                    progressScope = ReaderProgressScope.CHAPTER
+                                }
+                                ReaderScopeChip("全书", progressScope == ReaderProgressScope.BOOK) {
+                                    progressScope = ReaderProgressScope.BOOK
+                                }
                             }
                             Spacer(Modifier.weight(1f))
                             Text(
@@ -2355,16 +2505,17 @@ fun ReaderScreen(
                                     }
                                 },
                                 fontSize = 10.sp,
-                                color = fg.copy(alpha = 0.38f),
+                                color = fg.copy(alpha = 0.40f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(start = 10.dp),
                             )
                         }
                         Spacer(Modifier.height(10.dp))
                         Box(Modifier.fillMaxWidth().height(1.dp).background(fg.copy(alpha = 0.06f)))
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-                            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceEvenly,
+                            modifier = Modifier.fillMaxWidth().padding(top = 5.dp),
+                            horizontalArrangement = Arrangement.SpaceEvenly,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             ReaderChromeAction(
@@ -2441,8 +2592,7 @@ fun ReaderScreen(
                         next.lineSpacing != preferences.lineSpacing ||
                         next.horizontalMarginDp != preferences.horizontalMarginDp ||
                         next.firstLineIndent != preferences.firstLineIndent ||
-                        next.textAlignment != preferences.textAlignment ||
-                        next.pageTurnMode != preferences.pageTurnMode
+                        next.textAlignment != preferences.textAlignment
                     if (layoutChanged && textContent.isNotBlank() && !loading) {
                         restoreReadOffset = visibleCharacterOffset().coerceAtLeast(1)
                         textLayoutResult = null
@@ -2513,10 +2663,19 @@ fun ReaderScreen(
         if (showSearch) {
             ReaderSearchSheet(
                 query = searchQuery,
-                onQueryChanged = { searchQuery = it },
+                onQueryChanged = {
+                    searchQuery = it
+                    searchHighlight = null
+                },
                 matches = searchMatches,
                 incomplete = hasMoreLocalText,
-                onSelect = { item -> jumpToTextOffset(item.position) },
+                onSelect = { item ->
+                    searchHighlight = if (searchQuery.isNotEmpty() && item.position in textContent.indices) {
+                        item.position..((item.position + searchQuery.length - 1).coerceAtMost(textContent.lastIndex))
+                    } else null
+                    showSearch = false
+                    jumpToTextOffset(item.position)
+                },
                 onDismiss = { showSearch = false },
             )
         }
@@ -2622,7 +2781,9 @@ private fun ReaderNavigatorSheet(
             }
         },
     ) {
-        Column(Modifier.fillMaxWidth().padding(bottom = 20.dp)) {
+        Column(
+            Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(bottom = 20.dp)
+        ) {
             Column(Modifier.padding(horizontal = 22.dp)) {
                 Text(
                     bookTitle,
@@ -2789,7 +2950,7 @@ private fun ReaderNavigatorSheet(
     }
 }
 
-/** 面板里的搜索条：34dp 高的纸面填充，替代默认 56dp 的 OutlinedTextField。 */
+/** 面板里的搜索条：约 44dp 高的纸面填充，兼顾紧凑与可点击面积。 */
 @Composable
 private fun ReaderNavSearch(query: String, onQueryChange: (String) -> Unit) {
     Row(
@@ -2798,7 +2959,7 @@ private fun ReaderNavSearch(query: String, onQueryChange: (String) -> Unit) {
             .padding(horizontal = 22.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f))
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -2808,7 +2969,7 @@ private fun ReaderNavSearch(query: String, onQueryChange: (String) -> Unit) {
             modifier = Modifier.size(16.dp),
         )
         Spacer(Modifier.width(8.dp))
-        Box(Modifier.weight(1f)) {
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             BasicTextField(
                 value = query,
                 onValueChange = onQueryChange,
@@ -2826,15 +2987,20 @@ private fun ReaderNavSearch(query: String, onQueryChange: (String) -> Unit) {
             }
         }
         if (query.isNotEmpty()) {
-            Text(
-                "清除",
-                fontSize = 10.sp,
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable { onQueryChange("") }
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
-            )
+            Box(
+                Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .clickable { onQueryChange("") },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Default.Close,
+                    contentDescription = "清除章节搜索",
+                    tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
+                    modifier = Modifier.size(16.dp),
+                )
+            }
         }
     }
 }
@@ -2844,13 +3010,14 @@ private fun ReaderNavSearch(query: String, onQueryChange: (String) -> Unit) {
 private fun ReaderNavChip(label: String, count: Int, selected: Boolean, onClick: () -> Unit) {
     Row(
         modifier = Modifier
+            .heightIn(min = 40.dp)
             .clip(RoundedCornerShape(11.dp))
             .background(
                 if (selected) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 7.dp),
+            .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -2897,31 +3064,55 @@ private fun ReaderSearchSheet(
         onDismissRequest = onDismiss,
         shape = QfPopupDefaults.sheetShape,
     ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 32.dp)) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .imePadding()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 32.dp)
+        ) {
             Text("搜索正文", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(10.dp))
-            OutlinedTextField(
+            MochiTextField(
                 value = query,
                 onValueChange = onQueryChanged,
                 modifier = Modifier.fillMaxWidth(),
+                placeholder = "关键字",
                 singleLine = true,
-                shape = RoundedCornerShape(16.dp),
-                label = { Text("关键字") },
             )
-            Text(
-                if (incomplete) "${matches.size} 个匹配位置（仅搜索已载入正文；最多显示 100 条）" else "${matches.size} 个匹配位置（最多显示 100 条）",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(vertical = 8.dp),
-            )
-            if (query.isNotBlank() && matches.isEmpty()) {
-                Text("没有找到匹配内容", modifier = Modifier.padding(vertical = 20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            } else {
-                LazyColumn(Modifier.height(320.dp)) {
-                    items(matches, key = { "${it.position}_${it.title}" }) { item ->
-                        Column(Modifier.fillMaxWidth().clickable { onSelect(item) }.padding(vertical = 10.dp)) {
-                            Text(item.title, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                            Text("跳转到正文位置 ${item.position}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (query.isNotBlank()) {
+                Text(
+                    if (incomplete) "${matches.size} 个匹配位置（仅搜索已载入正文；最多显示 100 条）" else "${matches.size} 个匹配位置（最多显示 100 条）",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 8.dp),
+                )
+            }
+            when {
+                query.isBlank() -> {
+                    Text(
+                        "输入关键字搜索已载入的正文内容",
+                        modifier = Modifier.padding(vertical = 20.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                matches.isEmpty() -> {
+                    Text(
+                        "没有找到匹配内容",
+                        modifier = Modifier.padding(vertical = 20.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                else -> {
+                    LazyColumn(Modifier.fillMaxWidth().heightIn(max = 320.dp)) {
+                        items(matches, key = { "${it.position}_${it.title}" }) { item ->
+                            Column(Modifier.fillMaxWidth().clickable { onSelect(item) }.padding(vertical = 10.dp)) {
+                                Text(item.title, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                                Text("跳转到正文位置 ${item.position}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
                     }
                 }
@@ -3023,27 +3214,62 @@ internal fun ReaderSettingsSheet(
             ) {
                 themes.forEach { (theme, label, color) ->
                     val selected = preferences.theme == theme
+                    val darkSwatch = color.luminance() < 0.45f
+                    val lineInk = if (darkSwatch) Color.White.copy(alpha = 0.40f) else Color.Black.copy(alpha = 0.26f)
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(14.dp))
                             .clickable { onChanged(preferences.copy(theme = theme)) }
-                            .padding(horizontal = 4.dp, vertical = 4.dp),
+                            .padding(horizontal = 3.dp, vertical = 4.dp),
                     ) {
                         Box(
                             Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
+                                .size(44.dp)
+                                .clip(RoundedCornerShape(14.dp))
                                 .background(color)
                                 .border(
-                                    BorderStroke(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
-                                    CircleShape,
+                                    BorderStroke(
+                                        if (selected) 2.dp else 1.dp,
+                                        if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f),
+                                    ),
+                                    RoundedCornerShape(14.dp),
                                 ),
-                        )
-                        Spacer(Modifier.height(4.dp))
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            // 迷你书页预览：三条正文线，一眼看出纸面/墨色组合
+                            Column(
+                                Modifier.width(22.dp),
+                                verticalArrangement = Arrangement.spacedBy(3.dp),
+                            ) {
+                                Box(Modifier.fillMaxWidth().height(2.dp).clip(RoundedCornerShape(1.dp)).background(lineInk))
+                                Box(Modifier.fillMaxWidth(0.72f).height(2.dp).clip(RoundedCornerShape(1.dp)).background(lineInk))
+                                Box(Modifier.fillMaxWidth().height(2.dp).clip(RoundedCornerShape(1.dp)).background(lineInk))
+                            }
+                            if (selected) {
+                                Box(
+                                    Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(3.dp)
+                                        .size(13.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.primary),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Box(
+                                        Modifier
+                                            .size(4.dp)
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.onPrimary),
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(5.dp))
                         Text(
                             label,
                             fontSize = 10.sp,
+                            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
                             color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -3051,22 +3277,27 @@ internal fun ReaderSettingsSheet(
             }
 
             ReaderSectionHeader("字号与间距")
-            // 字号步进
+            // 字号：21 档刻度旋钮（12-32sp），拖动跟手 32%、松手吸附；A-/A+ 仍可一键微调
             ReaderSettingLabel("字号", "${preferences.fontSizeSp.toInt()} sp")
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceEvenly,
+            ) {
                 TextButton(onClick = { onChanged(preferences.copy(fontSizeSp = (preferences.fontSizeSp - 1f).coerceIn(12f, 32f))) }) { Text("A-", fontSize = 15.sp) }
-                Slider(
-                    value = preferences.fontSizeSp,
-                    onValueChange = { onChanged(preferences.copy(fontSizeSp = it)) },
-                    valueRange = 12f..32f,
-                    steps = 19,
-                    modifier = Modifier.weight(1f),
+                FeelDial(
+                    value = preferences.fontSizeSp.roundToInt().coerceIn(12, 32),
+                    range = 12..32,
+                    onValueChange = { onChanged(preferences.copy(fontSizeSp = it.toFloat())) },
+                    size = 132.dp,
+                    label = { "$it" },
+                    caption = "sp",
                 )
                 TextButton(onClick = { onChanged(preferences.copy(fontSizeSp = (preferences.fontSizeSp + 1f).coerceIn(12f, 32f))) }) { Text("A+", fontSize = 17.sp) }
             }
 
             ReaderSettingLabel("行距", String.format(Locale.getDefault(), "%.2f", preferences.lineSpacing))
-            Slider(
+            QfSlider(
                 value = preferences.lineSpacing,
                 onValueChange = { onChanged(preferences.copy(lineSpacing = it)) },
                 valueRange = 1f..2.4f,
@@ -3074,7 +3305,7 @@ internal fun ReaderSettingsSheet(
             )
 
             ReaderSettingLabel("段距", if (preferences.paragraphSpacing <= 0.02f) "关闭" else String.format(Locale.getDefault(), "%.2f 行", preferences.paragraphSpacing))
-            Slider(
+            QfSlider(
                 value = preferences.paragraphSpacing,
                 onValueChange = { onChanged(preferences.copy(paragraphSpacing = it)) },
                 valueRange = 0f..1.2f,
@@ -3082,7 +3313,7 @@ internal fun ReaderSettingsSheet(
             )
 
             ReaderSettingLabel("字距", if (preferences.letterSpacing <= 0.002f) "默认" else String.format(Locale.getDefault(), "%.3f em", preferences.letterSpacing))
-            Slider(
+            QfSlider(
                 value = preferences.letterSpacing,
                 onValueChange = { onChanged(preferences.copy(letterSpacing = it)) },
                 valueRange = 0f..0.16f,
@@ -3091,7 +3322,7 @@ internal fun ReaderSettingsSheet(
 
             ReaderSectionHeader("版心与对齐")
             ReaderSettingLabel("左右页边距", "${preferences.horizontalMarginDp.toInt()} dp")
-            Slider(
+            QfSlider(
                 value = preferences.horizontalMarginDp,
                 onValueChange = { onChanged(preferences.copy(horizontalMarginDp = it)) },
                 valueRange = 8f..42f,
@@ -3215,6 +3446,35 @@ internal fun ReaderSettingsSheet(
                 modifier = Modifier.padding(top = 4.dp),
             )
 
+            Spacer(Modifier.height(10.dp))
+            ReaderSettingLabel(
+                "自动翻页",
+                if (preferences.normalizedAutoTurnSeconds == 0) "关闭" else "每 ${preferences.normalizedAutoTurnSeconds} 秒翻到下一页",
+            )
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+            ) {
+                listOf(0 to "关闭", 5 to "5 秒", 10 to "10 秒", 15 to "15 秒", 30 to "30 秒").forEach { (seconds, label) ->
+                    val selected = preferences.normalizedAutoTurnSeconds == seconds
+                    TextButton(
+                        onClick = { onChanged(preferences.copy(autoTurnSeconds = seconds)) },
+                        modifier = Modifier.background(
+                            if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                            RoundedCornerShape(10.dp),
+                        ),
+                    ) {
+                        Text(label, fontSize = 12.sp)
+                    }
+                }
+            }
+            Text(
+                "开启后正文页按设定秒数自动翻到下一页；点正文呼出菜单、打开设置或划选文字时暂停，右下角胶囊显示倒计时，点按可重新计时。",
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+
             Spacer(Modifier.height(14.dp))
             Surface(
                 shape = RoundedCornerShape(14.dp),
@@ -3228,7 +3488,7 @@ internal fun ReaderSettingsSheet(
                         fontSize = 12.sp,
                         modifier = Modifier.padding(top = 6.dp),
                     )
-                    Slider(
+                    QfSlider(
                         value = if (preferences.screenBrightness < 0f) 0.55f else preferences.screenBrightness,
                         onValueChange = { onChanged(preferences.copy(screenBrightness = it.coerceIn(0.15f, 1f))) },
                         valueRange = 0.15f..1f,
@@ -3239,7 +3499,7 @@ internal fun ReaderSettingsSheet(
                         "朗读速度 ${String.format(Locale.getDefault(), "%.1f", preferences.speechRate)}×",
                         fontSize = 12.sp,
                     )
-                    Slider(
+                    QfSlider(
                         value = preferences.speechRate,
                         onValueChange = { onChanged(preferences.copy(speechRate = it)) },
                         valueRange = 0.7f..1.6f,
@@ -3292,7 +3552,7 @@ private fun ReaderSettingRow(title: String, subtitle: String, checked: Boolean, 
             Text(title, fontSize = 12.sp)
             Text(subtitle, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(checked = checked, onCheckedChange = onChange)
+        QfSwitch(checked = checked, onCheckedChange = onChange)
     }
 }
 
@@ -3355,15 +3615,14 @@ private fun ReaderScopeChip(label: String, selected: Boolean, onClick: () -> Uni
         color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.62f),
         modifier = Modifier
             .clip(shape)
-            .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent)
+            .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else Color.Transparent)
             .border(
                 1.dp,
-                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)
-                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.10f),
+                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) else Color.Transparent,
                 shape,
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 11.dp, vertical = 4.dp),
+            .padding(horizontal = 12.dp, vertical = 5.dp),
     )
 }
 
@@ -3378,11 +3637,12 @@ private fun ReaderTopAction(
     IconButton(
         onClick = onClick,
         modifier = Modifier
-            .size(36.dp)
+            .size(38.dp)
             .clip(CircleShape)
-            .background(fg.copy(alpha = 0.05f)),
+            .background(fg.copy(alpha = 0.045f))
+            .border(1.dp, fg.copy(alpha = 0.07f), CircleShape),
     ) {
-        Icon(icon, label, tint = fg.copy(alpha = 0.78f), modifier = Modifier.size(19.dp))
+        Icon(icon, label, tint = fg.copy(alpha = 0.76f), modifier = Modifier.size(18.dp))
     }
 }
 
@@ -3400,8 +3660,9 @@ private fun ReaderChapterStepButton(
         modifier = Modifier
             .size(38.dp)
             .clip(CircleShape)
-            .background(fg.copy(alpha = if (enabled) 0.05f else 0.02f))
-            .border(1.dp, fg.copy(alpha = if (enabled) 0.10f else 0.04f), CircleShape),
+            
+.background(fg.copy(alpha = if (enabled) 0.045f else 0.02f))
+            .border(1.dp, fg.copy(alpha = if (enabled) 0.08f else 0.04f), CircleShape),
     ) {
         Icon(
             if (previous) Icons.Default.KeyboardArrowLeft else Icons.Default.KeyboardArrowRight,
@@ -3538,7 +3799,8 @@ private fun ReaderSeekBar(
             strokeWidth = stroke,
             cap = StrokeCap.Round,
         )
-        drawCircle(color = accent.copy(alpha = alpha), radius = 4.5.dp.toPx(), center = Offset(head, centerY))
+        drawCircle(color = accent.copy(alpha = 0.16f * alpha), radius = 8.dp.toPx(), center = Offset(head, centerY))
+        drawCircle(color = accent.copy(alpha = alpha), radius = 4.dp.toPx(), center = Offset(head, centerY))
     }
 }
 

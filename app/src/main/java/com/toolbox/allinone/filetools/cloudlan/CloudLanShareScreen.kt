@@ -40,7 +40,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -71,6 +70,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
+import ui.feice.mochi.basic.MochiTextField
+
 
 private const val CLOUD_PREFS = "qf_cloud_lan_share"
 
@@ -469,13 +470,12 @@ private fun CloudLanClientPanel(context: Context, clipboard: androidx.compose.ui
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("连接另一台清风设备", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text("在共享主机上显示配对二维码并复制配对码，然后粘贴到这里。连接过程验证 TLS 证书指纹，不会打开网页。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    OutlinedTextField(
+                    MochiTextField(
                         value = pairingText,
                         onValueChange = { pairingText = it },
                         modifier = Modifier.fillMaxWidth(),
-                        minLines = 4,
-                        label = { Text("云枢配对码（JSON）") },
-                        placeholder = { Text("粘贴 qingfeng-cloud-share 配对数据") },
+                        placeholder = "粘贴 qingfeng-cloud-share 配对数据",
+                        singleLine = false,
                     )
                     Button(onClick = { connect() }, enabled = pairingText.isNotBlank() && !loading, modifier = Modifier.fillMaxWidth()) {
                         Text(if (loading) "正在连接…" else "安全连接并浏览目录")

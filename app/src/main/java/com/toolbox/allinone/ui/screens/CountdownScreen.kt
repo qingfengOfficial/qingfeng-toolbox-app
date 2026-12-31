@@ -28,7 +28,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
@@ -46,7 +45,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import com.toolbox.allinone.ui.theme.NativeSurfaceCard
 import com.toolbox.allinone.ui.theme.QfDatePickerDialog
 import com.toolbox.allinone.ui.theme.QfEmptyPanel
 import com.toolbox.allinone.ui.theme.QfSectionHeader
@@ -57,6 +55,10 @@ import org.json.JSONObject
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
+import ui.feice.mochi.list.MochiListCard
+import ui.feice.mochi.basic.MochiTextField
+
+
 
 private const val COUNTDOWN_PREFS = "toolbox_countdown"
 private const val COUNTDOWN_KEY = "events"
@@ -117,7 +119,7 @@ fun CountdownScreen(navController: NavController) {
                 if (next != null) {
                     NextCountdownCard(next, nextDays ?: 0L)
                 } else {
-                    NativeSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                    MochiListCard(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text("还没有将来的日子", fontWeight = FontWeight.SemiBold)
                             Text(
@@ -172,20 +174,19 @@ fun CountdownScreen(navController: NavController) {
             title = { Text("添加倒数日") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(
+                    MochiTextField(
                         value = draftTitle,
                         onValueChange = { draftTitle = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = "期末考试 / 生日",
                         singleLine = true,
-                        label = { Text("名称") },
-                        placeholder = { Text("期末考试 / 生日") },
-                        modifier = Modifier.fillMaxWidth()
                     )
-                    OutlinedTextField(
+                    MochiTextField(
                         value = draftNote,
                         onValueChange = { draftNote = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = "备注（可选）",
                         singleLine = true,
-                        label = { Text("备注（可选）") },
-                        modifier = Modifier.fillMaxWidth()
                     )
                     Surface(
                         modifier = Modifier.fillMaxWidth().qfClickable { showPicker = true },
@@ -237,7 +238,7 @@ fun CountdownScreen(navController: NavController) {
 
 @Composable
 private fun NextCountdownCard(event: CountdownEvent, days: Long) {
-    NativeSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+    MochiListCard(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -278,7 +279,7 @@ private fun CountdownRow(event: CountdownEvent, onDelete: () -> Unit) {
     val days = daysBetween(event)
     val date = parseDate(event.dateIso)
     val isPast = days < 0
-    NativeSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+    MochiListCard(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically

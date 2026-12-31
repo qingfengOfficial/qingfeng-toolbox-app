@@ -22,7 +22,7 @@ checks = {
     'response body bounded': 'MAX_AJAX_RESPONSE_BYTES = 4 * 1024 * 1024' in rhino,
     'unsafe request headers rejected': 'proxy-authorization' in rhino and 'content-length' in rhino,
     'selection handles have pointer drag hit testing': 'selectionHandlePoint' in surface and 'awaitFirstDown' in surface and 'drag(down.id)' in surface,
-    'selection handles map pointer back to UTF-16 chapter offsets': 'element.chapterPosition + bestIndex' in surface and 'onSelectionRangeChange(updated)' in surface,
+    'selection handles map pointer back to UTF-16 chapter offsets': 'element.chapterPosition + bestIndex' in surface and ('latestOnSelectionRangeChange.value?.invoke(updated)' in surface or 'onSelectionRangeChange(updated)' in surface),
     'annotation import/sync is exposed in reader UI': '导入/同步' in surface and 'importAndMergeJson' in surface,
     'redirect does not forward credentials cross-host': 'sameOriginHost' in rhino and 'Authorization' in rhino,
     'cookie expiry and explicit deletion are processed': 'expiresAt' in cookies and 'cookie.hasExpired()' in cookies and 'entries.removeAll { sameCookie(it.cookie, normalized) }' in cookies,

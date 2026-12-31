@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Round130 source-contract checks for YunX embedded save destinations."""
+import re
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
@@ -47,14 +48,17 @@ checks["original saveToCloud ViewModel call remains in all eight destination scr
 )
 
 app_version = (root / "app/src/main/java/com/toolbox/allinone/core/AppVersion.kt").read_text(encoding="utf-8")
-checks["Round130 announcement remains in history below the current Round131 entry"] = (
-    "ANNOUNCEMENT_ID = \"v2_3_round131_file_browser_safety_2026_12_02\"" in app_version
-    and "id = \"v2_3_round130_yunx_save_destination_2026_12_02\"" in app_version
-    and app_version.index("v2_3_round131_file_browser_safety_2026_12_02")
-        < app_version.index("v2_3_round130_yunx_save_destination_2026_12_02")
-        < app_version.index("v2_3_round129_yunx_share_detail_2026_12_02")
+checks["announcement list stays reverse-chronological with newest first"] = (
+    "ANNOUNCEMENT_ID = \"v2_5_full_viewer_2026_12_14\"" in app_version
+    and "id = \"v2_5_full_viewer_2026_12_14\"" in app_version
+    and app_version.index("v2_5_full_viewer_2026_12_14")
+        < app_version.index("v2_3_ios_music_2026_12_13")
+        < app_version.index("v2_3_experience_2026_12_12")
 )
-checks["application version and code remain unchanged"] = "const val NAME = \"2.3\"" in app_version and "const val CODE = 5" in app_version
+app_gradle = (root / "app/build.gradle.kts").read_text(encoding="utf-8")
+gradle_name = re.search(r'versionName\s*=\s*"([^"]+)"', app_gradle).group(1)
+gradle_code = re.search(r'versionCode\s*=\s*(\d+)', app_gradle).group(1)
+checks["application version matches build.gradle"] = f'const val NAME = "{gradle_name}"' in app_version and f"const val CODE = {gradle_code}" in app_version
 checks["Round130 release docs are updated"] = all(
     "Round130" in (root / path).read_text(encoding="utf-8")
     for path in ["README.md", "CHANGELOG_v2.3.md", "docs/release/RELEASE_NOTES_v2.3.md"]

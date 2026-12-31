@@ -18,6 +18,8 @@
 
 package com.yunx.app.util
 
+import com.yunx.app.util.StorageDirs
+
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -82,7 +84,7 @@ object LogExporter {
             val values = ContentValues().apply {
                 put(MediaStore.Downloads.DISPLAY_NAME, fileName)
                 put(MediaStore.Downloads.MIME_TYPE, "text/plain")
-                put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                put(MediaStore.Downloads.RELATIVE_PATH, StorageDirs.logRelativePath())
             }
             val uri: Uri = context.contentResolver
                 .insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
@@ -91,7 +93,10 @@ object LogExporter {
                 exportTo(context, out)
             } ?: false
         } else {
-            val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+            val dir = File(
+                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                "${StorageDirs.ROOT_DIR}/${StorageDirs.LOG_SUBDIR}"
+            )
             if (!dir.exists()) dir.mkdirs()
             val file = File(dir, fileName)
             FileOutputStream(file).use { out -> exportTo(context, out) }

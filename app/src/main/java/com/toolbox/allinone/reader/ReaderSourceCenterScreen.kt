@@ -31,6 +31,8 @@ import androidx.navigation.NavController
 import com.toolbox.allinone.notify.StatusNotifier
 import com.toolbox.allinone.ui.QfRoutes
 import com.toolbox.allinone.ui.theme.QfTopAppBar
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.material3.MochiMaterialTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -40,6 +42,9 @@ import java.util.Locale
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
 import com.toolbox.allinone.ui.theme.QfFilledTonalButton as FilledTonalButton
 import com.toolbox.allinone.ui.theme.QfSwitch as Switch
+import com.toolbox.allinone.ui.theme.QfSwitch
+import com.toolbox.allinone.ui.theme.QfLinearProgressIndicator as LinearProgressIndicator
+import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
 
 /**
  * Reader source switch + update center.
@@ -48,9 +53,14 @@ import com.toolbox.allinone.ui.theme.QfSwitch as Switch
  * checks the current table of contents, and can replace the book with the same title from another
  * enabled source while matching the current chapter title.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReaderSourceCenterScreen(navController: NavController) {
+    MochiMaterialTheme(useMochiControls = true) { ReaderSourceCenterScreenContent(navController) }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReaderSourceCenterScreenContent(navController: NavController) {
     val context = LocalContext.current
     val library = remember { ReaderLibraryRepository(context) }
     val sourceRepository = remember { ReaderBookSourceRepository(context) }
@@ -184,7 +194,7 @@ fun ReaderSourceCenterScreen(navController: NavController) {
                             Icon(Icons.Default.SwapHoriz, null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(Modifier.width(8.dp))
                             Text("自定义书源书架", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                            AssistChip(onClick = { checkAll() }, enabled = !checkingAll, label = { Text(if (checkingAll) "检查中" else "检查全部") })
+                            MochiChip(label = if (checkingAll) "检查中" else "检查全部", selected = false, onClick = { checkAll() }, enabled = !checkingAll)
                         }
                         Text(
                             "${eligible.size} 本可换源 · ${updateCount} 本有更新。检查会读取书源目录，不下载正文；换源按当前章节标题对齐进度。",
@@ -196,7 +206,7 @@ fun ReaderSourceCenterScreen(navController: NavController) {
                                 Text("后台自动检查", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                                 Text("每 12 小时检查目录，有更新时发通知", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Switch(
+                            QfSwitch(
                                 checked = autoCheck,
                                 onCheckedChange = { enabled ->
                                     autoCheck = enabled

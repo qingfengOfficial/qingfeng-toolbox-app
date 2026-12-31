@@ -10,6 +10,7 @@ import java.io.ByteArrayOutputStream
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -28,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -307,11 +309,14 @@ fun SongCoverImage(
     modifier: Modifier = Modifier,
     title: String? = null,
     artist: String? = null,
+    corner: Dp = 10.dp,
 ) {
     val context = LocalContext.current
+    val inspection = LocalInspectionMode.current
     var bitmap by remember(uri, coverUrl, title, artist) { mutableStateOf<Bitmap?>(null) }
     // 内存、磁盘、内嵌封面与网络回退统一经过 fetchCover，避免未命中时重复读两次磁盘。
     LaunchedEffect(uri, coverUrl, title, artist) {
+        if (inspection) return@LaunchedEffect
         // 本地内嵌封面/网络 coverUrl/「歌手|标题」封面补全全部属于磁盘或网络 IO，
         // 统一包在 Dispatchers.IO（补全路径里的 LocalCoverResolver.coverFor 同样是网络请求，
         // 同步执行会抛 NetworkOnMainThreadException）。
@@ -329,14 +334,23 @@ fun SongCoverImage(
             }
         }
     }
+    val voyage = MusicThemeState.isVoyage()
+    val fallbackSeed = coverUrl?.takeIf { it.isNotBlank() }
+        ?: uri?.toString()?.takeIf { it.isNotBlank() }
+        ?: "${title.orEmpty()}|${artist.orEmpty()}"
+    val coverShape = RoundedCornerShape(corner)
     Box(
         modifier = modifier
             .size(size)
-            .clip(RoundedCornerShape(10.dp))
-            .background(MaterialTheme.colorScheme.primaryContainer)
-            // 小尺寸列表封面使用静态占位，避免快速滚动时为每一行创建常驻循环动画。
-            // 大尺寸封面仍保留轻量 shimmer，兼顾视觉反馈与列表帧时间。
-            .shimmer(bitmap == null && size >= 96.dp),
+            .clip(coverShape)
+            .then(
+                if (voyage && bitmap == null) Modifier
+                else Modifier
+                    .background(MaterialTheme.colorScheme.primaryContainer)
+                    // 小尺寸列表封面使用静态占位，避免快速滚动时为每一行创建常驻循环动画。
+                    // 大尺寸封面仍保留轻量 shimmer，兼顾视觉反馈与列表帧时间。
+                    .shimmer(bitmap == null && size >= 96.dp)
+            ),
         contentAlignment = Alignment.Center
     ) {
         val bmp = bitmap
@@ -345,8 +359,16 @@ fun SongCoverImage(
                 bitmap = bmp.asImageBitmap(),
                 // TODO: 无障碍文案应抽到 strings.xml（项目暂无字符串资源约定，先保留中文硬编码）
                 contentDescription = "封面",
-                modifier = Modifier.size(size).clip(RoundedCornerShape(10.dp)),
+                modifier = Modifier.size(size).clip(coverShape),
                 contentScale = ContentScale.Crop
+            )
+        } else if (voyage) {
+            // 暖纸：无封面时用稳定的编辑风封面艺术兜底，避免灰紫占位块破坏纸面质感。
+            MusicVoyageCoverArt(
+                seed = fallbackSeed,
+                title = title.orEmpty(),
+                modifier = Modifier.fillMaxSize(),
+                corner = corner,
             )
         } else {
             Icon(

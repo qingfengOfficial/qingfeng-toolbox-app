@@ -4,12 +4,19 @@ import android.app.Activity
 import android.content.Context
 import android.os.Build
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -28,9 +35,14 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import com.toolbox.allinone.core.androidUiProfile
+import com.toolbox.allinone.core.storage.safeBoolean
+import com.toolbox.allinone.core.storage.safeFloat
+import com.toolbox.allinone.core.storage.safeString
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.haze
+import dev.chrisbanes.haze.hazeSource
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -50,6 +62,13 @@ import kotlinx.coroutines.withContext
 
 private const val PREFS = "toolbox_prefs"
 
+// 全局 Material 3 Expressive 动效方案：与 theme-yunx 保持一致；关闭应用动效时退回标准弹簧。
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private val QfExpressiveMotionScheme = MotionScheme.expressive()
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private val QfStandardMotionScheme = MotionScheme.standard()
+
 object ThemeKeys {
     const val MODE = "dark_mode"
     const val COLOR_SOURCE = "theme_color_source"
@@ -62,12 +81,14 @@ object ThemeKeys {
     const val NAV_STYLE = "nav_style"
     const val NAV_ITEMS = "bottom_nav_items"
     const val GLASS_STRENGTH = "theme_glass_strength"
+    const val GLASS_SCHEME = "theme_glass_scheme"
     const val MOTION_SCALE = "theme_motion_scale"
     const val MOTION_ENABLED = "theme_motion_enabled"
     const val BACKGROUND_STYLE = "theme_background_style"
     const val BACKGROUND_URI = "theme_background_uri"
     const val BACKGROUND_ALPHA = "theme_background_alpha"
     const val FONT_SCALE = "theme_font_scale"
+    const val FONT_FAMILY = "theme_font_family"
     const val HIGH_CONTRAST = "theme_high_contrast"
 }
 
@@ -80,26 +101,51 @@ val LocalThemeStyle = staticCompositionLocalOf { ThemeStyle.NATIVE }
 val LocalThemeDark = staticCompositionLocalOf { false }
 val LocalMotionScale = staticCompositionLocalOf { 1f }
 val LocalMotionEnabled = staticCompositionLocalOf { true }
+val LocalHapticEnabled = staticCompositionLocalOf { true }
 /** Shared theme tokens keep every backdrop and glass component in sync with Theme Studio. */
 val LocalThemeBackgroundUri = staticCompositionLocalOf { "" }
 val LocalThemeBackgroundAlpha = staticCompositionLocalOf { 0.55f }
 val LocalGlassStrength = staticCompositionLocalOf { 1f }
+val LocalGlassScheme = staticCompositionLocalOf { QfGlassScheme.FROSTED }
 
 @Composable
 fun isLiquidGlassTheme(): Boolean = LocalThemeStyle.current == ThemeStyle.GLASS
 
-data class ThemePreset(val id: String, val name: String, val color: Color)
+enum class ThemePaletteGroup(val label: String) {
+    STANDARD("标准配色"),
+    SOFT("柔和取色"),
+}
 
+data class ThemePreset(
+    val id: String,
+    val name: String,
+    val color: Color,
+    val group: ThemePaletteGroup = ThemePaletteGroup.STANDARD,
+)
+
+/** 15 套命名标准色 + 3 套低饱和柔和取色；旧版 id 保留，历史偏好可直接命中。 */
 val ThemePresets = listOf(
     ThemePreset("cyan", "清风青", Color(0xFF00A6B7)),
     ThemePreset("blue", "天空蓝", Color(0xFF2868D8)),
+    ThemePreset("indigo", "靛青", Color(0xFF3F51B5)),
     ThemePreset("green", "薄荷绿", Color(0xFF238A63)),
+    ThemePreset("leaf", "浅叶绿", Color(0xFF5E9E3F)),
+    ThemePreset("teal", "青碧", Color(0xFF00897B)),
     ThemePreset("purple", "星紫", Color(0xFF7651C9)),
-    ThemePreset("orange", "暖阳橙", Color(0xFFBF5B13)),
-    ThemePreset("red", "朱砂红", Color(0xFFC13D4A)),
     ThemePreset("pink", "樱粉", Color(0xFFB64D85)),
-    ThemePreset("slate", "极夜灰", Color(0xFF53616E))
+    ThemePreset("rose", "珊瑚橙", Color(0xFFD9705B)),
+    ThemePreset("orange", "暖阳橙", Color(0xFFBF5B13)),
+    ThemePreset("amber", "琥珀黄", Color(0xFFD99A00)),
+    ThemePreset("red", "朱砂红", Color(0xFFC13D4A)),
+    ThemePreset("slate", "极夜灰", Color(0xFF53616E)),
+    ThemePreset("graphite", "石墨灰", Color(0xFF3B4046)),
+    ThemePreset("black", "墨黑", Color(0xFF101114)),
+    ThemePreset("mist_blue", "雾海蓝", Color(0xFF5E8299), ThemePaletteGroup.SOFT),
+    ThemePreset("warm_gray", "暖岩灰", Color(0xFF8A7F75), ThemePaletteGroup.SOFT),
+    ThemePreset("lavender_gray", "烟紫灰", Color(0xFF7C7398), ThemePaletteGroup.SOFT),
 )
+
+fun themePresetsFor(group: ThemePaletteGroup): List<ThemePreset> = ThemePresets.filter { it.group == group }
 
 fun colorToHex(color: Color): String {
     fun channel(v: Float) = (v.coerceIn(0f, 1f) * 255f).roundToInt()
@@ -183,85 +229,11 @@ private fun buildDarkScheme(seed: Color, amoled: Boolean, glass: Boolean) = dark
     outlineVariant = if (glass) Color(0xFF46505A) else Color(0xFF333C46)
 )
 
-// 固定经典 iOS 27 配色：不受清风主题色/动态取色影响。
-private fun buildIosLightScheme(seed: Color) = lightColorScheme(
-    primary = Color(0xFF007AFF),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFE5F0FF),
-    onPrimaryContainer = Color(0xFF003A75),
-    secondary = Color(0xFF34C759),
-    onSecondary = Color.White,
-    secondaryContainer = Color(0xFFE3F8E8),
-    onSecondaryContainer = Color(0xFF0B3D1B),
-    tertiary = Color(0xFFFF9500),
-    onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFFFF0DC),
-    onTertiaryContainer = Color(0xFF4A2A00),
-    background = Color(0xFFF2F2F7),
-    onBackground = Color(0xFF000000),
-    surface = Color(0xFFFFFFFF),
-    onSurface = Color(0xFF1C1C1E),
-    surfaceVariant = Color(0xFFE5E5EA),
-    onSurfaceVariant = Color(0xFF6C6C70),
-    surfaceDim = Color(0xFFE5E5EA),
-    surfaceBright = Color(0xFFFFFFFF),
-    surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFFFFFFF),
-    surfaceContainer = Color(0xFFF2F2F7),
-    surfaceContainerHigh = Color(0xFFE5E5EA),
-    surfaceContainerHighest = Color(0xFFD1D1D6),
-    inverseSurface = Color(0xFF1C1C1E),
-    inverseOnSurface = Color(0xFFF2F2F7),
-    inversePrimary = Color(0xFF0A84FF),
-    outline = Color(0xFFC6C6C8),
-    outlineVariant = Color(0xFFD1D1D6),
-    error = Color(0xFFFF3B30),
-    onError = Color.White,
-    errorContainer = Color(0xFFFFE5E3),
-    onErrorContainer = Color(0xFF410002),
-    scrim = Color.Black,
-    surfaceTint = Color.Transparent
-)
+// iOS 主题色板与角色映射集中在 QfIos26.kt：iOS 26.5 语义色 + 分组列表角色。
+// 传 seed 只为兼容旧调用签名，iOS tint 固定系统蓝，不跟随用户主题色。
+private fun buildIosLightScheme(seed: Color): ColorScheme = qfIosColorScheme(false)
 
-// 固定经典 iOS 深色配色：grouped 背景纯黑，卡片 #1C1C1E，浮层 #2C2C2E / #3A3A3C。
-private fun buildIosDarkScheme(seed: Color) = darkColorScheme(
-    primary = Color(0xFF0A84FF),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFF0A2F55),
-    onPrimaryContainer = Color(0xFFCFE5FF),
-    secondary = Color(0xFF30D158),
-    onSecondary = Color.Black,
-    secondaryContainer = Color(0xFF0F3D1C),
-    onSecondaryContainer = Color(0xFFC8F7D2),
-    tertiary = Color(0xFFFF9F0A),
-    onTertiary = Color.Black,
-    tertiaryContainer = Color(0xFF4A2A00),
-    onTertiaryContainer = Color(0xFFFFE0B8),
-    background = Color(0xFF000000),
-    onBackground = Color(0xFFFFFFFF),
-    surface = Color(0xFF1C1C1E),
-    onSurface = Color(0xFFFFFFFF),
-    surfaceVariant = Color(0xFF2C2C2E),
-    onSurfaceVariant = Color(0xFFAEAEB2),
-    surfaceDim = Color(0xFF1C1C1E),
-    surfaceBright = Color(0xFF3A3A3C),
-    surfaceContainerLowest = Color(0xFF000000),
-    surfaceContainerLow = Color(0xFF1C1C1E),
-    surfaceContainer = Color(0xFF2C2C2E),
-    surfaceContainerHigh = Color(0xFF3A3A3C),
-    surfaceContainerHighest = Color(0xFF48484A),
-    inverseSurface = Color(0xFFF2F2F7),
-    inverseOnSurface = Color(0xFF1C1C1E),
-    inversePrimary = Color(0xFF007AFF),
-    outline = Color(0xFF545458),
-    outlineVariant = Color(0xFF38383A),
-    error = Color(0xFFFF453A),
-    onError = Color.White,
-    errorContainer = Color(0xFF5A1A16),
-    onErrorContainer = Color(0xFFFFDAD6),
-    scrim = Color.Black,
-    surfaceTint = Color.Transparent
-)
+private fun buildIosDarkScheme(seed: Color): ColorScheme = qfIosColorScheme(true)
 
 // Google / Material 3 基线配色：26 个 color roles 的 tonal 关系，而不是只换一个主色。
 private fun buildGoogleLightScheme() = lightColorScheme(
@@ -350,12 +322,12 @@ private fun googleAmoled(scheme: ColorScheme, amoled: Boolean): ColorScheme =
     )
 
 private fun resolveSeed(prefs: android.content.SharedPreferences): Color {
-    val source = prefs.getString(ThemeKeys.COLOR_SOURCE, "dynamic") ?: "dynamic"
+    val source = prefs.safeString(ThemeKeys.COLOR_SOURCE, "dynamic") ?: "dynamic"
     return when (source) {
-        "custom" -> parseHexColor(prefs.getString(ThemeKeys.CUSTOM_HEX, "#00A6B7") ?: "#00A6B7")
+        "custom" -> parseHexColor(prefs.safeString(ThemeKeys.CUSTOM_HEX, "#00A6B7") ?: "#00A6B7")
             ?: ThemePresets.first().color
         "preset" -> {
-            val id = prefs.getString(ThemeKeys.ACCENT, "cyan") ?: "cyan"
+            val id = prefs.safeString(ThemeKeys.ACCENT, "cyan") ?: "cyan"
             ThemePresets.firstOrNull { it.id == id }?.color ?: ThemePresets.first().color
         }
         else -> ThemePresets.first().color
@@ -417,7 +389,7 @@ private fun WallpaperBackdrop(dark: Boolean, modifier: Modifier = Modifier, cont
                 .matchParentSize()
                 .then(
                     if (hazeState != null) {
-                        Modifier.haze(state = hazeState, backgroundColor = base)
+                        Modifier.hazeSource(state = hazeState, zIndex = 0f, key = "qf_wallpaper")
                     } else Modifier
                 )
         ) {
@@ -430,7 +402,7 @@ private fun WallpaperBackdrop(dark: Boolean, modifier: Modifier = Modifier, cont
                     alpha = alpha
                 )
             }
-            if (bitmap == null && !google) {
+            if (bitmap == null && !google && !ios) {
                 Box(
                     Modifier.matchParentSize().background(
                         if (ios) {
@@ -461,12 +433,17 @@ private fun WallpaperBackdrop(dark: Boolean, modifier: Modifier = Modifier, cont
     }
 }
 
+/**
+ * R125 液态玻璃主题背景：中性分组画布（浅 #F2F2F7 / 深 #000000），只保留用户自定义壁纸。
+ * 旧版的两团径向品牌色斑 + 斜向色罩会让正文卡片发灰发脏，按参考规范移除；
+ * 玻璃只出现在浮在内容上方的栏、弹窗、导航与迷你条。
+ */
 @Composable
 fun LiquidGlassBackdrop(dark: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val context = LocalContext.current
-    val seed = MaterialTheme.colorScheme.primary
-    val strength = LocalGlassStrength.current
     val profile = androidUiProfile()
+    val scheme = LocalGlassScheme.current
+    val schemeSpec = qfGlassSchemeSpec(scheme, dark)
     val config = rememberLiquidGlassConfig()
     val backgroundUri = LocalThemeBackgroundUri.current
     val backgroundAlpha = LocalThemeBackgroundAlpha.current
@@ -476,19 +453,71 @@ fun LiquidGlassBackdrop(dark: Boolean, modifier: Modifier = Modifier, content: @
     }
 
     val hazeState = LocalQfHazeState.current
-    Box(modifier.fillMaxSize().background(if (dark) Color(0xFF090D12) else Color(0xFFEFF3F8))) {
+    val baseColor = Color(if (dark) schemeSpec.canvasDark else schemeSpec.canvasLight)
+    val blobs = (if (dark) schemeSpec.blobsDark else schemeSpec.blobsLight).map { Color(it) }
+    val ambient = schemeSpec.ambientAlpha * (if (dark) 0.92f else 0.88f)
+    Box(modifier.fillMaxSize().background(baseColor)) {
         Box(
             modifier = Modifier
                 .matchParentSize()
                 .then(
                     if (hazeState != null) {
-                        Modifier.haze(
+                        Modifier.hazeSource(
                             state = hazeState,
-                            backgroundColor = if (dark) Color(0xFF090D12) else Color(0xFFEFF3F8),
+                            zIndex = 0f,
+                            key = "qf_liquid_backdrop",
                         )
                     } else Modifier
                 )
         ) {
+            // 方案化环境光：每个玻璃方案都有自己的底色、三团氛围色与斜向柔光，
+            // 让半透明卡片/栏/弹窗都有真实可模糊的层次，而不是纯色画布上的“没效果”。
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .drawBehind {
+                        val w = size.width
+                        val h = size.height
+                        val m = maxOf(w, h)
+                        drawRect(baseColor)
+                        fun blob(color: Color, cx: Float, cy: Float, radius: Float, alpha: Float) {
+                            val center = Offset(cx * w, cy * h)
+                            val r = radius * m
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(color.copy(alpha = alpha), color.copy(alpha = alpha * 0.35f), Color.Transparent),
+                                    center = center,
+                                    radius = r,
+                                ),
+                                radius = r,
+                                center = center,
+                            )
+                        }
+                        if (blobs.size >= 3) {
+                            blob(blobs[0], 0.16f, 0.14f, 0.72f, ambient)
+                            blob(blobs[1], 0.88f, 0.28f, 0.66f, ambient * 0.86f)
+                            blob(blobs[2], 0.42f, 0.86f, 0.78f, ambient * 0.82f)
+                        }
+                        // 斜向水光带：清透/液态方案更明显，雾面/深雾更克制。
+                        val sheen = when (scheme) {
+                            QfGlassScheme.CLEAR -> 0.16f
+                            QfGlassScheme.LIQUID -> 0.24f
+                            QfGlassScheme.FROSTED -> 0.07f
+                            QfGlassScheme.DEEP -> 0.04f
+                        } * (if (dark) 0.55f else 1f)
+                        drawRect(
+                            brush = Brush.linearGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    Color.White.copy(alpha = sheen),
+                                    Color.Transparent,
+                                ),
+                                start = Offset(0f, h * 0.08f),
+                                end = Offset(w, h * 0.62f),
+                            )
+                        )
+                    }
+            )
             wallpaper?.let { bitmap ->
                 androidx.compose.foundation.Image(
                     bitmap.asImageBitmap(),
@@ -498,50 +527,59 @@ fun LiquidGlassBackdrop(dark: Boolean, modifier: Modifier = Modifier, content: @
                     alpha = backgroundAlpha
                 )
             }
-            // Android 12+ can apply RenderEffect blur; Android 8.1–11 keeps a stable gradient fallback.
-            Box(Modifier.matchParentSize().background(Brush.radialGradient(
-                colors = listOf(seed.copy(alpha = if (dark) 0.34f * strength else 0.25f * strength), Color.Transparent),
-                radius = 520f
-            )))
-            Box(Modifier.matchParentSize().background(Brush.radialGradient(
-                colors = listOf(Color.White.copy(alpha = if (dark) 0.05f else 0.20f), Color.Transparent),
-                radius = 420f
-            )))
-            Box(Modifier.matchParentSize().background(Brush.linearGradient(
-                if (dark) listOf(Color(0xFF10151C).copy(alpha = 0.30f), Color(0xFF0B1016).copy(alpha = 0.38f))
-                else listOf(Color(0xFFFFFFFF).copy(alpha = 0.05f), Color(0xFFEAF0F7).copy(alpha = 0.10f))
-            )))
         }
         content()
     }
 }
 
+/**
+ * 浮层玻璃表面（兼容旧调用）：直接委托 QfHazeGlassSurface，享受方案化 Haze 模糊与高光。
+ */
 @Composable
 fun LiquidGlassSurface(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    val shape = MaterialTheme.shapes.large
-    val config = rememberLiquidGlassConfig()
-    val profile = androidUiProfile()
+    QfHazeGlassSurface(modifier = modifier, shape = QfShapes26.card, content = content)
+}
 
-    // 使用 AndroidLiquidGlass 库的效果
-    // 在支持的设备上实现真实的模糊、折射和高光效果
-    // 在低版本设备上降级为半透明表面
-    androidx.compose.material3.Surface(
-        modifier = modifier
-            .clip(shape),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = if (isLiquidGlassTheme()) 0.7f else 1f),
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isLiquidGlassTheme()) 0.4f else 0.65f)
-        ),
-        tonalElevation = if (isLiquidGlassTheme()) 0.dp else 1.dp,
-        shadowElevation = if (isLiquidGlassTheme()) config.shadowElevation else 2.dp,
-        content = content
+/**
+ * R72：强调色 / 深浅模式切换时，用 280ms（随动效缩放）平滑过渡 Material 主色板，
+ * 不再瞬间跳色。关闭应用动效或系统动画时直接返回目标色板，不创建动画。
+ */
+@Composable
+private fun animateRoleColor(target: Color, spec: AnimationSpec<Color>, label: String): Color =
+    animateColorAsState(targetValue = target, animationSpec = spec, label = label).value
+
+@Composable
+private fun animateQfColorScheme(target: ColorScheme, motionEnabled: Boolean, motionScale: Float): ColorScheme {
+    if (!motionEnabled) return target
+    val spec = tween<Color>(durationMillis = (280f * motionScale).toInt().coerceIn(120, 420))
+    return target.copy(
+        primary = animateRoleColor(target.primary, spec, "themePrimary"),
+        onPrimary = animateRoleColor(target.onPrimary, spec, "themeOnPrimary"),
+        primaryContainer = animateRoleColor(target.primaryContainer, spec, "themePrimaryContainer"),
+        onPrimaryContainer = animateRoleColor(target.onPrimaryContainer, spec, "themeOnPrimaryContainer"),
+        secondary = animateRoleColor(target.secondary, spec, "themeSecondary"),
+        onSecondary = animateRoleColor(target.onSecondary, spec, "themeOnSecondary"),
+        secondaryContainer = animateRoleColor(target.secondaryContainer, spec, "themeSecondaryContainer"),
+        onSecondaryContainer = animateRoleColor(target.onSecondaryContainer, spec, "themeOnSecondaryContainer"),
+        tertiary = animateRoleColor(target.tertiary, spec, "themeTertiary"),
+        onTertiary = animateRoleColor(target.onTertiary, spec, "themeOnTertiary"),
+        background = animateRoleColor(target.background, spec, "themeBackground"),
+        onBackground = animateRoleColor(target.onBackground, spec, "themeOnBackground"),
+        surface = animateRoleColor(target.surface, spec, "themeSurface"),
+        onSurface = animateRoleColor(target.onSurface, spec, "themeOnSurface"),
+        surfaceVariant = animateRoleColor(target.surfaceVariant, spec, "themeSurfaceVariant"),
+        onSurfaceVariant = animateRoleColor(target.onSurfaceVariant, spec, "themeOnSurfaceVariant"),
+        outline = animateRoleColor(target.outline, spec, "themeOutline"),
+        outlineVariant = animateRoleColor(target.outlineVariant, spec, "themeOutlineVariant"),
+        error = animateRoleColor(target.error, spec, "themeError"),
+        onError = animateRoleColor(target.onError, spec, "themeOnError"),
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ToolboxTheme(
     darkTheme: Boolean? = null,
@@ -560,9 +598,10 @@ fun ToolboxTheme(
         setOf(
             ThemeKeys.MODE, ThemeKeys.COLOR_SOURCE, ThemeKeys.ACCENT, ThemeKeys.CUSTOM_HEX,
             ThemeKeys.DYNAMIC_COLOR, ThemeKeys.AMOLED, ThemeKeys.SHAPE, ThemeKeys.STYLE,
-            ThemeKeys.GLASS_STRENGTH, ThemeKeys.MOTION_SCALE, ThemeKeys.MOTION_ENABLED,
+            ThemeKeys.GLASS_STRENGTH, ThemeKeys.GLASS_SCHEME, ThemeKeys.MOTION_SCALE, ThemeKeys.MOTION_ENABLED,
             ThemeKeys.BACKGROUND_STYLE, ThemeKeys.BACKGROUND_URI, ThemeKeys.BACKGROUND_ALPHA,
-            ThemeKeys.FONT_SCALE, ThemeKeys.HIGH_CONTRAST
+            ThemeKeys.FONT_SCALE, ThemeKeys.FONT_FAMILY, ThemeKeys.HIGH_CONTRAST,
+            "haptic"
         )
     }
     var preferenceRevision by remember { mutableStateOf(0) }
@@ -575,26 +614,27 @@ fun ToolboxTheme(
     }
     // Reading the revision makes preference invalidation observable by Compose.
     preferenceRevision
-    val storedDarkMode = prefs.getString(ThemeKeys.MODE, "system") ?: "system"
+    val storedDarkMode = prefs.safeString(ThemeKeys.MODE, "system") ?: "system"
     val resolvedDark = darkTheme ?: when (storedDarkMode) {
         "on" -> true
         "off" -> false
         else -> isSystemInDarkTheme()
     }
-    val colorSource = when (prefs.getString(ThemeKeys.COLOR_SOURCE, "dynamic")) {
+    val colorSource = when (prefs.safeString(ThemeKeys.COLOR_SOURCE, "dynamic")) {
         "custom" -> ThemeColorSource.CUSTOM
         "preset" -> ThemeColorSource.PRESET
         else -> ThemeColorSource.DYNAMIC
     }
-    val dynamicEnabled = dynamicColor ?: (colorSource == ThemeColorSource.DYNAMIC && prefs.getBoolean(ThemeKeys.DYNAMIC_COLOR, true))
-    val amoled = prefs.getBoolean(ThemeKeys.AMOLED, false) && resolvedDark
+    val dynamicEnabled = dynamicColor ?: (colorSource == ThemeColorSource.DYNAMIC && prefs.safeBoolean(ThemeKeys.DYNAMIC_COLOR, true))
+    val amoled = prefs.safeBoolean(ThemeKeys.AMOLED, false) && resolvedDark
     // Respect both the in-app motion switch and the system-wide animator scale setting.
     // Android 10+ exposes this API; if animations are disabled by the user, avoid creating
     // animated transitions even when the app preference remains enabled.
-    val motionEnabled = prefs.getBoolean(ThemeKeys.MOTION_ENABLED, true) &&
+    val motionEnabled = prefs.safeBoolean(ThemeKeys.MOTION_ENABLED, true) &&
         android.animation.ValueAnimator.areAnimatorsEnabled()
-    val motionScale = if (motionEnabled) prefs.getFloat(ThemeKeys.MOTION_SCALE, 1f).coerceIn(0.7f, 1.35f) else 0f
-    val style = styleOverride ?: when (prefs.getString(ThemeKeys.STYLE, "native")) {
+    val motionScale = if (motionEnabled) prefs.safeFloat(ThemeKeys.MOTION_SCALE, 1f).coerceIn(0.7f, 1.35f) else 0f
+    val hapticEnabled = prefs.safeBoolean("haptic", true)
+    val style = styleOverride ?: when (prefs.safeString(ThemeKeys.STYLE, "native")) {
         "glass" -> ThemeStyle.GLASS
         "ios" -> ThemeStyle.IOS
         "voyage" -> ThemeStyle.VOYAGE
@@ -607,19 +647,21 @@ fun ToolboxTheme(
         } else null
     }
     val seed = systemDynamicScheme?.primary ?: resolveSeed(prefs)
-    val highContrast = prefs.getBoolean(ThemeKeys.HIGH_CONTRAST, false)
-    val fontScale = prefs.getFloat(ThemeKeys.FONT_SCALE, 1f).coerceIn(0.85f, 1.35f)
+    val highContrast = prefs.safeBoolean(ThemeKeys.HIGH_CONTRAST, false)
+    val fontScale = prefs.safeFloat(ThemeKeys.FONT_SCALE, 1f).coerceIn(0.85f, 1.35f)
+    val fontFamilyChoice = prefs.safeString(ThemeKeys.FONT_FAMILY, "default") ?: "default"
 
     // 动态取色只提供“种子色”，不直接整套接管 Material 色板。
     // 这样可以保留系统个性化，同时固定前景/背景对比度，解决深浅色模式下文字发灰、看不清的问题。
-    val baseColorScheme = remember(style, resolvedDark, seed, amoled, systemDynamicScheme) {
+    val glassScheme = QfGlassScheme.fromId(prefs.safeString(ThemeKeys.GLASS_SCHEME, QfGlassScheme.DEFAULT_ID))
+    val baseColorScheme = remember(style, resolvedDark, seed, amoled, systemDynamicScheme, glassScheme) {
         when {
             style == ThemeStyle.GOOGLE -> googleAmoled(
                 systemDynamicScheme ?: if (resolvedDark) buildGoogleDarkScheme(amoled) else buildGoogleLightScheme(),
                 amoled
             )
             style == ThemeStyle.VOYAGE -> if (resolvedDark) voyageDarkColorScheme() else voyageLightColorScheme()
-            style == ThemeStyle.GLASS -> if (resolvedDark) buildDarkScheme(seed, amoled, true) else buildLightScheme(seed, false, true)
+            style == ThemeStyle.GLASS -> qfGlassColorScheme(seed, resolvedDark, amoled, glassScheme)
             style == ThemeStyle.IOS -> if (resolvedDark) buildIosDarkScheme(seed) else buildIosLightScheme(seed)
             resolvedDark -> buildDarkScheme(seed, amoled, false)
             else -> buildLightScheme(seed, false, false)
@@ -631,7 +673,7 @@ fun ToolboxTheme(
         outlineVariant = baseColorScheme.onSurface.copy(alpha = 0.32f),
     )
 
-    val storedShape = prefs.getString(ThemeKeys.SHAPE, "standard") ?: "standard"
+    val storedShape = prefs.safeString(ThemeKeys.SHAPE, "standard") ?: "standard"
     val shapeScale = remember(storedShape, style) {
         when (storedShape) {
             "rounded" -> QfShapeScale(
@@ -644,8 +686,9 @@ fun ToolboxTheme(
                 ThemeStyle.GLASS -> QfShapeScale(
                     extraSmall = 10.dp, small = 14.dp, medium = 20.dp, large = 26.dp, extraLarge = 32.dp
                 )
+                // iOS 26：分组列表 26dp / 卡片与弹窗 28dp / 面板 32dp 的连续圆角尺度。
                 ThemeStyle.IOS -> QfShapeScale(
-                    extraSmall = 8.dp, small = 10.dp, medium = 14.dp, large = 18.dp, extraLarge = 22.dp
+                    extraSmall = 8.dp, small = 12.dp, medium = 16.dp, large = 20.dp, extraLarge = 28.dp
                 )
                 ThemeStyle.VOYAGE -> QfShapeScale(
                     extraSmall = 6.dp, small = 10.dp, medium = 14.dp, large = 18.dp, extraLarge = 24.dp
@@ -674,27 +717,37 @@ fun ToolboxTheme(
     // a second radius scale.
     val popupCorner = shapeScale.extraLarge
 
-    val backgroundUri = prefs.getString(ThemeKeys.BACKGROUND_URI, "").orEmpty()
-    val backgroundAlpha = prefs.getFloat(ThemeKeys.BACKGROUND_ALPHA, 0.55f).coerceIn(0.15f, 0.85f)
-    val glassStrength = prefs.getFloat(ThemeKeys.GLASS_STRENGTH, 1f).coerceIn(0.6f, 1.4f)
-    val appTypography = remember(style) {
-        // Voyage 把展示层/标题层切到衬线；iOS/玻璃用更紧的字距和更轻的标题重量，
-        // 让“换主题”不只是换颜色，而是换一套排版气质。
-        val displayFamily = if (style == ThemeStyle.VOYAGE) FontFamily.Serif else FontFamily.SansSerif
+    val backgroundUri = prefs.safeString(ThemeKeys.BACKGROUND_URI, "").orEmpty()
+    val backgroundAlpha = prefs.safeFloat(ThemeKeys.BACKGROUND_ALPHA, 0.55f).coerceIn(0.15f, 0.85f)
+    val glassStrength = prefs.safeFloat(ThemeKeys.GLASS_STRENGTH, 1f).coerceIn(0.6f, 1.4f)
+    val appTypography = remember(style, fontFamilyChoice) {
+        // 用户选择的字体优先于主题默认字体；暖纸主题仍以衬线为默认，iOS/玻璃用更紧字距和更轻标题重量。
+        val chosenFamily = when (fontFamilyChoice) {
+            "serif" -> FontFamily.Serif
+            "mono" -> FontFamily.Monospace
+            "sans" -> FontFamily.SansSerif
+            else -> null
+        }
+        val displayFamily = chosenFamily ?: if (style == ThemeStyle.VOYAGE) FontFamily.Serif else FontFamily.SansSerif
+        val bodyFamily = chosenFamily ?: FontFamily.SansSerif
         val headingTracking = when (style) {
-            ThemeStyle.IOS -> (-0.35).sp
-            ThemeStyle.GLASS -> (-0.15).sp
+            ThemeStyle.IOS -> (-0.4).sp
+            ThemeStyle.GLASS -> (-0.1).sp
             ThemeStyle.VOYAGE -> 0.15.sp
             ThemeStyle.GOOGLE -> 0.sp
             ThemeStyle.NATIVE -> 0.sp
         }
         val headingWeight = when (style) {
-            ThemeStyle.IOS -> FontWeight.SemiBold
+            // iOS 大标题/Nav 标题用 Bold；玻璃主题标题用 Medium，避免和 iOS 抢层级。
+            ThemeStyle.IOS -> FontWeight.Bold
             ThemeStyle.GLASS -> FontWeight.Medium
             ThemeStyle.VOYAGE -> FontWeight.SemiBold
             ThemeStyle.GOOGLE -> null
             ThemeStyle.NATIVE -> null
         }
+        // iOS 正文与说明字距收紧 0.2sp；标签用 Medium 字重（对齐 iOS 语义字阶）。
+        val bodyTracking = if (style == ThemeStyle.IOS) (-0.2).sp else 0.sp
+        val labelWeight = if (style == ThemeStyle.IOS) FontWeight.Medium else null
         fun TextStyle.asHeading(): TextStyle = copy(
             fontFamily = displayFamily,
             letterSpacing = headingTracking,
@@ -711,12 +764,12 @@ fun ToolboxTheme(
                 titleLarge = base.titleLarge.asHeading(),
                 titleMedium = base.titleMedium.asHeading(),
                 titleSmall = base.titleSmall.asHeading(),
-                bodyLarge = base.bodyLarge.copy(fontFamily = FontFamily.SansSerif),
-                bodyMedium = base.bodyMedium.copy(fontFamily = FontFamily.SansSerif),
-                bodySmall = base.bodySmall.copy(fontFamily = FontFamily.SansSerif),
-                labelLarge = base.labelLarge.copy(fontFamily = FontFamily.SansSerif),
-                labelMedium = base.labelMedium.copy(fontFamily = FontFamily.SansSerif),
-                labelSmall = base.labelSmall.copy(fontFamily = FontFamily.SansSerif)
+                bodyLarge = base.bodyLarge.copy(fontFamily = bodyFamily, letterSpacing = bodyTracking),
+                bodyMedium = base.bodyMedium.copy(fontFamily = bodyFamily, letterSpacing = bodyTracking),
+                bodySmall = base.bodySmall.copy(fontFamily = bodyFamily, letterSpacing = bodyTracking),
+                labelLarge = base.labelLarge.copy(fontFamily = bodyFamily, fontWeight = labelWeight),
+                labelMedium = base.labelMedium.copy(fontFamily = bodyFamily, fontWeight = labelWeight),
+                labelSmall = base.labelSmall.copy(fontFamily = bodyFamily, fontWeight = labelWeight)
             )
         }
     }
@@ -741,24 +794,31 @@ fun ToolboxTheme(
     }
 
     val globalHazeState = remember { HazeState() }
+    val animatedColorScheme = animateQfColorScheme(colorScheme, motionEnabled, motionScale)
 
     CompositionLocalProvider(
         LocalDensity provides Density(baseDensity.density, baseDensity.fontScale * fontScale),
         LocalThemeStyle provides style,
         LocalThemeDark provides resolvedDark,
+        LocalQfIosPalette provides qfIosPalette(resolvedDark),
         LocalMotionScale provides motionScale,
         LocalMotionEnabled provides motionEnabled,
+        LocalHapticEnabled provides hapticEnabled,
         LocalThemeBackgroundUri provides backgroundUri,
         LocalThemeBackgroundAlpha provides backgroundAlpha,
         LocalGlassStrength provides glassStrength,
+        LocalGlassScheme provides glassScheme,
         LocalQfHazeState provides globalHazeState,
         LocalQfPopupCorner provides popupCorner,
         LocalQfShapeScale provides shapeScale,
     ) {
-        MaterialTheme(
-            colorScheme = colorScheme,
-            typography = appTypography,
+        // Material 3 Expressive：一次注入形状、字体与弹簧动效，按钮/卡片/弹层/菜单
+        // 自动采用新的强调态与形变节奏；颜色仍由本应用的动态取色与主题体系决定。
+        MaterialExpressiveTheme(
+            colorScheme = animatedColorScheme,
+            motionScheme = if (motionEnabled) QfExpressiveMotionScheme else QfStandardMotionScheme,
             shapes = shape,
+            typography = appTypography,
             content = {
                 when (style) {
                     ThemeStyle.GLASS -> LiquidGlassBackdrop(resolvedDark, Modifier.fillMaxSize()) { content() }

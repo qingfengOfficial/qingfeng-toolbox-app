@@ -66,7 +66,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * 本地 PDF 工具箱，能力结构参考 Voyage 的 PdfToolsEngine：
+ * 本地 PDF 工具箱，能力结构参考 参考实现 的 PdfToolsEngine：
  * 合并、页面提取/删除、页序调整、旋转、裁剪、图片转 PDF、PDF 转图片、
  * 拆分打包、提取内嵌图片、移除批注、页码、水印、整页重绘、文档信息、
  * 加密、解除密码。

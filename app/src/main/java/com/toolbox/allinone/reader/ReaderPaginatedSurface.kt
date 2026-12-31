@@ -31,11 +31,13 @@ import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
 import com.toolbox.allinone.ui.theme.QfButton as Button
-import androidx.compose.material3.OutlinedTextField
+import ui.feice.mochi.basic.MochiTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -45,6 +47,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -69,6 +75,7 @@ import io.legado.app.feature.reader.core.model.ReaderPage
 import io.legado.app.feature.reader.core.model.ReaderTextBackgroundImage
 import io.legado.app.feature.reader.core.model.ReaderNineSliceLayout
 import io.legado.app.feature.reader.core.model.ReaderRect
+import io.legado.app.feature.reader.core.model.ReaderTextStyle
 import io.legado.app.feature.reader.core.model.ReaderTipAlignment
 import io.legado.app.feature.reader.core.model.ReaderTipRow
 import io.legado.app.feature.reader.core.model.ReaderTipVisual
@@ -198,19 +205,38 @@ fun ReaderPaginatedSurface(
     }
     val selectedText = selectedTextOverride ?: localSelectedText
 
+    // 预计算每个文本元素的字符前缀宽度：选区拖拽时二分定位字符，不再逐字 measureText 造成卡顿
+    val glyphPrefixWidths = remember(textElements, paints) {
+        textElements.map { element ->
+            val elementPaint = paints[element.style]
+            if (elementPaint == null || element.value.isEmpty()) {
+                floatArrayOf(0f)
+            } else {
+                val widths = FloatArray(element.value.length)
+                elementPaint.getTextWidths(element.value, widths)
+                val prefix = FloatArray(element.value.length + 1)
+                for (i in widths.indices) prefix[i + 1] = prefix[i] + widths[i]
+                prefix
+            }
+        }
+    }
+
     fun selectionHandlePoint(offset: Int, isEnd: Boolean): Pair<Float, Float>? {
-        val element = textElements.firstOrNull { text ->
+        val elementIndex = textElements.indexOfFirst { text ->
             offset >= text.chapterPosition && offset <= text.chapterPosition + text.value.length
-        } ?: return null
+        }
+        if (elementIndex < 0) return null
+        val element = textElements[elementIndex]
+        val prefix = glyphPrefixWidths.getOrNull(elementIndex) ?: return null
         val local = (offset - element.chapterPosition + if (isEnd) 1 else 0).coerceIn(0, element.value.length)
-        val paint = paints[element.style] ?: return null
-        val x = element.bounds.left + element.glyphOffsetX + paint.measureText(element.value, 0, local)
+        val x = element.bounds.left + element.glyphOffsetX + prefix[local.coerceIn(0, prefix.lastIndex)]
         val y = element.baselinePx + max(6f, element.style.fontSizePx * 0.35f)
         return x to y
     }
 
     fun selectionOffsetAt(x: Float, y: Float): Int? {
-        val element = textElements.minByOrNull { text ->
+        val elementIndex = textElements.indices.minByOrNull { index ->
+            val text = textElements[index]
             val dy = when {
                 y < text.bounds.top -> text.bounds.top - y
                 y > text.bounds.bottom -> y - text.bounds.bottom
@@ -223,28 +249,41 @@ fun ReaderPaginatedSurface(
             }
             dy * 2f + dx
         } ?: return null
-        val paint = paints[element.style] ?: return null
-        val originX = element.bounds.left + element.glyphOffsetX
-        val targetX = (x - originX).coerceAtLeast(0f)
-        var bestIndex = 0
-        var bestDistance = Float.MAX_VALUE
-        for (index in 0..element.value.length) {
-            val distance = kotlin.math.abs(paint.measureText(element.value, 0, index) - targetX)
-            if (distance < bestDistance) { bestDistance = distance; bestIndex = index }
+        val element = textElements[elementIndex]
+        val prefix = glyphPrefixWidths.getOrNull(elementIndex) ?: return null
+        if (prefix.size <= 1) return element.chapterPosition
+        val targetX = (x - element.bounds.left - element.glyphOffsetX).coerceAtLeast(0f)
+        var low = 0
+        var high = prefix.lastIndex
+        while (low < high) {
+            val mid = (low + high) ushr 1
+            if (prefix[mid] < targetX) low = mid + 1 else high = mid
         }
-        return (element.chapterPosition + bestIndex).coerceIn(element.chapterPosition, element.chapterPosition + element.value.length - 1)
+        var bestIndex = low
+        if (low > 0 && kotlin.math.abs(prefix[low - 1] - targetX) <= kotlin.math.abs(prefix[low] - targetX)) {
+            bestIndex = low - 1
+        }
+        val maxOffset = element.value.length - 1
+        return (element.chapterPosition + bestIndex.coerceIn(0, maxOffset))
+            .coerceIn(element.chapterPosition, element.chapterPosition + maxOffset)
     }
 
     // Long-press selection is owned by ReaderScreen; endpoint handles are rendered and dragged
     // here so users can make precise character-level adjustments after the initial selection.
+    // 用 rememberUpdatedState 读取最新选区：拖动过程中范围变化不会重启 pointerInput 手势协程
+    val latestSelectionRange = rememberUpdatedState(selectionRange)
+    val latestOnSelectionRangeChange = rememberUpdatedState(onSelectionRangeChange)
+    val latestCrossChapterSelection = rememberUpdatedState(crossChapterSelection)
     val selectionHandleModifier = if (selectionRange != null && onSelectionRangeChange != null) {
-        Modifier.pointerInput(selectionRange, page.id, textElements, paints) {
+        Modifier.pointerInput(page.id, textElements, paints, glyphPrefixWidths) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
-                val startAllowed = crossChapterSelection == null || page.id.chapterIndex == crossChapterSelection.start.chapterIndex
-                val endAllowed = crossChapterSelection == null || page.id.chapterIndex == crossChapterSelection.end.chapterIndex
-                val startPoint = if (startAllowed) selectionHandlePoint(selectionRange.first, isEnd = false) else null
-                val endPoint = if (endAllowed) selectionHandlePoint(selectionRange.last, isEnd = true) else null
+                val rangeAtDown = latestSelectionRange.value ?: return@awaitEachGesture
+                val cross = latestCrossChapterSelection.value
+                val startAllowed = cross == null || page.id.chapterIndex == cross.start.chapterIndex
+                val endAllowed = cross == null || page.id.chapterIndex == cross.end.chapterIndex
+                val startPoint = if (startAllowed) selectionHandlePoint(rangeAtDown.first, isEnd = false) else null
+                val endPoint = if (endAllowed) selectionHandlePoint(rangeAtDown.last, isEnd = true) else null
                 val radius = 28.dp.toPx()
                 val startHit = startPoint?.let { kotlin.math.hypot(down.position.x - it.first, down.position.y - it.second) <= radius } == true
                 val endHit = endPoint?.let { kotlin.math.hypot(down.position.x - it.first, down.position.y - it.second) <= radius } == true
@@ -257,11 +296,11 @@ fun ReaderPaginatedSurface(
                     down.consume()
                     drag(down.id) { change ->
                         val hit = selectionOffsetAt(change.position.x, change.position.y)
-                        if (hit != null) {
-                            val current = selectionRange
+                        val current = latestSelectionRange.value
+                        if (hit != null && current != null) {
                             val updated = if (dragStart) minOf(current.first, hit)..maxOf(current.first, hit)
                             else minOf(hit, current.last)..maxOf(hit, current.last)
-                            onSelectionRangeChange(updated)
+                            latestOnSelectionRangeChange.value?.invoke(updated)
                         }
                         change.consume()
                     }
@@ -269,6 +308,13 @@ fun ReaderPaginatedSurface(
             }
         }
     } else Modifier
+
+    val startHandlePoint = if (selectionRange != null &&
+        (crossChapterSelection == null || page.id.chapterIndex == crossChapterSelection.start.chapterIndex)
+    ) selectionHandlePoint(selectionRange.first, isEnd = false) else null
+    val endHandlePoint = if (selectionRange != null &&
+        (crossChapterSelection == null || page.id.chapterIndex == crossChapterSelection.end.chapterIndex)
+    ) selectionHandlePoint(selectionRange.last, isEnd = true) else null
 
     Box(
         modifier = modifier
@@ -299,111 +345,27 @@ fun ReaderPaginatedSurface(
             }
         }
 
-        Canvas(Modifier.fillMaxSize()) {
-            drawIntoCanvas { canvas ->
-                val native = canvas.nativeCanvas
-                val save = native.save()
-                try {
-                    // Body content is clipped to the measured reader viewport; header/footer
-                    // and bookmark decorations are deliberately drawn outside this clip.
-                    val bodySave = native.save()
-                    native.clipRect(
-                        page.contentLeftPx,
-                        page.contentTopPx,
-                        page.contentRightPx,
-                        page.contentBottomPx,
-                    )
-                    // Text background fills/borders are drawn before glyphs to preserve the
-                    // source reader's HTML span layering semantics.
-                    drawTextBackgroundBands(native, textElements)
-                    page.elements.forEach { element ->
-                        when (element) {
-                            is ReaderElement.Text -> {
-                                val paint = paints[element.style] ?: return@forEach
-                                // Paint backgrounds before glyphs so selection and notes never mask text.
-                                drawAnnotationHighlight(native, element, element.chapterPosition in annotatedGlyphPositions)
-                                if (selectionRange != null && overlaps(selectionRange!!, element.chapterPosition, element.value.length)) {
-                                    val selectedPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = SELECTION_COLOR }
-                                    native.drawRect(element.bounds.left, element.bounds.top, element.bounds.right, element.bounds.bottom, selectedPaint)
-                                } else if (element.selected || page.searchMatches(element)) {
-                                    val highlightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                                        color = if (element.selected) SELECTION_COLOR else SEARCH_HIGHLIGHT_COLOR
-                                    }
-                                    native.drawRoundRect(
-                                        RectF(element.bounds.left, element.bounds.top, element.bounds.right, element.bounds.bottom),
-                                        2f, 2f, highlightPaint,
-                                    )
-                                }
-                                paint.color = when {
-                                    element.link != null -> 0xFF3977C5.toInt()
-                                    page.searchMatches(element) -> 0xFFB56A00.toInt()
-                                    else -> element.style.colorArgb
-                                }
-                                paint.isUnderlineText = (element.style.nativeUnderline && element.style.underline == null) ||
-                                    element.link != null
-                                native.drawText(
-                                    element.value,
-                                    element.bounds.left + element.glyphOffsetX,
-                                    element.baselinePx,
-                                    paint,
-                                )
-                                element.rubyText?.takeIf(String::isNotBlank)?.let { ruby ->
-                                    val rubyPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
-                                        color = paint.color
-                                        textSize = element.rubyFontSizePx.takeIf { it > 0f } ?: paint.textSize * .5f
-                                        this.typeface = paint.typeface
-                                    }
-                                    native.drawText(ruby, element.rubyCenterX, element.rubyBaselinePx, rubyPaint)
-                                }
-                                element.emphasisUnderline?.let { underline ->
-                                    val underlinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                                        color = underline.colorArgb
-                                        strokeWidth = underline.widthPx.coerceAtLeast(1f)
-                                    }
-                                    val y = element.bounds.bottom - underline.bottomOffsetPx
-                                    native.drawLine(element.bounds.left, y, element.bounds.right, y, underlinePaint)
-                                }
-                                element.style.underline?.let { underline ->
-                                    drawStyledUnderline(native, element.bounds, underline)
-                                }
-                            }
-                            is ReaderElement.Rule -> {
-                                val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                                    color = element.colorArgb
-                                    strokeWidth = element.widthPx.coerceAtLeast(1f)
-                                    if (element.dashed) pathEffect = DashPathEffect(
-                                        floatArrayOf(element.dashOnPx.coerceAtLeast(1f), element.dashOffPx.coerceAtLeast(1f)),
-                                        0f,
-                                    )
-                                }
-                                native.drawLine(element.bounds.left, element.bounds.top, element.bounds.right, element.bounds.bottom, paint)
-                            }
-                            is ReaderElement.ParagraphMarker -> drawParagraphMarker(native, element)
-                            is ReaderElement.Review -> drawReviewMarker(native, element, paints.values.firstOrNull()?.color ?: 0xFF777777.toInt())
-                            is ReaderElement.Action -> drawActionMarker(native, element)
-                            is ReaderElement.RoleCast -> drawCapsule(native, element.bounds, element.name.ifBlank { element.voicePoolLabel }, 0xFF526B86.toInt())
-                            is ReaderElement.BgmScene -> drawCapsule(native, element.bounds, "♫ ${element.poolName.ifBlank { element.trackName }}", 0xFF647D65.toInt())
-                            is ReaderElement.Image, is ReaderElement.Spacer -> Unit // Image elements are asynchronous Compose children below.
-                        }
-                    }
-                    native.restoreToCount(bodySave)
-                    furniture?.let { drawPageFurniture(native, page, it, paints) }
-                    if (selectionRange != null) {
-                        val handlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = SELECTION_HANDLE_COLOR }
-                        val startAllowed = crossChapterSelection == null || page.id.chapterIndex == crossChapterSelection.start.chapterIndex
-                        val endAllowed = crossChapterSelection == null || page.id.chapterIndex == crossChapterSelection.end.chapterIndex
-                        val startHandle = if (startAllowed) selectionHandlePoint(selectionRange.first, isEnd = false) else null
-                        val endHandle = if (endAllowed) selectionHandlePoint(selectionRange.last, isEnd = true) else null
-                        val radius = 5.5f * context.resources.displayMetrics.density
-                        startHandle?.let { native.drawCircle(it.first, it.second, radius, handlePaint) }
-                        endHandle?.let { native.drawCircle(it.first, it.second, radius, handlePaint) }
-                    }
-                    drawReaderPageDecorations(native, page, size.width, size.height)
-                } finally {
-                    native.restoreToCount(save)
-                }
-            }
+        val glyphScene = remember(page, paints, textElements) {
+            ReaderGlyphScene(
+                page = page,
+                elements = page.elements,
+                textElements = textElements,
+                paints = paints,
+            )
         }
+        // 正文与高亮/选区拆成两个绘制层：选区拖动只重绘轻量覆盖层，正文排版与字形绘制保持缓存
+        PageGlyphLayer(scene = glyphScene, modifier = Modifier.fillMaxSize())
+        PageOverlayLayer(
+            page = page,
+            textElements = textElements,
+            paints = paints,
+            annotatedGlyphPositions = annotatedGlyphPositions,
+            selectionRange = selectionRange,
+            furniture = furniture,
+            startHandle = startHandlePoint,
+            endHandle = endHandlePoint,
+            modifier = Modifier.fillMaxSize(),
+        )
 
         // Image elements sit above the glyph canvas but remain clipped to the reader content box.
         Box(
@@ -465,12 +427,12 @@ fun ReaderPaginatedSurface(
                     Column {
                         Text((editingAnnotation?.quote ?: selectedText).take(240), maxLines = 5)
                         Spacer(Modifier.height(10.dp))
-                        OutlinedTextField(
+                        MochiTextField(
                             value = annotationDraft,
                             onValueChange = { annotationDraft = it.take(2_000) },
                             modifier = Modifier.fillMaxWidth(),
-                            label = { Text("写下你的批注") },
-                            minLines = 3,
+                            placeholder = "写下你的批注",
+                            singleLine = false,
                             maxLines = 6,
                         )
                     }
@@ -589,12 +551,12 @@ fun ReaderPaginatedSurface(
                     Column {
                         Text("粘贴另一台设备导出的清风阅读批注 JSON。相同 ID 按更新时间合并，删除记录会保留同步标记。")
                         Spacer(Modifier.height(8.dp))
-                        OutlinedTextField(
+                        MochiTextField(
                             value = annotationImportText,
                             onValueChange = { annotationImportText = it.take(8 * 1024 * 1024) },
                             modifier = Modifier.fillMaxWidth(),
-                            label = { Text("批注 JSON") },
-                            minLines = 5,
+                            placeholder = "批注 JSON",
+                            singleLine = false,
                             maxLines = 9,
                         )
                         annotationImportStatus?.let { Text(it) }
@@ -802,6 +764,177 @@ private fun ReaderTextBackgroundImageLayer(run: ReaderTextBackgroundImageRun) {
                 image = run.image,
                 paint = paint,
             )
+        }
+    }
+}
+
+@Immutable
+private class ReaderGlyphScene(
+    val page: ReaderPage,
+    val elements: List<ReaderElement>,
+    val textElements: List<ReaderElement.Text>,
+    val paints: Map<ReaderTextStyle, Paint>,
+)
+
+/**
+ * 正文层：只依赖页面模型与画笔，不读取选区/批注/页眉等易变状态。
+ * 标注为 @Immutable 的 scene 在跨重组时保持相等，选区拖动或页眉刷新不会让它重绘。
+ */
+@Composable
+private fun PageGlyphLayer(scene: ReaderGlyphScene, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val page = scene.page
+        // 纸面氛围：顶部微光与两侧极淡暗角，给纯色底一点纸张层次（不压字、不改主题底色）
+        drawRect(
+            brush = Brush.verticalGradient(
+                0f to Color.White.copy(alpha = 0.028f),
+                0.32f to Color.Transparent,
+                1f to Color.Black.copy(alpha = 0.028f),
+            )
+        )
+        val edge = (size.width * 0.022f).coerceAtLeast(1f)
+        drawRect(
+            brush = Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.035f), 1f to Color.Transparent),
+            size = Size(edge, size.height),
+        )
+        drawRect(
+            brush = Brush.horizontalGradient(0f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.035f)),
+            topLeft = Offset(size.width - edge, 0f),
+            size = Size(edge, size.height),
+        )
+        drawIntoCanvas { canvas ->
+            val native = canvas.nativeCanvas
+            val save = native.save()
+            try {
+                // Body content is clipped to the measured reader viewport; header/footer
+                // and bookmark decorations are deliberately drawn outside this clip.
+                val bodySave = native.save()
+                native.clipRect(
+                    page.contentLeftPx,
+                    page.contentTopPx,
+                    page.contentRightPx,
+                    page.contentBottomPx,
+                )
+                drawTextBackgroundBands(native, scene.textElements)
+                val aux = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
+                scene.elements.forEach { element ->
+                    when (element) {
+                        is ReaderElement.Text -> {
+                            val paint = scene.paints[element.style] ?: return@forEach
+                            paint.color = when {
+                                element.link != null -> 0xFF3977C5.toInt()
+                                page.searchMatches(element) -> 0xFFB56A00.toInt()
+                                else -> element.style.colorArgb
+                            }
+                            paint.isUnderlineText = (element.style.nativeUnderline && element.style.underline == null) ||
+                                element.link != null
+                            native.drawText(
+                                element.value,
+                                element.bounds.left + element.glyphOffsetX,
+                                element.baselinePx,
+                                paint,
+                            )
+                            element.rubyText?.takeIf(String::isNotBlank)?.let { ruby ->
+                                aux.reset()
+                                aux.flags = Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG
+                                aux.color = paint.color
+                                aux.textSize = element.rubyFontSizePx.takeIf { it > 0f } ?: paint.textSize * .5f
+                                aux.typeface = paint.typeface
+                                native.drawText(ruby, element.rubyCenterX, element.rubyBaselinePx, aux)
+                            }
+                            element.emphasisUnderline?.let { underline ->
+                                aux.reset()
+                                aux.flags = Paint.ANTI_ALIAS_FLAG
+                                aux.color = underline.colorArgb
+                                aux.strokeWidth = underline.widthPx.coerceAtLeast(1f)
+                                val y = element.bounds.bottom - underline.bottomOffsetPx
+                                native.drawLine(element.bounds.left, y, element.bounds.right, y, aux)
+                            }
+                            element.style.underline?.let { underline ->
+                                drawStyledUnderline(native, element.bounds, underline)
+                            }
+                        }
+                        is ReaderElement.Rule -> {
+                            aux.reset()
+                            aux.flags = Paint.ANTI_ALIAS_FLAG
+                            aux.color = element.colorArgb
+                            aux.strokeWidth = element.widthPx.coerceAtLeast(1f)
+                            if (element.dashed) aux.pathEffect = DashPathEffect(
+                                floatArrayOf(element.dashOnPx.coerceAtLeast(1f), element.dashOffPx.coerceAtLeast(1f)),
+                                0f,
+                            )
+                            aux.style = Paint.Style.STROKE
+                            native.drawLine(element.bounds.left, element.bounds.top, element.bounds.right, element.bounds.bottom, aux)
+                        }
+                        is ReaderElement.ParagraphMarker -> drawParagraphMarker(native, element)
+                        is ReaderElement.Review -> drawReviewMarker(native, element, scene.paints.values.firstOrNull()?.color ?: 0xFF777777.toInt())
+                        is ReaderElement.Action -> drawActionMarker(native, element)
+                        is ReaderElement.RoleCast -> drawCapsule(native, element.bounds, element.name.ifBlank { element.voicePoolLabel }, 0xFF526B86.toInt())
+                        is ReaderElement.BgmScene -> drawCapsule(native, element.bounds, "♫ ${element.poolName.ifBlank { element.trackName }}", 0xFF647D65.toInt())
+                        is ReaderElement.Image, is ReaderElement.Spacer -> Unit
+                    }
+                }
+                native.restoreToCount(bodySave)
+            } finally {
+                native.restoreToCount(save)
+            }
+        }
+    }
+}
+
+/**
+ * 覆盖层：批注/搜索/选区高亮 + 页眉页脚 + 选区手柄 + 页面装饰。
+ * 拖动选区手柄时只重绘这一层（矩形与圆点），不会重新排版或重绘整页文字。
+ */
+@Composable
+private fun PageOverlayLayer(
+    page: ReaderPage,
+    textElements: List<ReaderElement.Text>,
+    paints: Map<ReaderTextStyle, Paint>,
+    annotatedGlyphPositions: Set<Int>,
+    selectionRange: IntRange?,
+    furniture: ReaderPageFurniture?,
+    startHandle: Pair<Float, Float>?,
+    endHandle: Pair<Float, Float>?,
+    modifier: Modifier = Modifier,
+) {
+    val selectionPaint = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { color = SELECTION_COLOR } }
+    val searchPaint = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { color = SEARCH_HIGHLIGHT_COLOR } }
+    val annotationFill = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x335B8DEF } }
+    val annotationUnderline = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xCC5279C7.toInt() } }
+    val handlePaint = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { color = SELECTION_HANDLE_COLOR } }
+    val rect = remember { RectF() }
+    Canvas(modifier) {
+        drawIntoCanvas { canvas ->
+            val native = canvas.nativeCanvas
+            val save = native.save()
+            try {
+                val bodySave = native.save()
+                native.clipRect(
+                    page.contentLeftPx,
+                    page.contentTopPx,
+                    page.contentRightPx,
+                    page.contentBottomPx,
+                )
+                textElements.forEach { element ->
+                    val matchedAnnotation = element.chapterPosition in annotatedGlyphPositions
+                    drawAnnotationHighlight(native, element, matchedAnnotation, annotationFill, annotationUnderline)
+                    if (selectionRange != null && overlaps(selectionRange, element.chapterPosition, element.value.length)) {
+                        native.drawRect(element.bounds.left, element.bounds.top, element.bounds.right, element.bounds.bottom, selectionPaint)
+                    } else if (element.selected || page.searchMatches(element)) {
+                        rect.set(element.bounds.left, element.bounds.top, element.bounds.right, element.bounds.bottom)
+                        native.drawRoundRect(rect, 2f, 2f, if (element.selected) selectionPaint else searchPaint)
+                    }
+                }
+                native.restoreToCount(bodySave)
+                furniture?.let { drawPageFurniture(native, page, it, paints) }
+                val radius = 5.5f * density
+                startHandle?.let { native.drawCircle(it.first, it.second, radius, handlePaint) }
+                endHandle?.let { native.drawCircle(it.first, it.second, radius, handlePaint) }
+                drawReaderPageDecorations(native, page, size.width, size.height)
+            } finally {
+                native.restoreToCount(save)
+            }
         }
     }
 }
@@ -1215,17 +1348,15 @@ private fun drawAnnotationHighlight(
     canvas: android.graphics.Canvas,
     element: ReaderElement.Text,
     matched: Boolean,
+    fill: Paint,
+    underline: Paint,
 ) {
     if (!matched) return
-    val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x335B8DEF }
     canvas.drawRoundRect(
         RectF(element.bounds.left, element.bounds.top, element.bounds.right, element.bounds.bottom),
         2f, 2f, fill,
     )
-    val underline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xCC5279C7.toInt()
-        strokeWidth = max(1f, element.bounds.height * .045f)
-    }
+    underline.strokeWidth = max(1f, element.bounds.height * .045f)
     canvas.drawLine(element.bounds.left, element.bounds.bottom - 1f, element.bounds.right, element.bounds.bottom - 1f, underline)
 }
 

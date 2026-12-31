@@ -344,6 +344,8 @@ fun MainScreen(
         // 避免再次展示 YunX 独立应用的介绍/引导流程；独立 Activity 兼容入口仍保留原行为。
         if (embeddedInToolbox) {
             showOnboarding = false
+            showAnnouncements = false
+            announcementDetailId = null
         } else {
             val prefs = context.getSharedPreferences("yunx_prefs", android.content.Context.MODE_PRIVATE)
             showOnboarding = !prefs.getBoolean("onboarding_shown", false)
@@ -373,7 +375,8 @@ fun MainScreen(
     )
     val unreadAnnouncementCount by announcementViewModel.unreadCount.collectAsState()
     val popupAnnouncement by announcementViewModel.popup.collectAsState()
-    LaunchedEffect(Unit) { announcementViewModel.checkStartup() }
+    // 内嵌到清风工具箱时不拉取也不展示独立应用公告，避免在网盘解析页出现公告入口或启动弹窗。
+    LaunchedEffect(embeddedInToolbox) { if (!embeddedInToolbox) announcementViewModel.checkStartup() }
 
 
     val api = remember { QuarkApi() }
@@ -1052,7 +1055,15 @@ fun MainScreen(
     // 折叠标题状态提升到本层：跨页面共享，页面切换时折叠/展开状态保持不变
     // 用 exitUntilCollapsed（默认实现，含松手吸附）：滚动时标题先收起再滚内容；
     // 向上滚动回顶部过程中标题保持收起，只有列表到达最顶部后继续下拉（overscroll）才重新展开
-    val topAppBarState = rememberTopAppBarState()
+    // ★ R146 修复「内嵌网盘解析页所有列表划不动」：
+    //   embeddedInToolbox 时顶栏是静态 QfPanTopBar，没有把 scrollBehavior 挂到任何可折叠顶栏上，
+    //   于是 TopAppBarState.heightOffsetLimit 一直是 rememberTopAppBarState() 的默认值 -Float.MAX_VALUE。
+    //   exitUntilCollapsed 的 nestedScrollConnection 在 onPreScroll 里会按这个极限吞掉全部上滑位移
+    //   （state.heightOffset 无限下移，但顶栏根本不读它，界面完全不动），LazyColumn / verticalScroll
+    //   永远收不到滚动。把内嵌模式的初始极限设为 0，滚动连接只做零消费，列表恢复原生滚动。
+    val topAppBarState = rememberTopAppBarState(
+        initialHeightOffsetLimit = if (embeddedInToolbox) 0f else -Float.MAX_VALUE
+    )
     // ★ flingAnimationSpec = null 是「切页后首次快速滑动，列表恰好卡在标题收起完毕处」的修复：
     //   material3 AppBar.kt 的 ExitUntilCollapsedScrollBehavior.onPostFling → settleAppBar 里，
     //   惯性开始时若顶栏尚未完全收起，顶栏会先用 flingAnimationSpec 做衰减动画、把惯性速度消耗在自己收起上，
@@ -1164,49 +1175,7 @@ fun MainScreen(
                             }
                         },
                         actions = {
-                            // 公告入口：所有 Tab 都显示（收藏只在解析页出现，公告是全局入口），
-                            // 位置在收藏图标左侧 —— 与收藏图标共用"图标当源、长成整页"的容器变换手法。
-                            //
-                            // ★ 角标必须画在 IconButton **外面**（外层再套一个 48dp 的 Box）：
-                            //   material3 的 IconButton 内部带 `.clip(CircleShape)`（那颗 40dp 的圆形
-                            //   水波纹 StateLayer），角标一旦超出这颗圆就被切掉 —— 实测症状是红点被切成
-                            //   水滴形（见用户截图）。外层 Box 与 IconButton 同为 48dp 且不裁剪；
-                            //   Box 仍是同一个 48dp 点击区，而角标自身没有 pointerInput，
-                            //   点在角标上的事件照旧落到 IconButton，不影响点击。
-                            Box(
-                                modifier = Modifier.size(48.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                IconButton(
-                                    onClick = {
-                                        // 从图标进 = 先看列表（清掉上次「查看详情」直接进详情的请求）
-                                        announcementDetailId = null
-                                        showAnnouncements = true
-                                    }
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Campaign,
-                                        contentDescription = if (unreadAnnouncementCount > 0) {
-                                            stringResource(R.string.vm_main_announcements_unread, unreadAnnouncementCount)
-                                        } else {
-                                            stringResource(R.string.vm_main_announcements)
-                                        },
-                                        modifier = Modifier.sharedBounds(
-                                            rememberSharedContentState(OVERLAY_KEY_ANNOUNCEMENTS),
-                                            animatedVisibilityScope = sourceScope
-                                        )
-                                    )
-                                }
-                                // 未读红点角标：只有主界面显示（公告页自己开着的时候不显示）
-                                if (unreadAnnouncementCount > 0 && overlayRoute == null) {
-                                    AnnouncementUnreadBadge(
-                                        count = unreadAnnouncementCount,
-                                        modifier = Modifier
-                                            .align(Alignment.TopEnd)
-                                            .offset(x = (-6).dp, y = 2.dp)
-                                    )
-                                }
-                            }
+                            // 网盘解析页右上角不再展示公告入口，只保留收藏与排序。
                             // 解析页标题右上角：收藏网盘链接入口
                             if (currentTab == MainTab.Resolve) {
                                 IconButton(
@@ -1615,8 +1584,8 @@ fun MainScreen(
 
     // 内嵌 YunX 禁用独立 APK 安装器，避免把上游 APK 当作清风工具箱更新包。
 
-    // 启动公告弹窗：展示未读的置顶公告（没有则最新未读）。两个出口都算已读，见 AnnouncementViewModel.consumePopup
-    popupAnnouncement?.let { announcement ->
+    // 启动公告弹窗：仅独立入口展示；内嵌网盘解析页保持简洁，不弹独立应用公告。
+    if (!embeddedInToolbox) popupAnnouncement?.let { announcement ->
         AnnouncementPopupDialog(
             announcement = announcement,
             onDetail = {

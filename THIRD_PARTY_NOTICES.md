@@ -238,9 +238,428 @@ Round103 adds a small MethodChannel contract (`getStartTab` / `onHostStartTab`) 
 - 行为边界：检测不到人脸时退回中心裁剪；只处理第一张图片；输出为标准证件照像素尺寸或 6 寸排版照，不改变背景。
 - 许可文件：`licenses/HivisionIDPhotos/Apache-2.0.txt`、`licenses/HivisionIDPhotos/NOTICE.txt`；随 APK 的说明在 `app/src/main/assets/licenses/HIVISION_IDPHOTO_NOTICE.txt`。
 
-## 墨澜聚合音源 2.3.0（Round251；原脚本随 APK 分发）
+## 墨澜聚合音源 2.3.0 / 2.4.0、星澜聚合音源 4.0.2（R109 起改为云端获取）
 
 - 项目：`https://github.com/baiji6/molanyinyueyuan`，MIT License，作者白姬9527。
-- 集成方式：`app/src/main/assets/lx_sources/molan_2.3.0.js` 原样随 APK 分发；用户在“音源工作台”点击“内置 · 墨澜聚合音源 2.3.0”后，`MusicSourceStore.installBundledMolan()` 将其解析为普通 `LxJsSource` 并设为主音源。没有改写脚本，也没有把其后端地址硬编码进 Kotlin。
+- 集成方式（R109 变更）：脚本不再随 APK 分发。`media/MusicCloudSources.kt` 保存云端清单与兜底地址，用户点击后按「GitHub 加速前缀 → 官方直连」逐条下载，再经 `MusicSourceStore.installRemoteScript()` 解析、写入 LX 源列表并设为主源；固定 id 保证重复获取只更新脚本。没有改写脚本，也没有把其后端地址硬编码进 Kotlin。
+- 涉及的上游文件：墨澜 `墨澜音乐源v2.3.0.js` / `墨澜音乐源v2.4.0.js`（仓库 main，2.4.1 尚未发布）、星澜 `stellarwave-v4.0.2.js`（`xzh767/lxmusic-source-all`，MIT）。云端清单可改 `music-sources.json` 增删条目，无需发版。
+- 分发边界：应用只保存脚本 URL 与元信息，脚本字节在运行时下载；星澜脚本内含上游作者公开的第三方共享卡密，已在其 NOTICE 与本文件如实标注，该卡密由第三方维护、可能失效。
 - 运行边界：脚本仍由现有 QuickJS 运行时执行，受脚本 2 MiB 限制、网络权限与 LX API 子集限制；上游 90+ 后端、Cookie 高音质解锁和平台可用性不由清风保证。
-- 许可文件：`licenses/MolanMusic/MIT.txt`、`licenses/MolanMusic/NOTICE.txt`；随 APK 的说明在 `app/src/main/assets/licenses/MOLAN_NOTICE.txt`。
+- 许可文件：`licenses/MolanMusic/MIT.txt`、`licenses/MolanMusic/NOTICE.txt`；随 APK 的说明在 `app/src/main/assets/licenses/{MOLAN_NOTICE.txt,MOLAN_MIT.txt,MOLAN_2.4.0_NOTICE.txt,STELLARWAVE_MIT.txt,STELLARWAVE_NOTICE.txt}`（均为来源与许可说明，不含脚本字节）。
+
+## 开源计算器小数阶乘 Gamma 近似（2026-12-17；GPL-3.0）
+
+- 上游：`https://github.com/Darkempire78/OpenCalc`，commit `0584d61189e916a62a3b402223b35e1d7a3093db`（GitHub 星标约 1.5k），GPL-3.0。
+- 参考范围：`app/src/main/java/com/darkempire78/opencalculator/calculator/Calculator.kt` 的 `factorial` / `gammaLanczos`（Lanczos 近似与小/大数阶乘边界思路）。
+- 本地实现：`app/src/main/java/com/toolbox/allinone/ui/screens/calculator/CalculatorViewModel.kt` 的 `factorial` / `gammaLanczos`，改写为 Kotlin Double 版本，阶乘上限限制 170，整数阶乘仍走循环。
+- 未引入：上游 Compose 界面、主题、资源、BigDecimal 引擎或任何二进制依赖。
+- 许可文件：`licenses/CalcReference/GPL-3.0.txt`、`licenses/CalcReference/NOTICE.txt`；运行时副本 `app/src/main/assets/licenses/CALC_REF_GPL-3.0.txt`、`CALC_REF_NOTICE.txt`。
+
+## 开源换算单位因子校对（2026-12-17；GPL-3.0）
+
+- 上游：`https://github.com/sadellie/unitto`，commit `02791d63a0ad0d9866322889ae980a923e53fd82`（GitHub 星标约 760），GPL-3.0，Copyright (c) 2023-2025 Elshan Agaev。
+- 参考范围：`core/data/src/commonMain/kotlin/com/sadellie/unitto/core/data/converter/collections/` 下 `Acceleration.kt`、`Force.kt`、`Torque.kt`、`FlowRate.kt` 的标准单位换算因子。
+- 本地实现：`app/src/main/java/com/toolbox/allinone/ui/screens/ConverterScreen.kt` 新增加速度、力、扭矩、流量四类 UnitDef；换算为 Double 因子表。
+- 未引入：上游 KBigDecimal、KMP 工程结构、Compose 界面或资源文件。
+- 许可文件：`licenses/UnitReference/GPL-3.0.txt`、`licenses/UnitReference/NOTICE.txt`；运行时副本 `app/src/main/assets/licenses/UNIT_REF_GPL-3.0.txt`、`UNIT_REF_NOTICE.txt`。
+
+## lunar-java 1.7.9（Round v38c；称骨农历换算）
+
+- 上游：`https://github.com/6tail/lunar-java`，Maven 坐标 `cn.6tail:lunar:1.7.9`，MIT License，Copyright (c) 2018 6tail。
+- 用途：`bazi/BaziCalculator.kt` 通过 `Solar.fromYmdHms(...).lunar` 将真太阳时转换农历年、月、日，供「称骨 · 袁天罡歌诀」按农历年/月/日/时四段取骨重；原始数据来自随 APK 分发的 `assets/bazi/classics.json` 中 `chenggu` 字段（Voyage 开源清单：chxb/chenggu、Ficere/tianji，MIT）。
+- 许可文件：`licenses/LunarJava/MIT.txt`；运行时副本 `app/src/main/assets/licenses/LUNAR_JAVA_MIT.txt`。
+
+
+## 压缩、标识符与编码探测组件（Round v38d）
+
+- **Zip4j 2.11.6**：`https://github.com/srikanth-lingala/zip4j`，Apache License 2.0。用于 `filetools/FileBrowserTools.kt` 创建 AES-256 加密 ZIP、解密并解压加密 ZIP。许可文件：`licenses/Zip4j/Apache-2.0.txt`；运行时副本：`app/src/main/assets/licenses/ZIP4J_APACHE-2.0.txt`。
+- **Junrar 8.1.2**：`https://github.com/junrar/junrar`，UnRAR License（版权归 Alexander Roshal / 上游贡献者）。仅用于读取 RAR 条目列表与解压，不用于复刻 RAR 压缩算法；许可文件：`licenses/Junrar/UnRAR.txt`；运行时副本：`app/src/main/assets/licenses/JUNRAR_UNRAR.txt`。
+- **uuid-creator 6.1.1**：`https://github.com/f4b6a3/uuid-creator`，MIT License，Copyright (c) Fabio Lima。用于随机工具生成 UUID v4 / v7；许可文件：`licenses/UuidCreator/MIT.txt`；运行时副本：`app/src/main/assets/licenses/UUID_CREATOR_MIT.txt`。
+- **ulid-creator 5.2.4**：`https://github.com/f4b6a3/ulid-creator`，MIT License，Copyright (c) Fabio Lima。用于随机工具生成 ULID；许可文件：`licenses/UlidCreator/MIT.txt`；运行时副本：`app/src/main/assets/licenses/ULID_CREATOR_MIT.txt`。
+- **juniversalchardet 2.5.1**：`https://github.com/albfernandez/juniversalchardet`，MPL-1.1 / GPL-2.0-or-later / LGPL-2.1-or-later 三选一；本项目按 LGPL-2.1-or-later 使用。用于 `filetools/FileTextDecoder.kt` 的编码探测兜底。许可文件：`licenses/JUniversalChardet/LICENSE.LGPL-2.1-or-later.txt`、`LICENSE.NOTICE.txt`；运行时副本：`app/src/main/assets/licenses/JUNIVERSALCHARDET_NOTICE.txt`。
+
+## 十九、日月天象与 TAR/XZ 解压组件（Round v38e）
+
+- `org.shredzone.commons:commons-suncalc:3.11`（Apache-2.0，https://github.com/shredzone/commons-suncalc ）：纯 Java 天文计算库，用于指南针页「日月天象」卡，在本地计算日出日落、民用晨昏光、太阳/月亮方位与高度、月相名称、月面照亮比例、下次月升月落与后续主要月相时间。许可副本：`licenses/SunCalc/Apache-2.0.txt`、`app/src/main/assets/licenses/SUNCALC_APACHE-2.0.txt`。
+- `org.tukaani:xz:1.12`（0BSD，https://github.com/tukaani-project/xz-java ）：纯 Java XZ 解压实现，配合既有 Apache Commons Compress 为文件浏览器补全 `.tar.xz`/`.txz` 与单文件 `.xz` 解压，同时补全 `.tar`/`.tar.gz`/`.tgz` 安全解包与 `.tar*` 条目预览。许可副本：`licenses/XzForJava/COPYING.txt`、`app/src/main/assets/licenses/XZ_FOR_JAVA_0BSD.txt`。
+- 两个组件均无原生库；解压沿用目录穿越校验、条目数/单文件/总解压量上限、链接条目拒绝、协程取消检查与失败回滚。
+
+## 二十、中文拼音组件（Round v38f）
+
+- `com.belerweb:pinyin4j:2.5.1`（BSD-2-Clause，https://github.com/belerweb/pinyin4j ）：纯 Java 中文转拼音库。文字工具新增「拼音」页，支持全拼、数字声调、声调符号、首字母四种样式，支持不分隔/空格/连字符分隔与大写开关；多音字取字典首选读音，非中文字符与换行原样保留。许可副本：`licenses/Pinyin4j/BSD-2-Clause.txt`、`app/src/main/assets/licenses/PINYIN4J_BSD-2-CLAUSE.txt`。
+- 另修正日月天象布局：从指南针页迁移至天气页，直接使用当前天气城市坐标与时间，整合进「日出日落」「月相」卡片。
+
+## 二十二、高级色彩空间组件（Round v38g）
+
+- `com.github.ajalt.colormath:colormath:3.7.0`（MIT，https://github.com/ajalt/colormath ）：纯 Kotlin 色彩空间转换库。新增 `color/ColorSpaceConverter.kt`，在颜色工具原有 RGB/HEX/HSL/HSV/CMYK 之外补充 CIE Lab、LCH、OKLCH、XYZ 与 HCT 色彩空间数值，支持一键复制；输入通道自动钳制到 0–255，无彩色相统一归零。许可副本：`licenses/Colormath/MIT.txt`、`app/src/main/assets/licenses/COLORMATH_MIT.txt`。
+
+## 二十三、IP 地址与子网计算组件（Round v38h）
+
+- `com.github.seancfoley:ipaddress:5.6.2`（Apache-2.0，https://github.com/seancfoley/IPAddress ）：纯 Java 的 IPv4/IPv6 地址处理库。新增 `network/IpSubnetCalculator.kt`，支持 CIDR 与点分掩码解析、网络地址/广播地址/可用主机范围、子网掩码/反掩码、地址与可用主机计数，以及 IPv4/IPv6 常见地址类型识别；非法输入返回中文提示。许可副本：`licenses/IpAddress/Apache-2.0.txt`、`app/src/main/assets/licenses/IPADDRESS_APACHE-2.0.txt`。
+
+## 二十四、图片扩展元数据组件（Round v38i）
+
+- `com.drewnoakes:metadata-extractor:2.22.0`（Apache-2.0，https://github.com/drewnoakes/metadata-extractor ）：读取 JPEG/PNG 等图片的 EXIF、XMP、IPTC、ICC 与文件结构元数据。新增 `filetools/ImageMetadataExtractor.kt`，按目录整理标签、清洗空白与长度、限制展示条数；`ImageToolbox.readDetails` 读取前 16 MiB 解析扩展元数据，失败时静默降级，不影响原有尺寸与 EXIF 信息展示。
+- `com.adobe.xmp:xmpcore:6.1.11`（BSD-3-Clause，随 metadata-extractor 传递引入）：用于读取 XMP 属性。许可副本：`licenses/MetadataExtractor/Apache-2.0.txt`、`licenses/XmpCore/BSD-3-Clause.txt` 及 `app/src/main/assets/licenses/` 下同名运行时文本。
+
+## 二十五、Brotli 解压组件（Round v38j）
+
+- `org.brotli:dec:0.1.2`（MIT，https://github.com/google/brotli ）：纯 Java 的 Brotli 解码器。`filetools/FileBrowserTools.kt` 接入 `.br` 单文件解压与 `.tar.br` 归档解压，沿用路径穿越防护、条目数/解压总量上限与失败回滚；`filetools/FileParser.kt` 支持 `.tar.br` 归档条目预览（最多 500 条）；`filetools/FileType.kt` 与 `FileBrowserScreen.kt` 识别 `.br` 为压缩包并更新解压目录名与提示。许可副本：`licenses/Brotli/MIT.txt`、`app/src/main/assets/licenses/BROTLI_MIT.txt`。
+
+## 二十六、R62 阅读/主题/音乐体验参考（clean-room，无上游源码复制）
+
+以下项目仅作为交互、信息层级与动效方向参考；本轮没有复制、翻译或改写其源码，也没有引入其资源文件或二进制依赖。星标数为 2026-12-21 通过 GitHub API 查询到的近似值，仅作调研记录。
+
+- **gedoor/legado**（`https://github.com/gedoor/legado`，约 47,438★，仓库未声明许可证）：
+  - 借鉴方向：阅读中心把「今日时长 → 目标进度 → 7 日趋势 → 连续天数 → 累计时长」放在同一张统计卡；阅读设置提供自动翻页间隔档位。
+  - 本地实现：`reader/ReaderReadingStatsStore.kt` 自行实现按日历史（`yyyy-MM-dd=seconds` 文本编码）与连续天数计算；`reader/ReaderHubScreen.kt` 自绘 7 日柱状图；`reader/ReaderScreen.kt` 新增倒计时自动翻页与胶囊。
+  - 边界：未接触或复用其页面、主题、字号/排版资源与业务代码；自动翻页直接复用清风现有 `turnReaderPage()`。
+- **readest/readest**（`https://github.com/readest/readest`，约 27,546★，AGPL-3.0）：
+  - 借鉴方向：阅读统计的周视图与「目标可调」信息密度；主题工作室采用套装预设卡片降低多字段组合成本。
+  - 本地实现：`readingPulseStrip` 的 7 日柱图与连续天数文案；`ui/theme/ThemePacks.kt` 的 8 套主题套装（风格/配色/深浅/圆角/导航/玻璃/动效/字体）为清风原创组合与实现。
+  - 边界：未复制其 Web 前端、Tauri 代码、主题 JSON、样式表或字体；不改变本项目既有许可声明。
+- **RetroMusicPlayer/RetroMusicPlayer**（`https://github.com/RetroMusicPlayer/RetroMusicPlayer`，约 5,449★，GPL-3.0）：
+  - 借鉴方向：迷你播放器在标题前展示播放律动条、播放/暂停图标状态过渡、进度条平滑推进。
+  - 本地实现：`media/MusicMiniMotion.kt`（自研 `MiniEqualizerBars`）、`media/MediaMiniPlayer.kt` 与 `media/MusicVoyageComponents.kt` 标题/图标/进度动画；全部由 Compose 原生 API 实现，并受 `LocalMotionEnabled` 开关保护。
+  - 边界：未引入其 Kotlin/Java 源码、布局 XML、图标或音频资源。
+
+
+## 二十七、R66 音频工具箱与 WebDAV 云备份参考（clean-room，无上游源码复制）
+
+以下项目仅作为功能清单、协议方向与 FFmpeg 参数配方参考；本轮没有复制、翻译或改写其源码，也没有引入其资源文件或二进制依赖。
+
+- **yangjie10930/EpMedia**（`https://github.com/yangjie10930/EpMedia`，MIT）：参考其音频裁剪、格式转换、压缩、变速与合并的功能组织。本地实现为 `media/audio/AudioToolkitEngine.kt` 与 `AudioToolkitScreen.kt`，直接调用工程现有 `dev.ffmpegkit-maintained:ffmpeg-kit-full:8.1.7`，未引入 EpMedia 的 FFmpeg 4.2.2 二进制或源码。
+- **microshow/RxFFmpeg**（`https://github.com/microshow/RxFFmpeg`，仓库未见 LICENSE）：仅参考其音频裁剪/格式/压缩/混合的功能名与命令思路，未复制任何代码或资源，也未添加依赖。
+- **thegrizzlylabs/sardine-android**（`https://github.com/thegrizzlylabs/sardine-android`，Apache-2.0）：参考 WebDAV 客户端能力方向（PROPFIND / MKCOL / PUT / GET / DELETE）。本地实现为 `data/backup/WebDavBackupManager.kt`，基于工程既有 `com.squareup.okhttp3:okhttp:4.12.0` 自行实现 WebDAV 请求与版本清理，未新增依赖、未复制 Sardine 源码。
+- **nextcloud/android**（`https://github.com/nextcloud/android`，GPL-3.0）：参考版本保留与恢复时保留本机较新记录的产品思路；未复制其代码。
+
+
+## 二十八、R67 图片隐写与音频扩展参考（clean-room，无上游源码复制）
+
+- **PersonX-46/CryptX**（`https://github.com/PersonX-46/CryptX`，MIT）：参考其 JPG/PNG 图片隐写与文字提取的功能组织。本地实现为 `security/ImageStegoEngine.kt` 与 `security/ImageStegoScreen.kt`，自行实现 PNG RGB 最低位（LSB）写入、魔数/长度头、容量校验与提取，未复制其源码或资源，未新增依赖；不提供加密强度承诺。
+- **yangjie10930/EpMedia**（MIT）与 **microshow/RxFFmpeg**（未见 LICENSE）：仅沿用音频倒放、淡入淡出、混音（areverse / afade / amix）的通用 FFmpeg 参数方向，音频工具箱新增操作直接由本工程现有 ffmpeg-kit 执行，未复制上游代码或资源。
+
+
+## 二十九、R68 视频叠加与背景音乐参考（clean-room，无上游源码复制）
+
+- **yangjie10930/EpMedia**（MIT）与 **microshow/RxFFmpeg**（未见 LICENSE）：参考视频文字/LOGO 水印、背景音乐混音的功能方向与 FFmpeg 滤镜组合思路。本地实现为 `media/videotools/VideoToolkitEngine.kt` 的 `TEXT` / `LOGO` / `BGM` 操作：文字先用 Android Canvas 渲染为透明 PNG 再 `overlay`，图片水印用 `scale` + `colorchannelmixer` 调透明度后 `overlay`，背景音乐用 `-stream_loop -1` + `volume` + `amix` 或替换原声；未复制其源码或资源，未新增依赖。
+- **devhyper/open-video-editor**（GPL-3.0）：仅参考其对 Compose 视频编辑交互简洁性的方向；本轮水印位置/字号/透明度与背景音乐面板为自研 Compose 实现，未复制其代码。
+
+
+## 三十、R69 上游源码直移（含完整许可证副本）
+
+本轮按用户要求直接复制上游源码而非 clean-room 自研；两个上游均与本项目 AGPL-3.0 兼容，保留原始版权与许可证文本。
+
+- **T8RIN/ImageToolbox**（`https://github.com/T8RIN/ImageToolbox`，Apache License 2.0，Copyright (c) 2026 T8RIN (Malik Mukhametzyanov)）：
+  - 直接复制文件：`lib/ascii/src/main/java/com/t8rin/ascii/ASCIIConverter.kt` → 本工程 `app/src/main/java/com/t8rin/ascii/ASCIIConverter.kt`，保留包名、原许可头与全部算法（字符梯度、`convertToAscii`、`convertToAsciiBitmap`、`AsciiMapper`、`Gradient`）。
+  - 本地新增：`media/AsciiArtScreen.kt`（仅做选图、参数、预览、TXT/PNG 导出与 1200px 采样保护，不重写转换算法）；`Media` 路由 `tool_ascii` 与工具中心入口。
+  - 许可副本：`licenses/ImageToolbox-Apache-2.0.txt`、`app/src/main/assets/licenses/IMAGETOOLBOX_APACHE-2.0.txt`；未引入 ImageToolbox 其他模块、Gradle 插件或资源。
+- **PersonX-46/CryptX**（`https://github.com/PersonX-46/CryptX`，MIT License，Copyright (c) 2024 PersonX）：
+  - 直接复制文件：`cryptography/src/main/java/com/example/cryptography/utils/SteganographyUtils.kt` → 本工程 `app/src/main/java/com/example/cryptography/utils/SteganographyUtils.kt`，保留原包名、上游蓝通道 LSB 格式与主要实现。
+  - 为可在真机安全使用做三处标注修改（QF-PORT-FIX 1–3）：`canEmbed` 去掉容量重复除以 8；`extractFileFromImage` 增加头长度/容量校验避免普通图片触发负数数组或 OOM；提取改为逐位读取而不把整图所有位装箱为 `List<Int>`。写入字节布局与上游一致。
+  - 本地新增：`security/FileStegoScreen.kt`（任意文件选择、容量显示、封面选图、PNG 导出与提取保存）；路由 `file_stego` 与工具中心入口。
+  - 许可副本：`licenses/CryptX-MIT.txt`、`app/src/main/assets/licenses/CRYPTX_MIT.txt`；未引入 CryptX 其他源码、Compose 主题或资源。
+
+
+## 三十一、R70 上游源码直移（沿用许可证副本，含适配说明）
+
+本轮继续按用户要求直接复制上游源码，不重写核心算法；两个上游均与本项目 AGPL-3.0 兼容，许可证副本沿用 R69 已放入 `licenses/` 与 `app/src/main/assets/licenses/` 的文件。
+
+- **PersonX-46/CryptX**（`https://github.com/PersonX-46/CryptX`，MIT License，Copyright (c) 2024 PersonX）：
+  - 原样复制文件：`cryptography/src/main/java/com/example/cryptography/signature/KeyLoader.kt`、`Signer.kt`、`Verifier.kt` → 本工程 `app/src/main/java/com/example/cryptography/signature/`（三个文件与上游逐字节一致，未修改）。
+  - 提供能力：RSA-4096 密钥对生成、PKCS#8 私钥 PEM 编码/加载、X.509 公钥 PEM 编码/加载、`SHA256withRSA` 流式 `signFile()` / `verifyFile()`。
+  - 本地新增：`security/FileSignatureScreen.kt`（仅做 SAF 选文件、导入 PEM、cacheDir 临时 File 中转并在操作后删除、`.sig`/PEM 保存、Base64 复制与结果展示；上限 512MB 的大文件保护）。算法、PEM 格式与签名算法均未改写。
+  - 许可副本：`licenses/CryptX-MIT.txt`、`app/src/main/assets/licenses/CRYPTX_MIT.txt`。
+- **T8RIN/ImageToolbox**（`https://github.com/T8RIN/ImageToolbox`，Apache License 2.0，Copyright (c) 2026 T8RIN (Malik Mukhametzyanov)）：
+  - 移植文件：`feature/image-splitting/src/main/java/com/t8rin/imagetoolbox/image_splitting/domain/SplitParams.kt` → `app/src/main/java/com/t8rin/imagetoolbox/image_splitting/domain/SplitParams.kt`；`.../data/AndroidImageSplitter.kt` → `app/src/main/java/com/t8rin/imagetoolbox/image_splitting/data/AndroidImageSplitter.kt`。保留原许可头与包名；`withAspectRatio()`、`calculatePartSizes()` 与切格循环保持上游逻辑。
+  - 必要适配（文件头已注明）：`ImageFormat/Quality` 枚举替换为无依赖的本地 `SplitFormat`（PNG/JPEG）与 `quality: Int`；去掉上游 `ImageGetter`/`ShareProvider` 缓存与分享依赖，`split()` 直接返回 `List<Bitmap>` 供本工程 SAF 保存；未改写切分与尺寸算法。
+  - 本地新增：`media/ImageSplitScreen.kt`（选图、1–10 行列、预设、自定义占比校验、宽高比推算、网格分线预览、PNG/JPG 质量与 `OpenDocumentTree` 文件夹保存）；路由 `tool_image_split` 与工具中心入口。
+  - 许可副本：`licenses/ImageToolbox-Apache-2.0.txt`、`app/src/main/assets/licenses/IMAGETOOLBOX_APACHE-2.0.txt`。
+
+
+## 三十二、R71 上游源码直移（ImageToolbox，沿用许可证副本）
+
+本轮继续按用户要求直接移植上游源码，不重写核心算法；沿用 R69 放入 `licenses/ImageToolbox-Apache-2.0.txt` 与 `app/src/main/assets/licenses/IMAGETOOLBOX_APACHE-2.0.txt` 的许可证副本。
+
+- **T8RIN/ImageToolbox**（`https://github.com/T8RIN/ImageToolbox`，Apache License 2.0，Copyright (c) 2026 T8RIN (Malik Mukhametzyanov)）：
+  - 截图套壳：
+    - 原样复制 `feature/screenshot-framing/src/main/java/com/t8rin/imagetoolbox/feature/screenshot_framing/presentation/components/ScreenshotFramingBitmapRenderer.kt` → 本工程同包路径（逐字节一致，保留原许可头）；渐变、圆角裁切、阴影反选裁剪、画布比例扩展、最大像素/内存自适应缩放逻辑未改写。
+    - 移植 `core/ui/.../palette_selection/GradientBackgroundPreset.kt` 的 30 套预设颜色与枚举名（`@StringRes` 标题改为中文本地化字段 `title`）；移植 `core/domain/.../DomainAspectRatio.kt` 为 `FramingAspectRatio`（Free/Original/Custom/Numeric 与 value 语义一致）；`ScreenshotFramingParams.kt` 保留上游字段名与默认值，去掉未使用的 `outputFormat` 字段。
+    - 本地新增 `media/ScreenshotFrameScreen.kt`（选图、预设/自定义颜色、渐变/纯色、留白/圆角/阴影、比例、实时预览与 PNG/JPG 保存）。
+  - 图片切割合并：
+    - 原样复制 `feature/image-cutting/src/main/java/com/t8rin/imagetoolbox/image_cutting/domain/CutParams.kt` → `app/src/main/java/com/t8rin/imagetoolbox/image_cutting/domain/CutParams.kt`（逐字节一致）。
+    - 移植 `feature/image-cutting/.../data/AndroidImageCutter.kt` → `com.t8rin.imagetoolbox.image_cutting.data.AndroidImageCutter`：保留 `cutAndMerge()`、`toCutBounds()`、`cutRanges()` 与行列重组绘制循环；去掉 Hilt `@Inject` / `ImageGetter` / `DispatchersHolder` 接线，改为直接接收 `Bitmap`；`safeConfig` 替换为非 HARDWARE 位图配置回退，名称解构改写为 `.first/.second` 以适配本工程 Kotlin 语言版本（文件头已注明）。
+    - 本地新增 `media/ImageCutScreen.kt`（选图、垂直/水平区间滑块、去中段/反选、1/3 快捷区间、实时预览与 PNG/JPG 保存）。
+  - 许可副本：`licenses/ImageToolbox-Apache-2.0.txt`、`app/src/main/assets/licenses/IMAGETOOLBOX_APACHE-2.0.txt`。
+
+
+## 三十三、R72 上游源码直移（ImageToolbox，沿用许可证副本）与 AndroidX ExifInterface
+
+本轮继续按用户要求直接复制上游源码，不重写核心算法；沿用 R69 放入 `licenses/ImageToolbox-Apache-2.0.txt` 与 `app/src/main/assets/licenses/IMAGETOOLBOX_APACHE-2.0.txt` 的许可证副本。
+
+- **T8RIN/ImageToolbox**（`https://github.com/T8RIN/ImageToolbox`，Apache License 2.0，Copyright (c) 2026 T8RIN (Malik Mukhametzyanov)）：
+  - 图片对比：
+    - 原样复制 `feature/compare/src/main/java/com/t8rin/imagetoolbox/feature/compare/domain/CompareAnimationParams.kt` → `app/src/main/java/com/t8rin/imagetoolbox/feature/compare/domain/CompareAnimationParams.kt`（逐字节一致，保留原许可头）；`durationMillis`、`positionAt()`、`frames()`、`sizes`、`outputSize()` 未改写。
+    - 原样复制 `feature/compare/src/main/java/com/t8rin/imagetoolbox/feature/compare/data/CompareAnimationRenderer.kt` → `app/src/main/java/com/t8rin/imagetoolbox/feature/compare/data/CompareAnimationRenderer.kt`（逐字节一致，保留原许可头）；白底、前后图 fitRect 缩放、四角标签、分界线与 `frameBounds()` 逻辑未改写。
+    - 本地新增 `media/ImageCompareScreen.kt`（双图选择/交换、画布拖动与滑块手动擦除、按 `positionAt()` 的自动 A/B 动画、左右/上下分界、标签开关、按 `outputSize()` 导出 PNG/JPG 当前对比帧）；上游依赖 t8rin GifEncoder 的 `CompareAnimationEncoder.writeGif()` 未移植。
+  - 音频封面提取：
+    - 原样复制 `feature/audio-cover-extractor/src/main/java/com/t8rin/imagetoolbox/feature/audio_cover_extractor/domain/model/AudioCoverResult.kt` → 本工程同包路径（逐字节一致）。
+    - 适配 `.../data/AndroidAudioCoverRetriever.kt`：保留 `MediaMetadataRetriever.setDataSource(context, uri)` → `embeddedPicture ?: frameAtTime` 的核心取图流程；去掉 Hilt `@Inject`、`ImageGetter`、`ImageCompressor`、`ShareProvider`、`ResourceManager` 接线，改为直接 `BitmapFactory.decodeByteArray` 解码并写成 `cacheDir/qf_audio_cover_*.png`，把文件绝对路径放入原样的 `AudioCoverResult.Success(coverUri)`；文件头已注明适配范围。
+    - 本地新增 `media/AudioCoverScreen.kt`（SAF 选音频、读取内嵌封面、预览、另存无损 PNG、离开或切换音频时清理缓存文件）。
+  - 许可副本：`licenses/ImageToolbox-Apache-2.0.txt`、`app/src/main/assets/licenses/IMAGETOOLBOX_APACHE-2.0.txt`。
+- **AndroidX ExifInterface**（`https://github.com/androidx/androidx`，Apache License 2.0）：`androidx.exifinterface:exifinterface:1.4.2` 为工程已有依赖，本轮未新增；新增 `security/ExifCleanScreen.kt` 仅调用其 `ExifInterface` 公开 API 读取/清除标准 EXIF 标签（GPS、设备、镜头、序列号、软件、作者、版权等）并展示拍摄参数，未复制其源码。
+
+
+## 三十四、R73 上游源码直移（ImageToolbox）与 4 个 Apache-2.0 Maven 库
+
+沿用 `licenses/ImageToolbox-Apache-2.0.txt` 与 `app/src/main/assets/licenses/IMAGETOOLBOX_APACHE-2.0.txt` 许可副本。
+
+- **T8RIN/ImageToolbox**（`https://github.com/T8RIN/ImageToolbox`，Apache License 2.0，Copyright (c) 2026 T8RIN (Malik Mukhametzyanov)）：
+  - 渐变生成器：复制 `core/domain/model/GradientType.kt`、`IntegerSize.kt`，`feature/gradient-maker/.../{GradientState,GradientMaker,GradientType,MeshGradientState,AndroidGradientMaker}.kt` 与 `presentation/components/UiGradientState.kt`；`AndroidGradientMaker` 去掉 Hilt/调度器接线改为 `object` 直接绘制，Kotlin 2.5 name-based destructuring 改为位置解构；新增 `core/data/utils/QfBitmapCompat.kt` 替代 coil3 BitmapUtils；新增 `media/GradientMakerScreen.kt`。
+  - 马赛克拼图：复制 `feature/photomosaic/.../{AdaptiveTileLayout,PhotomosaicMaker,PhotomosaicParams,TileMatcher}.kt`；`AndroidPhotomosaicMaker.kt` 去掉 Hilt/调度器接线并新增 `create(target, tileImages, params, preview, onProgress)`；新增 `media/PhotomosaicScreen.kt`。
+  - 图片堆叠：复制 `feature/image-stacking/.../{StackImage,StackingParams}.kt`，以及 `core/domain/image/model/BlendingMode.kt`、`core/domain/model/Position.kt`、`core/data/image/utils/{BlendingModeExt,CanvasUtils}.kt`；`AndroidImageStacker.kt` 去掉 Hilt/ImageGetter/ImageScaler，改为直接接收 Bitmap 映射并用原生缩放实现 6 种 Scale；新增 `media/ImageStackingScreen.kt`。
+  - 快捷磁贴：参考 `feature/quick-tiles/.../{QuickTile,Tiles,TileAction}.kt` 的 `TileService` + `startActivityAndCollapse` 结构，新增 `service/QfQuickTileService.kt` 4 个磁贴适配 Android 14+ PendingIntent 与旧版 Intent 两种重载；未复制上游源码。
+- **com.googlecode.libphonenumber:libphonenumber:9.0.46**（Apache-2.0，`https://github.com/google/libphonenumber`）：`texttools/PhoneNumberScreen.kt` 调用其公开解析/格式化 API，未复制源码。
+- **org.dmfs:lib-recur:0.16.1**（Apache-2.0，`https://github.com/dmfs/lib-recur`）：`texttools/RecurRuleScreen.kt` 调用 `RecurrenceRule`/`DateTime` 展开 RRULE，未复制源码。
+- **net.dankito.readability4j:readability4j:1.0.8**（Apache-2.0，`https://github.com/dankito/Readability4J`）：`texttools/ReadabilityScreen.kt` 调用 `Readability4J.parse()`；Gradle 排除 `slf4j-api` 沿用工程本地副本，未复制源码。
+- **dev.snipme:highlights-jvm:1.0.0**（Apache-2.0，`https://github.com/SnipMeDev/Highlights`）：`texttools/CodeHighlightScreen.kt` 调用 `Highlights.Builder` 并映射 Compose `AnnotatedString`；Gradle 排除 `kotlinx-coroutines-core-jvm`，未复制源码。
+
+
+## 三十五、R74 上游源码直移（ImageToolbox 拼图库 / 水印模块 + androidwm）
+
+- **T8RIN/ImageToolbox**（`https://github.com/T8RIN/ImageToolbox`，Apache License 2.0，Copyright (c) 2026 T8RIN (Malik Mukhametzyanov)）：
+  - 模板拼图：原样复制 `lib/collages/src/main/java/com/t8rin/collages/**`（49 个 Kotlin 文件，保留原包名、许可头与算法实现）；复现 `build-logic/.../PackCollagesTask.kt` 的 `layouts_*.xz` 分组资源打包格式；仅适配 `CollageConstants`（去 coil3）、`ImageDecoder`（BitmapFactory + LruCache + EXIF 方向）、`FrameImageView`（AppCompatImageView → ImageView）与 Kotlin 2.4 位置解构。新增本工程页面 `media/CollageMakerScreen.kt`。
+  - 图片数字水印：原样复制 `feature/watermarking/.../domain/{WatermarkParams,HiddenWatermark,WatermarkApplier}.kt`（`WatermarkParams` 的 `FontType?` 替换为 `Typeface?`）；适配 `data/QfWatermarkApplier.kt` 去掉 Hilt/ImageGetter/ImageShareProvider/RoundedCorners；新增本工程页面 `media/WatermarkStudioScreen.kt`。
+  - 许可副本：`licenses/ImageToolbox-Apache-2.0.txt`、`app/src/main/assets/licenses/IMAGETOOLBOX_APACHE-2.0.txt`。
+- **androidwm 9.0.0**（`https://github.com/T8RIN/ImageToolboxLibs`，Apache License 2.0；上游来自 `https://github.com/huangyz0918/AndroidWM`）：
+  - 本地 AAR `app/libs/androidwm-9.0.0-qf.aar` 来自 JitPack `com.github.T8RIN.ImageToolboxLibs:androidwm:9.0.0`，仅修改 `META-INF/com/android/build/gradle/aar-metadata.properties`（`minCompileSdk=37 → 29`、`coreLibraryDesugaringEnabled=true → false`）以适配本工程 compileSdk 36；未修改其 classes.jar 或 `libWatermark.so`。
+  - 许可副本：`licenses/ANDROIDWM_APACHE-2.0.txt`、`app/src/main/assets/licenses/ANDROIDWM_APACHE-2.0.txt`。
+- **FFmpeg ebur128 滤镜（libebur128）**：音频响度计仅通过工程已有 `ffmpeg-kit-full` 调用 `ebur128` 滤镜并解析输出，未新增或复制原生库；FFmpeg 许可沿用工程既有说明。
+
+## 三十六、R75 开源数据、Maven 库直用与 UI/权限增强
+
+本轮的离线词库/笔顺资产来自公开数据集，许可副本见 `licenses/` 与 `app/src/main/assets/licenses/`。
+
+- **ECDICT**（`https://github.com/skywind3000/ECDICT`，MIT License）：裁剪整理为 `assets/dict/offline_dict.db.gz` 的 `en` 表 38,243 条常用英汉词条（word/phonetic/translation/definition/tag/exchange）。许可：`ECDICT_MIT.txt`。
+- **chinese-xinhua**（`https://github.com/pwxcoo/chinese-xinhua`，MIT License）：`hanzi` 表 14,810 汉字（去重）、`idiom` 表 30,895 成语、`xiehouyu` 表 14,031 歇后语（原始 14,032 去重）。许可：`CHINESE_XINHUA_MIT.txt`。
+- **chinese-dictionary**（`https://github.com/DoubleLabyrinth/chinese-dictionary` 数据方向，MIT License）：`ci` 表 304,228 词语（`word.json` 去重整理，含现代常用词与古汉语词）。许可：`CHINESE_DICTIONARY_MIT.txt`。
+- **hanzi-writer-data**（`https://github.com/chanind/hanzi-writer-data`，Arphic Public License）：内置 3500 常用字 `strokes` / `medians` JSON，打包为 `assets/hanzi/strokes_3500.zip`；非常用字按需从上游 raw 地址拉取并只缓存到应用私有目录。许可：`ARPHIC_PUBLIC_LICENSE.txt`。
+- **gchq/CyberChef**（`https://github.com/gchq/CyberChef`，Apache License 2.0）：`texttools/CyberRecipeEngine.kt` 与 `CyberRecipeScreen.kt` 参考其 Recipe 链式配方交互与算子分类，全部算法用 Kotlin 原生重写，未复制上游 JS 源码、未内嵌 WebView。许可：`CYBERCHEF_APACHE-2.0.txt`。
+- **io.github.kyant0:backdrop:1.0.6**（`https://github.com/Kyant0/Backdrop`，Apache License 2.0）：直接依赖 Maven Central，`ui/LiquidCapsuleNav.kt` 调用 `rememberLayerBackdrop` / `layerBackdrop` / `drawBackdrop` / `blur` / `Highlight.Default`；`ui/MainScreen.kt` 登记内容层。该版本 minCompileSdk=36。许可：`BACKDROP_APACHE-2.0.txt`。
+- **top.yukonga.miuix.kmp:miuix-squircle:0.9.3**（`https://github.com/compose-miuix-ui/miuix`，Apache License 2.0）：上游 AAR `minCompileSdk=37`，本工程 `compileSdk=36`，仅将 `aar-metadata.properties` 的 `minCompileSdk` 改为 29 后以本地 AAR 引入（`app/libs/miuix-squircle-0.9.3-qf.aar`、`app/libs/miuix-shader-0.9.3-qf.aar`），类代码未改；`ToolsScreen.kt` 调用 `squircleSurface` / `squircleBorder`。许可：`MIUIX_APACHE-2.0.txt`。
+- **com.github.getActivity:XXPermissions:28.3**（`https://github.com/getActivity/XXPermissions`，Apache License 2.0）：JitPack 直接依赖；`core/permission/PermissionGate.kt` 调用 `XXPermissions.with().permissions().request()`、`OnPermissionCallback`、`PermissionLists` 与 `isDoNotAskAgainPermissions()`，未复制源码。许可：`XXPERMISSIONS_APACHE-2.0.txt`。
+- **org.jmdns:jmdns:3.6.3**（`https://github.com/jmdns/jmdns`，Apache License 2.0）：Maven Central 直接依赖（排除 `org.slf4j:slf4j-api` 沿用工程 2.0.13）；`network/NetworkDiscoveryScreen.kt` 调用 `JmDNS.create/registerService/addServiceListener/list`、`ServiceInfo` 与 `ServiceListener`，未复制源码。许可：`JMDNS_APACHE-2.0.txt`。
+- **com.github.iamjosephmj:flinger:2.1.0**（`https://github.com/iamjosephmj/flinger`，MIT License）：JitPack 直接依赖（排除 appcompat/material 传递依赖）；`ToolsScreen.kt`、`MemoScreen.kt` 调用 `FlingPresets.smooth()`，未复制源码。许可：`FLINGER_MIT.txt`。
+- **com.mikepenz:multiplatform-markdown-renderer-m3:0.40.2**（`https://github.com/mikepenz/multiplatform-markdown-renderer`，Apache License 2.0）：Maven Central 直接依赖（0.43+/0.46 需 compileSdk 37，故用 0.40.2）；`MemoScreen.kt` 调用 `com.mikepenz.markdown.m3.Markdown`，未复制源码。许可：`MARKDOWN_RENDERER_APACHE-2.0.txt`。
+
+## 三十七、R76 开源库直用（Voyage 1.1.4 开源清单 A 组 #33 / #36 / #37 / #38 / #40 / #41）
+
+本轮全部为 Maven 直接依赖公开 API（未复制上游源码，未修改上游类文件）。许可副本同时放在 `licenses/` 与 `app/src/main/assets/licenses/`。
+
+### 新增工具
+- **org.snakeyaml:snakeyaml-engine:2.10**（`https://bitbucket.org/snakeyaml/snakeyaml-engine`，Apache License 2.0）：`texttools/YamlEngine.kt` 调用 `Load` / `Dump` 实现 YAML 1.2 解析、YAML ↔ JSON 互转、重复键检测、别名/码点上限与统计；`texttools/YamlToolScreen.kt` 提供服务页面。许可：`SNAKEYAML_ENGINE_APACHE-2.0.txt`。
+- **org.nanohttpd:nanohttpd:2.3.1**（`https://github.com/NanoHttpd/nanohttpd`，BSD-3-Clause）：`network/QfHttpFileServer.kt` 继承 `NanoHTTPD` 并重写 `serve(IHTTPSession)`，用 SAF 授权目录提供目录浏览、下载、可选 PUT 上传与路径穿越拦截；`network/HttpFileServerScreen.kt` 负责选择目录、端口/上传开关、启停与访问日志；`network/LocalAddress.kt` 复用于局域网 IPv4 选择。许可：`NANOHTTPD_BSD-3-CLAUSE.txt`。
+- **org.bitlet:weupnp:0.1.4**（`https://github.com/bitletorg/weupnp`，LGPL-2.1-or-later）：`network/UpnpPortMapper.kt` 封装 `GatewayDiscover` / `GatewayDevice` 发现网关、外网 IP、映射枚举与增删；`network/UpnpPortMappingScreen.kt` 提供发现、添加/删除表单与确认弹窗。许可：`WEUPNP_LGPL-2.1.txt`。
+
+### 功能增强
+- **dnsjava:dnsjava:3.6.5**（`https://github.com/dnsjava/dnsjava`，BSD-3-Clause；Gradle 排除 `org.slf4j:slf4j-api`，复用工程 2.0.13）：`network/DnsLookup.kt` 调用 `Lookup` / `SimpleResolver` / `ReverseMap` 支持 A/AAAA/MX/TXT/NS/CNAME/SOA/SRV/CAA/PTR 与自定义解析器；`ui/screens/NetworkDiagnosticsScreen.kt` 新增记录类型与解析器 chips 及 `DnsResultCard`。许可：`DNSJAVA_BSD-3-CLAUSE.txt`。
+- **net.objecthunter:exp4j:0.4.8**（`https://github.com/fasseg/exp4j`，Apache License 2.0）：`ui/screens/calculator/CalculatorViewModel.kt` 的 `ExpressionParser` 改为 `ExpressionBuilder` + 自定义 `ExpFunction`（含角度制三角、阶乘、平方/立方/倒数、`xʸ`）；`CalculatorScreen.kt` 科学函数加入 `xʸ` 并挂载 `StatisticsCard()`。许可：`EXP4J_APACHE-2.0.txt`。
+- **org.apache.commons:commons-math3:3.6.1**（`https://commons.apache.org/proper/commons-math/`，Apache License 2.0）：`ui/screens/calculator/StatisticsEngine.kt` 调用 `DescriptiveStatistics` 与 `SimpleRegression` 计算均值/中位数/方差/标准差/四分位/极值及成对数据线性回归；`StatisticsCard.kt` 展示输入与结果。许可：`COMMONS_MATH3_APACHE-2.0.txt`。
+- **javax.measure:unit-api:2.2** 与 **tech.units:indriya:2.2.4**（`https://github.com/unitsofmeasurement/unit-api`、`https://github.com/unitsofmeasurement/indriya`，BSD-3-Clause；Indriya 排除 `javax.xml.bind:jaxb-api` 与 `jakarta.inject:jakarta.inject-api`，传递依赖 `uom-lib-common:2.2`）：`units/IndriyaCatalog.kt` 用 `UnitConverter` 扩展 18 个 SI 类别、67 个单位；`ui/screens/ConverterScreen.kt` 合并原 19 类/113 单位后共 37 类/180 项。许可：`UNIT_API_BSD-3-CLAUSE.txt`、`INDRIYA_BSD-3-CLAUSE.txt`、`UOM_LIB_COMMON_BSD-3-CLAUSE.txt`。
+
+## 三十八、R77 开源库直用（Voyage 1.1.4 开源清单剩余 B/C/D/E 组 #34 / #35 / #39 / #42 / #43 / #44 / #45 / #46）
+
+本轮全部为 Maven 直接依赖公开 API（未复制上游源码，未修改上游类文件）。许可副本同时放在 `licenses/` 与 `app/src/main/assets/licenses/`。按用户约束未运行 Gradle 编译/打包。
+
+### 新增工具
+- **com.hierynomus:smbj:0.15.0**（`https://github.com/hierynomus/smbj`，Apache License 2.0；Gradle 排除 `org.slf4j:slf4j-api`，复用工程 2.0.13）：`remotefs/SmbBrowserEngine.kt` 调用 `SMBClient` / `Session.authenticate` / `DiskShare.list` / `openFile` 实现 SMB2/SMB3 共享目录浏览与 UTF-8 文本预览（128KB 上限），`remotefs/SmbBrowserScreen.kt` + `RemoteFileBrowserScreen.kt` 提供服务页面。传递依赖：bcprov-jdk18on、mbassador、asn-one、slf4j-api（排除）。许可：`SMBJ_APACHE-2.0.txt`。
+- **com.github.mwiede:jsch:2.28.8**（`https://github.com/mwiede/jsch`，ISC / Revised BSD License）：`remotefs/SftpBrowserEngine.kt` 调用 `JSch.getSession` / `openChannel("sftp")` / `ChannelSftp.ls` / `get` 实现 SFTP 目录浏览与文本预览（128KB 上限），不执行 Shell、不写远程文件；`remotefs/SftpBrowserScreen.kt` 提供服务页面。许可：`JSCH_ISC.txt`。
+- **org.apache.poi:poi:6.0.0** 与 **org.apache.poi:poi-scratchpad:6.0.0**（`https://poi.apache.org/`，Apache License 2.0；未引入 `poi-ooxml`）：`filetools/OfficeLegacyEngine.kt` 调用 `HSSFWorkbook`（.xls）、`WordExtractor`（.doc）、`HSLFSlideShow` + `HSLFTextParagraph.getText`（.ppt）读取旧版二进制 Office，`csvToXls` 生成 BIFF8 .xls；`filetools/OfficeLegacyScreen.kt` 提供 SAF 选文件/导出。传递依赖：commons-codec、commons-collections4、commons-io、commons-math3、log4j-api、SparseBitSet 等。许可：`APACHE_POI_APACHE-2.0.txt`。
+- **com.kizitonwose.calendar:compose:2.10.1**（`https://github.com/kizitonwose/Calendar`，MIT License）：`ui/screens/KizitonwoseCalendarScreen.kt` 调用 `HorizontalCalendar` / `rememberCalendarState` 实现分页月历，并复用既有 `LunarCalendar` 展示农历/节气/节日。许可：`KIZITONWOSE_CALENDAR_MIT.txt`。
+- **com.mocharealm.accompanist:lyrics-core:0.4.5** 与 **com.mocharealm.accompanist:lyrics-ui:1.0.19**（`https://mocharealm.com/open-source`，Apache License 2.0；Voyage 所列 2.0.0-rc.4 需 compileSdk 37，故锁定 1.0.19 + 0.4.5；未引入 gaze-capsule）：`media/MochaLyricsCodec.kt` 调用 `AutoParser().parse` 输出 `SyncedLyrics` 并映射为 `LyricLine/LyricWord`，`LyricParser.parseAny` 在其结果为空时回退；`media/LyricsStudioScreen.kt` 调用 `KaraokeLyricsView` 做逐字预览。许可：`MOCHAREALM_LYRICS_APACHE-2.0.txt`。
+- **org.luaj:luaj-jse:3.0.1**（`https://github.com/luaj/luaj`，MIT License）：`texttools/LuaScriptEngine.kt` 调用 `Globals` / `JseBaseLib` / `Bit32Lib` / `TableLib` / `StringLib` / `CoroutineLib` / `JseMathLib` 沙箱运行 Lua 5.2，未安装 io/os/package/luajava；`texttools/LuaScriptScreen.kt` 提供示例与运行输出。许可：`LUAJ_MIT.txt`。
+
+### 功能增强
+- **sh.calvin.reorderable:reorderable:3.1.0**（`https://github.com/Calvin-LL/Reorderable`，Apache License 2.0）：`ui/screens/QuickToolPickerScreen.kt` 调用 `rememberReorderableLazyListState`、`ReorderableItem`、`Modifier.draggableHandle()` 实现快捷入口长按拖动排序，保留 ↑↓ 微调。许可：`REORDERABLE_APACHE-2.0.txt`。
+- **com.patrykandpatrick.vico:compose:3.2.3**（`https://github.com/patrykandpatrick/vico`，Apache License 2.0；Voyage 所列 3.3.1 需 compileSdk 37，故锁定 3.2.3）：`reader/ReaderHubScreen.kt` 的 `ReadingPulseStrip` 调用 `CartesianChartHost` / `CartesianChartModelProducer` / `rememberLineCartesianLayer` / `LineCartesianLayer.rememberLine` / `VerticalAxis.rememberStart` / `HorizontalAxis.rememberBottom` / `ProvideVicoTheme` 绘制 7 日阅读趋势折线图。许可：`VICO_APACHE-2.0.txt`。
+- **me.saket.telephoto:zoomable:0.19.0** 与 **me.saket.telephoto:zoomable-image:0.19.0**（`https://github.com/saket/telephoto`，Apache License 2.0；工程为 Coil 2.7.0，不引入 `zoomable-image-coil3`）：`imageviewer/ImageViewerScreen.kt` 调用 `rememberZoomableState(ZoomSpec(...))`、`Modifier.zoomable`、`resetZoom` 替换原 `net.engawapg.lib:zoomable:1.6.1`（该依赖已移除）。许可：`TELEPHOTO_APACHE-2.0.txt`。
+
+## 三十九、R78 Voyage 生活功能移植（算法参考 Voyage 1.1.4；离线菜谱来自 HowToCook）
+
+本轮按 Voyage 1.1.4 的 `ToolCategory.LIFE` 清单与旧版生活功能资料，在清风既有架构中重新实现可离线运行的本地生活工具，未引入新 Maven 依赖（黄历/万年历复用工程既有 `cn.6tail:lunar:1.7.9`，许可见前文 lunar-java 条目）。按用户约束未运行 Gradle 编译/打包。
+
+### 数据与参考
+- **Anduin2017/HowToCook**（`https://github.com/Anduin2017/HowToCook`，Unlicense / Public Domain）：`app/src/main/assets/life/howtocook_recipes.json`（374 条，476,292 字节）由上游 `dishes/**/*.md` 离线解析整理为 `title/category/desc/difficulty/calories/ingredients/steps` 紧凑 JSON，剔除模板菜谱并清理 HTML 注释与 Markdown 标记；许可副本 `licenses/HOWTOCOOK_UNLICENSE.txt` 与 `app/src/main/assets/licenses/HOWTOCOOK_UNLICENSE.txt`。菜谱页 `life/RecipeScreen.kt` 通过 assets 读取，全程离线。
+- **Voyage 1.1.4 APK**（`voyage-release-1.1.4-arm64-v8a.apk`，反编译仅作行为与字段核对）：`life/PeriodScreen.kt`、`BmiScreen.kt`、`WoodfishScreen.kt`、`LifeGridScreen.kt`、`AlmanacScreen.kt`、`KinshipScreen.kt`、`DanmakuScreen.kt`、`ScoreboardScreen.kt`、`SubscriptionScreen.kt`、`StopwatchScreen.kt`、`RecipeScreen.kt`、`LifeExtrasScreen.kt` 使用 Kotlin/Compose 与 SharedPreferences 重新实现核心本地逻辑，未复制上游 APK 内代码或资源；未移植 Room/DataStore/WorkManager 通知/桌面小部件等完整外壳。传统黄历、周公解梦、闲鱼黑话等仅作文化/生活参考。
+
+## 四十、R79 按 Voyage 1.1.4 GitHub 开源清单直移生活技能（iztro / najia / FoodGuard / opencosmetics）
+
+本轮按用户纠正，不再反编译 Voyage APK 或搬运其在线接口，而是从 Voyage 1.1.4 已提取的 GitHub 开源项目清单（733 条依赖、153 个 GitHub 仓库 + 手写许可资产）中选择生活类项目直接移植。四项均为 MIT License，许可副本同时放在 `licenses/` 与 `app/src/main/assets/licenses/`；未新增 Maven/Gradle 依赖（紫微斗数复用工程已有 QuickJS wrapper，六爻干支复用已有 `cn.6tail:lunar:1.7.9`）。按用户长期约束，本轮未运行 Gradle 编译/测试/打包。
+
+### 1. SylarLong/iztro 2.6.5（MIT）
+- 上游：`https://github.com/SylarLong/iztro`（tag `v2.6.5`；MIT，Copyright (c) 2023 All Contributors）。
+- 使用方式：将上游 npm 包 `iztro` 2.6.5 的单文件 UMD 构建产物原样放入 `app/src/main/assets/life/iztro-2.6.5.min.js`（481,968 字节，SHA-256 `bbd57604b2d167676295e5f68da0fc41b6a5855980b8377a3f1b072a178fed79`），由 `life/ZiweiEngine.kt` 在独立 QuickJS 线程中执行（先注入 `self = globalThis`，再 eval UMD，调用 `iztro.astro.bySolar(...).horoscope(...)`），Kotlin 层只做 JSON 投影，不改写排盘算法。
+- 页面：`life/ZiweiScreen.kt`。十二宫、主星/辅煞/杂曜、长生十二神与今日大限/流年/小限/流月/流日/流时四化均来自上游输出；命理内容仅供传统文化参考。
+- 许可：`licenses/iztro-MIT.txt`、`app/src/main/assets/licenses/IZTRO_MIT.txt`（内容一致）。
+
+### 2. bopo/najia 2.0.1（MIT）
+- 上游：`https://github.com/bopo/najia`（`pyproject.toml` version `2.0.1`，commit `9cf1191`；MIT，Copyright (c) 2019, najia）。
+- 使用方式：`life/NajiaEngine.kt` 对上游 Python 实现（`najia/const.py`、`utils.py`、`najia.py`）做逐函数 Kotlin 移植：64 卦表、纳甲表、寻世诀、认宫诀、六亲五行索引、伏神、变卦、六神（随日干起青龙）与旬空；日期干支/旬空通过工程已有 `cn.6tail:lunar:1.7.9` 获取，失败时用本地旬空表兜底。
+- 卦辞资产：由上游 `najia/data/guaci.pkl` 离线转为 `app/src/main/assets/life/najia_guaci.json`（59,237 字节，SHA-256 `71fb0b17c6aaed938e038b0146a058ae1ae259a58860f76c361ca42c70d1f30`，62 条）；上游仅 62 条，`艮为山`、`雷风恒` 缺失，本轮未补写，页面如实提示“上游未收录此卦”。
+- 页面：`life/NajiaScreen.kt`。输入沿用上游 1 少阳 / 2 少阴 / 3 老阳动 / 4 老阴动；六爻内容仅供传统文化参考。
+- 许可：`licenses/najia-MIT.txt`、`app/src/main/assets/licenses/NAJIA_MIT.txt`（内容一致）。
+
+### 3. qjngbac/FoodGuard 1.0.8+9（MIT）
+- 上游：`https://github.com/qjngbac/FoodGuard`（tag `v1.0.8`，`app/pubspec.yaml` version `1.0.8+9`；MIT，Copyright (c) 2026 qjngbac）。
+- 数据资产：`app/src/main/assets/life/foodguard.db`（3,874,816 字节，SHA-256 `48408ef31450fb7aac2d2d9044b2d572a862ab6ad56c9333c7d4d3edb918370c`）原样取自上游 `app/assets/knowledge/foodguard.db`。库内 `knowledge_meta` 标注 `knowledge_version=20261001-2`、`data_quality=SEED（种子数据，未经官方原文逐条核对）`、`source_summary` 为“种子整理表（待与 GB 2760-2024 / JECFA / IARC 官方文本核对）”；页面与报告均明确标注为种子数据，仅作筛查参考，不构成食品安全或医疗结论。
+- 代码移植：`life/IngredientEngine.kt` 用 Kotlin 重写上游客服离线逻辑（上游 `app/lib/domain/service/` 与 `core/util/text_normalizer.dart`）：配料表清洗与 OCR 常见错字纠偏、括号感知拆分与复合配料展开、`additive`/`additive_alias`/`raw_material` 匹配（精确/别名/盐型归一化/OCR/包含/Levenshtein）、添加剂扣分 AP（位置因子、数量放大、同类叠加、混合甜味剂、只标功能类别名、70 分上限）、NOVA 1–4 分类与扣分（0/2/6/12，长配料表 +3，封顶 15）、10 类过敏原别名检测与假朋友排除、风险分级与硬规则降档兜底；日期无关逻辑与上游逐条核对。**范围边界**：本页输入只有配料表，未移植营养评分（缺营养成分表输入）、食品类别合规判定（`compliance_judge.dart`）、人群建议（`population_advisor.dart`）与个人过敏原订阅（`UserProfile`），得分仅由 `100 - (AP + 加工度扣分)` 计算并将硬规则降档差额单列为“规则兜底”。
+- 页面：`life/IngredientScreen.kt`：食品配料分析（支持条码/产品名查 3,012 条种子产品并回填配料表）、风险明细、过敏原提示、逐项识别与知识库版本/SEED 声明。
+- 许可：`licenses/FoodGuard-MIT.txt`、`app/src/main/assets/licenses/FOODGUARD_MIT.txt`（内容一致）。
+
+### 4. AndyZhuang/opencosmetics（MIT）
+- 上游：`https://github.com/AndyZhuang/opencosmetics`（`package.json` version `1.0.0`，commit `e3d879c`；MIT，Copyright (c) 2026 open-cosmetics contributors）。
+- 数据资产：`app/src/main/assets/life/inci_zh_map.json`（587,773 字节，SHA-256 `8f0e8119b662d26994295d011473833385badc27c6f05af16bc35f6df95ee106`，9,362 条中文名→INCI），原样取自上游 `lib/zh_inci_map.json`。
+- 使用方式：`life/IngredientEngine.kt` 载入 JSON 建立中文名→INCI 与 INCI→中文名双向映射，`life/IngredientScreen.kt` 的“化妆品 INCI”页签按行/逗号分割查询；未收录条目返回“未收录”，不改写原文。未打包上游化妆品规则/成分画像数据（`data/rules.json`、`data/ingredient_profiles.json` 等），因此本页不做化妆品合规或风险评分。
+- 许可：`licenses/opencosmetics-MIT.txt`、`app/src/main/assets/licenses/OPENCOSMETICS_MIT.txt`（内容一致）。
+
+### 5. 范围与验证声明
+- 本轮从 GitHub 开源清单候选 5 项中先落地 3 个生活技能页面（对应 iztro / najia / FoodGuard+opencosmetics）；`Petterpx/FloatingX`（悬浮窗底座）与 `Z-Anatomy`（3D 人体解剖）未纳入本轮，未复制其代码或资源。
+- 新增 7 个 Kotlin 文件：`life/ZiweiEngine.kt`、`ZiweiScreen.kt`、`NajiaEngine.kt`、`NajiaScreen.kt`、`IngredientEngine.kt`、`IngredientScreen.kt`、`LifeSkillScreen.kt`；接线 `ui/QfRoutes.kt`、`ui/MainScreen.kt`、`MainActivity.kt`、`ui/screens/ToolsScreen.kt`。未改动版本号（仍为 2.6 / versionCode 26）。
+- 验证边界：仅做词法/括号静态检查、Node 运行 iztro、Python 对 najia 4096 组爻值做 Kotlin 逻辑镜像与上游比对、FoodGuard 数据库结构与常量核对、资源哈希核对；**未运行 Gradle 编译/单测/打包，未真机验证**，静态检查不能替代编译与真机验收。
+
+## 四十一、R80 Voyage 1.1.5 剩余生活在线功能（60s API / 12306 官方公开接口）
+
+- 参考版本：官方最新 Voyage `voyage-release-1.1.5-arm64-v8a.apk`（versionName `1.1.5`、versionCode `1010599`、包名 `com.cityray.aihrplus.vgjx`，223,353,247 字节，SHA-256 `7ab71033e7fe1a43ea20410bffcfe0f441f07da144d7495a03ab32f7e8104c10`），仅用于核对工具集合与交互字符串；页面逻辑与界面为本工程 Kotlin/Compose 实现，未复制 APK 内代码或资源。
+
+### 1. 60s API（Vikiboss/60s，MIT）
+- 上游：`https://github.com/vikiboss/60s`，公开服务根 `https://60s.viki.moe`，API 文档 `https://docs.60s.viki.moe/`。
+- 许可证：MIT，Copyright (c) 2022-Present Viki `<hi@viki.moe>`；原文见 `licenses/60s-API-MIT.txt` 与 `app/src/main/assets/licenses/60S_API_MIT.txt`（两者一致，1,083 字节，SHA-256 `787fca056b13c7f75e71cf490b18f450eda47448b03a73c8b93bb80af047d640`）。
+- 使用方式：本工程不打包上游代码，仅由 `life/LifeWeb.kt` 发起公开 GET 请求；涉及端点 `/v2/60s`（每日简报）、`/v2/today-in-history`（历史上的今天）、`/v2/baidu/hot`、`/v2/weibo`、`/v2/zhihu`、`/v2/toutiao`（今日热榜）、`/v2/gold-price`（金价）、`/v2/fuel-price?region=`（各省油价）。
+- 数据与缓存：响应短时缓存在本机 `qf_life_voyage` SharedPreferences，不上传用户数据；新闻、热榜、历史词条、金价、油价内容的版权归原来源站点/作者所有，页面保留来源说明与原文/来源链接。金价、油价等行情仅供参考，不构成投资或交易建议。
+
+### 2. 中国铁路 12306 站名表与公开余票接口
+- 站名表来源：中国铁路 12306 官方 `https://kyfw.12306.cn/otn/resources/js/framework/station_name.js`（抓取时 `station_names` 共 3,423 个去重电报码站名）。
+- 离线资产：`app/src/main/assets/life/railway_stations.json`（294,355 字节，SHA-256 `78aa0e5128a6e1c31097f3279428c0bd3d0064545d3b1c43bcd2e4fe4d652cbf`），字段为电报码/站名/拼音/简拼/城市；仅用于离线搜站与站码映射。
+- 余票查询：`life/RailwayScreen.kt` 的 `RailwayApi` 按官方页面流程先访问 `otn/leftTicket/init?linktypeid=dc` 建立会话并读取当前查询路径，再以只读 GET 请求余票接口；不下单、不绕过验证码、不保存账号或身份信息。查询结果仅作出行参考，以 12306 官方实时页面为准。
+- 权利声明：站名数据与余票接口版权归中国铁路 12306 所有，未声明开源许可证；本工程仅作功能参考数据与只读查询使用。
+
+## 四十二、R127 官方组件库 mochi-compose 0.7.0 与全部已发布子模块
+
+- 上游：`https://github.com/feice11/mochi-compose`（Apache-2.0，Copyright 2026 mochi-compose contributors），本地镜像 `/home/user/refs/mochi-compose` commit `7f70c868`，Maven Central 版本 `0.7.0`。
+- 许可原文：`licenses/mochi-compose-Apache-2.0.txt`（Apache License 2.0 全文，11,358 字节）。
+- 接入坐标（`app/build.gradle.kts`，均为 `0.7.0`）：`io.github.feice11:mochi-compose`（核心库：主题、分组列表、按钮、开关、滑块、弹窗、面板、提示、形状与效果等 60 份组件文档）、`mochi-ios`（iOS 配色与玻璃材质）、`mochi-nothing`（黑白灰点阵外观）、`mochi-icons`（Lucide 1.86.0 图标集，2,170 个图标）、`mochi-material3`（已有 Material 3 主题桥接）、`mochi-nav-typed`（类型安全路由扩展）、`mochi-navigation3`（Navigation 3 扩展）。
+- 图标许可：`mochi-icons` 内置 Lucide 图标采用 ISC License（部分版权归 Cole Bemis 2013-2026 / Feather，其余归 Lucide Contributors 2026），原文见 `licenses/mochi-icons-Lucide-ISC.txt` 与上游 `mochi-icons/src/androidMain/assets/mochi-icons/LICENSE-lucide.txt`。
+- 未接入模块：`mochi-markdown`（Markdown 富文本）未发布到 Maven Central（`maven-metadata.xml` 404），本轮不列入依赖；待上游发布后再补。
+- 代码使用：不复制上游源码到本工程，只以 Maven 依赖引入；新增界面 `app/src/main/java/com/toolbox/allinone/ui/screens/MochiGalleryScreen.kt`（真实组件图册，入口在设置页「设计组件图册」），宿主仍使用工程现有 Material 3 主题，通过 `MochiMaterialTheme` 映射配色/字阶/圆角；两套外观卡片分别用 `MochiIosTheme`、`MochiNothingTheme` 包裹。
+- 传递依赖（由上游 POM/module 元数据引入）：`androidx.graphics:graphics-shapes:1.1.0`、`org.jetbrains.kotlinx:kotlinx-collections-immutable:0.5.2`、`com.materialkolor:material-color-utilities:4.1.1`、`io.github.kyant0:capsule:2.1.3`、`io.github.kyant0:backdrop:1.0.6`（工程原有同版本）、`org.jetbrains.kotlinx:kotlinx-serialization-core/json:1.11.0`、`androidx.navigation3:navigation3-runtime:1.0.1`。
+- 验证边界：仅依赖解析 + 静态审计 + Kotlin 编译校验；未真机/模拟器实机运行，未打包 APK。
+
+## 四十三、R128 Markdown 富文本子模块源码引入（mochi-markdown）
+
+- 背景：`mochi-markdown` 未发布到 Maven Central（`maven-metadata.xml` 与 0.7.0 POM 均为 404），R128 按上游源码方式引入以补齐全部子模块。
+- 上游与许可：`https://github.com/feice11/mochi-compose`（Apache-2.0，Copyright 2026 mochi-compose contributors），本地镜像 commit `7f70c868`；许可原文见 `licenses/mochi-compose-Apache-2.0.txt`。
+- 源码范围：上游 `mochi-markdown/src/commonMain/kotlin/ui/feice/mochi/markdown/` 下 10 个 `.kt` 文件（合计 1,691 行：`MochiMarkdown.kt`、`MochiMarkdownDefaults.kt`、`MochiMarkdownDocument.kt`、`MarkdownBlockReader.kt`、`MarkdownEscapes.kt`、`MarkdownGeometry.kt`、`MarkdownInlineReader.kt`、`MarkdownRowLayout.kt`、`MarkdownTable.kt`、`MarkdownText.kt`）原样复制到 `app/src/main/java/ui/feice/mochi/markdown/`，保留原包名与 Apache-2.0 SPDX 文件头，未改写上游逻辑。
+- 解析器依赖：`org.jetbrains:markdown:0.7.18`（JetBrains，Apache-2.0，`https://github.com/JetBrains/markdown`），版本与上游 `gradle/libs.versions.toml` 一致；许可原文见 `licenses/jetbrains-markdown-Apache-2.0.txt`。
+- 界面使用：`MochiGalleryScreen.kt` 的 `GalleryMarkdown` 调用 `MochiMarkdown` 演示标题、行内格式、列表、任务清单、引用、代码块、表格与链接；点击链接由图册拦截并弹提示，不拉起浏览器。
+- 验证边界：静态审计 + Kotlin 编译校验；未真机/模拟器运行，未打包 APK。
+
+## 四十四、R129 main 分支新增组件源码适配（mochi-compose main 新增文件）
+
+- 上游与许可：`https://github.com/feice11/mochi-compose`（Apache-2.0，Copyright 2026 mochi-compose contributors），本地镜像 commit `7f70c868`；许可原文见 `licenses/mochi-compose-Apache-2.0.txt`。
+- 来源范围：上游 main 分支比 Maven `0.7.0` 发布包多的 12 个新增源文件。本轮保留原包名与 Apache-2.0 文件头，复制 10 个到 `app/src/main/java/ui/feice/mochi/`：`basic/MochiLoadingButton.kt`、`basic/MochiStat.kt`、`basic/MochiMessageBubble.kt`、`basic/MochiMessageBubbleDefaults.kt`、`effect/content/ExpandableTextLayout.kt`、`effect/content/MochiExpandableText.kt`、`list/MochiListInputRow.kt`、`list/MochiLoadMore.kt`、`picker/DateRangeText.kt`、`picker/MochiDateRangeField.kt`，提供 7 个新增公开组件（加载按钮、读数/读数行、消息气泡/消息行、可展开文字、加载更多、列表输入行、日期范围）。
+- 未纳入：`basic/MochiLabeledIconButton.kt`（依赖上游重构后的内部按钮内核 `ButtonCore`、`ButtonSlideHandle`、`bodyGlassSpec`、`LocalMochiButtonGroup` 等，不从源码引入整个按钮系统无法工作）与 `gesture/SecondaryClick.kt`（含 `expect/actual` 多平台声明，单平台 Android 工程不适用）；两文件未复制进工程。
+- 最小兼容改动（详见 `app/src/main/java/com/toolbox/allinone/ui/theme/QfMochiMainCompat.kt`，Apache-2.0 衍生）：官方 0.7.0 把 `opaqueButtonColor`、`ListCardClip`/`LocalListCardClip`、`smoothAlphaMaskGradient`、`mochiPointerInput` 标为 `internal`，在兼容层改名实现 `qfOpaqueButtonColor`、`QfListCardClip`/`QfLocalListCardClip`、`qfSmoothAlphaMaskGradient`、`qfMochiPointerInput`；调用点改写：`MochiLoadingButton` 改用 `qfMochiPointerInput`；`MochiMessageBubbleDefaults` 用公开 `groupedContainer()` 合成不透明底色；`MochiMessageBubble` 用公开 `BasicText` 替代内部 `MochiMeasuredText`；`MochiStat` 用 `TextMeasurer` 测量单数字基线替代内部 `rememberDigitGlyphs`，并移除内部预览开关判断；`MochiExpandableText` 移除预览开关判断；`MochiListInputRow`、`MochiDateRangeField` 用中文文案替代内部字符串资源；`MochiDateRangeField` 用 `Locale.getDefault()` 替代内部 `currentLocale()` 并修正 0.7.0 下 `next.start` 空安全判断。
+- 验证边界：静态审计 + Kotlin 编译校验；未真机/模拟器运行，未打包 APK。
+
+## 四十五、R130 组件库全量落地（标签图标按钮适配 / 设置页与首页组件化 / 类型路由层）
+
+- 上游与许可：`https://github.com/feice11/mochi-compose`（Apache-2.0，Copyright 2026 mochi-compose contributors），本地镜像 commit `7f70c868`；许可原文见 `licenses/mochi-compose-Apache-2.0.txt`。
+- `basic/MochiLabeledIconButton.kt`（Apache-2.0 衍生，清风工具箱适配）：上游 main 分支实现依赖核心库 internal 的 `ButtonCore`、`bodyGlassSpec`、`IconLabel`；官方 0.7.0 AAR 中这些符号仍为 internal。本工程按上游公开 API 与外观语义做等价实现：圆形图标按钮复用 0.7.0 公开 `MochiIconButton`，下方标签使用 `MochiTheme.textStyles.footnote`，整格点击与无障碍角色保持一致。上游同文件的 `MochiLabeledIconDropdown`（依赖内部菜单内核）未纳入。
+- 设置页组件化：`SettingsScreen.kt` 主列表包裹 `MochiMaterialTheme(useMochiControls = true)` 主题桥，分组标题改 `MochiTheme.textStyles.navTitle` / `footnote`，分组卡改 `MochiListCard`，设置行改 `MochiListRow`，开关改 `MochiSwitch`；现有设置项、回调签名与数据读写不变。
+- 首页组件与主题适配：`HomeScreen.kt` 接入 `MochiMaterialTheme(useMochiControls = true)`，搜索框改 `MochiTextField`，分类芯片改 `MochiChip`，概览操作栏 `HomeActionDock` 改 `MochiLabeledIconButton`。
+- 类型安全路由层：新增 `ui/QfTypedRoutes.kt`（`sealed class QfTypedRoute` 26 个对象 + 3 个参数化数据类、`fromLegacy` 兼容桥、`navigateTyped`、`navigateRootTabTyped`）；迁移根 Tab、天气/时钟/日历/指南针/计算器/备忘录/健康/设备、设置页主要入口、设计预览与图册路由；其余 160+ 业务路由继续经字符串路由兼容桥运行。
+- 验证边界：静态审计 + Kotlin 编译校验；未真机/模拟器运行、未跑 screenshotTest、未打包 APK。
+
+## 四十六、R132 第二批页面组件库落地（工具中心 / 工作台 / 收藏 / 记录）
+
+- 上游与许可：`https://github.com/feice11/mochi-compose`（Apache-2.0，Copyright 2026 mochi-compose contributors），本地镜像 commit `7f70c868`；许可原文见 `licenses/mochi-compose-Apache-2.0.txt`。
+- 使用方式：不新增依赖、不复制新上游源码，只调用已接入的公开组件。四个高频页面统一包裹 `MochiMaterialTheme(useMochiControls = true)`；`ToolsScreen.kt` 搜索框改 `MochiTextField`、分类筛选改 `MochiChip`、布局卡与工作台卡改 `MochiListCard`；`WorkbenchScreen.kt` 入口与最近使用/收藏/操作分组改 `MochiListSection` + `MochiListRow`；`FavoritesScreen.kt` 与 `RecordsScreen.kt` 的卡片和行改 `MochiListCard` + `MochiListRow`。
+- 行为边界：数据加载、持久化键、收藏/删除/打开回调、路由与懒加载 key 保持不变；未改版本号（仍为 2.6 / versionCode 26）。
+- 验证边界：仅静态审计与静态核对；未运行 Gradle 编译、未打包 APK、未真机/模拟器运行。
+
+## 四十七、R133 第三批页面组件库落地（全局搜索 / 文件工具 / 数据中心 / 诊断中心 / 生活工具入口）
+
+- 上游与许可：`https://github.com/feice11/mochi-compose`（Apache-2.0，Copyright 2026 mochi-compose contributors），本地镜像 commit `7f70c868`；许可原文见 `licenses/mochi-compose-Apache-2.0.txt`。
+- 使用方式：不新增依赖、不复制新上游源码，仅调用已接入的公开组件。全局搜索、文件工具、数据中心、诊断中心与生活工具入口五个页面统一包裹 `MochiMaterialTheme(useMochiControls = true)`。
+- 组件替换：全局搜索的搜索框改 `MochiTextField`，分类/最近搜索/常用入口改 `MochiChip`，结果行与起始面板卡改 `MochiListCard` + `MochiListRow`；文件工具的万能打开、设备存储、能力入口与最近文件改 `MochiListCard` + `MochiListRow`；数据中心的周期筛选改 `MochiChip`，周期卡与下一步卡改 `MochiListCard`，概览与数据模块改 `MochiListSection` + `MochiListRow`，快捷入口改 `MochiChip`；诊断中心的系统状态改 `MochiListSection` + `MochiListRow`，最近异常与继续诊断卡改 `MochiListCard`，快捷入口改 `MochiChip`；生活工具入口的分类芯片与工具行改 `MochiChip`、`MochiListCard` + `MochiListRow`（同文件其他生活工作台屏幕本轮未改）。
+- 行为边界：数据加载、筛选、刷新、复制诊断报告、删除、导航回调、路由契约与持久化键保持不变；versionCode 26 / versionName 2.6 不变。
+- 验证边界：仅静态改码与静态审计；未运行 Gradle 编译、未打包 APK、未真机/模拟器运行。
+
+## 四十八、R134 全仓页面组件库化第一批（高频入口六页）
+
+- 上游与许可：`https://github.com/feice11/mochi-compose`（Apache-2.0，Copyright 2026 mochi-compose contributors），本地镜像 commit `7f70c868`；许可原文见 `licenses/mochi-compose-Apache-2.0.txt`。
+- 使用方式：不新增依赖、不复制上游源码、不改主题定义；仅调用已接入公开组件。备忘、待办、日期、二维码、天气、时钟六页接入 `MochiMaterialTheme(useMochiControls = true)`，页面内输入框改 `MochiTextField`，筛选/快捷芯片改 `MochiChip`，待办卡片改 `MochiListCard`。
+- 行为与主题边界：不修改主题配色、iOS/液态玻璃主题定义、主题切换与偏好键；不改路由、数据层、业务逻辑与持久化键；页面控件外观随当前主题映射为组件库统一规范。
+- 验证边界：仅静态改码与静态审计；未运行 Gradle 编译、未打包 APK、未真机/模拟器运行。
+
+## 四十九、R135 全仓页面组件库化第二批（文件与文档工具五页）
+
+- 上游与许可：`https://github.com/feice11/mochi-compose`（Apache-2.0，Copyright 2026 mochi-compose contributors），本地镜像 commit `7f70c868`；许可原文见 `licenses/mochi-compose-Apache-2.0.txt`。
+- 使用方式：不新增依赖、不复制上游源码、不改主题定义；五个文件工具页统一经公开入口外包 `MochiMaterialTheme(useMochiControls = true)` 主题桥，原页面实现迁入私有 `XxxScreenContent`，公开函数签名、路由与业务逻辑不变。
+- 组件替换：文件预览、Excel 转 PDF、文档扫描、批处理、文件分析五页的 `NativeSurfaceCard` 全部改 `MochiListCard`；文件预览/Excel 转 PDF/文档扫描的 `FilterChip` 改 `MochiChip`；批处理任务名称输入改 `MochiTextField`（占位符替代浮动标签）。
+- 行为与主题边界：不修改主题配色、iOS/液态玻璃主题定义、主题切换与偏好键；不改路由契约、数据层与持久化键；versionCode 26 / versionName 2.6 不变。
+- 验证边界：仅静态改码与静态审计；未运行 Gradle 编译、未打包 APK、未真机/模拟器运行。
+
+## 五十、R136 全仓页面组件库化第三批（阅读中心与阅读器）
+
+- 上游与许可：`https://github.com/feice11/mochi-compose`（Apache-2.0，Copyright 2026 mochi-compose contributors），本地镜像 commit `7f70c868`；许可原文见 `licenses/mochi-compose-Apache-2.0.txt`。
+- 使用方式：不新增依赖、不复制上游源码、不改主题定义。阅读中心、换源中心与阅读器公开入口外包 `MochiMaterialTheme(useMochiControls = true)` 主题桥，原实现迁入私有 `XxxContent`，公开签名、路由契约与业务逻辑不变。
+- 组件替换：阅读中心 9 个 `OutlinedTextField` 改 `MochiTextField`（密码字段走 `secure = true`，多行规则/粘贴区走 `singleLine = false`）、4 个 `FilterChip` 改 `MochiChip`；换源中心 `AssistChip` 改 `MochiChip`；阅读器视觉规则编辑器与批注编辑/导入 3 个输入框改 `MochiTextField`；阅读器导航正文搜索改 `MochiTextField`。
+- 行为与主题边界：不修改主题配色、iOS/液态玻璃主题定义、主题切换与偏好键；不改路由、数据层与持久化键；versionCode 26 / versionName 2.6 不变。
+- 验证边界：仅静态改码与静态审计；未运行 Gradle 编译、未打包 APK、未真机/模拟器运行。
+
+## 五十一、R137 全仓页面组件库化第四批（音乐五页）
+
+- 上游与许可：`https://github.com/feice11/mochi-compose`（Apache-2.0，Copyright 2026 mochi-compose contributors），本地镜像 commit `7f70c868`；许可原文见 `licenses/mochi-compose-Apache-2.0.txt`。
+- 使用方式：不新增依赖、不复制上游源码、不改主题定义。音乐个人页、在线搜索页、最近播放页、音乐主题面板、本地曲库页公开入口统一包 `MochiMaterialTheme(useMochiControls = true)` 主题桥，原实现迁入私有 `XxxContent`。
+- 组件替换：个人页 3 个输入框改 `MochiTextField`；在线搜索页搜索框改 `MochiTextField`（保留自定义清除回调）、聚合平台与类型芯片改 `MochiChip`；最近播放页搜索框改 `MochiTextField`、时间与排序芯片改 `MochiChip`；音乐主题面板 HEX 输入改 `MochiTextField`（保留非法值提示文案）、动态色与风格芯片改 `MochiChip`；本地曲库页搜索框改 `MochiTextField`、分组模式芯片改 `MochiChip`。
+- 行为与主题边界：不修改全局主题与阅读主题定义/配色/切换/偏好键；音乐原有独立 `music_theme` 偏好写入逻辑不变；不改路由与数据层；versionCode 26 / versionName 2.6 不变。
+- 验证边界：仅静态改码与静态审计；未运行 Gradle 编译、未打包 APK、未真机/模拟器运行。
+
+## 五十二、R138 全仓页面组件库化第五批（音乐弹层与导入五页）
+
+- 上游与许可：`https://github.com/feice11/mochi-compose`（Apache-2.0，Copyright 2026 mochi-compose contributors），本地镜像 commit `7f70c868`；许可原文见 `licenses/mochi-compose-Apache-2.0.txt`。
+- 使用方式：不新增依赖、不复制上游源码、不改主题定义。音效增强、收听提醒、自定义音源、口味选择、歌单导入五个面板公开入口统一包 `MochiMaterialTheme(useMochiControls = true)` 主题桥，原实现迁入私有 `XxxContent`。
+- 组件替换：音效预设/设备/动态模式 3 组芯片改 `MochiChip`；提醒重复与提前通知 2 组芯片改 `MochiChip`；自定义音源模式与日志级别 2 组芯片改 `MochiChip`；口味语言与歌手 2 组芯片改 `MochiChip`；歌单导入平台筛选 2 个芯片改 `MochiChip`、输入框改 `MochiTextField`（多行 `maxLines = 3`）。
+- 行为与主题边界：不修改主题定义/配色/切换/偏好键；不改路由、数据层与持久化键；versionCode 26 / versionName 2.6 不变。
+- 验证边界：仅静态改码与静态审计；未运行 Gradle 编译、未打包 APK、未真机/模拟器运行。
+
+## 五十三、R139 全仓剩余页面一次性迁移（旧控件直调清零）
+
+- 上游与许可：`https://github.com/feice11/mochi-compose`（Apache-2.0，Copyright 2026 mochi-compose contributors），本地镜像 commit `7f70c868`；许可原文见 `licenses/mochi-compose-Apache-2.0.txt`。
+- 使用方式：不新增依赖、不复制上游源码、不改主题定义。对全仓剩余 129 个含旧控件文件批量迁移：`NativeSurfaceCard` → `MochiListCard`（点击卡片改 `Modifier.clickable`）、`FilterChip`/`AssistChip` → `MochiChip`、`OutlinedTextField` → `MochiTextField`（label→placeholder、多行 maxLines、密码 secure、错误提示、前导/尾随内容映射）。
+- 保留项：`ui/theme/QfButtons.kt` 的 `QfFilterChip` 与 `ui/theme/ThemeComponents.kt` 的 `NativeSurfaceCard` 作为包装实现保留内部 Material 调用；`CinemaFilterChip` 为业务自定义封装未动。
+- 行为与主题边界：不改主题定义/配色/切换/偏好键、路由、数据层与持久化键；versionCode 26 / versionName 2.6 不变。
+- 验证边界：`compileDebugKotlin` 通过（JDK 17，4GB 容器临时 `-Xmx2560m`）；4 项静态审计 + 质量门禁 + 安全回归 17/17 通过；未打包 APK、未真机运行。
+
+## 五十四、R140 全局组件库主题桥与 release 打包
+
+- 上游与许可：`https://github.com/feice11/mochi-compose`（Apache-2.0，Copyright 2026 mochi-compose contributors），本地镜像 commit `7f70c868`；许可原文见 `licenses/mochi-compose-Apache-2.0.txt`。
+- 使用方式：在 `MainActivity` 的 `ToolboxTheme` 内层、应用内容根部包一层 `MochiMaterialTheme(useMochiControls = true)`，让全仓页面与弹窗统一命中组件库主题映射；只读取当前 `MaterialTheme.colorScheme/typography/shapes`，不修改主题定义、配色、主题切换或偏好键。
+- 嵌套兼容：已有页面级 `MochiMaterialTheme(useMochiControls = true)` 仍可保留，嵌套桥读取外层主题并与当前主题一致。
+- 打包：release 正式包 `assembleRelease` 通过（JDK 17，跳过 `lintVitalRelease`/`lintVitalAnalyzeRelease`，命令行临时 `-Xmx2450m`），输出通用 release APK。
+- 验证边界：`compileDebugKotlin` 与 `assembleRelease` 均通过；4 项静态审计 + 质量门禁 + 安全回归 17/17 通过；未真机运行。
+
+## 五十五、R141 启动闪退修复与统一存储目录
+
+- 本回合未新增或升级任何第三方依赖、上游源码或资产；仅调整应用自身存储路径、日志目录与路由初始化。
+- 涉及变更：新增 `core/storage/AppStorage.kt`；修改 `QfTypedRoutes.kt`、`CrashExport.kt`、`QfLog.kt`、`MusicLog.kt`、`MusicDownloader.kt`、`VideoDownload.kt`、`ImageSaveSupport.kt`、`CloudDriveRepository.kt`、`DirectStore.kt`、`LocalUpdate.kt`、`module-chart/ChartExporter.kt` 与 `feature-yunx` 的 `StorageDirs.kt` 等路径常量；不改变任何上游许可与版权声明。
+- 行为与版本边界：versionCode 26 / versionName 2.6 不变。
+- 验证边界：静态审计与本地 release 构建；未真机运行。
+
+## 五十六、R142 全量启动与设计逻辑审计 + 单 arm64 release
+
+- 本回合未新增或升级任何第三方依赖、上游源码或资产；仅改应用自身路由表、偏好读取封装、外部入口白名单、静态/单测审计脚本与 Gradle ABI splits 配置。
+- 涉及变更：新增 `core/storage/SafePrefs.kt`、`tools/audit_r142_startup_safety.py`、`app/src/test/java/com/toolbox/allinone/ui/QfTypedRouteStartupTest.kt`；修改 `QfTypedRoutes.kt`、`MainActivity.kt`、`DiagnosticScreen.kt`、`Theme.kt`、`MainScreen.kt`、`Navigation.kt`、`HomeScreen.kt`、`ToolLayoutStore.kt`、`WaterIntakeStore.kt`、`MusicGlass.kt`、`ReaderReadingStatsStore.kt`、`tools/check_dex_runtime_classes.py`、`tools/audit_mochi_integration.py`、`app/build.gradle.kts`；不改变任何上游许可与版权声明。
+- 行为与版本边界：versionCode 26 / versionName 2.6 不变；只输出 arm64-v8a release APK。
+- 验证边界：静态审计、JVM 初始化单测、release 编译打包与 APK 签名/dex 字节码校验；未真机/模拟器运行。

@@ -5,6 +5,9 @@
  */
 package com.toolbox.allinone.media
 
+import com.toolbox.allinone.ui.QfTypedRoute
+import com.toolbox.allinone.ui.navigateTyped
+
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -33,9 +36,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.CircularProgressIndicator
+import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import com.toolbox.allinone.ui.theme.QfFilterChip as FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -73,6 +75,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import ui.feice.mochi.basic.MochiChip
+
 
 internal data class RankingCategory(val id: Int, val title: String)
 
@@ -471,7 +475,7 @@ fun MusicRankingsScreen(navController: NavController, container: AppContainer) {
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             items(officialCharts.take(12), key = { chart -> "chart_${chart.id}" }, contentType = { "official_chart" }) { chart ->
                                 OfficialChartCard(chart = chart) {
-                                    navController.navigate("online_playlist/${chart.id}") { launchSingleTop = true }
+                                    navController.navigateTyped(QfTypedRoute.OnlinePlaylist(chart.id.toString())) { launchSingleTop = true }
                                 }
                             }
                         }
@@ -480,13 +484,16 @@ fun MusicRankingsScreen(navController: NavController, container: AppContainer) {
 
                 if (topArtists.isNotEmpty()) {
                     item {
-                        RankingSectionHeader("歌手榜", "网易云热力值 · 横滑查看")
+                        RankingSectionHeader(
+                            "热门歌手",
+                            if (platformId == MusicSourceStore.SearchPlatform.QQ.id) "QQ 音乐热门歌手 · 横滑查看" else "网易云热力值 · 横滑查看",
+                        )
                     }
                     item {
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             itemsIndexed(topArtists.take(10), key = { index, artist -> "top_artist_${artist.id}_$index" }, contentType = { _, _ -> "artist_rank" }) { index, artist ->
                                 ArtistRankCard(rank = index + 1, artist = artist) {
-                                    navController.navigate("music_artist/${artist.id}") { launchSingleTop = true }
+                                    navController.navigateTyped(QfTypedRoute.MusicArtist(artist.id.toString())) { launchSingleTop = true }
                                 }
                             }
                         }
@@ -753,7 +760,8 @@ fun MusicPlaylistRecommendationsScreen(navController: NavController) {
                         horizontalArrangement = Arrangement.spacedBy(7.dp),
                     ) {
                         playlistRecommendationCategories.forEach { label ->
-                            FilterChip(
+                            MochiChip(
+                                label = label,
                                 selected = category == label,
                                 onClick = {
                                     if (category != label) {
@@ -765,7 +773,6 @@ fun MusicPlaylistRecommendationsScreen(navController: NavController) {
                                         category = label
                                     }
                                 },
-                                label = { Text(label) },
                             )
                         }
                     }
@@ -837,7 +844,7 @@ fun MusicPlaylistRecommendationsScreen(navController: NavController) {
                             row.forEach { playlist ->
                                 Surface(
                                     modifier = Modifier.weight(1f).clickable {
-                                        navController.navigate("online_playlist/${playlist.id}") { launchSingleTop = true }
+                                        navController.navigateTyped(QfTypedRoute.OnlinePlaylist(playlist.id.toString())) { launchSingleTop = true }
                                     },
                                     shape = RoundedCornerShape(20.dp),
                                     color = MaterialTheme.colorScheme.surfaceContainerLow,

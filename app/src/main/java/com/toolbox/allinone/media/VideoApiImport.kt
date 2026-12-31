@@ -15,7 +15,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import com.toolbox.allinone.ui.theme.QfButton as Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import com.toolbox.allinone.ui.theme.QfSwitch as Switch
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
@@ -32,6 +31,9 @@ import androidx.compose.ui.unit.dp
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
+import com.toolbox.allinone.ui.theme.QfSwitch
+import ui.feice.mochi.basic.MochiTextField
+
 
 internal data class VideoApiBulkImportResult(
     val sources: List<VideoApiSource>,
@@ -221,13 +223,12 @@ internal fun VideoApiBulkImportDialog(
                     }) { Text("填入内置接口（${VoyageVideoApiPresets.count()}）") }
                     TextButton(onClick = { raw = "" }) { Text("清空") }
                 }
-                OutlinedTextField(
+                MochiTextField(
                     value = raw,
                     onValueChange = { raw = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("接口列表") },
-                    placeholder = { Text("我的接口,https://example.org/api.php/provide/vod,CMS\nhttps://example.org/api/videos,JSON") },
-                    minLines = 7,
+                    placeholder = "我的接口,https://example.org/api.php/provide/vod,CMS\nhttps://example.org/api/videos,JSON",
+                    singleLine = false,
                     maxLines = 16,
                 )
                 if (raw.contains("http://", true)) {
@@ -236,7 +237,7 @@ internal fun VideoApiBulkImportDialog(
                             Text("允许私有局域网 HTTP", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
                             Text("仅 localhost、.local 或私有 IP；明文请求头只在可信网络使用。", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
                         }
-                        Switch(checked = allowInsecureHttp, onCheckedChange = { allowInsecureHttp = it })
+                        QfSwitch(checked = allowInsecureHttp, onCheckedChange = { allowInsecureHttp = it })
                     }
                 }
                 Text(

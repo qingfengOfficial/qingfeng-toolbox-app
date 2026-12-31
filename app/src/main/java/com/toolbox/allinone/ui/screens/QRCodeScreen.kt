@@ -12,7 +12,10 @@ import android.os.SystemClock
 import android.util.Size
 import android.provider.MediaStore
 import android.widget.Toast
+import android.graphics.ImageDecoder
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageProxy
@@ -33,6 +36,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import com.toolbox.allinone.core.permission.PermissionCenter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -63,13 +69,18 @@ import java.util.concurrent.atomic.AtomicLong
 import com.toolbox.allinone.ui.theme.QfButton as Button
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
-import com.toolbox.allinone.ui.theme.QfFilterChip as FilterChip
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.basic.MochiTextField
+import ui.feice.mochi.material3.MochiMaterialTheme
+import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QRCodeScreen(navController: NavController) {
     val context = LocalContext.current
     var tab by remember { mutableIntStateOf(0) }
+    // R134：二维码页接入组件库主题桥，生成/扫描两个标签页统一改用组件库控件。
+    MochiMaterialTheme(useMochiControls = true) {
     Scaffold(
         topBar = {
             QfTopAppBar(
@@ -85,6 +96,7 @@ fun QRCodeScreen(navController: NavController) {
             }
             if (tab == 0) QRGeneratorTab(context) else QRScannerTab(context)
         }
+    }
     }
 }
 
@@ -137,7 +149,6 @@ private fun QRGeneratorTab(context: android.content.Context) {
     }
 
     fun resetImage() {
-        qrBitmap?.recycle()
         qrBitmap = null
         qrVerified = false
         qrError = null
@@ -155,32 +166,39 @@ private fun QRGeneratorTab(context: android.content.Context) {
     }
 
     fun saveBitmap(bitmap: Bitmap) {
-        var savedUri: android.net.Uri? = null
-        runCatching {
-            val values = ContentValues().apply {
-                put(MediaStore.Images.Media.DISPLAY_NAME, "qingfeng_qr_${System.currentTimeMillis()}.png")
-                put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-                if (Build.VERSION.SDK_INT >= 29) {
-                    put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/清风工具箱")
-                    put(MediaStore.Images.Media.IS_PENDING, 1)
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                var savedUri: android.net.Uri? = null
+                runCatching {
+                    val values = ContentValues().apply {
+                        put(MediaStore.Downloads.DISPLAY_NAME, "qingfeng_qr_${System.currentTimeMillis()}.png")
+                        put(MediaStore.Downloads.MIME_TYPE, "image/png")
+                        if (Build.VERSION.SDK_INT >= 29) {
+                            put(MediaStore.Downloads.RELATIVE_PATH, "Download/清风工具箱/photos")
+                            put(MediaStore.Downloads.IS_PENDING, 1)
+                        }
+                    }
+                    val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                        ?: error("无法创建图片条目")
+                    savedUri = uri
+                    val wrote = context.contentResolver.openOutputStream(uri)?.use { out ->
+                        check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) { "PNG 编码失败" }
+                        true
+                    } ?: false
+                    check(wrote) { "无法写入图片" }
+                    if (Build.VERSION.SDK_INT >= 29) {
+                        val publish = ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }
+                        context.contentResolver.update(uri, publish, null, null)
+                    }
+                }.onFailure { error ->
+                    savedUri?.let { runCatching { context.contentResolver.delete(it, null, null) } }
                 }
             }
-            val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
-                ?: error("无法创建图片条目")
-            savedUri = uri
-            val wrote = context.contentResolver.openOutputStream(uri)?.use { out ->
-                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) { "PNG 编码失败" }
-                true
-            } ?: false
-            check(wrote) { "无法写入图片" }
-            if (Build.VERSION.SDK_INT >= 29) {
-                val publish = ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }
-                context.contentResolver.update(uri, publish, null, null)
+            result.onSuccess {
+                Toast.makeText(context, "二维码已保存到 清风工具箱/photos", Toast.LENGTH_SHORT).show()
+            }.onFailure { error ->
+                Toast.makeText(context, "保存失败：${error.message ?: "未知错误"}", Toast.LENGTH_LONG).show()
             }
-            Toast.makeText(context, "二维码已保存到图片/清风工具箱", Toast.LENGTH_SHORT).show()
-        }.onFailure { error ->
-            savedUri?.let { runCatching { context.contentResolver.delete(it, null, null) } }
-            Toast.makeText(context, "保存失败：${error.message ?: "未知错误"}", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -193,10 +211,10 @@ private fun QRGeneratorTab(context: android.content.Context) {
             horizontalArrangement = Arrangement.spacedBy(7.dp)
         ) {
             modes.forEachIndexed { index, label ->
-                FilterChip(
+                MochiChip(
+                    label = label,
                     selected = mode == index,
                     onClick = { mode = index; resetImage() },
-                    label = { Text(label) },
                     leadingIcon = {
                         Icon(
                             when (index) {
@@ -216,28 +234,29 @@ private fun QRGeneratorTab(context: android.content.Context) {
 
         when (mode) {
             2 -> {
-                OutlinedTextField(
+                MochiTextField(
                     value = ssid,
                     onValueChange = { ssid = it },
-                    label = { Text("WiFi 名称 SSID") },
+                    placeholder = "WiFi 名称 SSID",
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
+                MochiTextField(
                     value = wifiPassword,
                     onValueChange = { wifiPassword = it },
-                    label = { Text("WiFi 密码") },
+                    placeholder = "WiFi 密码",
                     singleLine = true,
+                    secure = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     listOf("WPA" to "WPA/WPA2", "WEP" to "WEP", "nopass" to "无密码").forEach { (value, label) ->
-                        FilterChip(
+                        MochiChip(
+                            label = label,
                             selected = encryption == value,
                             onClick = { encryption = value },
-                            label = { Text(label) }
                         )
                     }
                 }
@@ -245,35 +264,35 @@ private fun QRGeneratorTab(context: android.content.Context) {
                 Text("扫码后手机会提示连接该 WiFi；密码会直接写进二维码，请勿随意分享。", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             3 -> {
-                OutlinedTextField(
+                MochiTextField(
                     value = contactName,
                     onValueChange = { contactName = it },
-                    label = { Text("姓名") },
+                    placeholder = "姓名",
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
+                    MochiTextField(
                         value = contactPhone,
                         onValueChange = { contactPhone = it },
-                        label = { Text("手机") },
+                        placeholder = "手机",
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
-                    OutlinedTextField(
+                    MochiTextField(
                         value = contactOrg,
                         onValueChange = { contactOrg = it },
-                        label = { Text("公司/组织") },
+                        placeholder = "公司/组织",
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
                 }
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
+                MochiTextField(
                     value = contactEmail,
                     onValueChange = { contactEmail = it },
-                    label = { Text("邮箱") },
+                    placeholder = "邮箱",
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -281,20 +300,14 @@ private fun QRGeneratorTab(context: android.content.Context) {
                 Text("生成标准 vCard 名片，扫码后可保存到通讯录。", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             else -> {
-                OutlinedTextField(
+                MochiTextField(
                     value = text,
                     onValueChange = { text = it },
-                    label = { Text(if (mode == 1) "网址" else "文本内容") },
-                    placeholder = { Text(if (mode == 1) "example.com" else "输入要编码的内容") },
+                    placeholder = if (mode == 1) "网址：example.com" else "文本内容",
                     modifier = Modifier.fillMaxWidth(),
-                    minLines = 2,
+                    singleLine = false,
                     maxLines = 5,
-                    supportingText = {
-                        Text(
-                            if (mode == 1) "不带协议时会自动补全 https://"
-                            else "支持 UTF-8 文本；内容过长会提示无法生成"
-                        )
-                    }
+                    supportingText = if (mode == 1) "不带协议时会自动补全 https://" else "支持 UTF-8 文本；内容过长会提示无法生成",
                 )
             }
         }
@@ -330,20 +343,20 @@ private fun QRGeneratorTab(context: android.content.Context) {
         Text("尺寸", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             listOf(512, 720, 1024).forEach { option ->
-                FilterChip(
+                MochiChip(
+                    label = "${option}px",
                     selected = size == option,
                     onClick = { size = option; resetImage() },
-                    label = { Text("${option}px") }
                 )
             }
         }
         Text("留白", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             listOf(1, 2, 4).forEach { option ->
-                FilterChip(
+                MochiChip(
+                    label = "$option 格",
                     selected = margin == option,
                     onClick = { margin = option; resetImage() },
-                    label = { Text("$option 格") }
                 )
             }
         }
@@ -355,10 +368,10 @@ private fun QRGeneratorTab(context: android.content.Context) {
                 "墨绿" to android.graphics.Color.rgb(18, 72, 55),
                 "酒红" to android.graphics.Color.rgb(110, 28, 42)
             ).forEach { (label, color) ->
-                FilterChip(
+                MochiChip(
+                    label = label,
                     selected = darkColor == color,
                     onClick = { darkColor = color; resetImage() },
-                    label = { Text(label) },
                     leadingIcon = {
                         Surface(
                             modifier = Modifier.size(13.dp),
@@ -378,7 +391,6 @@ private fun QRGeneratorTab(context: android.content.Context) {
                     return@Button
                 }
                 qrError = null
-                qrBitmap?.recycle()
                 qrBitmap = null
                 qrVerified = false
                 generating = true
@@ -540,6 +552,7 @@ private fun QRScannerTab(context: android.content.Context, onResult: ((String) -
             ) == PackageManager.PERMISSION_GRANTED
         )
     }
+    var permissionRequested by remember { mutableStateOf(PermissionCenter.wasPermissionRequested(context, Manifest.permission.CAMERA)) }
     var result by remember { mutableStateOf("") }
     var scannerMessage by remember { mutableStateOf<String?>(null) }
     val scanLocked = remember { AtomicBoolean(false) }
@@ -547,14 +560,56 @@ private fun QRScannerTab(context: android.content.Context, onResult: ((String) -
     val luminanceBuffer = remember { QrLuminanceBuffer() }
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { granted -> permission = granted }
+    ) { granted ->
+        PermissionCenter.markPermissionRequested(context, Manifest.permission.CAMERA)
+        permissionRequested = true
+        permission = granted
+    }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                permission = PermissionCenter.isRuntimeGranted(context, Manifest.permission.CAMERA)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    val scope = rememberCoroutineScope()
+    val galleryLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                scannerMessage = "正在识别相册图片…"
+                val decoded = withContext(Dispatchers.IO) {
+                    runCatching { decodeQrFromImageUri(context, uri) }.getOrNull()
+                }
+                if (!decoded.isNullOrBlank()) {
+                    result = decoded
+                    scannerMessage = "已从相册识别二维码"
+                    scanLocked.set(true)
+                    onResult?.invoke(decoded)
+                } else {
+                    scannerMessage = "未在图片中识别到二维码，请换一张更清晰的原图"
+                }
+            }
+        }
+    }
+    fun pickFromGallery() {
+        galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    }
 
     val analyzerExecutor = remember { Executors.newSingleThreadExecutor() }
     var providerRef by remember { mutableStateOf<ProcessCameraProvider?>(null) }
     var analysisRef by remember { mutableStateOf<ImageAnalysis?>(null) }
 
     LaunchedEffect(Unit) {
-        if (!permission) launcher.launch(Manifest.permission.CAMERA)
+        // 首次进入直接弹系统授权；已永久拒绝过则不再空弹（改由页面按钮跳系统设置）
+        if (!permission && !permissionRequested) {
+            PermissionCenter.markPermissionRequested(context, Manifest.permission.CAMERA)
+            permissionRequested = true
+            launcher.launch(Manifest.permission.CAMERA)
+        }
     }
 
     DisposableEffect(lifecycleOwner) {
@@ -578,10 +633,32 @@ private fun QRScannerTab(context: android.content.Context, onResult: ((String) -
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(12.dp))
-            Text("扫描二维码需要相机权限")
+            val permanentlyDenied = PermissionCenter.isPermanentlyDenied(context, Manifest.permission.CAMERA)
+            Text(if (permanentlyDenied) "相机权限已被系统禁止再次弹窗" else "扫描二维码需要相机权限")
+            Spacer(Modifier.height(6.dp))
+            Text(
+                if (permanentlyDenied) "请到应用设置 → 权限 → 相机 中允许，返回后自动恢复取景；也可以直接用相册识码。"
+                else "首次进入会自动弹窗；如未弹出可点下方按钮再次授权。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 24.dp),
+            )
             Spacer(Modifier.height(8.dp))
-            Button(onClick = { launcher.launch(Manifest.permission.CAMERA) }) {
-                Text("授权")
+            Button(onClick = {
+                if (permanentlyDenied) {
+                    PermissionCenter.openAppSettings(context)
+                } else {
+                    PermissionCenter.markPermissionRequested(context, Manifest.permission.CAMERA)
+                    permissionRequested = true
+                    launcher.launch(Manifest.permission.CAMERA)
+                }
+            }) {
+                Text(if (permanentlyDenied) "前往系统设置" else "授权")
+            }
+            Spacer(Modifier.height(12.dp))
+            OutlinedButton(onClick = { pickFromGallery() }) {
+                Text("从相册识别")
             }
         }
         return
@@ -703,10 +780,16 @@ private fun QRScannerTab(context: android.content.Context, onResult: ((String) -
             shape = MaterialTheme.shapes.large
         ) {
             Column(Modifier.padding(16.dp)) {
-                Text(
-                    "将二维码放入取景框",
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "将二维码放入取景框",
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = { pickFromGallery() }) {
+                        Text("从相册识别")
+                    }
+                }
 
                 scannerMessage?.let { message ->
                     Spacer(Modifier.height(6.dp))
@@ -758,6 +841,33 @@ private fun QRScannerTab(context: android.content.Context, onResult: ((String) -
     }
 }
 
+
+/** Decodes a QR code from a picked image without needing the camera permission. */
+private fun decodeQrFromImageUri(context: android.content.Context, uri: Uri): String? {
+    val source = ImageDecoder.createSource(context.contentResolver, uri)
+    val bitmap = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+        decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+        val width = info.size.width
+        val height = info.size.height
+        val maxSide = maxOf(width, height)
+        if (maxSide > 1600) {
+            val scale = 1600f / maxSide
+            decoder.setTargetSize(
+                (width * scale).toInt().coerceAtLeast(1),
+                (height * scale).toInt().coerceAtLeast(1),
+            )
+        }
+    }
+    val pixels = IntArray(bitmap.width * bitmap.height)
+    bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+    val hints = EnumMap<DecodeHintType, Any>(DecodeHintType::class.java).apply {
+        put(DecodeHintType.TRY_HARDER, true)
+        put(DecodeHintType.POSSIBLE_FORMATS, listOf(BarcodeFormat.QR_CODE))
+    }
+    return MultiFormatReader().apply { setHints(hints) }
+        .decode(BinaryBitmap(HybridBinarizer(RGBLuminanceSource(bitmap.width, bitmap.height, pixels))))
+        .text
+}
 
 /** Scanner decodes at most about 8 frames per second to limit CPU and thermal load. */
 private const val QR_SCAN_INTERVAL_MS = 120L

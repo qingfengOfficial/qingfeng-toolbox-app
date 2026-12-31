@@ -1,5 +1,8 @@
 package com.toolbox.allinone.ui.screens
 
+import com.toolbox.allinone.ui.QfTypedRoute
+import com.toolbox.allinone.ui.navigateTyped
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,11 +17,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.CircularProgressIndicator
+import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
-import com.toolbox.allinone.ui.theme.QfFilterChip as FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,12 +41,17 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.toolbox.allinone.ToolboxApp
 import com.toolbox.allinone.statistics.StatisticsViewModel
-import com.toolbox.allinone.ui.theme.NativeSurfaceCard
 import com.toolbox.allinone.ui.theme.QfMetricHero
+import com.toolbox.allinone.ui.theme.QfSkeletonList
 import com.toolbox.allinone.ui.theme.QfStatePanel
 import com.toolbox.allinone.ui.theme.QfTopAppBar
 import com.toolbox.chart.ChartDataset
 import com.toolbox.chart.ChartPeriod
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.list.MochiListCard
+import ui.feice.mochi.list.MochiListRow
+import ui.feice.mochi.list.MochiListSection
+import ui.feice.mochi.material3.MochiMaterialTheme
 
 /**
  * 数据中心：把统计仓库的真实结果以“总览 + 数据模块 + 导出/操作入口”呈现。
@@ -71,6 +77,8 @@ fun DataCenterScreen(navController: NavController) {
         state.growth, state.mood,
     ).count { it != null }
 
+    // R133：数据中心接入组件库主题桥，周期芯片、数据分组与下一步入口统一改用组件库。
+    MochiMaterialTheme(useMochiControls = true) {
     Scaffold(
         topBar = {
             QfTopAppBar(
@@ -114,15 +122,15 @@ fun DataCenterScreen(navController: NavController) {
                 )
             }
             item {
-                NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                MochiListCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         Text("统计周期", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             ChartPeriod.values().forEach { period ->
-                                FilterChip(
+                                MochiChip(
+                                    label = period.title,
                                     selected = state.period == period,
                                     onClick = { viewModel.load(period) },
-                                    label = { Text(period.title) },
                                 )
                             }
                         }
@@ -147,15 +155,9 @@ fun DataCenterScreen(navController: NavController) {
                 }
             } else if (state.loading) {
                 item {
-                    NativeSurfaceCard(Modifier.fillMaxWidth()) {
-                        Column(
-                            Modifier.fillMaxWidth().padding(32.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            CircularProgressIndicator()
-                            Text("正在聚合本机记录…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("正在聚合本机记录…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        QfSkeletonList(count = 4, rows = 2)
                     }
                 }
             } else if (!hasAny) {
@@ -165,49 +167,64 @@ fun DataCenterScreen(navController: NavController) {
                         message = "使用工具、记录步数或播放媒体后，这里会自动出现趋势与合计。",
                         icon = Icons.Default.Inbox,
                         actionLabel = "查看统计",
-                        onAction = { navController.navigate("statistics") },
+                        onAction = { navController.navigateTyped(QfTypedRoute.Statistics) },
                     )
                 }
             } else {
                 item {
-                    NativeSurfaceCard(Modifier.fillMaxWidth()) {
-                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text("本周期概览", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            DataOverviewRows(state.steps, state.toolUsage, state.notes, state.mediaPlayback, state.readerReading, state.growth, state.mood)
-                        }
+                    MochiListSection(header = "本周期概览") {
+                        DataOverviewRows(state.steps, state.toolUsage, state.notes, state.mediaPlayback, state.readerReading, state.growth, state.mood)
                     }
                 }
                 item {
-                    NativeSurfaceCard(Modifier.fillMaxWidth()) {
-                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("数据模块", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            DataModuleLine("步数与活动", state.steps != null || state.activity != null, "步数趋势、生活工具活跃度")
-                            DataModuleLine("工具使用", state.toolUsage != null, "工具类别分布与使用次数")
-                            DataModuleLine("备忘录", state.notes != null, "记录数量与每日趋势")
-                            DataModuleLine("媒体与阅读", state.mediaPlayback != null || state.readerReading != null, "播放/阅读时长")
-                            DataModuleLine("成长与情绪", state.growth != null || state.mood != null, "成长树打卡与情绪热力")
-                        }
+                    MochiListSection(header = "数据模块") {
+                        DataModuleLine("步数与活动", state.steps != null || state.activity != null, "步数趋势、生活工具活跃度")
+                        DataModuleLine("工具使用", state.toolUsage != null, "工具类别分布与使用次数")
+                        DataModuleLine("备忘录", state.notes != null, "记录数量与每日趋势")
+                        DataModuleLine("媒体与阅读", state.mediaPlayback != null || state.readerReading != null, "播放/阅读时长")
+                        DataModuleLine("成长与情绪", state.growth != null || state.mood != null, "成长树打卡与情绪热力")
                     }
                 }
             }
 
             item {
-                NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                MochiListCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("下一步", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         Text("查看完整图表、导出 CSV/PNG，或回到操作记录核对来源。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            AssistChip(onClick = { navController.navigate("statistics") }, label = { Text("完整统计") }, leadingIcon = { Icon(Icons.Default.BarChart, null, Modifier.size(16.dp)) })
-                            AssistChip(onClick = { navController.navigate("recent_operations") }, label = { Text("操作记录") }, leadingIcon = { Icon(Icons.Default.History, null, Modifier.size(16.dp)) })
+                            MochiChip(
+                                label = "完整统计",
+                                selected = false,
+                                onClick = { navController.navigateTyped(QfTypedRoute.Statistics) },
+                                leadingIcon = { Icon(Icons.Default.BarChart, null, Modifier.size(16.dp)) },
+                            )
+                            MochiChip(
+                                label = "操作记录",
+                                selected = false,
+                                onClick = { navController.navigateTyped(QfTypedRoute.RecentOperations) },
+                                leadingIcon = { Icon(Icons.Default.History, null, Modifier.size(16.dp)) },
+                            )
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            AssistChip(onClick = { navController.navigate("task_center") }, label = { Text("任务中心") }, leadingIcon = { Icon(Icons.Default.TaskAlt, null, Modifier.size(16.dp)) })
-                            AssistChip(onClick = { navController.navigate("diagnostics") }, label = { Text("诊断中心") }, leadingIcon = { Icon(Icons.Default.Build, null, Modifier.size(16.dp)) })
+                            MochiChip(
+                                label = "任务中心",
+                                selected = false,
+                                onClick = { navController.navigateTyped(QfTypedRoute.TaskCenter) },
+                                leadingIcon = { Icon(Icons.Default.TaskAlt, null, Modifier.size(16.dp)) },
+                            )
+                            MochiChip(
+                                label = "诊断中心",
+                                selected = false,
+                                onClick = { navController.navigateTyped(QfTypedRoute.Diagnostics) },
+                                leadingIcon = { Icon(Icons.Default.Build, null, Modifier.size(16.dp)) },
+                            )
                         }
                     }
                 }
             }
         }
+    }
     }
 }
 
@@ -235,7 +252,12 @@ private fun DataOverviewRows(
         }
     }
     if (rows.isEmpty()) {
-        Text("本周期暂无记录", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            "本周期暂无记录",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(16.dp),
+        )
     } else {
         rows.forEach { (label, value, icon) -> DataRow(label = label, value = value, icon = icon) }
     }
@@ -257,29 +279,31 @@ private fun formatDataNumber(value: Double, unit: String): String {
 
 @Composable
 private fun DataModuleLine(title: String, available: Boolean, detail: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-        Icon(
-            if (available) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-            null,
-            tint = if (available) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(18.dp),
-        )
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-            Text(detail, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-        }
-        Text(if (available) "有数据" else "暂无", style = MaterialTheme.typography.labelSmall, color = if (available) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-    }
+    MochiListRow(
+        title = title,
+        subtitle = detail,
+        leading = {
+            Icon(
+                if (available) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                null,
+                tint = if (available) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
+        value = if (available) "有数据" else "暂无",
+    )
 }
 
 @Composable
 private fun DataRow(label: String, value: String, icon: ImageVector) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
-            Icon(icon, null, Modifier.padding(8.dp).size(18.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
-        }
-        Spacer(Modifier.width(12.dp))
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-        Text(value, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
-    }
+    MochiListRow(
+        title = label,
+        leading = {
+            Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
+                Icon(icon, null, Modifier.padding(8.dp).size(18.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+            }
+        },
+        trailing = {
+            Text(value, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+        },
+    )
 }

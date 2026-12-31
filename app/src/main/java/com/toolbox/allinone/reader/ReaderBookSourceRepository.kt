@@ -278,6 +278,68 @@ class ReaderBookSourceRepository(context: Context) {
     }
 
     /**
+     * 云端书源：Yiove 公开书源库列表 / 搜索（仅读取元信息，不自动导入）。
+     * 非官方接口，失败时由 UI 提示并保留内置精选书源与 URL 导入兜底。
+     */
+    suspend fun cloudBookSources(
+        keyword: String,
+        page: Int,
+        pageSize: Int = READER_CLOUD_BOOK_SOURCE_PAGE_SIZE,
+    ): ReaderCloudBookSourcePage = withContext(Dispatchers.IO) {
+        val safePage = page.coerceIn(1, 5000)
+        val safeSize = pageSize.coerceIn(1, 30)
+        val query = keyword.trim().take(48)
+        val address = if (query.isBlank()) {
+            "$READER_CLOUD_BOOK_SOURCE_API/shuyuan/book-sources?page=$safePage&page_size=$safeSize"
+        } else {
+            "$READER_CLOUD_BOOK_SOURCE_API/shuyuan/search?search_key=" +
+                URLEncoder.encode(query, "UTF-8") +
+                "&search_type=book-sources&page=$safePage&page_size=$safeSize"
+        }
+        val text = fetchImportContent(address, connectTimeoutMs = 10_000, readTimeoutMs = 15_000)
+        val root = runCatching { JSONObject(text) }.getOrElse { failure ->
+            throw IllegalStateException("云端书源返回格式异常：${failure.message.orEmpty().take(80)}")
+        }
+        val array = root.optJSONArray("items") ?: JSONArray()
+        val items = buildList {
+            for (i in 0 until array.length()) {
+                val obj = array.optJSONObject(i) ?: continue
+                val itemId = obj.optString("id").trim()
+                if (itemId.isBlank()) continue
+                add(
+                    ReaderCloudBookSourceItem(
+                        id = itemId,
+                        name = obj.optCloudText("name").ifBlank { "未命名书源" },
+                        url = obj.optCloudText("url"),
+                        description = obj.optCloudText("description"),
+                        valid = obj.optBoolean("is_valid", true),
+                        views = obj.optInt("view_total", 0),
+                        addedText = formatReaderCloudBookSourceDate(obj.optLong("create_time", 0L)),
+                    )
+                )
+            }
+        }
+        ReaderCloudBookSourcePage(
+            items = items,
+            total = root.optInt("total", items.size).coerceAtLeast(items.size),
+            page = root.optInt("page", safePage).coerceAtLeast(1),
+            size = safeSize,
+            pages = root.optInt("pages", if (items.isEmpty()) 0 else safePage).coerceAtLeast(0),
+        )
+    }
+
+    /** 云端书源：读取单条书源的导入 JSON；仍然只进入现有预览确认流程。 */
+    suspend fun cloudBookSourceImportText(id: String): String = withContext(Dispatchers.IO) {
+        val safeId = id.trim()
+        require(safeId.length in 4..80 && safeId.all { it.isLetterOrDigit() || it == '-' || it == '_' }) {
+            "无效的云端书源编号"
+        }
+        fetchImportTextFromUrl(
+            "$READER_CLOUD_BOOK_SOURCE_API/import/book-source/${URLEncoder.encode(safeId, "UTF-8")}"
+        )
+    }
+
+    /**
      * 生成大陆可达的镜像候选：bitbucket / raw.githubusercontent → jsdelivr CDN 多子域。
      * 按可用性排序（fastly / gcore / cloudflare / cdn），避免单一域名被墙导致导入全断。
      */

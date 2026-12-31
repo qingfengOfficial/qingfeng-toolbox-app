@@ -1,0 +1,24 @@
+Dou Dizhu (斗地主)
+
+The playing cards, jokers, card backs, animal avatars, particle textures,
+icons and sound effects in assets/doudizhu/ come from the following packs by
+Kenney Vleugels (www.kenney.nl), released under Creative Commons Zero
+(CC0 1.0 Universal, http://creativecommons.org/publicdomain/zero/1.0/):
+
+  Boardgame Pack v2      https://kenney.nl/assets/boardgame-pack
+  Animal Pack Redux      https://kenney.nl/assets/animal-pack-redux
+  Particle Pack          https://kenney.nl/assets/particle-pack
+  Game Icons             https://kenney.nl/assets/game-icons
+  Casino Audio 1.1       https://kenney.nl/assets/casino-audio
+  Interface Sounds 1.0   https://kenney.nl/assets/interface-sounds
+  Music Jingles          https://kenney.nl/assets/music-jingles
+  Sci-Fi Sounds          https://kenney.nl/assets/sci-fi-sounds
+
+The card sheets were rendered and packed together with the particle textures
+and icons into a libGDX texture atlas by ops/tools/data/doudizhu/pack_assets.py,
+which also draws the crown, conical hat, bomb, rocket, plane, robot and bubble
+tail icons; the small joker is the boardgame pack joker recoloured in ink.
+The sounds are copied unchanged.
+
+The table draws lines, arcs and shapes with shapedrawer by earlygrey
+(https://github.com/earlygrey/shapedrawer), MIT License.

@@ -32,9 +32,11 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.TableChart
 import com.toolbox.allinone.ui.theme.QfButton as Button
-import androidx.compose.material3.CircularProgressIndicator
+import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import com.toolbox.allinone.ui.theme.QfFilterChip as FilterChip
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.list.MochiListCard
+import ui.feice.mochi.material3.MochiMaterialTheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -66,7 +68,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.toolbox.allinone.ui.theme.FeatureHero
-import com.toolbox.allinone.ui.theme.NativeSurfaceCard
 import com.toolbox.allinone.ui.theme.QfCapabilityPanel
 import com.toolbox.allinone.ui.theme.QfSectionHeader
 import kotlinx.coroutines.Dispatchers
@@ -75,10 +76,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.roundToInt
+import com.toolbox.allinone.ui.theme.QfSwitch
+import com.toolbox.allinone.ui.theme.QfSlider
+
+@Composable
+fun ExcelPdfScreen(navController: NavController) {
+    MochiMaterialTheme(useMochiControls = true) { ExcelPdfScreenContent(navController) }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ExcelPdfScreen(navController: NavController) {
+private fun ExcelPdfScreenContent(navController: NavController) {
     val context = LocalContext.current
     val resolver = context.contentResolver
     val scope = rememberCoroutineScope()
@@ -225,7 +233,7 @@ fun ExcelPdfScreen(navController: NavController) {
             if (workbook == null) {
                 item { QfSectionHeader("选择工作簿", "支持 Excel 2007+ 的 .xlsx；.xls 请先另存为 .xlsx") }
                 item {
-                    NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                    MochiListCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.TableChart, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
@@ -266,7 +274,7 @@ fun ExcelPdfScreen(navController: NavController) {
                 val sheet = current.sheets.getOrNull(sheetIndex) ?: current.sheets.first()
                 item { QfSectionHeader("工作簿", "${current.sheets.size} 个工作表") }
                 item {
-                    NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                    MochiListCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Surface(
@@ -289,13 +297,13 @@ fun ExcelPdfScreen(navController: NavController) {
                             if (current.sheets.size > 1) {
                                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     itemsIndexed(current.sheets, key = { index, item -> "${index}-${item.name}" }) { index, item ->
-                                        FilterChip(
+                                        MochiChip(
+                                            label = item.name,
                                             selected = sheetIndex == index,
                                             onClick = {
                                                 sheetIndex = index
                                                 previewPage = 0
                                             },
-                                            label = { Text(item.name) },
                                         )
                                     }
                                 }
@@ -315,7 +323,7 @@ fun ExcelPdfScreen(navController: NavController) {
 
                 item { QfSectionHeader("页面预览", "按当前纸张、方向和缩放渲染") }
                 item {
-                    NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                    MochiListCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Box(
                                 modifier = Modifier.fillMaxWidth().height(280.dp)
@@ -364,21 +372,21 @@ fun ExcelPdfScreen(navController: NavController) {
 
                 item { QfSectionHeader("页面设置", "缩放会自动受页面宽度限制，避免右侧被裁掉") }
                 item {
-                    NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                    MochiListCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text("纸张与方向", fontWeight = FontWeight.SemiBold)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 ExcelPdfEngine.Paper.values().forEach { item ->
-                                    FilterChip(
+                                    MochiChip(
+                                        label = item.label,
                                         selected = paper == item,
                                         onClick = { paperName = item.name },
-                                        label = { Text(item.label) },
                                     )
                                 }
-                                FilterChip(
+                                MochiChip(
+                                    label = "横向",
                                     selected = landscape,
                                     onClick = { landscape = !landscape },
-                                    label = { Text("横向") },
                                 )
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -386,13 +394,13 @@ fun ExcelPdfScreen(navController: NavController) {
                                 Spacer(Modifier.width(8.dp))
                                 Text("$margin mm", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                             }
-                            Slider(value = margin.toFloat(), onValueChange = { margin = it.roundToInt() }, valueRange = 6f..25f, steps = 18)
+                            QfSlider(value = margin.toFloat(), onValueChange = { margin = it.roundToInt() }, valueRange = 6f..25f, steps = 18)
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("最大缩放", style = MaterialTheme.typography.labelMedium)
                                 Spacer(Modifier.width(8.dp))
                                 Text("$scale%", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                             }
-                            Slider(value = scale.toFloat(), onValueChange = { scale = it.roundToInt() }, valueRange = 50f..150f, steps = 19)
+                            QfSlider(value = scale.toFloat(), onValueChange = { scale = it.roundToInt() }, valueRange = 50f..150f, steps = 19)
                             SettingSwitchRow("重复首行", "每页顶部重复第一行，适合带表头的数据", repeatHeader) { repeatHeader = it }
                             SettingSwitchRow("显示网格线", "单元格边框之外再画浅灰网格线", gridlines) { gridlines = it }
                             Text("宽表会自动缩小到页面宽度；当前实际缩放约 ${(actualScale * 100).roundToInt()}%。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -402,7 +410,7 @@ fun ExcelPdfScreen(navController: NavController) {
 
                 item { QfSectionHeader("导出", "逐页渲染并写入 PDF；表格文字为图片，不可复制") }
                 item {
-                    NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                    MochiListCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.GridOn, null, tint = MaterialTheme.colorScheme.primary)
@@ -446,7 +454,7 @@ private fun SettingSwitchRow(title: String, subtitle: String, checked: Boolean, 
             Text(title, style = MaterialTheme.typography.labelMedium)
             Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(checked = checked, onCheckedChange = onChange)
+        QfSwitch(checked = checked, onCheckedChange = onChange)
     }
 }
 
@@ -459,7 +467,7 @@ private fun loadingHint(loading: Boolean) {
 
 @Composable
 private fun boundaryCard() {
-    NativeSurfaceCard(Modifier.fillMaxWidth()) {
+    MochiListCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text("能力边界", fontWeight = FontWeight.SemiBold)
             Text("· 只支持 .xlsx；.xls、加密工作簿和宏工作簿请先在 Excel 中另存为普通 .xlsx。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

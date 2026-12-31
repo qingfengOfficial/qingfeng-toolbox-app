@@ -72,6 +72,7 @@ class LxJsEngine : AutoCloseable {
     private val engineLock = Mutex()
     /** Serialize action lifetimes per engine so JS async continuations keep the correct trace context. */
     private val sourceActionLock = Mutex()
+    private val lastOutcomes = ConcurrentHashMap<String, String>()
     /** 引擎级协程作用域（替代 GlobalScope，随 close 取消，防泄漏） */
     private val engineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -328,6 +329,12 @@ class LxJsEngine : AutoCloseable {
             try {
               if (action === 'musicUrl' || action === 'pic') {
                 if (typeof value === 'string' && value.length <= 2048 && /^https?:\/\//i.test(value.trim())) result = value.trim()
+                else if (value && typeof value === 'object' && typeof value.url === 'string' && /^https?:\/\//i.test(value.url.trim())) {
+                  // 有的源（如 QMCv2 系）返回 { url, ekey, qmc2_ekey, format } 对象；桥接只认字符串，
+                  // 这里打包成 JSON 交原生判定：带加密标记时不当作可播地址，避免把 .qmc2 当音频播。
+                  const enc = Boolean(value.qmc2_ekey) || Boolean(value.ekey) || value.encrypted === true
+                  result = JSON.stringify({ url: value.url.trim(), encrypted: enc })
+                }
               } else if (action === 'lyric') {
                 if (value && typeof value === 'object' && typeof value.lyric === 'string' && value.lyric.length <= 51200 && (value.lyric.trim().length > 0 || (typeof value.lxlyric === 'string' && value.lxlyric.trim().length > 0))) {
                   result = JSON.stringify({
@@ -1242,7 +1249,7 @@ class LxJsEngine : AutoCloseable {
                 }
             }
             val validated = when (action) {
-                "musicUrl", "pic" -> resultValue?.trim()?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+                "musicUrl", "pic" -> normalizeUrlResult(resultValue)
                 "lyric" -> resultValue?.takeIf { raw ->
                     runCatching {
                         val obj = JSONObject(raw)
@@ -1256,8 +1263,10 @@ class LxJsEngine : AutoCloseable {
                 validated != null -> "success"
                 resultValue == null && !future.isDone -> "timeout"
                 resultValue == null -> "empty"
+                isEncryptedUrlResult(resultValue) -> "encrypted_unsupported"
                 else -> "invalid_result"
             }
+            lastOutcomes[sourceId + "|" + action] = outcome
             MusicLog.trace(traceId, "lx.action.end", outcome, "sourceId=$sourceId action=$action resultChars=${resultValue?.length ?: 0} elapsed=${SystemClock.elapsedRealtime() - actionStartedAt}ms")
             return validated
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
@@ -1272,6 +1281,10 @@ class LxJsEngine : AutoCloseable {
             asyncActionTraceIds.remove(asyncId)
         }
     }
+
+    /** 最近一次指定动作的结局；未调用过返回 null。 */
+    fun lastActionOutcome(sourceId: String, action: String = "musicUrl"): String? =
+        lastOutcomes[sourceId + "|" + action]
 
     /** 兼容旧入口：调用脚本 musicUrl(song, quality)。 */
     suspend fun resolveMusicUrl(sourceId: String, song: Map<String, String>, quality: String): String? {
@@ -1324,5 +1337,29 @@ class LxJsEngine : AutoCloseable {
         }
         // quitSafely 会先处理已到期消息，因此上面 post 的 destroy 能执行完再退出
         runCatching { thread?.quitSafely() }
+    }
+
+    /**
+     * 归一化 musicUrl / pic 的返回值：
+     * 纯 URL 直接用；对象形态（`{url, encrypted}`）解出 url，但**加密结果一律不接受**——
+     * QMCv2 的 url 指向加密文件，需要 ekey 解密，直接交给播放器只会得到一个放不出来的文件。
+     */
+    private fun normalizeUrlResult(raw: String?): String? {
+        val text = raw?.trim().orEmpty()
+        if (text.startsWith("http://") || text.startsWith("https://")) return text
+        if (!text.startsWith("{")) return null
+        val obj = runCatching { JSONObject(text) }.getOrNull() ?: return null
+        if (obj.optBoolean("encrypted", false)) return null
+        if (obj.optString("qmc2_ekey").isNotBlank() || obj.optString("ekey").isNotBlank()) return null
+        val url = obj.optString("url").trim()
+        return url.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+    }
+
+    /** 供日志判定用：本次返回是不是「加密地址」。 */
+    private fun isEncryptedUrlResult(raw: String?): Boolean {
+        val text = raw?.trim().orEmpty()
+        if (!text.startsWith("{")) return false
+        val obj = runCatching { JSONObject(text) }.getOrNull() ?: return false
+        return obj.optBoolean("encrypted", false) || obj.optString("qmc2_ekey").isNotBlank() || obj.optString("ekey").isNotBlank()
     }
 }

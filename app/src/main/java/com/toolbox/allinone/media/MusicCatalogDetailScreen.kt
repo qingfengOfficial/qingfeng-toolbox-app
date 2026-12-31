@@ -6,6 +6,9 @@
  */
 package com.toolbox.allinone.media
 
+import com.toolbox.allinone.ui.QfTypedRoute
+import com.toolbox.allinone.ui.navigateTyped
+
 import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,7 +31,7 @@ import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.CircularProgressIndicator
+import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -227,7 +230,7 @@ fun MusicCatalogDetailScreen(
                                 Row(
                                     Modifier.fillMaxWidth()
                                         .clip(MaterialTheme.shapes.large)
-                                        .clickable { navController.navigate("music_artist/${artist.id}") { launchSingleTop = true } }
+                                        .clickable { navController.navigateTyped(QfTypedRoute.MusicArtist(artist.id.toString())) { launchSingleTop = true } }
                                         .padding(vertical = 6.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
@@ -262,7 +265,7 @@ fun MusicCatalogDetailScreen(
                                 Row(
                                     Modifier.fillMaxWidth()
                                         .clip(MaterialTheme.shapes.large)
-                                        .clickable { navController.navigate("music_album/${album.id}") { launchSingleTop = true } }
+                                        .clickable { navController.navigateTyped(QfTypedRoute.MusicAlbum(album.id.toString())) { launchSingleTop = true } }
                                         .padding(vertical = 6.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {

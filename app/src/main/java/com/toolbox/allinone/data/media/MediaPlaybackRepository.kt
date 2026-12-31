@@ -12,11 +12,11 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
+import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
-import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import com.toolbox.allinone.domain.MediaRepository
@@ -26,7 +26,22 @@ import com.toolbox.allinone.media.MediaSessionNotifier
 import com.toolbox.allinone.media.QueueSong
 import com.toolbox.allinone.media.MusicPlaybackPhase
 import com.toolbox.allinone.media.MusicPlaybackPreferences
+import com.toolbox.allinone.media.MusicSleepTimer
+import com.toolbox.allinone.media.MusicQueueFillStatus
+import com.toolbox.allinone.media.MusicQueueLimitStore
+import com.toolbox.allinone.media.MusicQueueRules
 import com.toolbox.allinone.media.MusicLog
+import com.toolbox.allinone.media.DynamicMusicCacheEvictor
+import com.toolbox.allinone.media.MusicCacheRuntime
+import com.toolbox.allinone.media.MusicCacheRules
+import com.toolbox.allinone.media.MusicCacheStore
+import com.toolbox.allinone.media.MusicFocusCallbacks
+import com.toolbox.allinone.media.MusicFocusController
+import com.toolbox.allinone.media.MusicFocusRules
+import com.toolbox.allinone.media.MusicFocusRuntime
+import com.toolbox.allinone.media.MusicFocusStore
+import com.toolbox.allinone.media.MusicStatusLyricRuntime
+import com.toolbox.allinone.media.MusicStatusNotifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
@@ -61,31 +76,69 @@ class MediaPlaybackRepository(
     private var lastQueuePositionSavedAtElapsedMs = 0L
 
     // 【省流量】音频磁盘缓存：SimpleCache + CacheDataSource，同一首歌二次播放直接从本地缓存读，不再重复下载。
-    // 上限 512MB（LeastRecentlyUsedCacheEvictor LRU 淘汰）；缓存目录 cacheDir/music_cache。
+    // R93：默认仍为开启 + 512MB（读取 qf_music_cache）；上限改由动态驱逐器实时读取，无需重建 SimpleCache。
+    init {
+        MusicCacheRuntime.update(MusicCacheStore.load(appContext))
+        MusicFocusRuntime.update(MusicFocusStore.load(appContext))
+    }
+    private val musicEvictor = DynamicMusicCacheEvictor { currentCacheBytes ->
+        val configured = MusicCacheRuntime.limitBytes
+        if (configured > 0L) {
+            configured
+        } else {
+            MusicCacheRules.effectiveLimitBytes(
+                configuredLimitBytes = configured,
+                currentCacheBytes = currentCacheBytes,
+                usableSpaceBytes = runCatching { appContext.cacheDir.usableSpace }.getOrDefault(0L),
+            )
+        }
+    }
     @Volatile
     private var musicCache = SimpleCache(
         File(appContext.cacheDir, "music_cache"),
-        LeastRecentlyUsedCacheEvictor(512L * 1024 * 1024),
+        musicEvictor,
     )
-    private val cacheDataSourceFactory = CacheDataSource.Factory()
+    private val musicCacheUpstreamFactory = DefaultDataSource.Factory(
+        appContext,
+        DefaultHttpDataSource.Factory().setUserAgent("QFMusic/2.0"),
+    )
+    private val musicCacheDataSourceFactory = CacheDataSource.Factory()
         .setCache(musicCache)
-        .setUpstreamDataSourceFactory(
-            DefaultDataSource.Factory(
-                appContext,
-                DefaultHttpDataSource.Factory().setUserAgent("QFMusic/2.0"),
-            )
-        )
+        .setUpstreamDataSourceFactory(musicCacheUpstreamFactory)
+    // R93：「边听边缓存」关闭时不走缓存读写，下次创建数据源即生效，不释放/不重建缓存实例。
+    private val cacheDataSourceFactory = DataSource.Factory {
+        if (MusicCacheRuntime.enabled) {
+            musicCacheDataSourceFactory.createDataSource()
+        } else {
+            musicCacheUpstreamFactory.createDataSource()
+        }
+    }
 
     private val exoPlayer = ExoPlayer.Builder(appContext)
         .setMediaSourceFactory(DefaultMediaSourceFactory(appContext).setDataSourceFactory(cacheDataSourceFactory))
         .build().apply {
-            // 音频焦点：来电/导航播报等媒体打断时自动协商（对应架构文档 7.1）
+            // R94：音频焦点改由 MusicFocusController 按「播放方式 / 打断与恢复」设置统一管理，
+            // 这里只保留媒体属性，关闭 ExoPlayer 内置焦点处理（第二参数 false），避免两套焦点逻辑互相抢占。
             val attrs = androidx.media3.common.AudioAttributes.Builder()
                 .setUsage(androidx.media3.common.C.USAGE_MEDIA)
                 .setContentType(androidx.media3.common.C.AUDIO_CONTENT_TYPE_MUSIC)
                 .build()
-            setAudioAttributes(attrs, true)
+            setAudioAttributes(attrs, false)
         }
+    private val focusCallbacks = object : MusicFocusCallbacks {
+        override fun onFocusPause() {
+            pauseForFocus()
+        }
+
+        override fun onFocusResume() {
+            resumeForFocus()
+        }
+
+        override fun onFocusDuck(scale: Float) {
+            applyFocusDuck(scale)
+        }
+    }
+    private val focusController = MusicFocusController(appContext, focusCallbacks)
     private val notifier = MediaSessionNotifier(appContext)
     // 音效均衡器（移植自 MeloX-Android）：只在用户开启时才创建系统 Equalizer，随 ExoPlayer 音频会话重新挂载。
     private val equalizer = com.toolbox.allinone.media.MusicEqualizerController(appContext)
@@ -103,6 +156,7 @@ class MediaPlaybackRepository(
     private var activeSession = false
     /** 通知栏节流签名：仅标题/歌手/播停状态变化才刷新通知（位置每 500ms 更新，不刷通知栏） */
     private var lastNotifySignature: String? = null
+    private var lastStatusLyricUri: String? = null
     private var playbackGenerationCounter = 0L
     /** 在线直链真实播放失败后的自动换源次数，按 songId 限制，避免坏源形成无限重试。 */
     private val onlineRecoveryAttempts = ConcurrentHashMap<Long, Int>()
@@ -131,6 +185,7 @@ class MediaPlaybackRepository(
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
+                focusController.setPlaying(isPlaying)
                 // 【整改】真正出声时把进程提到前台保活，避免锁屏/切后台被系统回收、音乐放着就断。
                 // 暂停不撤前台（用户期待通知栏还在），只有 stop() 才彻底退出。
                 if (isPlaying) com.toolbox.allinone.media.MusicPlaybackService.start(appContext)
@@ -149,6 +204,7 @@ class MediaPlaybackRepository(
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_ENDED) {
                     commitSession(completed = true)
+                    focusController.onPlaybackEnded()
                 }
                 publish()
             }
@@ -305,13 +361,15 @@ class MediaPlaybackRepository(
         if (queue.isEmpty()) return
         invalidatePendingOnlineRecovery()
         com.toolbox.allinone.media.MusicOnlineQueueCoordinator.clear()
-        val effectiveQueue = queue.map { com.toolbox.allinone.media.MusicMetadataOverrides.applyTo(appContext, it) }
+        MusicQueueFillStatus.reset()
+        val limited = MusicQueueRules.limitQueue(queue, startIndex, MusicQueueLimitStore.load(appContext))
+        val effectiveQueue = limited.queue.map { com.toolbox.allinone.media.MusicMetadataOverrides.applyTo(appContext, it) }
         val items = effectiveQueue.map { MediaItem.fromUri(it.uri) }
         commitSession(completed = false)
         activeSession = false
         sessionStartedAtElapsedMs = 0L
         sessionAccumulatedMs = 0L
-        val start = startIndex.coerceIn(0, effectiveQueue.size - 1)
+        val start = limited.startIndex.coerceIn(0, effectiveQueue.size - 1)
         val first = effectiveQueue[start]
         val generation = nextPlaybackGeneration()
         _state.value = MediaPlaybackState(
@@ -354,10 +412,13 @@ class MediaPlaybackRepository(
     override fun appendQueue(items: List<QueueSong>) {
         if (items.isEmpty()) return
         val current = _state.value
+        val capacity = MusicQueueRules.appendCapacity(current.queue.size, MusicQueueLimitStore.load(appContext))
+        if (capacity == 0) return
         val existingUris = current.queue.asSequence().map { it.uri }.toHashSet()
         val additions = items
             .map { com.toolbox.allinone.media.MusicMetadataOverrides.applyTo(appContext, it) }
             .filter { existingUris.add(it.uri) }
+            .let { list -> if (capacity == null) list else list.take(capacity) }
         if (additions.isEmpty()) return
         val newQueue = current.queue.toMutableList().apply { addAll(additions) }
         exoPlayer.addMediaItems(additions.map { MediaItem.fromUri(it.uri) })
@@ -445,6 +506,11 @@ class MediaPlaybackRepository(
         awaitingValidatedNetwork = false
         resumeAfterNetworkRecovery = false
         syncPlayerModeFromPreferences()
+        if (!focusController.onUserPlay()) {
+            MusicLog.w("player", "音频焦点未获批准，暂不开始播放")
+            publish()
+            return
+        }
         _state.value = _state.value.copy(phase = MusicPlaybackPhase.PREPARING, errorMessage = null)
         exoPlayer.play()
         publish()
@@ -453,6 +519,7 @@ class MediaPlaybackRepository(
     override fun pause() {
         awaitingValidatedNetwork = false
         resumeAfterNetworkRecovery = false
+        focusController.onUserPause()
         exoPlayer.pause()
         persistQueuePositionIfDue(force = true)
         _state.value = _state.value.copy(phase = MusicPlaybackPhase.PAUSED)
@@ -658,10 +725,11 @@ class MediaPlaybackRepository(
         awaitingValidatedNetwork = false
         resumeAfterNetworkRecovery = false
         // 用户关闭播放/清空队列时，睡眠定时不应留到下一次播放才触发。
-        com.toolbox.allinone.media.MusicSleepTimer.cancel(this)
+        MusicSleepTimer.cancel(this)
         invalidatePendingOnlineRecovery()
         com.toolbox.allinone.media.MusicOnlineQueueCoordinator.clear()
         commitSession(completed = false)
+        focusController.onUserStop()
         exoPlayer.pause()
         exoPlayer.clearMediaItems()
         sessionAccumulatedMs = 0L
@@ -768,6 +836,11 @@ class MediaPlaybackRepository(
         // 真实播放失败意味着“解析成功但 CDN 地址已失效”。必须删除短 TTL 缓存，避免假重试。
         com.toolbox.allinone.media.MusicSourceHealthManager.recordFailure(appContext, failedSource, "media3_playback_error")
         com.toolbox.allinone.media.MusicUrlCache.removeForSong(appContext, songId)
+        current.title.takeIf { it.isNotBlank() }?.let { title ->
+            com.toolbox.allinone.media.MusicApiClient.rememberCatalogSongMeta(
+                appContext, songId, title, current.artist, current.album, current.durationMs, current.coverUrl,
+            )
+        }
         val quality = com.toolbox.allinone.media.MusicPlaybackPreferences.brFor(
             failedState.playbackQuality.ifBlank { "320k" }
         )
@@ -810,7 +883,11 @@ class MediaPlaybackRepository(
                         playbackSource = resolved.source,
                         playbackQuality = resolved.quality,
                     )
-                    exoPlayer.play()
+                    if (focusController.onUserPlay()) {
+                        exoPlayer.play()
+                    } else {
+                        MusicLog.w("play", "在线恢复成功但音频焦点未获批准，等待焦点恢复")
+                    }
                     MusicLog.i("play", "在线恢复成功 songId=$songId source=${resolved.source}")
                 } else {
                     MusicLog.w("play", "在线恢复未获得新地址 songId=$songId")
@@ -869,6 +946,7 @@ class MediaPlaybackRepository(
         invalidatePendingOnlineRecovery()
         commitSession(completed = false)
         com.toolbox.allinone.media.MusicEqualizerHub.controller = null
+        focusController.onUserStop()
         equalizer.release()
         exoPlayer.release()
         musicCache.release()
@@ -896,6 +974,78 @@ class MediaPlaybackRepository(
     override fun musicCacheSizeBytes(): Long =
         runCatching { musicCache.cacheSpace }.getOrDefault(0L).coerceAtLeast(0L)
 
+    /**
+     * R93：设置面板保存后重新读取开关/上限；固定上限时按 key 逐个移除超出部分（与 LRU 淘汰一样在播放中安全），
+     * 无上限则保持现有缓存，后续写入由动态驱逐器按「保留系统可用空间」约束。
+     */
+    override fun refreshMusicCachePolicy(): Long {
+        val config = MusicCacheStore.load(appContext)
+        MusicCacheRuntime.update(config)
+        trimMusicCacheToLimit(config.limitBytes)
+        return musicCacheSizeBytes()
+    }
+
+    /**
+     * R94：设置面板保存后重新读取「播放方式 / 打断与恢复」；正在出声时按新播放方式重算焦点请求，
+     * 修改设置本身不会自动恢复已被打断暂停的播放。
+     */
+    override fun refreshMusicFocusPolicy() {
+        val config = MusicFocusStore.load(appContext)
+        MusicFocusRuntime.update(config)
+        focusController.refresh()
+    }
+
+    /** R94：耳机拔出/蓝牙断开由「耳机断开时暂停」设置决定，不再无条件暂停。 */
+    override fun onAudioBecomingNoisy() {
+        val config = MusicFocusRuntime.config
+        if (MusicFocusRules.shouldPauseOnNoisy(config)) {
+            MusicLog.i("player", "耳机断开，按设置暂停播放")
+            pause()
+        } else {
+            MusicLog.i("player", "耳机断开，已关闭断开暂停，保持播放")
+        }
+    }
+
+    /** R94：焦点打断导致的临时暂停（不清空队列、不改用户播放意图；重算焦点时由焦点控制器调用）。 */
+    private fun pauseForFocus() {
+        exoPlayer.pause()
+        persistQueuePositionIfDue(force = true)
+        _state.value = _state.value.copy(phase = MusicPlaybackPhase.PAUSED)
+        publish()
+        commitSession(completed = false)
+    }
+
+    /** R94：焦点恢复/其他应用停止后的自动继续；队列为空或已自然播完时不重启。 */
+    private fun resumeForFocus() {
+        if (exoPlayer.mediaItemCount == 0) return
+        if (exoPlayer.playbackState == Player.STATE_ENDED) return
+        syncPlayerModeFromPreferences()
+        _state.value = _state.value.copy(phase = MusicPlaybackPhase.PREPARING, errorMessage = null)
+        exoPlayer.play()
+        publish()
+    }
+
+    /** R94：按焦点控制器给出的比例降低/恢复播放器音量；睡眠渐弱进行中由睡眠定时器独占音量。 */
+    private fun applyFocusDuck(scale: Float) {
+        if (MusicSleepTimer.status.value.active) {
+            MusicLog.i("player", "睡眠渐弱进行中，暂不应用焦点降低音量")
+            return
+        }
+        runCatching { exoPlayer.volume = scale.coerceIn(0f, 1f) }
+    }
+
+    private fun trimMusicCacheToLimit(limitBytes: Long) {
+        if (limitBytes <= 0L) return
+        runCatching {
+            val keys = musicCache.keys.toList()
+            var index = 0
+            while (musicCache.cacheSpace > limitBytes && index < keys.size) {
+                runCatching { musicCache.removeResource(keys[index]) }
+                index += 1
+            }
+        }
+    }
+
     private fun publish() {
         val current = _state.value
         if (current.uri == null) return
@@ -914,6 +1064,23 @@ class MediaPlaybackRepository(
         val durationMs = exoPlayer.duration.takeIf { it != androidx.media3.common.C.TIME_UNSET }?.coerceAtLeast(0L) ?: 0L
         val bufferedPositionMs = exoPlayer.bufferedPosition.coerceAtLeast(0L)
         val speed = exoPlayer.playbackParameters.speed
+        // R98：状态栏歌词通知（独立常驻通知；每 500ms tick 更新，签名不变时由通知器自身跳过）
+        val statusUri = current.uri.toString()
+        if (statusUri != lastStatusLyricUri) {
+            lastStatusLyricUri = statusUri
+            scope.launch {
+                MusicStatusLyricRuntime.loadForTrack(appContext, statusUri, current.title, current.artist)
+            }
+        }
+        MusicStatusNotifier.update(
+            appContext,
+            uri = statusUri,
+            title = current.title,
+            artist = current.artist,
+            album = current.album,
+            playing = playing,
+            positionMs = positionMs,
+        )
         // 【性能】值未变化时跳过 StateFlow 发布：暂停/静止时不再每 500ms 发新对象，
         // 避免播放器页/歌词页/迷你条全部无意义重组（positionMs 变化才是进度更新的唯一驱动）
         if (playing == current.isPlaying &&
@@ -1001,6 +1168,7 @@ class MediaPlaybackRepository(
                     put("coverUrl", s.coverUrl)
                     put("playbackSource", s.playbackSource)
                     put("playbackQuality", s.playbackQuality)
+                    if (s.onlineSongId > 0L) put("onlineSongId", s.onlineSongId)
                 }
             )
         }
@@ -1052,6 +1220,7 @@ class MediaPlaybackRepository(
                     coverUrl = o.optString("coverUrl", ""),
                     playbackSource = o.optString("playbackSource", ""),
                     playbackQuality = o.optString("playbackQuality", ""),
+                    onlineSongId = o.optLong("onlineSongId", 0L),
                 )
             }
             val queue = rawQueue.map { com.toolbox.allinone.media.MusicMetadataOverrides.applyTo(appContext, it) }

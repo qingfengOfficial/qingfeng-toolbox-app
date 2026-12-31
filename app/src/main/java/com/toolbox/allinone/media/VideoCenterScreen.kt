@@ -84,6 +84,7 @@ import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tv
@@ -97,20 +98,18 @@ import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.LinearProgressIndicator
+import com.toolbox.allinone.ui.theme.QfLinearProgressIndicator as LinearProgressIndicator
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
 import com.toolbox.allinone.ui.theme.QfButton as Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
-import com.toolbox.allinone.ui.theme.QfFilterChip as FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import com.toolbox.allinone.ui.theme.QfSlider as Slider
 import androidx.compose.material3.Surface
@@ -167,6 +166,8 @@ import com.toolbox.allinone.ui.theme.LocalMotionEnabled
 import com.toolbox.allinone.ui.theme.LocalMotionScale
 import com.toolbox.allinone.security.SecureVaultStore
 import com.toolbox.allinone.ui.QfRoutes
+import com.toolbox.allinone.ui.QfTypedRoute
+import com.toolbox.allinone.ui.navigateTyped
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
@@ -188,6 +189,12 @@ import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import com.toolbox.allinone.ui.theme.QfSwitch
+import com.toolbox.allinone.ui.theme.QfSlider
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.basic.MochiTextField
+
+
 
 /** Video-only cinema palette from the supplied design brief. It deliberately does not share the music glass theme or the reader paper theme. */
 private fun videoColorScheme(isDark: Boolean) = if (isDark) {
@@ -249,8 +256,20 @@ internal data class VideoEntry(
     val year: String = "",
     val area: String = "",
     val remarks: String = "",
+    /** 暖纸 同款详情元信息：类型 / 主演 / 导演 / 评分 / 最近更新，用于影厅信息显示。 */
+    val category: String = "",
+    val actor: String = "",
+    val director: String = "",
+    val score: String = "",
+    val updatedAt: String = "",
+    /** Apple CMS vod_id，用于打开详情时按 `ac=videolist&ids=` 懒补全线路与元信息。 */
+    val cmsVodId: String = "",
     /** Number of configured sources that returned this title in an aggregate search. */
     val sourceCount: Int = 1,
+    /** Per-playback HTTP headers required by the resolved stream (e.g. cloud video source UA). */
+    val playbackHeadersJson: String = "{}",
+    /** 同集其它线路的延迟地址：当前线路解析失败时按健康顺序自动换线（云端多线路源）。 */
+    val fallbackPlayUrls: List<String> = emptyList(),
 )
 
 private data class VideoMetadataHit(
@@ -369,7 +388,14 @@ fun VideoCenterScreen(navController: NavController) {
     var statusMessage by remember { mutableStateOf("") }
     var statusIsError by remember { mutableStateOf(false) }
     var isFullscreen by rememberSaveable { mutableStateOf(false) }
+    var videoFloatingWindow by rememberSaveable { mutableStateOf(false) }
     var sourceToDelete by remember { mutableStateOf<VideoApiSource?>(null) }
+    var cloudCatalog by remember { mutableStateOf<VideoCloudCatalog?>(null) }
+    var cloudCatalogLoading by remember { mutableStateOf(false) }
+    var cloudBusyId by remember { mutableStateOf<String?>(null) }
+    var showVideoSourcePicker by remember { mutableStateOf(false) }
+    var cloudSourceToRemove by remember { mutableStateOf<VideoCloudSource?>(null) }
+    var detailLoadingId by remember { mutableStateOf<String?>(null) }
     val cinemaDark = LocalThemeDark.current
 
     LaunchedEffect(context, videoStoreMutex) {
@@ -392,7 +418,8 @@ fun VideoCenterScreen(navController: NavController) {
         }
         snapshotResult.onSuccess { snapshot ->
             posterDensity = snapshot.posterDensity
-            sources = snapshot.sources
+            // R157：影视源改为云端脚本（9 个默认源随脚本更新），不再内置旧版单源适配。
+            sources = mergeCloudSource(context, snapshot.sources)
             sourceStatuses = snapshot.sourceStatuses
             servers = snapshot.servers
             recents = snapshot.recents
@@ -405,6 +432,17 @@ fun VideoCenterScreen(navController: NavController) {
             statusMessage = "读取本地媒体资料失败：${error.message ?: "请重新进入视频中心"}"
         }
         storeReady = true
+    }
+
+    LaunchedEffect(context, storeReady) {
+        if (!storeReady) return@LaunchedEffect
+        cloudCatalogLoading = true
+        cloudCatalog = runCatching { VideoCloudSources.loadCatalog(context) }.getOrNull()
+        cloudCatalogLoading = false
+        // 与音乐音源一致：进入视频模块、还没装任何云端影视源且不在「稍后」冷却期时弹一次选择框。
+        if (VideoCloudSources.activeMeta(context) == null && !VideoCloudSources.isPromptSnoozed(context)) {
+            showVideoSourcePicker = true
+        }
     }
 
     val player = remember(context) { ExoPlayer.Builder(context).build() }
@@ -477,7 +515,80 @@ fun VideoCenterScreen(navController: NavController) {
         onDispose { player.removeListener(listener) }
     }
 
-    fun play(entry: VideoEntry, queueOverride: List<VideoEntry>? = null) {
+    fun play(entry: VideoEntry, queueOverride: List<VideoEntry>? = null, notice: String? = null) {
+        // R157：云端脚本的剧集地址是 kishuto://play?f=线路&i=令牌&s=源id，播放前交给 Python 解析成直链。
+        // 学习音乐播放链路的候选回退：当前线路解析失败时，按健康顺序继续试同集其它线路，成功即切过去。
+        if (VideoCloudSources.isDeferredUrl(entry.url)) {
+            statusMessage = "正在解析「${entry.title}」播放地址…"
+            statusIsError = false
+            val candidates = (listOf(entry.url) + entry.fallbackPlayUrls).distinct()
+            scope.launch {
+                var resolved: ResolvedVideoPlayback? = null
+                var chosenUrl = entry.url
+                var lastError: String? = null
+                for (candidate in candidates) {
+                    val attempt = withContext(Dispatchers.IO) {
+                        runCatching { VideoCloudSources.resolvePlayback(candidate) }
+                    }
+                    if (attempt.isSuccess) {
+                        resolved = attempt.getOrNull()
+                        chosenUrl = candidate
+                        break
+                    }
+                    lastError = attempt.exceptionOrNull()?.message
+                }
+                val picked = resolved
+                if (picked == null) {
+                    statusIsError = true
+                    statusMessage = if (candidates.size > 1) {
+                        "「${entry.title}」${candidates.size} 条线路都解析失败：${lastError ?: "请稍后重试"}"
+                    } else {
+                        "「${entry.title}」播放地址解析失败，请换一条线路或稍后重试"
+                    }
+                    return@launch
+                }
+                val chosenFlag = VideoCloudSources.deferredLineFlag(chosenUrl)
+                val switched = chosenUrl != entry.url
+                val updated = entry.copy(
+                    url = picked.url,
+                    playbackHeadersJson = picked.headersJson,
+                    fallbackPlayUrls = emptyList(),
+                    cmsLineName = chosenFlag.ifBlank { entry.cmsLineName },
+                )
+                fun replaceResolved(item: VideoEntry): VideoEntry =
+                    if (item.url == entry.url || item.url == chosenUrl) {
+                        item.copy(url = picked.url, playbackHeadersJson = picked.headersJson, fallbackPlayUrls = emptyList())
+                    } else item
+                val updatedQueue = queueOverride?.map { replaceResolved(it) }
+                playbackQueue = playbackQueue.map { replaceResolved(it) }
+                play(
+                    updated,
+                    updatedQueue,
+                    notice = if (switched && chosenFlag.isNotBlank()) "当前线路不可用，已自动切换到「$chosenFlag」" else notice,
+                )
+            }
+            return
+        }
+        // 影探源的剧集地址是待解析令牌（如片帝 token），进入播放器前先解析成直链。
+        if (YingtanVideoSources.isDeferredUrl(entry.url)) {
+            statusMessage = "正在解析「${entry.title}」播放地址…"
+            statusIsError = false
+            scope.launch {
+                val resolved = withContext(Dispatchers.IO) {
+                    runCatching { YingtanVideoSources.resolvePlaybackUrl(entry.url) }.getOrNull()
+                }
+                if (resolved.isNullOrBlank()) {
+                    statusIsError = true
+                    statusMessage = "「${entry.title}」播放地址解析失败，请换一条线路或稍后重试"
+                    return@launch
+                }
+                val updated = entry.copy(url = resolved)
+                val updatedQueue = queueOverride?.map { if (it.url == entry.url) it.copy(url = resolved) else it }
+                playbackQueue = playbackQueue.map { if (it.url == entry.url) it.copy(url = resolved) else it }
+                play(updated, updatedQueue)
+            }
+            return
+        }
         // Playback owns a queue snapshot instead of inferring the next item from mutable
         // search results or the capped recent-history list while the player is open.
         val candidateQueue = queueOverride ?: when (selectedTab) {
@@ -496,9 +607,10 @@ fun VideoCenterScreen(navController: NavController) {
         val resumePosition = if (savedDuration > 0L && savedPosition >= savedDuration - 15_000L) 0L else savedPosition
         val playable = entry.copy(positionMs = resumePosition, durationMs = savedDuration)
         currentEntry = playable
-        statusMessage = ""
+        statusMessage = notice.orEmpty()
         statusIsError = false
         isFullscreen = false
+        videoFloatingWindow = false
         // Do not parse or rewrite the recent-history JSON in the click callback.
         scope.launch {
             val result = runCatching {
@@ -519,6 +631,14 @@ fun VideoCenterScreen(navController: NavController) {
 
     fun playCmsEpisode(series: VideoEntry, line: VideoCmsLine, episode: VideoCmsEpisode) {
         val seriesTitle = series.cmsSeriesTitle.ifBlank { series.title }
+        // 同集其它线路（按剧本返回顺序，健康排序已在 detail 做过）作为自动换线候选。
+        fun alternativesFor(ep: VideoCmsEpisode): List<String> =
+            series.cmsLines.asSequence()
+                .filter { it.name != line.name }
+                .mapNotNull { other -> other.episodes.firstOrNull { it.index == ep.index }?.url }
+                .filter { it != ep.url }
+                .distinct()
+                .toList()
         val queue = line.episodes.map { item ->
             series.copy(
                 id = "${series.id}:${line.name}:${item.index}",
@@ -528,11 +648,42 @@ fun VideoCenterScreen(navController: NavController) {
                 durationMs = 0L,
                 cmsSeriesTitle = seriesTitle,
                 cmsLineName = line.name,
+                fallbackPlayUrls = alternativesFor(item),
             )
         }
         val target = queue.firstOrNull { it.url == episode.url } ?: return
         cmsDetailEntry = null
         play(target, queueOverride = queue)
+    }
+
+    /** 统一入口：有剧集树先打开详情；云端源搜索结果按需向 Python 脚本取线路。 */
+    fun openEntry(entry: VideoEntry) {
+        if (entry.cmsLines.isNotEmpty()) {
+            cmsDetailEntry = entry
+            return
+        }
+        val source = sources.firstOrNull { it.id == entry.sourceId }
+        if (!VideoCloudSources.isCloudSource(source)) {
+            play(entry)
+            return
+        }
+        if (detailLoadingId != null) return
+        detailLoadingId = entry.id
+        statusIsError = false
+        statusMessage = "正在向云端影视源读取「${entry.title}」的线路与剧集…"
+        scope.launch {
+            val detailed = withContext(Dispatchers.IO) {
+                runCatching { VideoCloudSources.detail(source!!, entry) }
+            }
+            detailLoadingId = null
+            detailed.onSuccess { result ->
+                statusMessage = ""
+                cmsDetailEntry = result
+            }.onFailure { error ->
+                statusIsError = true
+                statusMessage = "读取线路失败：${error.message ?: "请稍后重试"}"
+            }
+        }
     }
 
     fun useSource(source: VideoApiSource) {
@@ -556,7 +707,8 @@ fun VideoCenterScreen(navController: NavController) {
         scope.launch {
             val startedNs = System.nanoTime()
             val fetched = withContext(Dispatchers.IO) {
-                runCatching { fetchVideoEntries(source, keyword.trim()).take(100) }
+                val probeKeyword = if (VideoCloudSources.isCloudSource(source) && keyword.trim().isBlank()) "庆余年" else keyword.trim()
+                runCatching { fetchVideoEntries(source, probeKeyword).take(100) }
             }
             val latencyMs = ((System.nanoTime() - startedNs) / 1_000_000L).coerceIn(0L, 120_000L).toInt()
             val previous = sourceStatuses.firstOrNull { it.sourceId == source.id }
@@ -717,7 +869,7 @@ fun VideoCenterScreen(navController: NavController) {
                     @Suppress("UNCHECKED_CAST")
                     val batches = payload as List<VideoSourceSearchResult>
                     val okBatches = batches.filter { it.ok }
-                    val merged = mergeVideoSearchEntries(okBatches.flatMap { it.entries })
+                    val merged = mergeVideoSearchEntries(okBatches.flatMap { it.entries }, keyword)
                     val failed = batches.filterNot { it.ok }
                     pageItemCount = batches.sumOf { it.entries.size }
                     resultSourceName = "聚合 ${okBatches.size}/${batches.size} 个接口"
@@ -740,7 +892,7 @@ fun VideoCenterScreen(navController: NavController) {
                     entries
                 }
                 val previousCount = results.size
-                val combined = if (append) mergeVideoSearchEntries(results + fetched) else fetched
+                val combined = if (append) mergeVideoSearchEntries(results + fetched, keyword) else fetched
                 results = combined
                 resultPage = page
                 hasMoreResults = pageItemCount >= 20 && (!append || combined.size > previousCount)
@@ -833,7 +985,7 @@ fun VideoCenterScreen(navController: NavController) {
             downloadTasks = refreshed.tasks
             offlineCacheBytes = refreshed.offlineCacheBytes
             statusIsError = false
-            statusMessage = "已清理完成/失败任务；HLS/DASH 缓存已删除，单文件仍保留在 Movies/清风影厅。"
+            statusMessage = "已清理完成/失败任务；HLS/DASH 缓存已删除，单文件仍保留在 Download/清风工具箱/video。"
         }
     }
 
@@ -1107,7 +1259,7 @@ fun VideoCenterScreen(navController: NavController) {
                         }
                         sources = mergedSources
                         servers = mergedServers
-                        VideoCenterStore.saveSources(context, sources)
+                        persistUserSources(context, sources)
                         VideoCenterStore.saveServers(context, servers)
                         posterDensity = importPayload.posterDensity
                         VideoCenterStore.setPosterDensity(context, posterDensity)
@@ -1178,7 +1330,14 @@ fun VideoCenterScreen(navController: NavController) {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Text("填入你自己申请的 TMDB v3 API Key。Key 仅存储在本机加密保险库；也可不填，继续使用 TVMaze 的公开剧集资料。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    OutlinedTextField(value = tmdbKeyDraft, onValueChange = { tmdbKeyDraft = it }, modifier = Modifier.fillMaxWidth(), label = { Text("TMDB v3 API Key") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
+                    MochiTextField(
+                        value = tmdbKeyDraft,
+                        onValueChange = { tmdbKeyDraft = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = "TMDB v3 API Key",
+                        singleLine = true,
+                        secure = true,
+                    )
                     Text("署名要求：此产品使用 TMDB API，但未获得 TMDB 的认可或认证。", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
@@ -1245,11 +1404,14 @@ fun VideoCenterScreen(navController: NavController) {
     }
 
     BackHandler(enabled = currentEntry != null || isFullscreen) {
-        if (isFullscreen) isFullscreen = false else {
-            saveCurrentProgress {
+        when {
+            isFullscreen -> isFullscreen = false
+            videoFloatingWindow -> videoFloatingWindow = false
+            else -> saveCurrentProgress {
                 player.pause()
                 currentEntry = null
                 isFullscreen = false
+                videoFloatingWindow = false
             }
         }
     }
@@ -1308,7 +1470,7 @@ fun VideoCenterScreen(navController: NavController) {
                 onImport = { imported ->
                     val merged = (sources + imported).distinctBy { it.endpoint.trimEnd('/').lowercase() }.take(30)
                     sources = merged
-                    VideoCenterStore.saveSources(context, merged)
+                    persistUserSources(context, sources)
                     imported.forEach { source -> sourceStatuses = VideoCenterStore.removeSourceStatus(context, source.id) }
                     if (selectedSourceId.isBlank()) selectedSourceId = merged.firstOrNull()?.id.orEmpty()
                     showBulkImport = false
@@ -1328,7 +1490,7 @@ fun VideoCenterScreen(navController: NavController) {
                 val updated = if (sources.any { it.id == source.id }) sources.map { if (it.id == source.id) source else it }
                 else (sources + source).take(30)
                 sources = updated
-                VideoCenterStore.saveSources(context, updated)
+                persistUserSources(context, sources)
                 sourceStatuses = VideoCenterStore.removeSourceStatus(context, source.id)
                 if (selectedSourceId.isBlank()) selectedSourceId = source.id
                 showSourceEditor = false
@@ -1353,7 +1515,7 @@ fun VideoCenterScreen(navController: NavController) {
                         SecureVaultStore.remove(context, "video_source_endpoint_${it.id}")
                     }
                     sources = sources.filterNot { it.id == deleting?.id }
-                    VideoCenterStore.saveSources(context, sources)
+                    persistUserSources(context, sources)
                     deleting?.let { sourceStatuses = VideoCenterStore.removeSourceStatus(context, it.id) }
                     if (selectedSourceId == deleting?.id) selectedSourceId = sources.firstOrNull()?.id.orEmpty()
                     sourceToDelete = null
@@ -1364,7 +1526,44 @@ fun VideoCenterScreen(navController: NavController) {
         }
     }
 
-    if (currentEntry != null) {
+    if (showVideoSourcePicker) {
+        VideoSourcePromptDialog(
+            onDismiss = { showVideoSourcePicker = false },
+            onImported = {
+                showVideoSourcePicker = false
+                sources = mergeCloudSource(context, sources)
+                scope.launch { cloudCatalog = runCatching { VideoCloudSources.loadCatalog(context) }.getOrNull() }
+                statusIsError = false
+                statusMessage = "云端影视源已获取；可在「接口管理 → 云端影视源」设为主源或切换，在搜索页输入片名即可搜索（9 个源随脚本更新）。"
+            },
+        )
+    }
+    cloudSourceToRemove?.let { removing ->
+        MaterialTheme(colorScheme = videoColorScheme(cinemaDark)) {
+            AlertDialog(
+                onDismissRequest = { cloudSourceToRemove = null },
+                title = { Text("移除云端影视源？") },
+                text = { Text("将删除本机保存的「${removing.name}」脚本，不会影响云端仓库；下次仍可重新获取。") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val wasActive = VideoCloudSources.isActive(context, removing)
+                        VideoCloudSources.removeInstalled(context, removing)
+                        sources = mergeCloudSource(context, sources)
+                        val newActive = VideoCloudSources.activeMeta(context)
+                        cloudSourceToRemove = null
+                        statusIsError = false
+                        statusMessage = when {
+                            wasActive && newActive != null -> "已移除「${removing.name}」；主源已切换到「${newActive.name}」"
+                            else -> "已移除云端影视源「${removing.name}」"
+                        }
+                    }) { Text("移除") }
+                },
+                dismissButton = { TextButton(onClick = { cloudSourceToRemove = null }) { Text("取消") } },
+            )
+        }
+    }
+
+    if (currentEntry != null && !videoFloatingWindow) {
         MaterialTheme(colorScheme = videoColorScheme(cinemaDark)) {
         VideoPlayerPage(
             entry = currentEntry!!,
@@ -1383,8 +1582,12 @@ fun VideoCenterScreen(navController: NavController) {
                 currentEntry?.takeIf { it.cmsLines.isNotEmpty() }?.let { cmsDetailEntry = it }
             },
             onCast = { showDlnaCast = true },
-            onBack = { saveCurrentProgress { player.pause(); currentEntry = null; isFullscreen = false; showDlnaCast = false } },
+            onBack = { saveCurrentProgress { player.pause(); currentEntry = null; isFullscreen = false; videoFloatingWindow = false; showDlnaCast = false } },
             onToggleFullscreen = { isFullscreen = !isFullscreen },
+            onEnterFloatingWindow = {
+                if (isFullscreen) isFullscreen = false
+                videoFloatingWindow = true
+            },
             queuePositionLabel = playbackQueue.indexOfFirst { it.url == currentEntry?.url }
                 .takeIf { it >= 0 }?.let { "队列 ${it + 1}/${playbackQueue.size}" }.orEmpty(),
             onPlayPrevious = {
@@ -1485,6 +1688,7 @@ fun VideoCenterScreen(navController: NavController) {
     }
 
     MaterialTheme(colorScheme = videoColorScheme(cinemaDark)) {
+    Box(Modifier.fillMaxSize()) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -1522,7 +1726,7 @@ fun VideoCenterScreen(navController: NavController) {
                                 VideoTab.LOCAL -> "本地片库"
                                 VideoTab.ONLINE -> "直链播放"
                                 VideoTab.SEARCH -> "目录搜索"
-                                VideoTab.CINEMA -> "在线影视"
+                                VideoTab.CINEMA -> "影视"
                                 VideoTab.PROFILE -> "我的媒体"
                                 VideoTab.SOURCES -> "视频接口管理"
                                 VideoTab.SERVERS -> "服务器管理"
@@ -1536,7 +1740,7 @@ fun VideoCenterScreen(navController: NavController) {
                                 VideoTab.LOCAL -> "系统授权访问 · 不扫描未授权目录"
                                 VideoTab.ONLINE -> "输入媒体 URL，快速开始播放"
                                 VideoTab.SEARCH -> "通过你配置的 JSON 目录接口发现视频"
-                                VideoTab.CINEMA -> "公版片库、IPTV 直播与收藏，已合入清风影厅"
+                                VideoTab.CINEMA -> "公版片库、IPTV 直播与放映收藏"
                                 VideoTab.PROFILE -> "管理本机媒体入口与来源配置"
                                 VideoTab.SOURCES -> "管理请求方式、字段映射和鉴权请求头"
                                 VideoTab.SERVERS -> "连接你自己的 Jellyfin / Emby / Plex 媒体库"
@@ -1690,7 +1894,7 @@ fun VideoCenterScreen(navController: NavController) {
                                 icon = Icons.Default.LiveTv,
                             ) {
                                 Button(
-                                    onClick = { navController.navigate(QfRoutes.ONLINE_CINEMA) },
+                                    onClick = { navController.navigateTyped(QfTypedRoute.OnlineCinema) },
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = RoundedCornerShape(13.dp),
                                 ) {
@@ -1786,7 +1990,7 @@ fun VideoCenterScreen(navController: NavController) {
                                         statusMessage = if (task.kind == VideoDownloadTask.KIND_OFFLINE) {
                                             "已移除离线缓存记录；应用私有缓存已清理。"
                                         } else {
-                                            "已移除下载记录；已下载的文件仍保留在 Movies/清风影厅。"
+                                            "已移除下载记录；已下载的文件仍保留在 Download/清风工具箱/video。"
                                         }
                                     }
                                 },
@@ -1843,23 +2047,22 @@ fun VideoCenterScreen(navController: NavController) {
                             ) {
                                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Text("输入 MP4、WebM、HLS（m3u8）或 DASH（mpd）媒体直链。网页首页地址通常不是可播放媒体地址。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    OutlinedTextField(
+                                    MochiTextField(
                                         value = directTitle,
                                         onValueChange = { directTitle = it },
                                         modifier = Modifier.fillMaxWidth(),
-                                        label = { Text("视频标题（可选）") },
+                                        placeholder = "视频标题（可选）",
                                         singleLine = true,
-                                        leadingIcon = { Icon(Icons.Default.Movie, null) },
+                                        leading = { Icon(Icons.Default.Movie, null) },
                                     )
-                                    OutlinedTextField(
+                                    MochiTextField(
                                         value = directUrl,
                                         onValueChange = { directUrl = it },
                                         modifier = Modifier.fillMaxWidth(),
-                                        label = { Text("HTTP(S) 视频直链") },
-                                        placeholder = { Text("https://example.org/video.mp4") },
+                                        placeholder = "https://example.org/video.mp4",
                                         singleLine = true,
+                                        leading = { Icon(Icons.Default.Link, null) },
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                                        leadingIcon = { Icon(Icons.Default.Link, null) },
                                     )
                                     Button(
                                         onClick = {
@@ -1899,9 +2102,7 @@ fun VideoCenterScreen(navController: NavController) {
                                 else if (mode != "发现榜单") { results = emptyList(); resultSourceName = "" }
                             },
                             onFavorite = ::toggleFavorite,
-                            onOpenEntry = { entry ->
-                                if (entry.cmsLines.isNotEmpty()) cmsDetailEntry = entry else play(entry)
-                            },
+                            onOpenEntry = { entry -> openEntry(entry) },
                             onManageSources = { selectedTab = VideoTab.SOURCES },
                         )
                     } else {
@@ -1913,12 +2114,16 @@ fun VideoCenterScreen(navController: NavController) {
                         item {
                             Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 listOf("目录源", "发现榜单", "公开资料", "公版片库").forEach { mode ->
-                                    FilterChip(selected = discoveryMode == mode, onClick = {
+                                    MochiChip(
+                                        label = mode,
+                                        selected = discoveryMode == mode,
+                                        onClick = {
                                         discoveryMode = mode
                                         statusMessage = ""
                                         statusIsError = false
                                         if (mode == "公开资料" || mode == "公版片库") metadataResults = emptyList() else { results = emptyList(); resultSourceName = "" }
-                                    }, label = { Text(mode) })
+                                    },
+                                    )
                                 }
                             }
                         }
@@ -1940,14 +2145,14 @@ fun VideoCenterScreen(navController: NavController) {
                                 icon = Icons.Default.Cloud,
                             ) {
                                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    OutlinedTextField(
+                                    MochiTextField(
                                         value = query,
                                         onValueChange = { query = it },
                                         modifier = Modifier.fillMaxWidth(),
-                                        label = { Text(if (discoveryMode == "公版片库") "影片标题（留空浏览公版资源）" else if (discoveryMode == "公开资料") "电影 / 剧集名称" else "视频名称 / 搜索关键词") },
+                                        placeholder = if (discoveryMode == "公版片库") "影片标题（留空浏览公版资源）" else if (discoveryMode == "公开资料") "电影 / 剧集名称" else "视频名称 / 搜索关键词",
                                         singleLine = true,
-                                        leadingIcon = { Icon(Icons.Default.Search, null) },
-                                        trailingIcon = {
+                                        leading = { Icon(Icons.Default.Search, null) },
+                                        trailing = {
                                             IconButton(
                                                 onClick = {
                                                     if (query.trim().isBlank() && discoveryMode != "公版片库" && discoveryMode != "目录源") {
@@ -1996,10 +2201,12 @@ fun VideoCenterScreen(navController: NavController) {
                                                 else Icon(Icons.Default.Search, contentDescription = "搜索接口")
                                             }
                                         },
+                                        clearButton = false,
                                     )
                                     if (discoveryMode == "目录源") {
                                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                            FilterChip(
+                                            MochiChip(
+                                                label = "聚合 ${sources.size} 个接口",
                                                 selected = aggregateSearch,
                                                 onClick = {
                                                     aggregateSearch = true
@@ -2007,10 +2214,10 @@ fun VideoCenterScreen(navController: NavController) {
                                                     resultSourceName = ""
                                                     hasMoreResults = false
                                                 },
-                                                label = { Text("聚合 ${sources.size} 个接口") },
                                                 modifier = Modifier.weight(1f),
                                             )
-                                            FilterChip(
+                                            MochiChip(
+                                                label = "当前来源",
                                                 selected = !aggregateSearch,
                                                 onClick = {
                                                     aggregateSearch = false
@@ -2018,7 +2225,6 @@ fun VideoCenterScreen(navController: NavController) {
                                                     resultSourceName = ""
                                                     hasMoreResults = false
                                                 },
-                                                label = { Text("当前来源") },
                                                 modifier = Modifier.weight(1f),
                                             )
                                         }
@@ -2045,7 +2251,7 @@ fun VideoCenterScreen(navController: NavController) {
                                                         Icon(Icons.Default.SettingsEthernet, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                                                         Column(Modifier.weight(1f).padding(start = 9.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                                             Text(source.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                            Text("${source.method} · ${when (source.kind) { "CMS" -> "CMS 接口"; "HTML" -> "HTML 规则"; else -> "JSON" }} · ${sourceEndpointLabel(source.endpoint)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                            Text(if (VideoCloudSources.isCloudSource(source)) "云端脚本 · ${sourceEndpointLabel(source.endpoint)}" else "${source.method} · ${when (source.kind) { "CMS" -> "CMS 接口"; "HTML" -> "HTML 规则"; else -> "JSON" }} · ${sourceEndpointLabel(source.endpoint)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                                         }
                                                         if (selectedSourceId == source.id || (selectedSourceId.isBlank() && source == sources.firstOrNull())) {
                                                             Icon(Icons.Default.CheckCircle, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(19.dp))
@@ -2102,9 +2308,7 @@ fun VideoCenterScreen(navController: NavController) {
                                     VideoPosterRow(
                                     entries = row,
                                     columnCount = posterColumns,
-                                    onClick = { entry ->
-                                        if (entry.cmsLines.isNotEmpty()) cmsDetailEntry = entry else play(entry)
-                                    },
+                                    onClick = { entry -> openEntry(entry) },
                                     favoriteUrls = favorites.map { it.url }.toSet(),
                                     onFavorite = ::toggleFavorite,
                                 )
@@ -2217,10 +2421,10 @@ fun VideoCenterScreen(navController: NavController) {
                                     Text("海报墙密度", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         listOf("紧凑", "标准", "宽松").forEach { density ->
-                                            FilterChip(
+                                            MochiChip(
+                                                label = density,
                                                 selected = posterDensity == density,
                                                 onClick = { posterDensity = density; VideoCenterStore.setPosterDensity(context, density) },
-                                                label = { Text(density) },
                                                 modifier = Modifier.weight(1f),
                                             )
                                         }
@@ -2245,7 +2449,8 @@ fun VideoCenterScreen(navController: NavController) {
                                         } else {
                                             sources = oldSources
                                             servers = oldServers
-                                            VideoCenterStore.saveSources(context, sources)
+                                            sources = mergeCloudSource(context, sources)
+                                            persistUserSources(context, sources)
                                             VideoCenterStore.saveServers(context, servers)
                                             servers.forEach { server ->
                                                 val oldKey = SecureVaultStore.get(context, "video_import_rollback_server_key_${server.id}")
@@ -2297,6 +2502,52 @@ fun VideoCenterScreen(navController: NavController) {
                                 ) { Icon(Icons.Default.Restore, null, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(5.dp)); Text("导入 .ovp") }
                             }
                         }
+                        videoCloudSourcesItems(
+                            context = context,
+                            catalog = cloudCatalog,
+                            loading = cloudCatalogLoading,
+                            busyId = cloudBusyId,
+                            onRefresh = {
+                                cloudCatalogLoading = true
+                                scope.launch {
+                                    cloudCatalog = runCatching { VideoCloudSources.refreshCatalog(context) }.getOrNull()
+                                    cloudCatalogLoading = false
+                                    statusIsError = false
+                                    statusMessage = cloudCatalog?.let { "已刷新云端影视源清单（${it.sources.size} 条，${it.origin}）" }
+                                        ?: "刷新云端影视源清单失败，请稍后重试"
+                                }
+                            },
+                            onInstall = { cloud ->
+                                if (cloudBusyId == null) {
+                                    cloudBusyId = cloud.id
+                                    statusIsError = false
+                                    statusMessage = "正在获取「${cloud.name}」…"
+                                    scope.launch {
+                                        val result = VideoCloudSources.install(context, cloud)
+                                        result.onSuccess {
+                                            sources = mergeCloudSource(context, sources)
+                                            statusIsError = false
+                                            statusMessage = "已获取并设为主源「${cloud.name}」；在搜索页输入片名即可使用 9 个源"
+                                        }.onFailure {
+                                            statusIsError = true
+                                            statusMessage = it.message ?: "获取失败"
+                                        }
+                                        cloudBusyId = null
+                                    }
+                                }
+                            },
+                            onActivate = { cloud ->
+                                if (VideoCloudSources.activate(context, cloud)) {
+                                    sources = mergeCloudSource(context, sources)
+                                    statusIsError = false
+                                    statusMessage = "已设「${cloud.name}」为主源；其余已获取云端源仍参与聚合搜索"
+                                } else {
+                                    statusIsError = true
+                                    statusMessage = "启用失败：本机脚本文件不存在，请重新获取"
+                                }
+                            },
+                            onRemove = { cloud -> cloudSourceToRemove = cloud },
+                        )
                         item {
                             VideoMetricStrip(
                                 firstLabel = "已配置",
@@ -2399,6 +2650,27 @@ fun VideoCenterScreen(navController: NavController) {
                 }
             }
         }
+    }
+    val floatingEntry = currentEntry
+    if (videoFloatingWindow && floatingEntry != null) {
+        VideoFloatingWindow(
+            entry = floatingEntry,
+            player = player,
+            onRestoreFull = { videoFloatingWindow = false },
+            onClose = {
+                saveCurrentProgress {
+                    player.pause()
+                    currentEntry = null
+                    isFullscreen = false
+                    videoFloatingWindow = false
+                }
+            },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
+                .padding(end = 12.dp, bottom = 92.dp),
+        )
+    }
     }
     }
 }
@@ -2505,7 +2777,7 @@ private fun VideoMetricStrip(firstLabel: String, firstValue: String, secondLabel
 }
 
 @Composable
-private fun SectionHeading(title: String, subtitle: String, action: @Composable () -> Unit) {
+internal fun SectionHeading(title: String, subtitle: String, action: @Composable () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
@@ -2790,19 +3062,27 @@ private fun VideoSourceCard(
                     Text(source.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(sourceEndpointLabel(source.endpoint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
-                IconButton(onClick = onEdit) { Icon(Icons.Default.Edit, contentDescription = "编辑接口") }
-                IconButton(onClick = onDelete) { Icon(Icons.Default.Delete, contentDescription = "删除接口", tint = MaterialTheme.colorScheme.error) }
+                if (!VideoCloudSources.isCloudSource(source)) {
+                    IconButton(onClick = onEdit) { Icon(Icons.Default.Edit, contentDescription = "编辑接口") }
+                    IconButton(onClick = onDelete) { Icon(Icons.Default.Delete, contentDescription = "删除接口", tint = MaterialTheme.colorScheme.error) }
+                }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                SourceTag(source.method.uppercase())
-                SourceTag(when (source.kind) { "CMS" -> "CMS V10"; "HTML" -> "HTML 规则源"; else -> "JSON" })
-                SourceTag(
-                    when (source.kind) {
-                        "CMS" -> "ac=videolist"
-                        "HTML" -> "静态 HTML · CSS"
-                        else -> "字段映射"
-                    }
-                )
+                if (VideoCloudSources.isCloudSource(source)) {
+                    SourceTag("云端脚本")
+                    SourceTag("9 源聚合")
+                    SourceTag("内容哈希更新")
+                } else {
+                    SourceTag(source.method.uppercase())
+                    SourceTag(when (source.kind) { "CMS" -> "CMS V10"; "HTML" -> "HTML 规则源"; else -> "JSON" })
+                    SourceTag(
+                        when (source.kind) {
+                            "CMS" -> "ac=videolist"
+                            "HTML" -> "静态 HTML · CSS"
+                            else -> "字段映射"
+                        }
+                    )
+                }
             }
             val now = System.currentTimeMillis()
             val cooling = status != null && status.cooldownUntil > now
@@ -2921,21 +3201,38 @@ private fun VideoSourceEditorDialog(initial: VideoApiSource?, onDismiss: () -> U
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("仅配置自己有权访问的视频目录。CMS V10 自动请求 ac=videolist；HTML 规则源只解析静态 HTML 的 CSS 选择器，不执行网页脚本，也不内置任何站点规则。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                OutlinedTextField(name, { name = it }, modifier = Modifier.fillMaxWidth(), label = { Text("接口名称") }, singleLine = true)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = kind == "JSON", onClick = { kind = "JSON" }, label = { Text("JSON 目录") })
-                    FilterChip(selected = kind == "CMS", onClick = { kind = "CMS"; method = "GET" }, label = { Text("CMS") })
-                    FilterChip(selected = kind == "HTML", onClick = { kind = "HTML"; method = "GET" }, label = { Text("HTML 规则") })
-                }
-                OutlinedTextField(
-                    endpoint,
-                    { endpoint = it; if (!it.startsWith("http://", true)) allowInsecureHttp = false },
+                MochiTextField(
+                    value = name,
+                    onValueChange = { name = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text(if (kind == "CMS") "CMS 接口地址" else if (kind == "HTML") "HTML 列表页地址" else "请求地址") },
-                    placeholder = { Text(if (kind == "CMS") "https://example.org/api.php/provide/vod" else if (kind == "HTML") "https://example.org/search?q={keyword}&page={page}" else "https://example.org/api/videos") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                    minLines = 1,
+                    placeholder = "接口名称",
+                    singleLine = true,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MochiChip(
+                        label = "JSON 目录",
+                        selected = kind == "JSON",
+                        onClick = { kind = "JSON" },
+                    )
+                    MochiChip(
+                        label = "CMS",
+                        selected = kind == "CMS",
+                        onClick = { kind = "CMS"; method = "GET" },
+                    )
+                    MochiChip(
+                        label = "HTML 规则",
+                        selected = kind == "HTML",
+                        onClick = { kind = "HTML"; method = "GET" },
+                    )
+                }
+                MochiTextField(
+                    value = endpoint,
+                    onValueChange = { endpoint = it; if (!it.startsWith("http://", true)) allowInsecureHttp = false },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = if (kind == "CMS") "https://example.org/api.php/provide/vod" else if (kind == "HTML") "https://example.org/search?q={keyword}&page={page}" else "https://example.org/api/videos",
+                    singleLine = false,
                     maxLines = 3,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 )
                 if (kind == "CMS") {
                     Surface(shape = RoundedCornerShape(13.dp), color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)) {
@@ -2946,18 +3243,60 @@ private fun VideoSourceEditorDialog(initial: VideoApiSource?, onDismiss: () -> U
                     Surface(shape = RoundedCornerShape(13.dp), color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)) {
                         Text("只抓取静态 HTML。地址可用 {keyword}、{page} 占位符；未使用时自动追加关键词/页码参数。选择器填写 CSS，例如 .video-list .item；不会执行 JavaScript，也不会绕过登录或付费墙。", Modifier.padding(11.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    OutlinedTextField(htmlItemSelector, { htmlItemSelector = it }, modifier = Modifier.fillMaxWidth(), label = { Text("条目选择器（必填）") }, placeholder = { Text(".video-list .item") }, singleLine = true)
+                    MochiTextField(
+                        value = htmlItemSelector,
+                        onValueChange = { htmlItemSelector = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = ".video-list .item",
+                        singleLine = true,
+                    )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(htmlTitleSelector, { htmlTitleSelector = it }, modifier = Modifier.weight(1f), label = { Text("标题选择器") }, singleLine = true)
-                        OutlinedTextField(htmlLinkSelector, { htmlLinkSelector = it }, modifier = Modifier.weight(1f), label = { Text("链接选择器") }, singleLine = true)
+                        MochiTextField(
+                            value = htmlTitleSelector,
+                            onValueChange = { htmlTitleSelector = it },
+                            modifier = Modifier.weight(1f),
+                            placeholder = "标题选择器",
+                            singleLine = true,
+                        )
+                        MochiTextField(
+                            value = htmlLinkSelector,
+                            onValueChange = { htmlLinkSelector = it },
+                            modifier = Modifier.weight(1f),
+                            placeholder = "链接选择器",
+                            singleLine = true,
+                        )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(htmlCoverSelector, { htmlCoverSelector = it }, modifier = Modifier.weight(1f), label = { Text("封面选择器") }, singleLine = true)
-                        OutlinedTextField(htmlDescriptionSelector, { htmlDescriptionSelector = it }, modifier = Modifier.weight(1f), label = { Text("简介选择器") }, singleLine = true)
+                        MochiTextField(
+                            value = htmlCoverSelector,
+                            onValueChange = { htmlCoverSelector = it },
+                            modifier = Modifier.weight(1f),
+                            placeholder = "封面选择器",
+                            singleLine = true,
+                        )
+                        MochiTextField(
+                            value = htmlDescriptionSelector,
+                            onValueChange = { htmlDescriptionSelector = it },
+                            modifier = Modifier.weight(1f),
+                            placeholder = "简介选择器",
+                            singleLine = true,
+                        )
                     }
-                    OutlinedTextField(htmlEpisodeSelector, { htmlEpisodeSelector = it }, modifier = Modifier.fillMaxWidth(), label = { Text("单条目内选集选择器（可选）") }, placeholder = { Text(".episode a") }, singleLine = true)
+                    MochiTextField(
+                        value = htmlEpisodeSelector,
+                        onValueChange = { htmlEpisodeSelector = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = ".episode a",
+                        singleLine = true,
+                    )
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(testKeyword, { testKeyword = it }, modifier = Modifier.weight(1f), label = { Text("测试关键词") }, singleLine = true)
+                        MochiTextField(
+                            value = testKeyword,
+                            onValueChange = { testKeyword = it },
+                            modifier = Modifier.weight(1f),
+                            placeholder = "测试关键词",
+                            singleLine = true,
+                        )
                         OutlinedButton(
                             enabled = !testingHtml,
                             onClick = {
@@ -3023,31 +3362,91 @@ private fun VideoSourceEditorDialog(initial: VideoApiSource?, onDismiss: () -> U
                             Text("允许未加密的局域网请求", style = MaterialTheme.typography.bodyMedium)
                             Text("仅私有地址可用；请求头可能以明文传输，不要用于公共 Wi-Fi。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                         }
-                        Switch(checked = allowInsecureHttp, onCheckedChange = { allowInsecureHttp = it })
+                        QfSwitch(checked = allowInsecureHttp, onCheckedChange = { allowInsecureHttp = it })
                     }
                 }
                 if (kind == "JSON") {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("GET", "POST").forEach { option ->
-                            FilterChip(selected = method == option, onClick = { method = option }, label = { Text(option) })
+                            MochiChip(
+                                label = option,
+                                selected = method == option,
+                                onClick = { method = option },
+                            )
                         }
                     }
-                    OutlinedTextField(listPath, { listPath = it }, modifier = Modifier.fillMaxWidth(), label = { Text("列表路径") }, singleLine = true)
+                    MochiTextField(
+                        value = listPath,
+                        onValueChange = { listPath = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = "列表路径",
+                        singleLine = true,
+                    )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(titlePath, { titlePath = it }, modifier = Modifier.weight(1f), label = { Text("标题字段") }, singleLine = true)
-                        OutlinedTextField(urlPath, { urlPath = it }, modifier = Modifier.weight(1f), label = { Text("播放地址字段") }, singleLine = true)
+                        MochiTextField(
+                            value = titlePath,
+                            onValueChange = { titlePath = it },
+                            modifier = Modifier.weight(1f),
+                            placeholder = "标题字段",
+                            singleLine = true,
+                        )
+                        MochiTextField(
+                            value = urlPath,
+                            onValueChange = { urlPath = it },
+                            modifier = Modifier.weight(1f),
+                            placeholder = "播放地址字段",
+                            singleLine = true,
+                        )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(coverPath, { coverPath = it }, modifier = Modifier.weight(1f), label = { Text("封面字段") }, singleLine = true)
-                        OutlinedTextField(descriptionPath, { descriptionPath = it }, modifier = Modifier.weight(1f), label = { Text("简介字段") }, singleLine = true)
+                        MochiTextField(
+                            value = coverPath,
+                            onValueChange = { coverPath = it },
+                            modifier = Modifier.weight(1f),
+                            placeholder = "封面字段",
+                            singleLine = true,
+                        )
+                        MochiTextField(
+                            value = descriptionPath,
+                            onValueChange = { descriptionPath = it },
+                            modifier = Modifier.weight(1f),
+                            placeholder = "简介字段",
+                            singleLine = true,
+                        )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(keywordParam, { keywordParam = it }, modifier = Modifier.weight(1f), label = { Text("关键词参数") }, singleLine = true)
-                        OutlinedTextField(pageParam, { pageParam = it }, modifier = Modifier.weight(1f), label = { Text("页码参数") }, singleLine = true)
+                        MochiTextField(
+                            value = keywordParam,
+                            onValueChange = { keywordParam = it },
+                            modifier = Modifier.weight(1f),
+                            placeholder = "关键词参数",
+                            singleLine = true,
+                        )
+                        MochiTextField(
+                            value = pageParam,
+                            onValueChange = { pageParam = it },
+                            modifier = Modifier.weight(1f),
+                            placeholder = "页码参数",
+                            singleLine = true,
+                        )
                     }
-                    if (method == "POST") OutlinedTextField(postBody, { postBody = it }, modifier = Modifier.fillMaxWidth(), label = { Text("POST JSON 模板") }, minLines = 2, maxLines = 4)
+                    if (method == "POST") MochiTextField(
+                        value = postBody,
+                        onValueChange = { postBody = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = "POST JSON 模板",
+                        singleLine = false,
+                        maxLines = 4,
+                    )
                 }
-                OutlinedTextField(headersJson, { headersJson = it }, modifier = Modifier.fillMaxWidth(), label = { Text("请求头 JSON（可选）") }, minLines = 2, maxLines = 4)
+                MochiTextField(
+                    value = headersJson,
+                    onValueChange = { headersJson = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = "请求头 JSON（可选）",
+                    singleLine = false,
+                    maxLines = 4,
+                )
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
         },
@@ -3117,6 +3516,7 @@ private fun VideoPlayerPage(
     queuePositionLabel: String = "",
     onBack: () -> Unit,
     onToggleFullscreen: () -> Unit,
+    onEnterFloatingWindow: () -> Unit = {},
     onPlayPrevious: () -> Unit,
     onPlayNext: () -> Unit,
     onDownload: () -> Unit,
@@ -3517,13 +3917,13 @@ private fun VideoPlayerPage(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("字号 ${subtitleTextSizeSp.toInt()} sp", style = MaterialTheme.typography.labelLarge)
-                    Slider(
+                    QfSlider(
                         value = subtitleTextSizeSp,
                         onValueChange = { subtitleTextSizeSp = it.coerceIn(14f, 32f) },
                         valueRange = 14f..32f,
                     )
                     Text("字幕背景 ${ (subtitleBackgroundOpacity * 100f).toInt() }%", style = MaterialTheme.typography.labelLarge)
-                    Slider(
+                    QfSlider(
                         value = subtitleBackgroundOpacity,
                         onValueChange = { subtitleBackgroundOpacity = it.coerceIn(0.15f, 0.92f) },
                         valueRange = 0.15f..0.92f,
@@ -3721,7 +4121,7 @@ private fun VideoPlayerPage(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(formatVideoTime(livePositionMs), color = Color.White.copy(alpha = 0.86f), style = MaterialTheme.typography.labelSmall)
-                        Slider(
+                        QfSlider(
                             value = scrubProgress ?: actualProgress,
                             onValueChange = { value ->
                                 scrubProgress = value
@@ -3767,6 +4167,9 @@ private fun VideoPlayerPage(
                             IconButton(onClick = { onShowEpisodes(); revealFullscreenControls() }) {
                                 Icon(Icons.Default.VideoLibrary, contentDescription = "选集", tint = Color.White, modifier = Modifier.size(27.dp))
                             }
+                        }
+                        IconButton(onClick = { onEnterFloatingWindow(); revealFullscreenControls() }) {
+                            Icon(Icons.Default.PictureInPictureAlt, contentDescription = VIDEO_FLOATING_WINDOW_TITLE, tint = Color.White, modifier = Modifier.size(27.dp))
                         }
                     }
                 }
@@ -3943,6 +4346,9 @@ private fun VideoPlayerPage(
                         IconButton(onClick = onPlayNext, modifier = Modifier.size(48.dp)) {
                             Icon(Icons.Default.KeyboardArrowRight, contentDescription = "下一条", tint = MaterialTheme.colorScheme.onSurface)
                         }
+                        IconButton(onClick = onEnterFloatingWindow, modifier = Modifier.size(48.dp)) {
+                            Icon(Icons.Default.PictureInPictureAlt, contentDescription = VIDEO_FLOATING_WINDOW_TITLE, tint = MaterialTheme.colorScheme.onSurface)
+                        }
                     }
                 }
 
@@ -4019,7 +4425,7 @@ private fun VideoPlayerPage(
                             Text("自动播放下一条", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                             Text(if (autoPlayNext) "播放结束后自动继续" else "播放结束后停留当前视频", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Switch(
+                        QfSwitch(
                             checked = autoPlayNext,
                             onCheckedChange = {
                                 autoPlayNext = it
@@ -4115,20 +4521,45 @@ private fun VideoServerEditorDialog(
             Column(Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Text("支持 Jellyfin / Emby 的 API Key，以及 Plex 的访问令牌。请只填你自己管理或获准访问的服务器凭据。媒体流不会经过项目方服务器。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Jellyfin", "Emby", "Plex").forEach { option -> FilterChip(selected = kind == option, onClick = { kind = option }, label = { Text(option) }) }
+                    listOf("Jellyfin", "Emby", "Plex").forEach { option -> MochiChip(
+                        label = option,
+                        selected = kind == option,
+                        onClick = { kind = option },
+                    ) }
                 }
-                OutlinedTextField(value = name, onValueChange = { name = it }, modifier = Modifier.fillMaxWidth(), label = { Text("显示名称") }, singleLine = true)
-                OutlinedTextField(value = baseUrl, onValueChange = { baseUrl = it; if (!it.startsWith("http://", true)) allowInsecureHttp = false }, modifier = Modifier.fillMaxWidth(), label = { Text("服务器基础地址") }, placeholder = { Text("https://media.example.org:8096") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), minLines = 1, maxLines = 3)
+                MochiTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = "显示名称",
+                    singleLine = true,
+                )
+                MochiTextField(
+                    value = baseUrl,
+                    onValueChange = { baseUrl = it; if (!it.startsWith("http://", true)) allowInsecureHttp = false },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = "https://media.example.org:8096",
+                    singleLine = false,
+                    maxLines = 3,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                )
                 if (baseUrl.startsWith("http://", true)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Column(Modifier.weight(1f)) {
                             Text("允许未加密的局域网连接", style = MaterialTheme.typography.bodyMedium)
                             Text("仅 localhost/私有局域网地址可保存；令牌会在网络上以明文发送。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                         }
-                        Switch(checked = allowInsecureHttp, onCheckedChange = { allowInsecureHttp = it })
+                        QfSwitch(checked = allowInsecureHttp, onCheckedChange = { allowInsecureHttp = it })
                     }
                 }
-                OutlinedTextField(value = token, onValueChange = { token = it }, modifier = Modifier.fillMaxWidth(), label = { Text("API Key") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
+                MochiTextField(
+                    value = token,
+                    onValueChange = { token = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = "API Key",
+                    singleLine = true,
+                    secure = true,
+                )
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
         },
@@ -4212,6 +4643,9 @@ private fun headersForVideo(
     servers: List<VideoServerProfile>,
     entry: VideoEntry,
 ): String {
+    // 云端影视源按线路返回的 UA/Referer 只对当前解析出的直链使用（line-level，不跟来源域名绑定）。
+    val lineHeaders = entry.playbackHeadersJson.trim()
+    if (lineHeaders.isNotBlank() && lineHeaders != "{}") return lineHeaders
     // Do not attach source credentials to a media URL on a different origin. A source may
     // return CDN links, but authentication headers are only sent to the configured origin;
     // cross-origin CDN links must use their own signed URL or a separately configured source.
@@ -4432,7 +4866,7 @@ private fun fetchPlexJson(url: String, token: String): JSONObject {
         setRequestProperty("X-Plex-Token", token)
         setRequestProperty("X-Plex-Product", "Qingfeng Toolbox")
         setRequestProperty("X-Plex-Client-Identifier", "qingfeng-toolbox-android")
-        setRequestProperty("User-Agent", "QingfengToolbox/2.3")
+        setRequestProperty("User-Agent", "QingfengToolbox/${com.toolbox.allinone.core.AppVersion.NAME}")
     }
     return try {
         val code = connection.responseCode
@@ -4613,7 +5047,7 @@ private fun getBoundedJson(url: String): String {
         requestMethod = "GET"
         instanceFollowRedirects = false
         setRequestProperty("Accept", "application/json")
-        setRequestProperty("User-Agent", "QingfengToolbox/2.3")
+        setRequestProperty("User-Agent", "QingfengToolbox/${com.toolbox.allinone.core.AppVersion.NAME}")
     }
     return try {
         val code = connection.responseCode
@@ -4651,7 +5085,18 @@ internal fun sanitizeVideoPostBodyTemplate(value: String): String {
     } else value
 }
 
+private fun mergeCloudSource(context: android.content.Context, current: List<VideoApiSource>): List<VideoApiSource> {
+    // 与音乐多源生态一致：所有已获取云端源都保留在来源列表（主源置顶），不再只合并活动的一条。
+    val userSources = current.filterNot { VideoCloudSources.isCloudSource(it) }
+    return (userSources + VideoCloudSources.installedApiSources(context)).distinctBy { it.id }
+}
+
+private fun persistUserSources(context: android.content.Context, current: List<VideoApiSource>) {
+    VideoCenterStore.saveSources(context, current.filterNot { it.kind == VideoCloudSources.KIND })
+}
+
 internal fun sourceEndpointLabel(endpoint: String): String = runCatching {
+    if (endpoint.startsWith("kishuto://", ignoreCase = true)) return@runCatching "云端影视脚本 · GitHub 实时获取"
     val uri = Uri.parse(endpoint.trim())
     val host = uri.host?.trim('[', ']').orEmpty()
     if (host.isBlank()) return@runCatching endpoint.take(160)
@@ -4771,10 +5216,12 @@ internal fun parseHeaderMap(raw: String): Map<String, String> {
     return result
 }
 
-internal fun fetchVideoEntries(source: VideoApiSource, keyword: String, page: Int = 1): List<VideoEntry> =
+internal suspend fun fetchVideoEntries(source: VideoApiSource, keyword: String, page: Int = 1): List<VideoEntry> =
     when (source.kind) {
         "CMS" -> fetchAppleCmsEntries(source, keyword, page)
         "HTML" -> fetchHtmlEntries(source, keyword, page)
+        YingtanVideoSources.KIND -> YingtanVideoSources.fetch(source, keyword, page)
+        VideoCloudSources.KIND -> VideoCloudSources.fetch(source, keyword, page)
         else -> fetchJsonEntries(source, keyword, page)
     }
 

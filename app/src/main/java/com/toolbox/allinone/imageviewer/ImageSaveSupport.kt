@@ -14,12 +14,12 @@ sealed class ImageSaveResult {
 }
 
 /**
- * 把 SAF 里的图片写进系统相册：Pictures/清风工具箱，Android 10+ 免存储权限。
+ * 把 SAF 里的图片写进统一目录：Download/清风工具箱/photos，Android 10+ 免存储权限。
  * 重名不覆盖，依次尝试 原名、-1、-2、-3。
  */
 object ImageSaveSupport {
 
-    private const val ALBUM_DIR = "Pictures/清风工具箱"
+    private const val ALBUM_DIR = "Download/清风工具箱/photos"
     private const val MAX_ATTEMPTS = 4
 
     suspend fun saveToGallery(
@@ -48,14 +48,14 @@ object ImageSaveSupport {
     ): ImageSaveResult {
         val resolver = context.contentResolver
         val values = ContentValues().apply {
-            put(MediaStore.Images.Media.DISPLAY_NAME, displayName)
-            put(MediaStore.Images.Media.MIME_TYPE, mimeType)
-            put(MediaStore.Images.Media.RELATIVE_PATH, ALBUM_DIR)
-            put(MediaStore.Images.Media.IS_PENDING, 1)
+            put(MediaStore.Downloads.DISPLAY_NAME, displayName)
+            put(MediaStore.Downloads.MIME_TYPE, mimeType)
+            put(MediaStore.Downloads.RELATIVE_PATH, ALBUM_DIR)
+            put(MediaStore.Downloads.IS_PENDING, 1)
         }
         val target = runCatching {
-            resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
-        }.getOrNull() ?: return ImageSaveResult.Failure("系统相册不可写")
+            resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+        }.getOrNull() ?: return ImageSaveResult.Failure("图片目录不可写")
 
         val copied = runCatching {
             resolver.openOutputStream(target, "w")?.use { output ->
@@ -70,10 +70,10 @@ object ImageSaveSupport {
             return ImageSaveResult.Failure(copied.exceptionOrNull()?.message ?: "写入相册失败")
         }
 
-        val publish = ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }
+        val publish = ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }
         runCatching { resolver.update(target, publish, null, null) }
         return ImageSaveResult.Success(target, displayName)
     }
 
-    fun albumPathLabel(): String = "相册目录 · " + ALBUM_DIR
+    fun albumPathLabel(): String = "保存位置 · " + ALBUM_DIR
 }

@@ -27,17 +27,20 @@ fun MusicAmbientBackdrop(
     content: @Composable () -> Unit,
 ) {
     val background = MaterialTheme.colorScheme.background
-    val isNative = MusicThemeState.isNative()
-    val isIos = MusicThemeState.isIos()
     val isVoyage = MusicThemeState.isVoyage()
-    // iOS 模式：背景底色用 iOS 系统色（浅 #F2F2F7 / 深 #1C1C1E），一眼可辨
+    val isIos = MusicThemeState.isIos()
+    val isGlass = MusicThemeState.style == "glass"
+    // R125：iOS / 液态玻璃两档背景必须是纯实色分组背景（浅 #F2F2F7 / 深 #000 或 #1C1C1E），
+    // 不允许装饰渐变 / 彩色光斑；原生档同样纯色无光斑。
     val baseBg = when {
         isVoyage -> MusicVoyage.paper(LocalThemeDark.current)
-        isIos -> if (LocalThemeDark.current) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
+        // iOS 分组画布深色纯黑、浅色 #F2F2F7（卡片才是 #1C1C1E/#FFFFFF）。
+        isIos -> if (LocalThemeDark.current) Color(0xFF000000) else Color(0xFFF2F2F7)
+        isGlass -> if (LocalThemeDark.current) Color(0xFF000000) else Color(0xFFF2F2F7)
         else -> background
     }
     Box(modifier.fillMaxSize().background(baseBg)) {
-        // Voyage：米纸/深咖啡底上只留两团很淡的陶土红与焦糖光，不做高饱和玻璃光斑。
+        // 暖纸：米纸/深咖啡底上只留两团很淡的陶土红与焦糖光，不做高饱和玻璃光斑。
         if (isVoyage) {
             Box(
                 Modifier
@@ -73,35 +76,7 @@ fun MusicAmbientBackdrop(
                     )
             )
         }
-        // 原生风格：纯色背景，不画光斑（干净利落）
-        if (!isNative && !isVoyage) {
-            // iOS 风格：更大更柔的光斑 + 更明显氛围
-            val blobSize = if (isIos) 360.dp else 290.dp
-            val alpha1 = if (isIos) 0.28f else 0.20f
-            val alpha2 = if (isIos) 0.20f else 0.14f
-            Box(
-                Modifier
-                    .offset(x = (-90).dp, y = (-70).dp)
-                    .size(blobSize)
-                    .clip(CircleShape)
-                    .background(
-                        Brush.radialGradient(
-                            listOf(accent.first.copy(alpha = alpha1), Color.Transparent),
-                        )
-                    )
-            )
-            Box(
-                Modifier
-                    .offset(x = 150.dp, y = 250.dp)
-                    .size(if (isIos) 300.dp else 250.dp)
-                    .clip(CircleShape)
-                    .background(
-                        Brush.radialGradient(
-                            listOf(accent.second.copy(alpha = alpha2), Color.Transparent),
-                        )
-                    )
-            )
-        }
+        // 原生 / iOS / 液态玻璃：纯实色分组背景，不画装饰渐变 / 彩色光斑。
         content()
     }
 }

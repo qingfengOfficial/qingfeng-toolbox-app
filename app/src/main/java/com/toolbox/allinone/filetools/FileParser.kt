@@ -5,6 +5,11 @@ import android.graphics.BitmapFactory
 import android.graphics.pdf.PdfRenderer
 import android.media.MediaMetadataRetriever
 import android.os.ParcelFileDescriptor
+import com.github.junrar.Archive
+import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
+import org.apache.commons.compress.compressors.gzip.GzipCompressorInputStream
+import org.apache.commons.compress.compressors.xz.XZCompressorInputStream
+import org.brotli.dec.BrotliInputStream
 import java.util.zip.ZipInputStream
 import java.util.Locale
 import kotlin.math.min
@@ -36,7 +41,26 @@ object FileParser {
             FileKind.PDF -> parsePdf(resolver, file)
             FileKind.AUDIO, FileKind.VIDEO -> parseMedia(resolver, file)
             FileKind.ZIP -> parseZip(resolver, file)
-            FileKind.ARCHIVE -> if (file.extension == "epub") parseZip(resolver, file) else parseBinary(resolver, file)
+            FileKind.GZIP -> if (file.name.lowercase(Locale.ROOT).endsWith(".tar.gz")) {
+                parseTar(resolver, file, TarCompression.GZIP)
+            } else {
+                parseBinary(resolver, file)
+            }
+            FileKind.ARCHIVE -> {
+                val lowerName = file.name.lowercase(Locale.ROOT)
+                when {
+                    lowerName.endsWith(".epub") -> parseZip(resolver, file)
+                    lowerName.endsWith(".rar") -> parseRar(resolver, file)
+                    lowerName.endsWith(".tar") -> parseTar(resolver, file, TarCompression.NONE)
+                    lowerName.endsWith(".tar.gz") || lowerName.endsWith(".tgz") ->
+                        parseTar(resolver, file, TarCompression.GZIP)
+                    lowerName.endsWith(".tar.xz") || lowerName.endsWith(".txz") ->
+                        parseTar(resolver, file, TarCompression.XZ)
+                    lowerName.endsWith(".tar.br") ->
+                        parseTar(resolver, file, TarCompression.BROTLI)
+                    else -> parseBinary(resolver, file)
+                }
+            }
             FileKind.OFFICE -> {
                 when (file.extension.lowercase(Locale.ROOT)) {
                     "docx", "xlsx", "pptx", "odt", "ods", "odp" -> parseOffice(resolver, file)
@@ -103,6 +127,53 @@ object FileParser {
                 }
             }
         } ?: return ParseResult.Error("无法打开 ZIP")
+        return ParseResult.Archive(entries)
+    }
+
+    private fun parseRar(resolver: ContentResolver, file: FileDescriptor): ParseResult {
+        val entries = mutableListOf<ArchiveEntry>()
+        return try {
+            resolver.openInputStream(file.uri)?.use { input ->
+                val archive = Archive(input)
+                try {
+                    for (header in archive.fileHeaders) {
+                        if (entries.size >= MAX_ARCHIVE_ENTRIES) break
+                        entries += ArchiveEntry(
+                            header.fileName.orEmpty(),
+                            header.fullUnpackSize,
+                            header.isDirectory
+                        )
+                    }
+                } finally {
+                    runCatching { archive.close() }
+                }
+            } ?: return ParseResult.Error("无法打开 RAR")
+            ParseResult.Archive(entries)
+        } catch (_: Exception) {
+            ParseResult.Error("RAR 已加密或无法读取，可在文件菜单中输入密码解压")
+        }
+    }
+
+    private enum class TarCompression { NONE, GZIP, XZ, BROTLI }
+
+    private fun parseTar(resolver: ContentResolver, file: FileDescriptor, compression: TarCompression): ParseResult {
+        val entries = mutableListOf<ArchiveEntry>()
+        resolver.openInputStream(file.uri)?.use { raw ->
+            val decompressed: java.io.InputStream = when (compression) {
+                TarCompression.NONE -> raw
+                TarCompression.GZIP -> GzipCompressorInputStream(raw)
+                TarCompression.XZ -> XZCompressorInputStream(raw)
+                TarCompression.BROTLI -> BrotliInputStream(raw)
+            }
+            decompressed.use { stream ->
+                TarArchiveInputStream(stream).use { tar ->
+                    while (entries.size < MAX_ARCHIVE_ENTRIES) {
+                        val entry = tar.nextEntry ?: break
+                        entries += ArchiveEntry(entry.name.orEmpty(), entry.size, entry.isDirectory)
+                    }
+                }
+            }
+        } ?: return ParseResult.Error("无法打开 TAR 压缩包")
         return ParseResult.Archive(entries)
     }
 

@@ -1,12 +1,17 @@
 package com.toolbox.allinone.filetools
 
+import com.toolbox.allinone.ui.theme.QfWavyProgress
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -21,7 +26,9 @@ import androidx.navigation.NavController
 import com.toolbox.allinone.core.AppContainer
 import com.toolbox.allinone.data.db.BatchTaskEntity
 import com.toolbox.allinone.domain.BatchFileUseCase
-import com.toolbox.allinone.ui.theme.NativeSurfaceCard
+import ui.feice.mochi.basic.MochiTextField
+import ui.feice.mochi.list.MochiListCard
+import ui.feice.mochi.material3.MochiMaterialTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -33,11 +40,15 @@ import java.util.Locale
 import com.toolbox.allinone.ui.theme.QfButton as Button
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
-import com.toolbox.allinone.ui.theme.QfFilterChip as FilterChip
+
+@Composable
+fun BatchTaskScreen(navController: NavController) {
+    MochiMaterialTheme(useMochiControls = true) { BatchTaskScreenContent(navController) }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BatchTaskScreen(navController: NavController) {
+private fun BatchTaskScreenContent(navController: NavController) {
     val context = LocalContext.current
     val container = remember { AppContainer.from(context) }
     val scope = rememberCoroutineScope()
@@ -130,10 +141,10 @@ fun BatchTaskScreen(navController: NavController) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                MochiListCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("新建批量任务", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("任务名称") })
+                        MochiTextField(title, { title = it }, Modifier.fillMaxWidth(), placeholder = "任务名称", singleLine = true)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(onClick = { pickFiles.launch(arrayOf("*/*")) }, modifier = Modifier.weight(1f)) { Icon(Icons.Default.AttachFile, null); Spacer(Modifier.width(6.dp)); Text("选择文件") }
                             OutlinedButton(onClick = { pickOutput.launch(null) }, modifier = Modifier.weight(1f)) { Icon(Icons.Default.Folder, null); Spacer(Modifier.width(6.dp)); Text("输出目录") }
@@ -149,27 +160,94 @@ fun BatchTaskScreen(navController: NavController) {
                     }
                 }
             }
-            item { Text("任务链", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+            item {
+                Text("任务链", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "点击卡片启用或停用步骤，序号就是执行顺序；用右侧箭头调整先后。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     BatchOperation.values().forEach { operation ->
-                        val enabled = operation in operations
-                        FilterChip(
-                            selected = enabled,
-                            onClick = { operations = if (enabled) operations.filterNot { it == operation }.ifEmpty { listOf(BatchOperation.RENAME) } else operations + operation },
-                            label = { Column { Text(operation.title); Text(operation.description, style = MaterialTheme.typography.labelSmall) } },
-                            leadingIcon = { Icon(if (enabled) Icons.Default.CheckCircle else Icons.Default.AddCircleOutline, null) }
-                        )
-                    }
-                    if (operations.isNotEmpty()) {
-                        Text("执行顺序", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                        operations.forEachIndexed { index, op ->
-                            ElevatedCard(Modifier.fillMaxWidth()) {
-                                Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Text("${index + 1}", fontWeight = FontWeight.Bold, modifier = Modifier.width(24.dp))
-                                    Text(op.title, Modifier.weight(1f))
-                                    IconButton(onClick = { if (index > 0) operations = operations.toMutableList().apply { add(index - 1, removeAt(index)) } }) { Icon(Icons.Default.KeyboardArrowUp, "上移") }
-                                    IconButton(onClick = { if (index < operations.lastIndex) operations = operations.toMutableList().apply { add(index + 1, removeAt(index)) } }) { Icon(Icons.Default.KeyboardArrowDown, "下移") }
+                        val index = operations.indexOf(operation)
+                        val enabled = index >= 0
+                        val accent = MaterialTheme.colorScheme.primary
+                        Surface(
+                            onClick = {
+                                operations = if (enabled) {
+                                    operations.filterNot { it == operation }.ifEmpty { listOf(BatchOperation.RENAME) }
+                                } else {
+                                    operations + operation
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            color = if (enabled) accent.copy(alpha = 0.10f) else MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(
+                                1.dp,
+                                if (enabled) accent.copy(alpha = 0.45f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+                            )
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = if (enabled) accent else MaterialTheme.colorScheme.surfaceVariant
+                                ) {
+                                    Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
+                                        if (enabled) {
+                                            Text(
+                                                "${index + 1}",
+                                                color = MaterialTheme.colorScheme.onPrimary,
+                                                fontWeight = FontWeight.Bold,
+                                                style = MaterialTheme.typography.labelLarge
+                                            )
+                                        } else {
+                                            Icon(
+                                                Icons.Default.Add,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(operation.title, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyLarge)
+                                    Text(
+                                        operation.description,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                if (enabled) {
+                                    IconButton(
+                                        onClick = {
+                                            if (index > 0) {
+                                                operations = operations.toMutableList().apply { add(index - 1, removeAt(index)) }
+                                            }
+                                        },
+                                        modifier = Modifier.size(32.dp),
+                                        enabled = index > 0
+                                    ) {
+                                        Icon(Icons.Default.KeyboardArrowUp, contentDescription = "上移", modifier = Modifier.size(20.dp))
+                                    }
+                                    IconButton(
+                                        onClick = {
+                                            if (index < operations.lastIndex) {
+                                                operations = operations.toMutableList().apply { add(index + 1, removeAt(index)) }
+                                            }
+                                        },
+                                        modifier = Modifier.size(32.dp),
+                                        enabled = index < operations.lastIndex
+                                    ) {
+                                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = "下移", modifier = Modifier.size(20.dp))
+                                    }
                                 }
                             }
                         }
@@ -177,7 +255,7 @@ fun BatchTaskScreen(navController: NavController) {
                 }
             }
             item {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
                         onClick = {
                             scope.launch {
@@ -185,22 +263,22 @@ fun BatchTaskScreen(navController: NavController) {
                                     .onSuccess { message = "本地模板已保存" }.onFailure { message = it.message }
                             }
                         },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.fillMaxWidth(),
                         enabled = operations.isNotEmpty()
                     ) { Icon(Icons.Default.BookmarkAdd, null); Spacer(Modifier.width(6.dp)); Text("保存模板") }
                     Button(
                         onClick = {
                             scope.launch {
-                            runCatching {
-                                BatchFileUseCase(context, container.batchTasks).createTask(title, selectedUris.map(Uri::toString), selectedNames, operations, outputTreeUri)
-                            }.onSuccess { message = "任务已加入后台队列" }.onFailure { message = it.message }
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = selectedUris.isNotEmpty() && outputTreeUri.isNotBlank() && operations.isNotEmpty()
-                        ) { Icon(Icons.Default.PlayArrow, null); Spacer(Modifier.width(8.dp)); Text("加入队列并执行") }
-                    }
+                                runCatching {
+                                    BatchFileUseCase(context, container.batchTasks).createTask(title, selectedUris.map(Uri::toString), selectedNames, operations, outputTreeUri)
+                                }.onSuccess { message = "任务已加入后台队列" }.onFailure { message = it.message }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = selectedUris.isNotEmpty() && outputTreeUri.isNotBlank() && operations.isNotEmpty()
+                    ) { Icon(Icons.Default.PlayArrow, null); Spacer(Modifier.width(8.dp)); Text("加入队列并执行") }
                 }
+            }
 
             if (templates.isNotEmpty()) {
                 item { Text("已保存模板", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
@@ -239,7 +317,7 @@ fun BatchTaskScreen(navController: NavController) {
 
 @Composable
 private fun TemplateCard(template: BatchTaskEntity, onApply: () -> Unit, onDelete: () -> Unit) {
-    NativeSurfaceCard(Modifier.fillMaxWidth()) {
+    MochiListCard(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.Tune, null, tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(10.dp))
@@ -265,7 +343,7 @@ private fun BatchTaskCard(
         "FAILED" -> "失败"
         else -> task.status
     }
-    NativeSurfaceCard(Modifier.fillMaxWidth()) {
+    MochiListCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -278,7 +356,7 @@ private fun BatchTaskCard(
                 }
                 IconButton(onClick = onDelete) { Icon(Icons.Default.DeleteOutline, "删除任务") }
             }
-            LinearProgressIndicator(progress = { com.toolbox.allinone.ui.animation.safeProgress(task.progress / 100f) }, modifier = Modifier.fillMaxWidth())
+            QfWavyProgress(progress = { com.toolbox.allinone.ui.animation.safeProgress(task.progress / 100f) }, modifier = Modifier.fillMaxWidth().height(16.dp))
             Text("${task.progress}% · ${task.currentIndex}/${task.totalCount} · ${task.message}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(task.createdAt)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

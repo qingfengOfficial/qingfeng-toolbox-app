@@ -6,14 +6,14 @@ import androidx.compose.ui.text.font.FontFamily
 import com.toolbox.allinone.ui.theme.QfVoyagePalette
 
 /**
- * Voyage 风格音乐视觉令牌。
+ * 暖纸 风格音乐视觉令牌。
  *
- * 设计依据来自 Voyage 1.0.17 的米纸底 + 陶土红品牌色（见 reports/reference/voyage_icon.png）：
+ * 设计依据来自 参考版 的米纸底 + 陶土红品牌色（见 reports/reference/voyage_icon.png）：
  * - 浅色：米纸 / 暖白卡片 / 深墨文字 / 陶土红强调；
  * - 深色：深咖啡底 / 焦糖卡片 / 米白文字 / 更亮的陶土红；
- * - 强调色不跟随用户自定义主题，切到 Voyage 样式时音乐模块固定使用这一套暖色。
+ * - 强调色不跟随用户自定义主题，切到 暖纸样式时音乐模块固定使用这一套暖色。
  *
- * 这里只放静态颜色与画刷，不放可组合内容；页面级组件见 MusicVoyageUi.kt。
+ * 这里只放静态颜色与画刷，不放可组合内容；页面级组件见 Music暖纸Ui.kt。
  */
 object MusicVoyage {
 

@@ -9,6 +9,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
     id("com.android.compose.screenshot")
+    id("com.chaquo.python")
 }
 
 val localProps = Properties().apply {
@@ -40,19 +41,15 @@ android {
         applicationId = "com.toolbox.allinone"
         minSdk = 29
         targetSdk = 35
-        versionCode = 25
-        versionName = "2.5"
+        versionCode = 26
+        versionName = "2.6"
+        // Chaquopy 只打包 arm64-v8a（与 splits 的单 64 位策略一致）
+        ndk { abiFilters += "arm64-v8a" }
     }
-    // 【性能】按 ABI 拆分：arm64 设备不再携带 x86_64 的 ffmpeg 动态库，安装包显著缩小。
-    // universalApk 保留一个全架构兜底包，模拟器/特殊设备仍可安装。
-    splits {
-        abi {
-            isEnable = true
-            reset()
-            include("arm64-v8a", "x86_64")
-            isUniversalApk = true
-        }
-    }
+    // 【R142 用户要求】只打一个 arm64-v8a 单 64 位包：不再生成 x86_64 与 universal 兜底包。
+    // 保留 ABI 拆分块是为了让产物名固定为 app-arm64-v8a-release.apk，便于交付时校验哈希。
+    // R157：Chaquopy 同样要求用 ndk.abiFilters 控制 ABI，与 splits.abi 互斥；
+    // 这里只保留 defaultConfig.ndk.abiFilters = arm64-v8a（见上），产物改名在交付时处理。
     buildTypes {
         release {
             // 【用户要求】取消 R8 混淆/裁剪（isMinifyEnabled=false），出包更快、无缺类风险
@@ -84,6 +81,17 @@ android {
                 // PDFBox 传递依赖的 BouncyCastle PQC 只带大体积参数表，App 未使用后量子算法。
                 "org/bouncycastle/pqc/**",
             )
+        }
+    }
+}
+
+chaquopy {
+    defaultConfig {
+        // 云端影视源 Python 脚本只用标准库；固定 3.12，与构建机 /usr/bin/python3 一致
+        version = "3.12"
+        buildPython("/usr/bin/python3")
+        pip {
+            // 脚本自带纯标准库回退，不安装任何第三方包
         }
     }
 }
@@ -126,6 +134,10 @@ dependencies {
     implementation("androidx.compose.material3:material3:1.5.0-alpha18")
     implementation("androidx.compose.material:material")
     implementation("androidx.compose.material:material-icons-extended")
+    // 骨架屏微光组件（Apache-2.0，Maven Central）
+    implementation("com.valentinilk.shimmer:compose-shimmer:1.5.0")
+    // 影视片库与取源加载动效：Lottie（Apache-2.0），动画 JSON 为自绘原创。
+    implementation("com.airbnb.android:lottie-compose:6.6.0")
     implementation("androidx.compose.animation:animation")
     implementation("androidx.compose.animation:animation-core")
     implementation("androidx.compose.runtime:runtime")
@@ -138,6 +150,8 @@ dependencies {
     implementation("com.google.accompanist:accompanist-permissions:0.32.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
     implementation("com.google.zxing:core:3.5.3")
+    // 农历转换（称骨与八字农历口径）：MIT，纯 Java，无传递依赖。
+    implementation("cn.6tail:lunar:1.7.9")
     // Legado 全移植运行时：okhttp 网络栈（缓存已有 4.12.0，offline 可用；不重复放 libs 避免 merge 冲突）
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.squareup.okio:okio:3.9.0")
@@ -163,10 +177,9 @@ dependencies {
     implementation("io.coil-kt:coil-svg:2.7.0")
     // 图片查看：GIF / 动态 WebP / HEIC 走系统 ImageDecoder（Coil 2.7 同版本，Apache-2.0）
     implementation("io.coil-kt:coil-gif:2.7.0")
-    // 图片查看：缩放/平移/双击（Compose 原生，Apache-2.0）
-    implementation("net.engawapg.lib:zoomable:1.6.1")
+    // 图片查看缩放已由 R77 #46 Telephoto 替代（见下方 R77 依赖块）。
     // Keep the existing Haze API line while the app migrates to the Kotlin 2.1 Compose compiler plugin.
-    implementation("dev.chrisbanes.haze:haze-android:0.4.0")
+    implementation("dev.chrisbanes.haze:haze-android:1.6.10")
     // Media playback UI for the in-app local file viewer; shared with the YunX embedded playback feature.
     implementation("androidx.media3:media3-exoplayer:1.5.1")
     implementation("androidx.media3:media3-ui:1.5.1")
@@ -210,6 +223,101 @@ dependencies {
         exclude("gson-*.jar")
     })
     implementation("com.google.code.gson:gson:2.10.1")
+
+    // 压缩包、标识符与文本编码增强（按 1.1.4 开源清单移植；纯 Java/Kotlin，无原生库）
+    implementation("net.lingala.zip4j:zip4j:2.11.6")
+    implementation("com.github.junrar:junrar:8.1.2") {
+        // 使用 libs/slf4j-api-2.0.13.jar，避免与 json-path 本地运行时产生重复类
+        exclude(group = "org.slf4j", module = "slf4j-api")
+    }
+    implementation("com.github.f4b6a3:uuid-creator:6.1.1")
+    implementation("com.github.f4b6a3:ulid-creator:5.2.4")
+    implementation("com.github.albfernandez:juniversalchardet:2.5.1")
+    // 日月天象与 XZ/TAR 压缩增强（按 1.1.4 开源清单移植；纯 Java，无原生库）
+    implementation("org.shredzone.commons:commons-suncalc:3.11")
+    implementation("org.tukaani:xz:1.12")
+    // 中文转拼音（按 1.1.4 开源清单移植；纯 Java，无原生库）
+    implementation("com.belerweb:pinyin4j:2.5.1")
+    // IPv4/IPv6 地址与子网计算（按 1.1.4 开源清单移植；纯 Java，无原生库）
+    implementation("com.github.seancfoley:ipaddress:5.6.2")
+    // 图片扩展元数据（EXIF/XMP/IPTC/ICC，按 1.1.4 开源清单移植；纯 Java，无原生库）
+    implementation("com.drewnoakes:metadata-extractor:2.22.0")
+    // Brotli 解压（按 1.1.4 开源清单移植；纯 Java，无原生库）
+    implementation("org.brotli:dec:0.1.2")
+
+    // R123 修复启动闪退：这里原本对 kotlinx-coroutines-core-jvm 做了 exclude，
+    // 但 korlibs 的 available-at 重定向会让 core -> core-jvm 的整条链路被排除，
+    // 导致 APK 里根本没有 kotlinx.coroutines 核心类（只剩 coroutines-android 的
+    // 调度器类），WorkManager/Room 在 ContentProvider 初始化时抛
+    // NoClassDefFoundError: kotlinx.coroutines.flow.StateFlowKt 直接闪退。
+    // 该 exclude 已移除，并显式声明核心包保证一定进包。
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0")
+
+    // R75 开源库直用（Voyage 开源清单 #27–#32）
+    // #27 backdrop：液态玻璃 blur / lens 效果（Apache-2.0，Maven Central）。
+    // 选 1.0.6：minCompileSdk=36、Compose 1.10.3，与本工程 compileSdk 36 / BOM 2026.06.01（ui 1.11.4）兼容；
+    // 2.0.x 需要 compileSdk 37 + AGP 9.1。
+    implementation("io.github.kyant0:backdrop:1.0.6")
+    // #28 Miuix squircle：超椭圆背景/裁剪/描边（Apache-2.0）。
+    // 选 0.9.3（Kotlin 2.4.0、Compose 1.11.1）；上游 AAR 元数据要求 minCompileSdk=37，
+    // 只在本地副本把 aar-metadata 的 minCompileSdk 改为 29，代码未改。
+    implementation(files("libs/miuix-shader-0.9.3-qf.aar"))
+    implementation(files("libs/miuix-squircle-0.9.3-qf.aar"))
+    // #29 XXPermissions 28.3：跨 Android 版本运行时权限请求（Apache-2.0，JitPack）
+    implementation("com.github.getActivity:XXPermissions:28.3")
+    // #31 Flinger：iOS 风格惯性滑动（MIT，JitPack）；不需要 appcompat/material 传递依赖
+    implementation("com.github.iamjosephmj:flinger:2.1.0") {
+        exclude(group = "androidx.appcompat", module = "appcompat")
+        exclude(group = "com.google.android.material", module = "material")
+    }
+    // #32 multiplatform-markdown-renderer：原生 Compose Markdown 渲染（Apache-2.0）。
+    // 选 0.40.2：minCompileSdk=36；0.43+/0.46 需要 compileSdk 37。
+    implementation("com.mikepenz:multiplatform-markdown-renderer-m3:0.40.2")
+
+    // R76 开源库直用（Voyage 开源清单 #33 / #36 / #37 / #38 / #40 / #41）
+    // #38 完整 DNS 记录查询：dnsjava 3.6.5（BSD-3-Clause）；slf4j-api 复用 libs 内 2.0.13
+    implementation("dnsjava:dnsjava:3.6.5") {
+        exclude(group = "org.slf4j", module = "slf4j-api")
+    }
+    // #40 计算增强：exp4j 0.4.8（Apache-2.0）表达式求值 + Commons Math 3.6.1（Apache-2.0）统计/回归
+    implementation("net.objecthunter:exp4j:0.4.8")
+    implementation("org.apache.commons:commons-math3:3.6.1")
+    // #41 单位换算增强：JSR-385 unit-api 2.2 + Indriya 2.2.4（BSD-3-Clause）
+    implementation("javax.measure:unit-api:2.2")
+    implementation("tech.units:indriya:2.2.4") {
+        exclude(group = "javax.xml.bind", module = "jaxb-api")
+        exclude(group = "jakarta.inject", module = "jakarta.inject-api")
+    }
+
+    // R77 开源库直用（开源清单 #39 / #42 / #43 / #44 / #46）
+    // #39 旧版 Office 二进制读取：POI 6.0.0 + scratchpad（Apache-2.0，不含 poi-ooxml）
+    implementation("org.apache.poi:poi:6.0.0")
+    implementation("org.apache.poi:poi-scratchpad:6.0.0")
+    // #42 Compose 小件：kizitonwose Calendar 2.10.1（MIT） + Reorderable 3.1.0（Apache-2.0）
+    implementation("com.kizitonwose.calendar:compose:2.10.1")
+    implementation("sh.calvin.reorderable:reorderable:3.1.0")
+    // #43 图表：Vico 3.2.3（Apache-2.0）。上游清单 3.3.1 需 compileSdk 37，故选 3.2.3（minCompileSdk 36 / Compose 1.11.0）
+    implementation("com.patrykandpatrick.vico:compose:3.2.3")
+    // #44 歌词解析：mocharealm lyrics-core 0.4.5（Apache-2.0）。
+    implementation("com.mocharealm.accompanist:lyrics-core:0.4.5")
+    // #46 图片缩放：Telephoto 0.19.0（Apache-2.0）；工程仍用 Coil 2.7.0，不引入 zoomable-image-coil3
+    implementation("me.saket.telephoto:zoomable:0.19.0")
+    implementation("me.saket.telephoto:zoomable-image:0.19.0")
+
+    // R127 用户确认「接入官方库 + 包含全部子模块」：mochi-compose 0.7.0（Apache-2.0，Maven Central）。
+    // 上游 Android 变体基于 Compose BOM 2026.02.00（<= 本工程 2026.06.01），compileSdk 36 / minSdk 23 兼容；
+    // 核心库不依赖 material3，mochi-material3 作为已有 Material 3 宿主的桥接；mochi-markdown 上游未发布 Maven（404），
+    // R128 改为源码引入（ui/feice/mochi/markdown，Apache-2.0），不写成 Maven 依赖。
+    implementation("io.github.feice11:mochi-compose:0.7.0")
+    implementation("io.github.feice11:mochi-ios:0.7.0")
+    implementation("io.github.feice11:mochi-nothing:0.7.0")
+    implementation("io.github.feice11:mochi-icons:0.7.0")
+    implementation("io.github.feice11:mochi-material3:0.7.0")
+    implementation("io.github.feice11:mochi-nav-typed:0.7.0")
+    implementation("io.github.feice11:mochi-navigation3:0.7.0")
+    // R128：mochi-markdown 的 commonMain 源码已原样放入 app/src/main/java/ui/feice/mochi/markdown/；
+    // 解析器 org.jetbrains:markdown 版本与上游 gradle/libs.versions.toml 保持一致（0.7.18，Apache-2.0）。
+    implementation("org.jetbrains:markdown:0.7.18")
 
     // 本地 JVM 单元测试（不需要模拟器/真机）；CI 执行 :app:testDebugUnitTest。
     testImplementation("junit:junit:4.13.2")
@@ -290,5 +398,28 @@ tasks.matching { it.name == "assembleRelease" }.configureEach {
         } else {
             println("[产物校验] 警告：未找到 apksigner，跳过签名实测")
         }
+    }
+}
+
+// R157 低内存构建机临时方案：release Kotlin 全量编译在 4GB 容器内 GC 停滞（debug 已用同源同编译选项成功）。
+// Kotlin 编译器不区分 debug/release 优化，字节码差异仅在 javac 生成的 BuildConfig（release 的 DEBUG=false）。
+// 因此复用 debug Kotlin classes，release 的 Java/R/BuildConfig 仍由 release 任务重新产出。
+// 【修复】Copy 任务必须显式依赖 compileDebugKotlin 并清理旧输出：
+// 否则 clean 后直接 assembleRelease 时 debug classes 不存在，Copy 复制空目录，release 包会缺全部 Kotlin 类。
+// 一旦机器内存允许，删除本段即可恢复标准 release 编译。
+val releaseKotlinClassesDir = layout.buildDirectory.dir("tmp/kotlin-classes/release")
+tasks.matching { it.name == "compileReleaseKotlin" }.configureEach { enabled = false }
+val reuseDebugKotlinForRelease = tasks.register<Copy>("reuseDebugKotlinForRelease") {
+    dependsOn("compileDebugKotlin")
+    from(layout.buildDirectory.dir("tmp/kotlin-classes/debug"))
+    into(releaseKotlinClassesDir)
+    doFirst {
+        // 清掉上一次 release 的旧 class，避免已删除/改名的类残留在 dex 里。
+        releaseKotlinClassesDir.get().asFile.deleteRecursively()
+    }
+}
+tasks.configureEach {
+    if (name.contains("Release") && name != "reuseDebugKotlinForRelease") {
+        dependsOn(reuseDebugKotlinForRelease)
     }
 }

@@ -29,11 +29,9 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Share
-import com.toolbox.allinone.ui.theme.QfFilterChip as FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
 import androidx.compose.runtime.Composable
@@ -49,7 +47,10 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.toolbox.allinone.ui.theme.NativeSurfaceCard
+import com.toolbox.allinone.texttools.BaseConverter
+import com.toolbox.allinone.texttools.PinyinConverter
+import com.toolbox.allinone.texttools.PinyinSeparator
+import com.toolbox.allinone.texttools.PinyinStyle
 import com.toolbox.allinone.ui.theme.QfSectionHeader
 import com.toolbox.allinone.ui.theme.QfTopAppBarBack
 import org.json.JSONArray
@@ -57,8 +58,14 @@ import org.json.JSONObject
 import org.json.JSONTokener
 import java.net.URLDecoder
 import java.net.URLEncoder
+import ui.feice.mochi.list.MochiListCard
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.basic.MochiTextField
 
-private val textToolModes = listOf("统计", "转换", "编码", "JSON", "正则")
+
+
+
+private val textToolModes = listOf("统计", "转换", "行处理", "编码", "JSON", "正则", "进制", "拼音")
 
 @Composable
 fun TextToolsScreen(navController: NavController) {
@@ -70,6 +77,19 @@ fun TextToolsScreen(navController: NavController) {
     var regexPattern by remember { mutableStateOf("") }
     var regexReplacement by remember { mutableStateOf("") }
     var regexError by remember { mutableStateOf<String?>(null) }
+    var lastSnapshot by remember { mutableStateOf<Pair<String, String>?>(null) }
+
+    fun applyOutput(value: String) {
+        lastSnapshot = text to output
+        output = value
+    }
+
+    fun undoLast() {
+        val snapshot = lastSnapshot ?: return
+        text = snapshot.first
+        output = snapshot.second
+        lastSnapshot = null
+    }
 
     fun copyResult() {
         if (output.isEmpty()) return
@@ -100,13 +120,13 @@ fun TextToolsScreen(navController: NavController) {
         QfTopAppBarBack(
             onBack = { navController.popBackStack() },
             title = "文字工具",
-            subtitle = "统计 · 转换 · 编码 · JSON · 正则",
+            subtitle = "统计 · 转换 · 行处理 · 编码 · JSON · 正则 · 拼音",
             actions = {
                 IconButton(onClick = { pasteFromClipboard() }) {
                     Icon(Icons.Default.ContentPaste, "粘贴")
                 }
                 if (text.isNotEmpty()) {
-                    IconButton(onClick = { text = ""; output = "" }) {
+                    IconButton(onClick = { text = ""; output = ""; lastSnapshot = null }) {
                         Icon(Icons.Default.DeleteSweep, "清空")
                     }
                 }
@@ -118,19 +138,18 @@ fun TextToolsScreen(navController: NavController) {
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item {
-                NativeSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                MochiListCard(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        OutlinedTextField(
+                        MochiTextField(
                             value = text,
                             onValueChange = {
                                 text = it
                                 regexError = null
                             },
                             modifier = Modifier.fillMaxWidth().heightIn(min = 132.dp),
-                            minLines = 5,
+                            placeholder = "粘贴或输入要处理的文字…",
+                            singleLine = false,
                             maxLines = 9,
-                            placeholder = { Text("粘贴或输入要处理的文字…") },
-                            label = { Text("输入") }
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
@@ -141,7 +160,7 @@ fun TextToolsScreen(navController: NavController) {
                             Spacer(Modifier.weight(1f))
                             TextButton(onClick = { pasteFromClipboard() }) { Text("粘贴") }
                             TextButton(
-                                onClick = { text = ""; output = ""; regexError = null },
+                                onClick = { text = ""; output = ""; regexError = null; lastSnapshot = null },
                                 enabled = text.isNotEmpty()
                             ) { Text("清空") }
                         }
@@ -154,10 +173,10 @@ fun TextToolsScreen(navController: NavController) {
                     horizontalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
                     textToolModes.forEachIndexed { index, label ->
-                        FilterChip(
+                        MochiChip(
+                            label = label,
                             selected = mode == index,
-                            onClick = { mode = index; output = ""; regexError = null },
-                            label = { Text(label) }
+                            onClick = { mode = index; output = ""; regexError = null; lastSnapshot = null },
                         )
                     }
                 }
@@ -168,18 +187,22 @@ fun TextToolsScreen(navController: NavController) {
                     subtitle = when (mode) {
                         0 -> "字符、字数、行数、字节、中文、数字、标点"
                         1 -> "大小写、去空行、合并空格、全角半角"
-                        2 -> "Base64、URL、Unicode、Hex、HTML 转义"
-                        3 -> "格式化、压缩、字符串转义"
-                        else -> "正则查找与替换，支持分组引用"
+                        2 -> "去重、空行清理、排序、倒序、行号"
+                        3 -> "Base64、URL、Unicode、Hex、HTML 转义"
+                        4 -> "格式化、压缩、字符串转义"
+                        5 -> "正则查找、替换、仅保留或删除匹配"
+                        6 -> "二/八/十/十六/32/36 进制互转，支持负数与大数"
+                        else -> "全拼、声调、首字母，支持分隔符与大写"
                     }
                 )
             }
             when (mode) {
                 0 -> item { StatsPanel(text) }
-                1 -> item { TransformPanel(text) { output = it } }
-                2 -> item { EncodingPanel(text) { output = it } }
-                3 -> item { JsonPanel(text) { output = it } }
-                else -> item {
+                1 -> item { TransformPanel(text) { applyOutput(it) } }
+                2 -> item { LinePanel(text) { applyOutput(it) } }
+                3 -> item { EncodingPanel(text) { applyOutput(it) } }
+                4 -> item { JsonPanel(text) { applyOutput(it) } }
+                5 -> item {
                     RegexPanel(
                         text = text,
                         pattern = regexPattern,
@@ -187,17 +210,22 @@ fun TextToolsScreen(navController: NavController) {
                         error = regexError,
                         onPatternChange = { regexPattern = it; regexError = null },
                         onReplacementChange = { regexReplacement = it; regexError = null },
-                        onOutput = { output = it },
+                        onOutput = { applyOutput(it) },
                         onError = { regexError = it }
                     )
                 }
+                6 -> item { BaseConvertPanel(text) { applyOutput(it) } }
+                else -> item { PinyinPanel(text) { applyOutput(it) } }
             }
             item {
-                NativeSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                MochiListCard(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("结果", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                             Spacer(Modifier.weight(1f))
+                            if (lastSnapshot != null) {
+                                TextButton(onClick = { undoLast() }) { Text("撤销") }
+                            }
                             TextButton(onClick = { copyResult() }, enabled = output.isNotEmpty()) {
                                 Icon(Icons.Default.ContentCopy, null, Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
@@ -220,6 +248,7 @@ fun TextToolsScreen(navController: NavController) {
                         }
                         TextButton(
                             onClick = {
+                                lastSnapshot = text to output
                                 text = output
                                 output = ""
                             },
@@ -250,13 +279,17 @@ private fun StatsPanel(text: String) {
         "字节" to bytes.toString(),
         "中文" to chinese.toString(),
         "数字" to digits.toString(),
-        "标点" to punctuation.toString()
+        "标点" to punctuation.toString(),
+        "空行" to text.lines().count { it.isBlank() }.toString(),
+        "非空行" to text.lines().count { it.isNotBlank() }.toString(),
+        "最长行" to (text.lines().maxOfOrNull { it.length } ?: 0).toString(),
+        "不重复行" to text.lines().filter { it.isNotBlank() }.distinct().size.toString()
     )
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items.chunked(4).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { (label, value) ->
-                    NativeSurfaceCard(modifier = Modifier.weight(1f)) {
+                    MochiListCard(modifier = Modifier.weight(1f)) {
                         Column(
                             modifier = Modifier.fillMaxWidth().padding(vertical = 11.dp, horizontal = 6.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
@@ -305,6 +338,29 @@ private fun ActionRow(actions: List<Pair<String, () -> String>>, onOutput: (Stri
 }
 
 @Composable
+private fun LinePanel(text: String, onOutput: (String) -> Unit) {
+    val lines = text.lines()
+    val nonEmpty = lines.filter { it.isNotBlank() }
+    val firstRow = listOf(
+        "去重（保序）" to { lines.distinct().joinToString("\n") },
+        "去重并去空行" to { nonEmpty.distinct().joinToString("\n") },
+        "删除空行" to { nonEmpty.joinToString("\n") },
+        "倒序行" to { lines.reversed().joinToString("\n") }
+    )
+    val secondRow = listOf(
+        "升序排序" to { lines.sorted().joinToString("\n") },
+        "降序排序" to { lines.sortedDescending().joinToString("\n") },
+        "去首尾空白" to { lines.joinToString("\n") { it.trim() } },
+        "添加行号" to { lines.mapIndexed { index, line -> "${index + 1}. $line" }.joinToString("\n") },
+        "移除行号" to { lines.joinToString("\n") { it.replace(Regex("^\\s*\\d+[.、):：\\-]\\s*"), "") } }
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        ActionRow(firstRow, onOutput)
+        ActionRow(secondRow, onOutput)
+    }
+}
+
+@Composable
 private fun EncodingPanel(text: String, onOutput: (String) -> Unit) {
     val firstRow = listOf(
         "Base64 编码" to { Base64.encodeToString(text.toByteArray(), Base64.NO_WRAP) },
@@ -338,6 +394,127 @@ private fun JsonPanel(text: String, onOutput: (String) -> Unit) {
 }
 
 @Composable
+private fun BaseConvertPanel(text: String, onOutput: (String) -> Unit) {
+    var fromBase by remember { mutableIntStateOf(10) }
+    var toBase by remember { mutableIntStateOf(16) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("输入进制", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            BaseConverter.presets.forEach { base ->
+                MochiChip(
+                    label = baseLabel(base),
+                    selected = fromBase == base,
+                    onClick = { fromBase = base },
+                )
+            }
+        }
+        Text("输出进制", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            BaseConverter.presets.forEach { base ->
+                MochiChip(
+                    label = baseLabel(base),
+                    selected = toBase == base,
+                    onClick = { toBase = base },
+                )
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            TextButton(onClick = { onOutput(BaseConverter.convert(text, fromBase, toBase)) }) { Text("转换") }
+            TextButton(onClick = { val old = fromBase; fromBase = toBase; toBase = old }) { Text("交换进制") }
+        }
+        Text(
+            "支持 0x / 0b / 0o / 0d 前缀（与输入进制匹配时自动忽略），输出字母统一大写。",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+private fun baseLabel(base: Int): String = when (base) {
+    2 -> "二进制"
+    8 -> "八进制"
+    10 -> "十进制"
+    16 -> "十六进制"
+    else -> "$base 进制"
+}
+
+@Composable
+private fun PinyinPanel(text: String, onOutput: (String) -> Unit) {
+    var styleIndex by remember { mutableIntStateOf(0) }
+    var separatorIndex by remember { mutableIntStateOf(0) }
+    var uppercase by remember { mutableStateOf(false) }
+    val styles = PinyinStyle.entries
+    val separators = PinyinSeparator.entries
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("输出样式", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                styles.forEachIndexed { index, style ->
+                    MochiChip(
+                        label = style.label,
+                        selected = styleIndex == index,
+                        onClick = { styleIndex = index },
+                    )
+                }
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("音节分隔", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                separators.forEachIndexed { index, separator ->
+                    MochiChip(
+                        label = separator.label,
+                        selected = separatorIndex == index,
+                        onClick = { separatorIndex = index },
+                    )
+                }
+                MochiChip(
+                    label = "大写",
+                    selected = uppercase,
+                    onClick = { uppercase = !uppercase },
+                )
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "多音字取常用首选读音，非中文字符与换行原样保留。",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(
+                onClick = {
+                    onOutput(
+                        PinyinConverter.convert(
+                            text = text,
+                            style = styles.getOrElse(styleIndex) { PinyinStyle.FULL },
+                            separator = separators.getOrElse(separatorIndex) { PinyinSeparator.NONE },
+                            uppercase = uppercase,
+                        )
+                    )
+                },
+                enabled = text.isNotBlank()
+            ) { Text("生成拼音") }
+        }
+    }
+}
+
+@Composable
 private fun RegexPanel(
     text: String,
     pattern: String,
@@ -349,22 +526,20 @@ private fun RegexPanel(
     onError: (String?) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(
+        MochiTextField(
             value = pattern,
             onValueChange = onPatternChange,
             modifier = Modifier.fillMaxWidth(),
+            placeholder = "例如 \\d+ 或 (\\w+)@(\\w+\\.\\w+)",
             singleLine = true,
-            label = { Text("正则表达式") },
-            placeholder = { Text("例如 \\d+ 或 (\\w+)@(\\w+\\.\\w+)") },
-            isError = error != null
+            error = if (error != null) "输入有误" else null,
         )
-        OutlinedTextField(
+        MochiTextField(
             value = replacement,
             onValueChange = onReplacementChange,
             modifier = Modifier.fillMaxWidth(),
+            placeholder = "用 \$1 引用第一个分组",
             singleLine = true,
-            label = { Text("替换为（可选）") },
-            placeholder = { Text("用 \$1 引用第一个分组") }
         )
         if (error != null) {
             Text(error, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
@@ -376,8 +551,12 @@ private fun RegexPanel(
                 if (regex == null) {
                     onError("正则写错了：${compiled.exceptionOrNull()?.message ?: "无法解析"}")
                 } else {
-                    val matches = regex.findAll(text).take(200).map { it.value }.toList()
-                    onOutput(if (matches.isEmpty()) "没有匹配" else matches.joinToString("\n"))
+                    val preview = regex.findAll(text).take(200).toList()
+                    val totalMatches = if (preview.size < 200) preview.size else regex.findAll(text).count()
+                    onOutput(
+                        if (preview.isEmpty()) "没有匹配"
+                        else "共 $totalMatches 处匹配：\n" + preview.joinToString("\n") { "位置 ${it.range.first + 1}: ${it.value}" }
+                    )
                 }
             }) { Text("查找全部") }
             TextButton(onClick = {
@@ -395,8 +574,35 @@ private fun RegexPanel(
                 }
             }) { Text("替换") }
             TextButton(onClick = {
-                onOutput(if (text.isEmpty()) "没有输入" else "共 ${text.length} 个字符，${text.lines().size} 行")
-            }) { Text("只看输入大小") }
+                val compiled = runCatching { Regex(pattern) }
+                val regex = compiled.getOrNull()
+                if (regex == null) {
+                    onError("正则写错了：${compiled.exceptionOrNull()?.message ?: "无法解析"}")
+                } else {
+                    val matchCount = regex.findAll(text).take(10001).count()
+                    val countLabel = if (matchCount > 10000) "超过 10000 处匹配" else "$matchCount 处匹配"
+                    onOutput(if (text.isEmpty()) "没有输入" else "共 ${text.length} 个字符，${text.lines().size} 行；$countLabel")
+                }
+            }) { Text("匹配统计") }
+            TextButton(onClick = {
+                val compiled = runCatching { Regex(pattern) }
+                val regex = compiled.getOrNull()
+                if (regex == null) {
+                    onError("正则写错了：${compiled.exceptionOrNull()?.message ?: "无法解析"}")
+                } else {
+                    val matches = regex.findAll(text).map { it.value }.toList()
+                    onOutput(if (matches.isEmpty()) "没有匹配" else matches.joinToString("\n"))
+                }
+            }) { Text("仅保留匹配") }
+            TextButton(onClick = {
+                val compiled = runCatching { Regex(pattern) }
+                val regex = compiled.getOrNull()
+                if (regex == null) {
+                    onError("正则写错了：${compiled.exceptionOrNull()?.message ?: "无法解析"}")
+                } else {
+                    onOutput(runCatching { regex.replace(text, "") }.getOrElse { "删除失败：${it.message ?: "请检查正则"}" })
+                }
+            }) { Text("删除匹配") }
         }
     }
 }
@@ -439,10 +645,11 @@ private fun hexEncode(input: String): String =
     input.toByteArray(Charsets.UTF_8).joinToString(" ") { "%02X".format(it.toInt() and 0xFF) }
 
 private fun hexDecode(input: String): String? = runCatching {
-    val bytes = input.trim().split(Regex("\\s+"))
-        .filter { it.isNotEmpty() }
-        .map { it.toInt(16).toByte() }
-        .toByteArray()
+    val cleaned = input.filterNot { it.isWhitespace() }
+    require(cleaned.isNotEmpty() && cleaned.length % 2 == 0 && cleaned.all { it.isDigit() || it.lowercaseChar() in 'a'..'f' })
+    val bytes = ByteArray(cleaned.length / 2) { index ->
+        cleaned.substring(index * 2, index * 2 + 2).toInt(16).toByte()
+    }
     String(bytes, Charsets.UTF_8)
 }.getOrNull()
 

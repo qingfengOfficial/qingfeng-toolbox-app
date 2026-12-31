@@ -126,6 +126,7 @@ object MusicOnlineQueueCoordinator {
                 val resolved = candidateSongs.map { song ->
                     async {
                         currentCoroutineContext().ensureActive()
+                        MusicApiClient.rememberOnlineSong(context, song)
                         val cached = MusicUrlCache.get(context, song.id, br, preferredSource)
                         val url = if (cached != null) {
                             MusicApiClient.UrlResolution(cached.url, cached.source, cached.quality)
@@ -152,6 +153,7 @@ object MusicOnlineQueueCoordinator {
                                     album = song.album,
                                     playbackSource = it.source,
                                     playbackQuality = it.quality,
+                                    onlineSongId = song.id,
                                 ),
                             )
                         }

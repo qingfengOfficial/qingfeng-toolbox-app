@@ -10,10 +10,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
+import ui.feice.mochi.basic.MochiTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -94,19 +94,17 @@ fun ReaderVisualRuleEditor(
         } else {
             selected.fields.forEach { field ->
                 val value = readField(parsed, selected.id, field.key)
-                OutlinedTextField(
+                MochiTextField(
                     value = value,
                     onValueChange = { next ->
                         val updated = runCatching { JSONObject(rawJson) }.getOrElse { JSONObject() }
                         writeField(updated, selected.id, field.key, next)
                         onRawJsonChange(updated.toString(2))
                     },
-                    label = { Text(field.title) },
-                    placeholder = { if (field.hint.isNotBlank()) Text(field.hint) },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
-                    minLines = if (field.key in setOf("loginUi", "header", "webJs", "content") || value.length > 80) 2 else 1,
+                    placeholder = field.title,
+                    singleLine = false,
                     maxLines = 4,
-                    shape = RoundedCornerShape(14.dp),
                 )
                 if (field.hint.isNotBlank()) Text(field.hint, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp))
             }

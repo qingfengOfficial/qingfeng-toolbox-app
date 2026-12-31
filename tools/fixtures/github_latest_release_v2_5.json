@@ -1,0 +1,24 @@
+{
+  "_source": "https://api.github.com/repos/qingfengOfficial/qingfeng-kit/releases/latest",
+  "_fetched_at": "2026-12-16 (Asia/Shanghai)",
+  "tag_name": "v2.5",
+  "name": "清风工具箱 v2.5：全屏看图器",
+  "html_url": "https://github.com/qingfengOfficial/qingfeng-kit/releases/tag/v2.5",
+  "assets": [
+    {
+      "name": "qingfeng-kit-v2.5-arm64-v8a.apk",
+      "size": 174094876,
+      "browser_download_url": "https://github.com/qingfengOfficial/qingfeng-kit/releases/download/v2.5/qingfeng-kit-v2.5-arm64-v8a.apk"
+    },
+    {
+      "name": "qingfeng-kit-v2.5-universal.apk",
+      "size": 236258532,
+      "browser_download_url": "https://github.com/qingfengOfficial/qingfeng-kit/releases/download/v2.5/qingfeng-kit-v2.5-universal.apk"
+    },
+    {
+      "name": "qingfeng-kit-v2.5-x86_64.apk",
+      "size": 181304054,
+      "browser_download_url": "https://github.com/qingfengOfficial/qingfeng-kit/releases/download/v2.5/qingfeng-kit-v2.5-x86_64.apk"
+    }
+  ]
+}

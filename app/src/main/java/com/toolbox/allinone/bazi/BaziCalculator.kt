@@ -3,6 +3,7 @@ package com.toolbox.allinone.bazi
 import android.content.Context
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import com.nlf.calendar.Solar
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -56,6 +57,24 @@ data class BaziLuckCycle(
     val annuals: List<BaziAnnual>,
 )
 
+data class BaziChenggu(
+    val gender: String,
+    val lunarYearGanZhi: String,
+    val lunarDateLabel: String,
+    val isLeapMonth: Boolean,
+    val lunarMonth: Int,
+    val lunarDay: Int,
+    val hourBranchName: String,
+    val yearQian: Int,
+    val monthQian: Int,
+    val dayQian: Int,
+    val hourQian: Int,
+    val totalQian: Int,
+    val weightLabel: String,
+    val malePoem: String,
+    val femalePoem: String,
+)
+
 data class BaziResult(
     val localDateTime: LocalDateTime,
     val trueSolarDateTime: LocalDateTime,
@@ -82,11 +101,12 @@ data class BaziResult(
     val luckStartAge: Int = 0,
     val luckStartMonths: Int = 0,
     val luckCycles: List<BaziLuckCycle> = emptyList(),
+    val chenggu: BaziChenggu? = null,
 )
 
 /**
  * 四柱排盘。节气时刻来自 assets/bazi/solar_terms.tsv（1900–2100，12 个“节”），
- * 古籍数据来自 Voyage APK 的 assets/bazi/classics.json（公开古籍 + MIT/WTFPL 数据表）。
+ * 古籍数据来自 公开古籍数据资源（公开古籍 + MIT/WTFPL 数据表）。
  *
  * 计算口径：
  * - 年柱以立春为界；月柱以十二节为界；日柱以当地民用日 00:00 为界；
@@ -234,6 +254,38 @@ class BaziEngine private constructor(
             )
         }
 
+        val chenggu = runCatching {
+            val lunar = Solar.fromYmdHms(
+                trueSolar.year, trueSolar.monthValue, trueSolar.dayOfMonth,
+                trueSolar.hour, trueSolar.minute, trueSolar.second,
+            ).lunar
+            val cg = classics.getAsJsonObject("chenggu") ?: return@runCatching null
+            val lunarMonth = abs(lunar.month)
+            val lunarDay = lunar.day
+            val yearQian = cg.getAsJsonArray("year").get(floorMod(lunar.year - 4, 60)).asInt
+            val monthQian = cg.getAsJsonArray("month").get((lunarMonth - 1).coerceIn(0, 11)).asInt
+            val dayQian = cg.getAsJsonArray("day").get((lunarDay - 1).coerceIn(0, 29)).asInt
+            val hourQian = cg.getAsJsonArray("hour").get(hourBranch.coerceIn(0, 11)).asInt
+            val totalQian = yearQian + monthQian + dayQian + hourQian
+            BaziChenggu(
+                gender = gender,
+                lunarYearGanZhi = lunar.yearInGanZhi,
+                lunarDateLabel = "${lunar.yearInGanZhi}年${lunar.monthInChinese}月${lunar.dayInChinese}",
+                isLeapMonth = lunar.month < 0,
+                lunarMonth = lunarMonth,
+                lunarDay = lunarDay,
+                hourBranchName = ZHI[hourBranch.coerceIn(0, 11)],
+                yearQian = yearQian,
+                monthQian = monthQian,
+                dayQian = dayQian,
+                hourQian = hourQian,
+                totalQian = totalQian,
+                weightLabel = qianLabel(totalQian),
+                malePoem = cg.getAsJsonObject("male")?.get(totalQian.toString())?.asString.orEmpty(),
+                femalePoem = cg.getAsJsonObject("female")?.get(totalQian.toString())?.asString.orEmpty(),
+            )
+        }.getOrNull()
+
         return BaziResult(
             localDateTime = local,
             trueSolarDateTime = trueSolar,
@@ -265,6 +317,7 @@ class BaziEngine private constructor(
             luckStartAge = luckStartAge,
             luckStartMonths = luckStartMonths,
             luckCycles = luckCycles,
+            chenggu = chenggu,
         )
     }
 
@@ -303,6 +356,16 @@ class BaziEngine private constructor(
     private fun floorModLong(value: Long, modulus: Int): Int {
         val m = modulus.toLong()
         return (((value % m) + m) % m).toInt()
+    }
+
+    private fun qianLabel(qian: Int): String {
+        val liang = qian / 10
+        val remainder = qian % 10
+        return when {
+            liang <= 0 -> "${remainder}钱"
+            remainder == 0 -> "${liang}两"
+            else -> "${liang}两${remainder}钱"
+        }
     }
 
     fun elementName(index: Int): String = ELEMENTS.getOrElse(index) { "—" }

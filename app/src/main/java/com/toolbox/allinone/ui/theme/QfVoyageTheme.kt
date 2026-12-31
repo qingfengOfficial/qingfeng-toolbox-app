@@ -14,7 +14,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
 /**
- * 全局 Voyage 纸感主题。
+ * 全局 暖纸主题主题。
  *
  * 音乐模块先落地了米纸 + 陶土红，这一份把同一套颜色提升为全局主题选项：
  * 浅色是暖米纸与纸卡，深色是深咖啡与焦糖；主色固定陶土红，不跟随自定义取色。

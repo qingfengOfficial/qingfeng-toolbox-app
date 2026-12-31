@@ -28,15 +28,11 @@ import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.CircularProgressIndicator
-import com.toolbox.allinone.ui.theme.QfFilterChip as FilterChip
+import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -58,6 +54,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.toolbox.allinone.ui.theme.QfTopAppBarBack
+import com.toolbox.allinone.ui.theme.QfSkeletonList
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.toolbox.allinone.data.db.AppDatabase
 import com.toolbox.allinone.lifetools.LifeToolCatalog
@@ -67,11 +64,15 @@ import com.toolbox.allinone.media.VideoCenterStore
 import com.toolbox.allinone.reader.ReaderLibraryRepository
 import com.toolbox.allinone.ui.QfRoutes
 import com.toolbox.allinone.ui.Screen
-import com.toolbox.allinone.ui.theme.NativeSurfaceCard
 import com.toolbox.allinone.ui.theme.QfEmptyState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.basic.MochiTextField
+import ui.feice.mochi.list.MochiListCard
+import ui.feice.mochi.list.MochiListRow
+import ui.feice.mochi.material3.MochiMaterialTheme
 
 private data class GlobalSearchResult(
     val id: String,
@@ -184,6 +185,8 @@ fun GlobalSearchScreen(navController: NavController, initialQuery: String = "") 
             .toList()
     }
 
+    // R133：全局搜索接入组件库主题桥，搜索框、分类芯片与结果行统一改用组件库。
+    MochiMaterialTheme(useMochiControls = true) {
     Scaffold(
         topBar = {
             QfTopAppBarBack(
@@ -195,14 +198,14 @@ fun GlobalSearchScreen(navController: NavController, initialQuery: String = "") 
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
-            OutlinedTextField(
+            MochiTextField(
                 value = query,
                 onValueChange = { query = it },
                 modifier = Modifier.fillMaxWidth(),
+                placeholder = "搜索名称、作者、内容或关键词",
                 singleLine = true,
-                shape = RoundedCornerShape(20.dp),
-                leadingIcon = { Icon(Icons.Default.Search, null) },
-                placeholder = { Text("搜索名称、作者、内容或关键词") },
+                clearButton = true,
+                leading = { Icon(Icons.Default.Search, null, modifier = Modifier.size(20.dp)) },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = {
                     if (query.isNotBlank()) {
@@ -210,14 +213,15 @@ fun GlobalSearchScreen(navController: NavController, initialQuery: String = "") 
                         history = loadSearchHistory(context)
                     }
                 }),
-                trailingIcon = {
-                    if (query.isNotBlank()) IconButton(onClick = { query = "" }) { Icon(Icons.Default.Close, "清除搜索") }
-                },
             )
             Spacer(Modifier.height(10.dp))
             androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(end = 4.dp)) {
                 items(searchGroups) { group ->
-                    FilterChip(selected = selectedGroup == group, onClick = { selectedGroup = group }, label = { Text(group) })
+                    MochiChip(
+                        label = group,
+                        selected = selectedGroup == group,
+                        onClick = { selectedGroup = group },
+                    )
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -231,10 +235,9 @@ fun GlobalSearchScreen(navController: NavController, initialQuery: String = "") 
                 Text(loadError.orEmpty(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 6.dp))
             }
             when {
-                loading -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    CircularProgressIndicator()
-                    Spacer(Modifier.height(12.dp))
-                    Text("正在整理本地内容…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                loading -> Column(Modifier.fillMaxWidth().padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("正在整理本地内容…", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    QfSkeletonList(count = 5, rows = 2)
                 }
                 normalizedQuery.isBlank() -> SearchStartPanel(
                     history = history,
@@ -255,9 +258,11 @@ fun GlobalSearchScreen(navController: NavController, initialQuery: String = "") 
                 )
                 else -> LazyColumn(contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     items(filtered, key = { it.id }, contentType = { it.group }) { result ->
-                        NativeSurfaceCard(Modifier.fillMaxWidth()) {
-                            ListItem(
-                                leadingContent = {
+                        MochiListCard(modifier = Modifier.fillMaxWidth()) {
+                            MochiListRow(
+                                title = result.title,
+                                subtitle = result.detail.ifBlank { result.group },
+                                leading = {
                                     Surface(shape = RoundedCornerShape(13.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
                                         Icon(
                                             imageVector = when (result.group) {
@@ -274,26 +279,21 @@ fun GlobalSearchScreen(navController: NavController, initialQuery: String = "") 
                                         )
                                     }
                                 },
-                                headlineContent = { Text(result.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold) },
-                                supportingContent = {
-                                    Text(result.detail.ifBlank { result.group }, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
+                                chevron = true,
+                                onClick = {
+                                    if (normalizedQuery.isNotBlank()) {
+                                        pushSearchHistory(context, normalizedQuery)
+                                        history = loadSearchHistory(context)
+                                    }
+                                    navController.navigate(result.route) { launchSingleTop = true }
                                 },
-                                trailingContent = {
-                                    AssistChip(onClick = {
-                                        if (normalizedQuery.isNotBlank()) {
-                                            pushSearchHistory(context, normalizedQuery)
-                                            history = loadSearchHistory(context)
-                                        }
-                                        navController.navigate(result.route) { launchSingleTop = true }
-                                    }, label = { Text("打开") })
-                                },
-                                modifier = Modifier.fillMaxWidth(),
                             )
                         }
                     }
                 }
             }
         }
+    }
     }
 }
 
@@ -316,7 +316,7 @@ private fun SearchStartPanel(
     ) {
         if (history.isNotEmpty()) {
             item {
-                NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                MochiListCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("最近搜索", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
@@ -325,7 +325,11 @@ private fun SearchStartPanel(
                         }
                         androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                             items(history) { term ->
-                                AssistChip(onClick = { onHistoryClick(term) }, label = { Text(term) })
+                                MochiChip(
+                                    label = term,
+                                    selected = false,
+                                    onClick = { onHistoryClick(term) },
+                                )
                             }
                         }
                     }
@@ -333,24 +337,26 @@ private fun SearchStartPanel(
             }
         }
         item {
-            NativeSurfaceCard(Modifier.fillMaxWidth()) {
+            MochiListCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("常用入口", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         searchQuickEntries.take(3).forEach { quick ->
-                            AssistChip(
+                            MochiChip(
+                                label = quick.label,
+                                selected = false,
                                 onClick = { onQuick(quick.route) },
-                                label = { Text(quick.label, maxLines = 1) },
-                                leadingIcon = { Icon(quick.icon, null, Modifier.size(16.dp)) }
+                                leadingIcon = { Icon(quick.icon, null, Modifier.size(16.dp)) },
                             )
                         }
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         searchQuickEntries.drop(3).forEach { quick ->
-                            AssistChip(
+                            MochiChip(
+                                label = quick.label,
+                                selected = false,
                                 onClick = { onQuick(quick.route) },
-                                label = { Text(quick.label, maxLines = 1) },
-                                leadingIcon = { Icon(quick.icon, null, Modifier.size(16.dp)) }
+                                leadingIcon = { Icon(quick.icon, null, Modifier.size(16.dp)) },
                             )
                         }
                     }
@@ -358,7 +364,7 @@ private fun SearchStartPanel(
             }
         }
         item {
-            NativeSurfaceCard(Modifier.fillMaxWidth()) {
+            MochiListCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("本机索引 $total 项", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     Text(

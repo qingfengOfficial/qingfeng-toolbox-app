@@ -3,6 +3,9 @@ package com.toolbox.allinone.media
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
+import java.security.MessageDigest
+import java.util.TreeMap
+import java.util.UUID
 import java.net.URL
 import java.net.URLEncoder
 import java.util.Base64
@@ -271,14 +274,17 @@ object LxMusicResolver {
 
     /**
      * QQ 官方取链：GetVkeyServer 拿真实播放地址（purl）。
-     * 实测 GetCdnDispatch.keepalivefile 是保活测试文件（与歌曲无关，所有歌返回同一 C400004TsFuW2mZbRR，
-     * 且返回 {} 不可播）——已弃用。GetVkeyServer 返回真实 filename+purl；
-     * 若 VIP 受限（result=104003）返回 null，由上层回退其它音源。
+     * 已登录 QQ 音乐账号时携带 Cookie + 真实 uin 并声明 filename，会员曲目按账号权益返回 purl；
+     * 账号链路失败（或未登录）自动回退游客请求。游客/VIP 受限（result=104003）返回 null，由上层回退其它音源。
      */
-    suspend fun qqPlayUrl(songmid: String, quality: String = "128k"): String? =
+    suspend fun qqPlayUrl(songmid: String, quality: String = "128k", accountCookie: String? = null): String? =
         withContext(Dispatchers.IO) {
-            runCatching {
+            suspend fun request(cookie: String?, withFilename: Boolean): String? = runCatching {
                 val guid = java.util.UUID.randomUUID().toString().replace("-", "").take(32)
+                val cookieUin = cookie?.let { raw ->
+                    Regex("(?:^|;\\s*)(?:uin|wxuin)=([^;]+)", RegexOption.IGNORE_CASE)
+                        .find(raw)?.groupValues?.getOrNull(1)
+                }?.filter(Char::isDigit)?.takeIf { it.isNotBlank() }
                 val req = JSONObject().apply {
                     put("req", JSONObject().apply {
                         put("module", "vkey.GetVkeyServer")
@@ -287,9 +293,18 @@ object LxMusicResolver {
                             put("guid", guid)
                             put("songmid", JSONArray().put(songmid))
                             put("songtype", JSONArray().put(0))
-                            put("uin", "0")
+                            put("uin", cookieUin ?: "0")
                             put("loginflag", 1)
                             put("platform", "20")
+                            if (withFilename) {
+                                val prefix = when {
+                                    quality.equals("flac", ignoreCase = true) -> "F000"
+                                    quality.equals("320k", ignoreCase = true) -> "M800"
+                                    else -> "M500"
+                                }
+                                val suffix = if (prefix == "F000") "flac" else "mp3"
+                                put("filename", JSONArray().put("$prefix$songmid$songmid.$suffix"))
+                            }
                         })
                     })
                 }
@@ -300,6 +315,7 @@ object LxMusicResolver {
                 conn.readTimeout = 9_000
                 conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13)")
                 conn.setRequestProperty("Referer", "https://y.qq.com/")
+                if (!cookie.isNullOrBlank()) conn.setRequestProperty("Cookie", cookie)
                 val text = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
                 // keep-alive 复用，不 disconnect
                 val data = JSONObject(text).optJSONObject("req")?.optJSONObject("data")
@@ -310,6 +326,12 @@ object LxMusicResolver {
                 // sip 末尾已带 /，purl 是相对路径（如 C400xxx.m4a?vkey=...）
                 sip.trimEnd('/') + "/" + purl
             }.getOrNull()
+
+            val cookie = accountCookie?.trim()?.takeIf { it.isNotBlank() }
+            if (cookie != null) {
+                request(cookie, withFilename = true)?.let { return@withContext it }
+            }
+            request(null, withFilename = false)
         }
 
     /**
@@ -349,6 +371,14 @@ object LxMusicResolver {
 
 
     private suspend fun searchKugou(keywords: String, limit: Int): List<LxSearchItem> =
+        withContext(Dispatchers.IO) {
+            val primary = runCatching { searchKugouLegacy(keywords, limit) }.getOrDefault(emptyList())
+            if (primary.isNotEmpty()) return@withContext primary
+            // 旧 song_search_v2 失效/被限流时走 complexsearch.kugou.com 备用通道（带签名，实测匿名可用）。
+            runCatching { searchKugouComplex(keywords, limit) }.getOrDefault(emptyList())
+        }
+
+    private suspend fun searchKugouLegacy(keywords: String, limit: Int): List<LxSearchItem> =
         withContext(Dispatchers.IO) {
             runCatching {
                 val url = "https://songsearch.kugou.com/song_search_v2?keyword=" +
@@ -393,6 +423,87 @@ object LxMusicResolver {
         }
 
     /**
+     * 酷狗 complexsearch 备用通道（v2/search/song，移动端 UA + x-router 头）。
+     * 签名：MD5(secret + 按 key 升序拼接 k=v + secret)，实测匿名返回 data.lists 与旧接口同构字段。
+     */
+    private suspend fun searchKugouComplex(keywords: String, limit: Int): List<LxSearchItem> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val safeLimit = limit.coerceIn(1, 50)
+                val now = System.currentTimeMillis().toString()
+                val params = TreeMap<String, String>()
+                params["appid"] = "1014"
+                params["clientver"] = "2000"
+                params["clienttime"] = now
+                params["mid"] = UUID.randomUUID().toString().replace("-", "").uppercase()
+                params["uuid"] = UUID.randomUUID().toString().replace("-", "").uppercase()
+                params["dfid"] = "-"
+                params["keyword"] = keywords
+                params["page"] = "1"
+                params["pagesize"] = safeLimit.toString()
+                params["srcappid"] = "2919"
+                params["bitrate"] = "0"
+                params["isfuzzy"] = "0"
+                params["inputtype"] = "0"
+                params["platform"] = "WebFilter"
+                params["userid"] = "0"
+                params["iscorrection"] = "1"
+                params["privilege_filter"] = "0"
+                params["filter"] = "10"
+                params["token"] = ""
+                params["album_id"] = "0"
+                params["album_audio_id"] = "0"
+                params["hash"] = ""
+                params["req_time"] = now
+                val raw = KUGOU_WEB_SALT + params.entries.joinToString("") { "${it.key}=${it.value}" } + KUGOU_WEB_SALT
+                params["signature"] = md5Hex(raw)
+                val query = params.entries.joinToString("&") {
+                    URLEncoder.encode(it.key, "UTF-8") + "=" + URLEncoder.encode(it.value, "UTF-8")
+                }
+                val conn = URL("https://complexsearch.kugou.com/v2/search/song?$query").openConnection() as HttpURLConnection
+                conn.connectTimeout = 7_000
+                conn.readTimeout = 9_000
+                conn.setRequestProperty("User-Agent", "Android14-1070-11070-201-0-SearchSong-wifi")
+                conn.setRequestProperty("x-router", "complexsearch.kugou.com")
+                conn.setRequestProperty("Referer", "https://m.kugou.com/")
+                val text = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                val json = JSONObject(text)
+                if (json.optInt("error_code", -1) != 0) return@runCatching emptyList()
+                val lists = json.optJSONObject("data")?.optJSONArray("lists") ?: return@runCatching emptyList()
+                (0 until lists.length()).mapNotNull { i ->
+                    val s = lists.optJSONObject(i) ?: return@mapNotNull null
+                    val image = s.optString("Image").takeIf { it.isNotBlank() }
+                        ?.replace("{size}", "400")
+                        ?.let { if (it.startsWith("http://")) "https://" + it.removePrefix("http://") else it }
+                        .orEmpty()
+                    LxSearchItem(
+                        title = s.optString("SongName"),
+                        artist = s.optString("SingerName").ifBlank {
+                            s.optJSONArray("Singers")?.let { arr ->
+                                (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.optString("name") }
+                                    .filter { it.isNotBlank() }.joinToString("/")
+                            }.orEmpty()
+                        },
+                        album = s.optString("AlbumName"),
+                        hash = s.optString("FileHash").ifBlank { s.optString("HQFileHash") },
+                        songmid = s.optString("Audioid").takeIf { it.isNotBlank() },
+                        durationMs = (s.optDouble("Duration", 0.0) * 1000).toLong(),
+                        coverUrl = image,
+                        platform = "kg",
+                        albumId = s.optString("AlbumID"),
+                        sourceSongId = s.optString("Audioid"),
+                        qualityTypes = listOf(
+                            LxQualityVariant("128k", s.optString("FileSize"), s.optString("FileHash")),
+                            LxQualityVariant("320k", s.optString("HQFileSize"), s.optString("HQFileHash")),
+                            LxQualityVariant("flac", s.optString("SQFileSize"), s.optString("SQFileHash")),
+                            LxQualityVariant("flac24bit", s.optString("ResFileSize"), s.optString("ResFileHash")),
+                        ).filter { it.hash.isNotBlank() || (it.size.isNotBlank() && it.size != "0") },
+                    )
+                }
+            }.getOrDefault(emptyList())
+        }
+
+    /**
      * 酷我搜索（借鉴 MobiMusic search.kuwo.cn/r.s，实测可用，含音质/大小字段）。
      */
     /**
@@ -416,8 +527,14 @@ object LxMusicResolver {
                     val m = Regex("""(?m)^$name=(.*)$""").find(text) ?: return ""
                     return m.groupValues[1].trim().removePrefix("\"").removeSuffix("\"")
                 }
-                // 一个歌曲块从 AACxx_PID 开始（酷我 musicId；无 MUSIC_ID 字段）
-                val ids = Regex("""(?m)^AAC\d+_PID=(\d+)""").findAll(text).toList().map { it.groupValues[1] }
+                // 一个歌曲块从 AACxx_PID 开始（酷我转码文件 id）；但歌词/详情等新接口要的是
+                // MUSICRID=MUSIC_<baseId>（音乐本体 id）。2026-12 实测 AAC_PID 传给新版
+                // openapi getlyric 返回空 lrclist，MUSICRID 能拿到完整逐行歌词，且
+                // antiserver 用 baseId 仍返回真实 mp3（Range 206），所以统一以 MUSICRID 为准。
+                val blockIds = Regex("""(?m)^AAC\d+_PID=(\d+)""").findAll(text).toList().map { it.groupValues[1] }
+                val baseIds = Regex("""(?m)^MUSICRID=MUSIC_(\d+)""").findAll(text).toList().map { it.groupValues[1] }
+                val alignedBase = baseIds.takeIf { it.size == blockIds.size }
+                val ids = blockIds.indices.map { i -> alignedBase?.getOrNull(i) ?: blockIds[i] }
                 if (ids.isEmpty()) return@runCatching emptyList()
                 val artists = Regex("""(?m)^AARTIST=(.*)$""").findAll(text).toList()
                 val names = Regex("""(?m)^SONGNAME=(.*)$""").findAll(text).toList()
@@ -452,13 +569,19 @@ object LxMusicResolver {
      */
     suspend fun discoverQq(limit: Int = 20): List<LxSearchItem> = discoverQqToplist(26, limit)
 
-    /** QQ 官方榜单：26 热歌、27 新歌、62 飙升、52 原创；offset 对应 song_begin。 */
+    /**
+     * QQ 官方榜单：26 热歌、27 新歌、62 飙升、52 原创。
+     * 优先走 musicu `musicToplist.ToplistInfoServer/GetDetail`（匿名实测可用，songInfoList 字段完整，
+     * 支持 offset/num），失败或为空时回退旧 `fcg_v8_toplist_cp.fcg`，避免单接口抖动导致榜单空白。
+     */
     suspend fun discoverQqToplist(topId: Int, limit: Int = 30, offset: Int = 0): List<LxSearchItem> =
         withContext(Dispatchers.IO) {
+            val safeTopId = topId.takeIf { it in setOf(26, 27, 62, 52, 4) } ?: 26
+            val safeLimit = limit.coerceIn(1, 100)
+            val safeOffset = offset.coerceAtLeast(0)
+            val fresh = runCatching { discoverQqToplistV2(safeTopId, safeLimit, safeOffset) }.getOrDefault(emptyList())
+            if (fresh.isNotEmpty()) return@withContext fresh
             runCatching {
-                val safeTopId = topId.takeIf { it in setOf(26, 27, 62, 52, 4) } ?: 26
-                val safeLimit = limit.coerceIn(1, 100)
-                val safeOffset = offset.coerceAtLeast(0)
                 val url = "https://c.y.qq.com/v8/fcg-bin/fcg_v8_toplist_cp.fcg?format=json&topid=$safeTopId&type=top&song_begin=$safeOffset&song_num=$safeLimit"
                 val conn = URL(url).openConnection() as HttpURLConnection
                 conn.connectTimeout = 7_000
@@ -480,7 +603,7 @@ object LxMusicResolver {
                         songmid = mid.takeIf { it.isNotBlank() },
                         durationMs = s.optLong("interval") * 1000L,
                         coverUrl = s.optString("albummid").takeIf { it.isNotBlank() }
-                            ?.let { "https://y.gtimg.cn/music/photo_new/T002R300x300M000${it}.jpg" } ?: "",
+                            ?.let { qqCover(it) } ?: "",
                         platform = "tx",
                         albumId = s.optString("albumid"),
                         strMediaMid = s.optString("strMediaMid"),
@@ -490,6 +613,18 @@ object LxMusicResolver {
                 }
             }.getOrDefault(emptyList())
         }
+
+    /** QQ 榜单新版：musicToplist.ToplistInfoServer/GetDetail（songInfoList 与 CgiGetTrackInfo 同构）。 */
+    private fun discoverQqToplistV2(topId: Int, limit: Int, offset: Int): List<LxSearchItem> {
+        val param = JSONObject().apply {
+            put("topId", topId)
+            put("offset", offset)
+            put("num", limit)
+        }
+        val r0 = qqMusicuReq0("musicToplist.ToplistInfoServer", "GetDetail", param) ?: return emptyList()
+        val list = r0.optJSONObject("data")?.optJSONArray("songInfoList") ?: return emptyList()
+        return (0 until list.length()).mapNotNull { i -> parseQqSongInfo(list.optJSONObject(i)) }
+    }
     /**
      * 获取指定平台的分类榜单。QQ 使用官方榜单 ID；酷狗/酷我优先走榜单接口，
      * 接口不可用时回退到平台自己的分类搜索，避免把其他平台的歌曲伪装成本平台榜单。
@@ -512,6 +647,7 @@ object LxMusicResolver {
         val fetchLimit = (safeOffset + safeLimit).coerceAtMost(100)
         return when (platformKey.lowercase()) {
             "qq", "tx" -> discoverQqToplist(when (category) { 2 -> 27; 4 -> 62; 5 -> 52; else -> 26 }, safeLimit, safeOffset)
+                .ifEmpty { searchQq(keyword, fetchLimit).drop(safeOffset) }
             "kuwo", "kw" -> discoverKuwoRanking(category, safeLimit, safeOffset)
                 .ifEmpty { searchKuwo(keyword, fetchLimit).drop(safeOffset) }
             "kugou", "kg" -> discoverKugouRanking(category, safeLimit, safeOffset)
@@ -525,28 +661,39 @@ object LxMusicResolver {
         runCatching {
             val safeLimit = limit.coerceIn(1, 100)
             val safeOffset = offset.coerceAtLeast(0)
-            val bangId = when (category) { 2 -> 17; 4 -> 16; 5 -> 284; else -> 93 }
-            val page = safeOffset / safeLimit + 1
+            // 2026-12 实测旧 www.kuwo.cn/api/www/bang 接口缺少有效 CSRF 返回
+            // "The request is illegal!"；移动端 kbangserver 的榜单接口仍稳定可用。
+            // id：16 热歌榜、17 新歌榜、93 飙升榜、284 热评榜（原创榜缺失时用热评榜兜底）。
+            val bangId = when (category) { 2 -> 17; 4 -> 93; 5 -> 284; else -> 16 }
+            val page = safeOffset / safeLimit
             val pageOffset = safeOffset % safeLimit
-            val url = "https://www.kuwo.cn/api/www/bang/bang/musicList?bangId=$bangId&pn=$page&rn=$safeLimit"
+            val url = "http://kbangserver.kuwo.cn/ksong.s?from=pc&fmt=json&pn=$page&rn=$safeLimit" +
+                "&type=bang&data=content&id=$bangId&show_copyright_off=0&pcmp4=1&vipver=1"
             val conn = URL(url).openConnection() as HttpURLConnection
             conn.connectTimeout = 6_000
             conn.readTimeout = 8_000
             conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13)")
-            conn.setRequestProperty("Referer", "https://www.kuwo.cn/")
             val root = JSONObject(conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
-            val list = root.optJSONObject("data")?.optJSONArray("musicList") ?: return@runCatching emptyList()
+            val list = root.optJSONArray("musiclist") ?: return@runCatching emptyList()
             val end = minOf(pageOffset + safeLimit, list.length())
             if (pageOffset >= end) emptyList()
             else (pageOffset until end).mapNotNull { i ->
                 val o = list.optJSONObject(i) ?: return@mapNotNull null
-                val id = o.optString("rid").ifBlank { o.optString("musicrid") }.removePrefix("MUSIC_")
-                val title = o.optString("name").ifBlank { o.optString("songName") }
+                val id = o.optString("id").ifBlank { o.optString("rid") }.removePrefix("MUSIC_")
+                val title = o.optString("name").ifBlank { o.optString("songname") }
                 if (id.isBlank() || title.isBlank()) return@mapNotNull null
-                LxSearchItem(title = title, artist = o.optString("artist").ifBlank { o.optString("artistName") },
-                    album = o.optString("album").ifBlank { o.optString("albumName") }, hash = id,
-                    durationMs = o.optLong("duration") * 1000L,
-                    coverUrl = o.optString("pic").ifBlank { o.optString("pic120") }.replace("http://", "https://"), platform = "kw")
+                val durationSeconds = o.optString("duration").toLongOrNull() ?: o.optLong("duration")
+                LxSearchItem(
+                    title = title,
+                    artist = o.optString("artist").ifBlank { o.optString("artistname") },
+                    album = o.optString("album"),
+                    hash = id,
+                    songmid = o.optString("songmid").takeIf { it.isNotBlank() },
+                    durationMs = (durationSeconds * 1000L).coerceAtLeast(0L),
+                    coverUrl = o.optString("pic").ifBlank { o.optString("albumcover") }.replace("http://", "https://"),
+                    platform = "kw",
+                    sourceSongId = id,
+                )
             }
         }.getOrDefault(emptyList())
     }
@@ -556,9 +703,10 @@ object LxMusicResolver {
             val safeLimit = limit.coerceIn(1, 100)
             val safeOffset = offset.coerceAtLeast(0)
             val rankId = when (category) { 2 -> 23784; 4 -> 6666; 5 -> 24971; else -> 8888 }
+            // mobilecdn 的 HTTPS 入口会直接断连，HTTP 入口（清单允许明文）返回正常 JSON。
             val page = safeOffset / safeLimit + 1
             val pageOffset = safeOffset % safeLimit
-            val url = "https://mobilecdn.kugou.com/api/v3/rank/song?rankid=$rankId&page=$page&pagesize=$safeLimit"
+            val url = "http://mobilecdn.kugou.com/api/v3/rank/song?rankid=$rankId&page=$page&pagesize=$safeLimit"
             val conn = URL(url).openConnection() as HttpURLConnection
             conn.connectTimeout = 6_000
             conn.readTimeout = 8_000
@@ -573,8 +721,9 @@ object LxMusicResolver {
                 val filename = o.optString("filename").ifBlank { o.optString("songname") }
                 if (hash.isBlank() || filename.isBlank()) return@mapNotNull null
                 val split = filename.split(" - ", limit = 2)
-                LxSearchItem(title = split.lastOrNull().orEmpty().ifBlank { filename },
-                    artist = o.optString("singername").ifBlank { split.firstOrNull().orEmpty() },
+                val artist = o.optString("singername").ifBlank { split.firstOrNull().orEmpty() }
+                val title = split.lastOrNull().orEmpty().ifBlank { filename }
+                LxSearchItem(title = title, artist = artist,
                     album = o.optString("album_name"), hash = hash, durationMs = o.optLong("duration") * 1000L,
                     coverUrl = o.optString("imgurl").replace("{size}", "400").replace("http://", "https://"), platform = "kg")
             }
@@ -582,10 +731,62 @@ object LxMusicResolver {
     }
 
     /**
-     * QQ 热搜词：smartbox_new 接口返回联想词（实测可用）。
+     * QQ 热搜词：
+     * ① musicu `tencent_musicsoso_hotkey.HotkeyService/GetHotkeyForQQMusicMobile`（2026-12 实测可用，
+     *    返回当前热搜词/活动，比旧接口更新）；
+     * ② 旧 gethotkey 接口；
+     * ③ smartbox 联想词兜底。
      */
     suspend fun hotKeywordsQq(limit: Int = 8): List<String> =
         withContext(Dispatchers.IO) {
+            val mobile = runCatching {
+                val req = JSONObject().apply {
+                    put("comm", JSONObject().apply {
+                        put("ct", 24); put("cv", 0); put("format", "json")
+                        put("inCharset", "utf-8"); put("outCharset", "utf-8")
+                        put("notice", 0); put("platform", "yqq.json")
+                        put("needNewCode", 1); put("uin", "0")
+                    })
+                    put("req_1", JSONObject().apply {
+                        put("module", "tencent_musicsoso_hotkey.HotkeyService")
+                        put("method", "GetHotkeyForQQMusicMobile")
+                        put("param", JSONObject().apply { put("hotkey_type", 0); put("query_type", 0) })
+                    })
+                }
+                val conn = URL("https://u.y.qq.com/cgi-bin/musicu.fcg").openConnection() as HttpURLConnection
+                conn.requestMethod = "POST"
+                conn.doOutput = true
+                conn.connectTimeout = 7_000
+                conn.readTimeout = 9_000
+                conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13)")
+                conn.setRequestProperty("Referer", "https://y.qq.com/")
+                conn.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                conn.outputStream.use { it.write(req.toString().toByteArray(Charsets.UTF_8)) }
+                val text = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                val arr = JSONObject(text).optJSONObject("req_1")?.optJSONObject("data")
+                    ?.optJSONArray("vec_hotkey") ?: return@runCatching emptyList()
+                (0 until arr.length()).mapNotNull { i ->
+                    val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                    o.optString("query").trim().ifBlank { o.optString("title").trim() }
+                        .takeIf { it.isNotBlank() }
+                }.distinct().take(limit)
+            }.getOrDefault(emptyList())
+            if (mobile.isNotEmpty()) return@withContext mobile
+            val hot = runCatching {
+                val url = "https://c.y.qq.com/splcloud/fcgi-bin/gethotkey.fcg?format=json"
+                val conn = URL(url).openConnection() as HttpURLConnection
+                conn.connectTimeout = 7_000
+                conn.readTimeout = 9_000
+                conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13)")
+                conn.setRequestProperty("Referer", "https://y.qq.com/")
+                val text = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                val arr = JSONObject(text).optJSONObject("data")?.optJSONArray("hotkey")
+                    ?: return@runCatching emptyList()
+                (0 until arr.length()).mapNotNull { i ->
+                    arr.optJSONObject(i)?.optString("k")?.trim()?.takeIf { it.isNotBlank() }
+                }.take(limit)
+            }.getOrDefault(emptyList())
+            if (hot.isNotEmpty()) return@withContext hot
             runCatching {
                 val url = "https://c.y.qq.com/splcloud/fcgi-bin/smartbox_new.fcg?format=json&key=%E7%83%AD%E6%AD%8C"
                 val conn = URL(url).openConnection() as HttpURLConnection
@@ -593,8 +794,8 @@ object LxMusicResolver {
                 conn.readTimeout = 9_000
                 conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13)")
                 val text = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-                val data = JSONObject(text).optJSONObject("data") ?: return@runCatching emptyList()
-                val song = data.optJSONObject("song")?.optJSONArray("itemlist") ?: return@runCatching emptyList()
+                val song = JSONObject(text).optJSONObject("data")?.optJSONObject("song")?.optJSONArray("itemlist")
+                    ?: return@runCatching emptyList()
                 (0 until song.length()).mapNotNull { i ->
                     song.optJSONObject(i)?.optString("name")?.takeIf { it.isNotBlank() }
                 }.take(limit)
@@ -637,21 +838,64 @@ object LxMusicResolver {
         searchByPlatform("kuwo", "热歌", limit)
 
     /**
-     * 酷我歌词：songinfoandlrc 接口（含歌词）。
+     * 酷我歌词（2026-12 实测）：
+     * - 主通道：官网 H5 正在用的 `www.kuwo.cn/openapi/v1/www/lyric/getlyric?musicId=<MUSICRID>`，
+     *   返回 data.lrclist=[{time:"秒.毫秒", lineLyric:"..."}]，需转成 LRC 文本；
+     * - 旧通道 `m.kuwo.cn/newh5/singles/songinfoandlrc` 已 301 失效，仅作兼容兜底；
+     * - 注意 musicId 要传 MUSICRID 的数字部分，传 AAC_PID 会返回空 lrclist。
      */
     suspend fun kuwoLyric(musicId: String): String? = withContext(Dispatchers.IO) {
+        val rawId = musicId.trim().removePrefix("MUSIC_").removePrefix("MP3_")
+        if (rawId.isBlank() || !rawId.all(Char::isDigit)) return@withContext null
         runCatching {
-            val url = "https://m.kuwo.cn/newh5/singles/songinfoandlrc?musicId=$musicId"
+            val url = "https://www.kuwo.cn/openapi/v1/www/lyric/getlyric?musicId=$rawId"
             val conn = URL(url).openConnection() as HttpURLConnection
             conn.connectTimeout = 7_000
             conn.readTimeout = 9_000
+            conn.setRequestProperty(
+                "User-Agent",
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+            )
+            conn.setRequestProperty("Referer", "https://www.kuwo.cn/")
+            val text = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val root = JSONObject(text)
+            val data = root.optJSONObject("data")
+            kuwoLrcFromAny(data ?: root)
+        }.getOrNull() ?: runCatching {
+            // 旧接口兜底：即使主通道异常，保留一条兼容路径（部分老 id 仍可能有响应）。
+            val url = "https://m.kuwo.cn/newh5/singles/songinfoandlrc?musicId=$rawId"
+            val conn = URL(url).openConnection() as HttpURLConnection
+            conn.connectTimeout = 5_000
+            conn.readTimeout = 6_000
             conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13)")
             val text = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            val obj = JSONObject(text)
-            val lrc = obj.optString("lrclist").takeIf { it.isNotBlank() }
-                ?: obj.optString("lrc").takeIf { it.isNotBlank() }
-            if (lrc != null && lrc.isNotBlank()) lrc else null
+            val root = JSONObject(text)
+            kuwoLrcFromAny(root.optJSONObject("data") ?: root)
         }.getOrNull()
+    }
+
+    /** 兼容酷我多种歌词结构：lrclist 数组（{time,lineLyric}）或 lrc 字符串。 */
+    private fun kuwoLrcFromAny(obj: JSONObject): String? {
+        val lrcList = obj.optJSONArray("lrclist")
+        if (lrcList != null && lrcList.length() > 0) {
+            val sb = StringBuilder()
+            for (i in 0 until lrcList.length()) {
+                val line = lrcList.optJSONObject(i) ?: continue
+                val lyric = line.optString("lineLyric").ifBlank { line.optString("line") }
+                if (lyric.isBlank()) continue
+                val sec = line.optString("time").toDoubleOrNull() ?: line.optDouble("time", -1.0)
+                if (sec < 0) { sb.append(lyric).append('\n'); continue }
+                val totalCs = (sec * 100.0 + 0.5).toLong()
+                val min = totalCs / 6000
+                val s = (totalCs % 6000) / 100
+                val cs = totalCs % 100
+                sb.append(String.format("[%02d:%02d.%02d]%s\n", min, s, cs, lyric))
+            }
+            val out = sb.toString().trim()
+            if (out.isNotBlank()) return out
+        }
+        val plain = obj.optString("lrc").ifBlank { obj.optString("lyric") }
+        return plain.takeIf { it.isNotBlank() }
     }
 
     /** 网易云搜索：供 LX wy/netease 源提供与脚本 sourceId 对齐的原生歌曲 ID。 */
@@ -674,8 +918,8 @@ object LxMusicResolver {
         }
 
     /**
-     * 咪咕搜索：Voyage 在线音乐同源曲库接口（微信小程序通道 search_all.do）。
-     * Voyage 的咪咕取链在 libvoyagemusic.so + 授权票据内完成，公开 HTTP 的
+     * 咪咕搜索：暖纸 在线音乐同源曲库接口（微信小程序通道 search_all.do）。
+     * 暖纸 的咪咕取链在 libvoyagemusic.so + 授权票据内完成，公开 HTTP 的
      * listen-url 目前返回 201007/870001，不能在本项目直接复刻；这里只把咪咕
      * 作为“搜索/目录”平台接入，播放由 MusicPlaybackResolver 用同曲跨平台匹配兜底，
      * 实际音源会在播放器 source 标注，不伪装成咪咕直链。
@@ -702,30 +946,65 @@ object LxMusicResolver {
 
     private suspend fun searchMiguPage(keywords: String, page: Int, pageSize: Int): List<LxSearchItem> =
         withContext(Dispatchers.IO) {
+            val primary = runCatching {
+                requestMiguSearchPage(
+                    baseUrl = "https://c.musicapp.migu.cn/v1.0/content/search_all.do",
+                    keywords = keywords,
+                    page = page,
+                    pageSize = pageSize,
+                    appStyle = false,
+                )
+            }.getOrDefault(emptyList())
+            if (primary.isNotEmpty()) return@withContext primary
+            // 备用通道：旧版 MIGUM2.0 域名 + 客户端式 UA/channel/uid（实测匿名返回与小程序通道同构）。
             runCatching {
+                requestMiguSearchPage(
+                    baseUrl = "https://app.c.nf.migu.cn/MIGUM2.0/v1.0/content/search_all.do",
+                    keywords = keywords,
+                    page = page,
+                    pageSize = pageSize,
+                    appStyle = true,
+                )
+            }.getOrDefault(emptyList())
+        }
+
+    private fun requestMiguSearchPage(
+        baseUrl: String,
+        keywords: String,
+        page: Int,
+        pageSize: Int,
+        appStyle: Boolean,
+    ): List<LxSearchItem> {
                 val switch = URLEncoder.encode(
                     """{"song":1,"album":0,"singer":0,"tagSong":1,"mvSong":0,"bestShow":1}""",
                     "UTF-8",
                 )
-                val url = "https://c.musicapp.migu.cn/v1.0/content/search_all.do" +
+                var url = baseUrl +
                     "?text=" + URLEncoder.encode(keywords, "UTF-8") +
                     "&pageNo=$page&pageSize=" + pageSize.coerceIn(1, 20) +
                     "&isCopyright=1&sort=1&searchSwitch=" + switch
+                if (appStyle) url += "&channel=0146921&uid=794762570"
                 val conn = URL(url).openConnection() as HttpURLConnection
                 conn.connectTimeout = 7_000
                 conn.readTimeout = 9_000
-                conn.setRequestProperty(
-                    "User-Agent",
-                    "Mozilla/5.0 (iPhone; CPU iPhone OS 15_6_1 like Mac OS X) AppleWebKit/605.1.15 " +
-                        "(KHTML, like Gecko) Mobile/15E148 MicroMessenger/8.0.31(0x18001f2f) NetType/WIFI Language/zh_CN",
-                )
-                conn.setRequestProperty("Referer", "https://servicewechat.com/")
-                conn.setRequestProperty("channel", "0140210")
+                if (appStyle) {
+                    conn.setRequestProperty("User-Agent", "A_music_3.6.1")
+                    conn.setRequestProperty("Referer", "https://music.migu.cn/")
+                    conn.setRequestProperty("channel", "0146921")
+                } else {
+                    conn.setRequestProperty(
+                        "User-Agent",
+                        "Mozilla/5.0 (iPhone; CPU iPhone OS 15_6_1 like Mac OS X) AppleWebKit/605.1.15 " +
+                            "(KHTML, like Gecko) Mobile/15E148 MicroMessenger/8.0.31(0x18001f2f) NetType/WIFI Language/zh_CN",
+                    )
+                    conn.setRequestProperty("Referer", "https://servicewechat.com/")
+                    conn.setRequestProperty("channel", "0140210")
+                }
                 conn.setRequestProperty("Accept", "application/json")
                 val text = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
                 val result = JSONObject(text).optJSONObject("songResultData")
-                    ?.optJSONArray("result") ?: return@runCatching emptyList()
-                (0 until result.length()).mapNotNull { i ->
+                    ?.optJSONArray("result") ?: return emptyList()
+                return (0 until result.length()).mapNotNull { i ->
                     val s = result.optJSONObject(i) ?: return@mapNotNull null
                     val copyrightId = s.optString("copyrightId").takeIf { it.isNotBlank() } ?: return@mapNotNull null
                     val singers = s.optJSONArray("singers")?.let { arr ->
@@ -767,13 +1046,12 @@ object LxMusicResolver {
                         qualityTypes = quality,
                     )
                 }
-            }.getOrDefault(emptyList())
-        }
+    }
 
     private suspend fun searchQq(keywords: String, limit: Int): List<LxSearchItem> =
         withContext(Dispatchers.IO) {
-            runCatching {
-                // musicu.fcg 搜索：返回完整歌曲信息（含 interval 时长），替换 smartbox（无时长）
+            val direct = runCatching {
+                // musicu.fcg 搜索：返回完整歌曲信息（含 interval 时长）
                 val req = JSONObject().apply {
                     put("req", JSONObject().apply {
                         put("module", "music.search.SearchCgiService")
@@ -834,18 +1112,133 @@ object LxMusicResolver {
                     )
                 }
             }.getOrDefault(emptyList())
+            // 匿名环境实测 musicu 搜索接口常被风控返回 2001/空列表（QQ 返回 code 0 但 sum=0）。
+            // ① 先用 shc.y.qq.com 搜索通道（2026-12 实测匿名可用，1 页可取 20~30 条真实 QQ 歌曲，
+            //    带 songmid/songid/albummid/大小/时长，可翻页找更多）；
+            // ② 仍为空再退回 smartbox_new 联想接口（约 4 条），保证选择 QQ 时始终是 QQ 真实结果。
+            if (direct.isNotEmpty()) return@withContext direct
+            val shc = runCatching { searchQqShc(keywords, limit) }.getOrDefault(emptyList())
+            if (shc.isNotEmpty()) shc else searchQqSmartbox(keywords, limit)
+        }
+
+    /**
+     * QQ 搜索匿名备用通道：shc.y.qq.com/soso/fcgi-bin/search_for_qq_cp（PC 搜索旧通道）。
+     * 实测 anonymous 可用，返回 data.song.list（含 songmid、songid、albummid、size128/320/flac、interval），
+     * 与 musicu 搜索字段不同但足以驱动 QQ 原生取链和 QQ 歌词接口。
+     */
+    private suspend fun searchQqShc(keywords: String, limit: Int): List<LxSearchItem> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val pageSize = limit.coerceIn(1, 50)
+                val url = "https://shc.y.qq.com/soso/fcgi-bin/search_for_qq_cp?format=json&w=" +
+                    URLEncoder.encode(keywords, "UTF-8") + "&p=1&n=$pageSize&cr=1&new_json=1"
+                val conn = URL(url).openConnection() as HttpURLConnection
+                conn.connectTimeout = 7_000
+                conn.readTimeout = 9_000
+                conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13)")
+                conn.setRequestProperty("Referer", "https://y.qq.com/")
+                val text = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                val songs = JSONObject(text).optJSONObject("data")
+                    ?.optJSONObject("song")?.optJSONArray("list")
+                    ?: return@runCatching emptyList()
+                (0 until songs.length()).mapNotNull { i ->
+                    val s = songs.optJSONObject(i) ?: return@mapNotNull null
+                    val mid = s.optString("songmid").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                    val albumMid = s.optString("albummid")
+                    fun sizeOf(field: String): String =
+                        s.optString(field).takeIf { it.isNotBlank() && it != "0" && it != "null" }.orEmpty()
+                    val qualityVariants = listOf(
+                        "128k" to sizeOf("size128"),
+                        "320k" to sizeOf("size320"),
+                        "flac" to sizeOf("sizeflac"),
+                    ).mapNotNull { (type, size) ->
+                        size.takeIf { it.isNotBlank() }?.let { LxQualityVariant(type, it) }
+                    }
+                    LxSearchItem(
+                        title = s.optString("songname"),
+                        artist = s.optJSONArray("singer")?.let { arr ->
+                            (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.optString("name") }
+                                .filter { it.isNotBlank() }.joinToString("/")
+                        }.orEmpty(),
+                        album = s.optString("albumname"),
+                        songmid = mid,
+                        durationMs = s.optLong("interval") * 1000L,
+                        coverUrl = albumMid.takeIf { it.isNotBlank() }
+                            ?.let { "https://y.gtimg.cn/music/photo_new/T002R300x300M000${it}.jpg" }.orEmpty(),
+                        platform = "tx",
+                        albumId = s.optString("albumid"),
+                        albumMid = albumMid,
+                        sourceSongId = s.optString("songid").takeIf { it.isNotBlank() } ?: mid,
+                        qualityTypes = qualityVariants,
+                    )
+                }
+            }.getOrDefault(emptyList())
+        }
+
+    /** QQ 搜索匿名兜底：smartbox_new 联想接口，返回真实 QQ songmid（最多约 4 条）。 */
+    private suspend fun searchQqSmartbox(keywords: String, limit: Int): List<LxSearchItem> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val url = "https://c.y.qq.com/splcloud/fcgi-bin/smartbox_new.fcg?format=json&key=" +
+                    URLEncoder.encode(keywords, "UTF-8")
+                val conn = URL(url).openConnection() as HttpURLConnection
+                conn.connectTimeout = 7_000
+                conn.readTimeout = 9_000
+                conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13)")
+                conn.setRequestProperty("Referer", "https://y.qq.com/")
+                val text = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                val list = JSONObject(text).optJSONObject("data")
+                    ?.optJSONObject("song")?.optJSONArray("itemlist")
+                    ?: return@runCatching emptyList()
+                val basic = (0 until minOf(list.length(), limit)).mapNotNull { i ->
+                    val o = list.optJSONObject(i) ?: return@mapNotNull null
+                    val mid = o.optString("mid").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                    val title = o.optString("name").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                    LxSearchItem(
+                        title = title,
+                        artist = o.optString("singer"),
+                        album = "",
+                        songmid = mid,
+                        durationMs = 0L,
+                        coverUrl = "",
+                        platform = "tx",
+                        sourceSongId = o.optString("id").ifBlank { mid },
+                    )
+                }
+                // smartbox 只有歌名/歌手/songmid；用 CgiGetTrackInfo 补齐专辑、时长、封面与音质大小。
+                basic.map { item ->
+                    val mid = item.songmid.orEmpty()
+                    if (mid.isBlank()) item
+                    else withTimeoutOrNull(3_500) { qqTrackInfo(mid) } ?: item
+                }
+            }.getOrDefault(emptyList())
         }
 
     /**
      * 按平台查结构化歌词（LX 歌曲补歌词用）：
+     * - 酷我 MUSICRID → 官网 openapi getlyric 转 LRC（修复旧接口 301 失效）
      * - 酷狗 hash → krcs 两步（search 拿 accesskey → download 拿 KRC，失败再拿 Base64 LRC）
      * - QQ songmid → musicu.fcg `GetPlayLyricInfo` 拿 QRC（失败再走旧 LRC 接口）
      *
+     * 先按 platform 分派，避免酷我条目同时带 hash/songmid 时被误送进酷狗/QQ 歌词通道。
      * QRC/KRC 都保留原始密文，交给 LyricCodec/parseAny 解码；这里只负责网络与字段。
      */
     suspend fun lyricDetailed(item: LxSearchItem): MusicLyricPayload? = withContext(Dispatchers.IO) {
         runCatching {
+            val rawPlatform = item.platform.substringBefore('/').lowercase()
             when {
+                rawPlatform == "kw" || rawPlatform == "kuwo" -> {
+                    val kwId = item.songmid?.takeIf { it.isNotBlank() }
+                        ?: item.sourceSongId.takeIf { it.isNotBlank() }
+                        ?: item.hash.orEmpty()
+                    kuwoLyric(kwId)?.takeIf { it.isNotBlank() }?.let { MusicLyricPayload(lrc = it) }
+                }
+                rawPlatform == "tx" || rawPlatform == "qq" -> {
+                    if (!item.songmid.isNullOrBlank()) lyricQqDetailed(item) else null
+                }
+                rawPlatform == "kg" || rawPlatform == "kugou" -> {
+                    if (!item.hash.isNullOrBlank()) lyricKugouDetailed(item.hash) else null
+                }
                 !item.hash.isNullOrBlank() -> lyricKugouDetailed(item.hash)
                 !item.songmid.isNullOrBlank() -> lyricQqDetailed(item)
                 else -> null
@@ -1010,5 +1403,235 @@ object LxMusicResolver {
             val lrc = JSONObject(text).optString("lyric")
             lrc.takeIf { it.isNotBlank() }?.let { MusicLyricPayload(lrc = it) }
         }.getOrNull()
+    }
+
+    // ==================== QQ 公开 musicu 模块（2026-12-29 实测匿名可用） ====================
+
+    data class QqSinger(
+        val id: Long,
+        val mid: String,
+        val name: String,
+        val coverUrl: String = "",
+        val area: String = "",
+    )
+
+    data class QqAlbum(
+        val id: Long,
+        val mid: String,
+        val name: String,
+        val singerName: String = "",
+        val publishDate: String = "",
+        val totalNum: Int = 0,
+        val albumType: String = "",
+        val coverUrl: String = "",
+    )
+
+    private const val KUGOU_WEB_SALT = "NVPh5oo715z5DIWAeQlhMDsWXXQV4hwt"
+
+    private fun md5Hex(text: String): String {
+        val digest = MessageDigest.getInstance("MD5").digest(text.toByteArray(Charsets.UTF_8))
+        return digest.joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
+    }
+
+    private fun qqCover(albumMid: String, size: Int = 300): String =
+        if (albumMid.isBlank()) "" else "https://y.gtimg.cn/music/photo_new/T002R${size}x${size}M000${albumMid}.jpg"
+
+    private fun qqSingerCover(singerMid: String, size: Int = 500): String =
+        if (singerMid.isBlank()) "" else "https://y.gtimg.cn/music/photo_new/T001R${size}x${size}M000${singerMid}.jpg"
+
+    /** QQ musicu.fcg 通用 POST；仅当 req_0.code==0 时返回 req_0。 */
+    private fun qqMusicuReq0(module: String, method: String, param: JSONObject): JSONObject? = runCatching {
+        val body = JSONObject().apply {
+            put("comm", JSONObject().apply {
+                put("ct", 24)
+                put("cv", 0)
+                put("format", "json")
+                put("uin", 0)
+            })
+            put("req_0", JSONObject().apply {
+                put("module", module)
+                put("method", method)
+                put("param", param)
+            })
+        }
+        val conn = URL("https://u.y.qq.com/cgi-bin/musicu.fcg?format=json").openConnection() as HttpURLConnection
+        conn.requestMethod = "POST"
+        conn.connectTimeout = 7_000
+        conn.readTimeout = 9_000
+        conn.doOutput = true
+        conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13)")
+        conn.setRequestProperty("Referer", "https://y.qq.com/")
+        conn.setRequestProperty("Content-Type", "application/json")
+        conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+        val text = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val r0 = JSONObject(text).optJSONObject("req_0") ?: return@runCatching null
+        r0.takeIf { it.optInt("code", -1) == 0 }
+    }.getOrNull()
+
+    /** 解析 QQ songInfo / track 对象（CgiGetTrackInfo、榜单、歌手歌曲、专辑歌曲字段同构）。 */
+    private fun parseQqSongInfo(track: JSONObject?): LxSearchItem? {
+        if (track == null) return null
+        val mid = track.optString("mid").takeIf { it.isNotBlank() } ?: return null
+        val albumObj = track.optJSONObject("album")
+        val albumMid = albumObj?.optString("mid").orEmpty()
+        val fileObj = track.optJSONObject("file")
+        fun sizeOf(field: String): String =
+            fileObj?.optLong(field, 0L)?.takeIf { it > 0L }?.toString().orEmpty()
+        val quality = listOf(
+            "128k" to sizeOf("size_128mp3"),
+            "320k" to sizeOf("size_320mp3"),
+            "flac" to sizeOf("size_flac"),
+            "flac24bit" to sizeOf("size_hires"),
+        ).mapNotNull { (type, size) ->
+            size.takeIf { it.isNotBlank() }?.let { LxQualityVariant(type, it) }
+        }
+        return LxSearchItem(
+            title = track.optString("name").ifBlank { track.optString("title") },
+            artist = track.optJSONArray("singer")?.let { arr ->
+                (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.optString("name") }
+                    .filter { it.isNotBlank() }.joinToString("/")
+            }.orEmpty(),
+            album = albumObj?.optString("name").orEmpty(),
+            songmid = mid,
+            durationMs = track.optLong("interval", 0L) * 1000L,
+            coverUrl = qqCover(albumMid),
+            platform = "tx",
+            albumId = albumObj?.optString("id").orEmpty(),
+            strMediaMid = fileObj?.optString("media_mid").orEmpty(),
+            albumMid = albumMid,
+            sourceSongId = track.optString("id").takeIf { it.isNotBlank() && it != "0" } ?: mid,
+            qualityTypes = quality,
+        )
+    }
+
+    private fun parseQqSongList(array: JSONArray?): List<LxSearchItem> {
+        if (array == null) return emptyList()
+        return (0 until array.length()).mapNotNull { i ->
+            val o = array.optJSONObject(i) ?: return@mapNotNull null
+            parseQqSongInfo(o.optJSONObject("songInfo") ?: o)
+        }
+    }
+
+    /** QQ 单曲详情：music.trackInfo.UniformRuleCtrl/CgiGetTrackInfo（types=0，单 mid 生效）。 */
+    suspend fun qqTrackInfo(songmid: String): LxSearchItem? = withContext(Dispatchers.IO) {
+        if (songmid.isBlank()) return@withContext null
+        val param = JSONObject().apply {
+            put("mids", JSONArray().put(songmid))
+            put("types", JSONArray().put(0))
+        }
+        val r0 = qqMusicuReq0("music.trackInfo.UniformRuleCtrl", "CgiGetTrackInfo", param) ?: return@withContext null
+        val tracks = r0.optJSONObject("data")?.optJSONArray("tracks") ?: return@withContext null
+        (0 until tracks.length()).firstNotNullOfOrNull { parseQqSongInfo(tracks.optJSONObject(it)) }
+    }
+
+    /** QQ 歌手列表：music.musichallSinger.SingerList/GetSingerListIndex（匿名可用，带 singer_id/singer_mid/封面）。 */
+    suspend fun qqSingerList(
+        page: Int = 1,
+        limit: Int = 50,
+        area: Int = -100,
+        sex: Int = -100,
+        genre: Int = -100,
+        index: Int = -100,
+    ): List<QqSinger> = withContext(Dispatchers.IO) {
+        val param = JSONObject().apply {
+            put("area", area)
+            put("sex", sex)
+            put("genre", genre)
+            put("index", index)
+            put("page", page.coerceAtLeast(1))
+            put("num", limit.coerceIn(1, 100))
+        }
+        val r0 = qqMusicuReq0("music.musichallSinger.SingerList", "GetSingerListIndex", param) ?: return@withContext emptyList()
+        val list = r0.optJSONObject("data")?.optJSONArray("singerlist") ?: return@withContext emptyList()
+        (0 until list.length()).mapNotNull { i ->
+            val s = list.optJSONObject(i) ?: return@mapNotNull null
+            val mid = s.optString("singer_mid").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val id = s.optLong("singer_id", 0L).takeIf { it > 0L } ?: return@mapNotNull null
+            val pic = s.optString("singer_pic").takeIf { it.isNotBlank() }
+                ?.let { if (it.startsWith("http://")) "https://" + it.removePrefix("http://") else it }
+                ?: qqSingerCover(mid)
+            QqSinger(
+                id = id,
+                mid = mid,
+                name = s.optString("singer_name"),
+                coverUrl = pic,
+                area = s.optString("country"),
+            )
+        }.take(limit.coerceIn(1, 100))
+    }
+
+    /** QQ 歌手歌曲：musichall.song_list_server/GetSingerSongList（匿名可用，songList[].songInfo）。 */
+    suspend fun qqSingerSongs(singerMid: String, limit: Int = 100): List<LxSearchItem> = withContext(Dispatchers.IO) {
+        if (singerMid.isBlank()) return@withContext emptyList()
+        val out = ArrayList<LxSearchItem>()
+        val safeLimit = limit.coerceIn(1, 100)
+        var begin = 0
+        while (out.size < safeLimit) {
+            val pageSize = minOf(50, safeLimit - out.size)
+            val param = JSONObject().apply {
+                put("singerMid", singerMid)
+                put("begin", begin)
+                put("num", pageSize)
+            }
+            val r0 = qqMusicuReq0("musichall.song_list_server", "GetSingerSongList", param) ?: break
+            val list = r0.optJSONObject("data")?.optJSONArray("songList") ?: break
+            val batch = parseQqSongList(list)
+            if (batch.isEmpty()) break
+            out.addAll(batch)
+            if (list.length() < pageSize) break
+            begin += list.length()
+        }
+        out.distinctBy { it.songmid ?: "${it.title}|${it.artist}" }.take(safeLimit)
+    }
+
+    /** QQ 歌手专辑：music.musichallAlbum.AlbumListServer/GetAlbumList（匿名可用）。 */
+    suspend fun qqSingerAlbums(singerMid: String, limit: Int = 50): List<QqAlbum> = withContext(Dispatchers.IO) {
+        if (singerMid.isBlank()) return@withContext emptyList()
+        val param = JSONObject().apply {
+            put("singerMid", singerMid)
+            put("begin", 0)
+            put("num", limit.coerceIn(1, 100))
+        }
+        val r0 = qqMusicuReq0("music.musichallAlbum.AlbumListServer", "GetAlbumList", param) ?: return@withContext emptyList()
+        val list = r0.optJSONObject("data")?.optJSONArray("albumList") ?: return@withContext emptyList()
+        (0 until list.length()).mapNotNull { i ->
+            val a = list.optJSONObject(i) ?: return@mapNotNull null
+            val mid = a.optString("albumMid").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val id = a.optLong("albumID", 0L).takeIf { it > 0L } ?: return@mapNotNull null
+            QqAlbum(
+                id = id,
+                mid = mid,
+                name = a.optString("albumName"),
+                singerName = a.optString("singerName"),
+                publishDate = a.optString("publishDate"),
+                totalNum = a.optInt("totalNum", 0),
+                albumType = a.optString("albumType"),
+                coverUrl = qqCover(mid),
+            )
+        }
+    }
+
+    /** QQ 专辑歌曲：music.musichallAlbum.AlbumSongList/GetAlbumSongList（匿名可用）。 */
+    suspend fun qqAlbumSongs(albumMid: String, limit: Int = 100): List<LxSearchItem> = withContext(Dispatchers.IO) {
+        if (albumMid.isBlank()) return@withContext emptyList()
+        val out = ArrayList<LxSearchItem>()
+        val safeLimit = limit.coerceIn(1, 200)
+        var begin = 0
+        while (out.size < safeLimit) {
+            val pageSize = minOf(100, safeLimit - out.size)
+            val param = JSONObject().apply {
+                put("albumMid", albumMid)
+                put("begin", begin)
+                put("num", pageSize)
+            }
+            val r0 = qqMusicuReq0("music.musichallAlbum.AlbumSongList", "GetAlbumSongList", param) ?: break
+            val list = r0.optJSONObject("data")?.optJSONArray("songList") ?: break
+            val batch = parseQqSongList(list)
+            if (batch.isEmpty()) break
+            out.addAll(batch)
+            if (list.length() < pageSize) break
+            begin += list.length()
+        }
+        out.distinctBy { it.songmid ?: "${it.title}|${it.artist}" }.take(safeLimit)
     }
 }

@@ -28,11 +28,8 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.AssistChip
-import com.toolbox.allinone.ui.theme.QfFilterChip as FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,18 +49,22 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.toolbox.allinone.ui.theme.FeatureHero
-import com.toolbox.allinone.ui.theme.NativeSurfaceCard
 import com.toolbox.allinone.ui.theme.QfEmptyPanel
 import com.toolbox.allinone.ui.theme.QfLoadingPanel
 import com.toolbox.allinone.ui.theme.QfSectionHeader
 import com.toolbox.allinone.ui.theme.QfTopAppBarBack
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import ui.feice.mochi.list.MochiListCard
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.basic.MochiTextField
+
+
+
 
 /**
- * 垃圾分类词库来自 Voyage APK 的 assets/garbage/dictionary.tsv。
- * 数据整理自 Lee-Jp/RefuseClassification（Apache-2.0）等五个开放数据项目，
- * 并按 GB/T 19095-2019 校订；本项目只读取名称、分类码和说明，不包含上游源码。
+ * 垃圾分类词库整理自公开开放数据项目，并按 GB/T 19095-2019 校订；
+ * 本项目只读取名称、分类码和说明，不包含上游源码。
  */
 private data class GarbageEntry(
     val name: String,
@@ -169,19 +170,24 @@ fun GarbageSortScreen(navController: NavController) {
                 )
             }
             item {
-                OutlinedTextField(
+                MochiTextField(
                     value = query,
                     onValueChange = { query = it },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
+                    placeholder = "搜物品，如：奶茶杯、电池、口罩",
                     singleLine = true,
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                    placeholder = { Text("搜物品，如：奶茶杯、电池、口罩") },
-                    trailingIcon = {
+                    leading = { Icon(Icons.Default.Search, contentDescription = null) },
+                    trailing = {
                         if (query.isNotBlank()) {
-                            AssistChip(onClick = { query = "" }, label = { Text("清空") })
+                            MochiChip(
+                                label = "清空",
+                                selected = false,
+                                onClick = { query = "" },
+                            )
                         }
-                    }
+                    },
+                    clearButton = false,
+                    shape = RoundedCornerShape(18.dp),
                 )
             }
             item {
@@ -191,16 +197,16 @@ fun GarbageSortScreen(navController: NavController) {
                 ) {
                     garbageCategories.forEach { category ->
                         val count = if (category.code == 0) entries.size else (counts[category.code] ?: 0)
-                        FilterChip(
+                        MochiChip(
+                            label = "${category.label} $count",
                             selected = selectedCategory == category.code,
                             onClick = { selectedCategory = category.code },
-                            label = { Text("${category.label} $count") }
                         )
                     }
                 }
             }
             item {
-                NativeSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                MochiListCard(modifier = Modifier.fillMaxWidth()) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -241,7 +247,11 @@ fun GarbageSortScreen(navController: NavController) {
                     horizontalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
                     listOf("奶茶杯", "电池", "口罩", "快递盒", "鸡蛋壳").forEach { sample ->
-                        AssistChip(onClick = { query = sample }, label = { Text(sample) })
+                        MochiChip(
+                            label = sample,
+                            selected = false,
+                            onClick = { query = sample },
+                        )
                     }
                 }
             }
@@ -291,7 +301,7 @@ fun GarbageSortScreen(navController: NavController) {
 @Composable
 private fun GarbageRow(entry: GarbageEntry) {
     val category = categoryOf(entry.category)
-    NativeSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+    MochiListCard(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically,

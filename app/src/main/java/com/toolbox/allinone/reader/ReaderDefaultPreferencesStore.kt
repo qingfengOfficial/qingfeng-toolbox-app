@@ -25,6 +25,7 @@ class ReaderDefaultPreferencesStore(context: Context) {
         paragraphSpacing = prefs.getFloat("para", 0.45f).coerceIn(0f, 1.2f),
         letterSpacing = prefs.getFloat("letter", 0.02f).coerceIn(0f, 0.2f),
         showPageFurniture = prefs.getBoolean("furniture", true),
+        autoTurnSeconds = prefs.getInt("auto_turn_seconds", 0).let { if (it in setOf(5, 10, 15, 30)) it else 0 },
     )
 
     fun save(value: ReaderPreferences) {
@@ -46,6 +47,7 @@ class ReaderDefaultPreferencesStore(context: Context) {
             .putFloat("para", value.paragraphSpacing.coerceIn(0f, 1.2f))
             .putFloat("letter", value.letterSpacing.coerceIn(0f, 0.2f))
             .putBoolean("furniture", value.showPageFurniture)
+            .putInt("auto_turn_seconds", value.normalizedAutoTurnSeconds)
             .apply()
     }
 }

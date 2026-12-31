@@ -38,7 +38,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.animation.animateContentSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -51,13 +51,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.toolbox.allinone.devtools.CpuInfoPort
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.toolbox.allinone.ui.theme.QfLinearProgressIndicator as LinearProgressIndicator
+import com.toolbox.allinone.ui.theme.QfHorizontalDivider as HorizontalDivider
 
 data class DeviceInfoItem(val label: String, val value: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 
@@ -131,7 +135,7 @@ fun DeviceScreen(navController: NavController) {
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
             contentPadding = PaddingValues(vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (loading && deviceItems.isEmpty()) {
                 item {
@@ -162,80 +166,308 @@ fun DeviceScreen(navController: NavController) {
                     )
                 }
             }
-            // 设备概览
-            item {
-                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Icon(Icons.Default.PhoneAndroid, null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
-                        Spacer(Modifier.height(8.dp))
-                        Text(Build.MODEL, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                        Text(Build.BRAND, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("Android ${Build.VERSION.RELEASE}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+
+            if (deviceItems.isNotEmpty()) {
+                item(key = "device-overview") { DeviceOverviewCard(deviceItems) }
+
+                val groups = linkedMapOf(
+                    "设备与系统" to listOf(
+                        "品牌", "制造商", "型号", "设备代号", "产品", "主板", "硬件", "平台",
+                        "Android版本", "SDK版本", "安全补丁", "构建号", "ROM", "内核", "运行时长",
+                        "版本代号", "基础系统", "构建指纹", "构建类型", "Bootloader", "运行环境",
+                        "系统语言", "时区", "可见系统应用数", "可见用户应用数", "Play 系统更新",
+                        "媒体性能等级", "Treble", "A/B 无缝更新", "系统加密", "Root 状态",
+                        "安全元件", "安全提供者", "系统特性数", "Android ID",
+                    ),
+                    "芯片与图形" to listOf(
+                        "SOC 厂商", "SOC 型号", "SOC 名称", "处理器", "CPU架构", "CPU可用核心数", "CPU 集群",
+                        "CPU 当前频率", "CPU 频率范围", "GPU 渲染器", "GPU 厂商", "OpenGL", "OpenGL ES", "Vulkan",
+                    ),
+                    "内存状态" to listOf("内存标称", "总内存", "可用内存", "内存占用", "内存阈值"),
+                    "存储空间" to listOf(
+                        "存储标称", "内部存储总量", "内部存储可用", "内部存储已用",
+                        "外部存储总量", "外部存储可用", "挂载存储卷",
+                    ),
+                    "屏幕与相机" to listOf(
+                        "屏幕尺寸", "屏幕分辨率", "屏幕密度", "屏幕级别", "密度等级", "屏幕逻辑尺寸",
+                        "当前刷新率", "支持刷新率", "HDR", "广色域", "摄像头数量", "摄像头参数",
+                    ),
+                    "网络与连接" to listOf(
+                        "网络连接", "运营商", "本机 IP", "DNS", "带宽估算",
+                        "Wi-Fi 名称", "Wi-Fi 信号", "Wi-Fi 频段", "Wi-Fi 链接速率", "Wi-Fi", "Wi-Fi P2P",
+                        "Wi-Fi Aware", "Wi-Fi Direct", "Wi-Fi Passpoint", "Wi-Fi 频段能力", "Wi-Fi MAC",
+                        "蓝牙", "蓝牙 LE", "蓝牙 MAC", "GPS", "NFC", "NFC 卡模拟", "红外发射器", "USB OTG",
+                        "手机制式", "SIM 运营商", "SIM 状态", "SIM 国家", "网络国家", "MCC / MNC",
+                        "移动数据状态", "移动网络类型", "SIM 卡数量", "eSIM 支持", "5G NR 支持",
+                    ),
+                    "传感器与音频" to listOf(
+                        "传感器数量", "主要传感器", "传感器供应商", "传感器详情", "硬件能力",
+                        "声卡数量", "声卡", "ALSA 版本",
+                    ),
+                    "温度与温控" to listOf("温控状态", "温度传感器数量", "温度传感器"),
+                    "电池状态" to listOf(
+                        "电池电量", "充电状态", "充电方式", "电池技术", "电池在位", "电池电流", "电池平均电流",
+                        "电池剩余电荷", "电池电压", "电池温度", "电池健康", "电池容量估算", "电池设计容量",
+                        "预计充满时间", "电池循环次数", "功率估算",
+                    ),
+                )
+                val groupIcons = mapOf(
+                    "设备与系统" to Icons.Default.PhoneAndroid,
+                    "芯片与图形" to Icons.Default.Memory,
+                    "内存状态" to Icons.Default.Memory,
+                    "存储空间" to Icons.Default.Storage,
+                    "屏幕与相机" to Icons.Default.Screenshot,
+                    "网络与连接" to Icons.Default.Wifi,
+                    "传感器与音频" to Icons.Default.Sensors,
+                    "温度与温控" to Icons.Default.Thermostat,
+                    "电池状态" to Icons.Default.BatteryFull,
+                )
+
+                groups.forEach { (group, keys) ->
+                    val groupItems = deviceItems.filter { it.label in keys }
+                    if (groupItems.isNotEmpty()) {
+                        item(key = "group-$group") {
+                            DeviceGroupCard(
+                                title = group,
+                                icon = groupIcons[group] ?: Icons.Default.Info,
+                                items = groupItems,
+                            )
+                        }
                     }
+                }
+
+                val groupedLabels = groups.values.flatten().toSet()
+                val otherItems = deviceItems.filter { it.label !in groupedLabels }
+                if (otherItems.isNotEmpty()) {
+                    item(key = "group-other") {
+                        DeviceGroupCard("其他", Icons.Default.MoreHoriz, otherItems)
+                    }
+                }
+
+                item(key = "device-source") {
+                    Text(
+                        "数据采集参考开源项目 kamgurgul/cpu-info（Apache-2.0）移植，仅在本机读取与导出，不上传服务器。",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DeviceOverviewCard(items: List<DeviceInfoItem>) {
+    fun valueOf(label: String): String = items.firstOrNull { it.label == label }?.value.orEmpty()
+    val model = valueOf("型号").ifBlank { Build.MODEL }
+    val brand = valueOf("品牌").ifBlank { Build.BRAND }
+    val android = valueOf("Android版本").ifBlank { "Android ${Build.VERSION.RELEASE}" }
+    val cores = valueOf("CPU可用核心数")
+    val soc = valueOf("SOC 型号").takeIf { it.isNotBlank() && it != "系统未提供" } ?: valueOf("处理器")
+    val memNominal = valueOf("内存标称").takeIf { it.isNotBlank() && it != "系统未标称" } ?: valueOf("总内存").ifBlank { "未知" }
+    val memPercent = valueOf("内存占用").substringAfter(" · ", "")
+    val storageTotal = valueOf("内部存储总量").ifBlank { "未知" }
+    val storageFree = valueOf("内部存储可用")
+    val battery = valueOf("电池电量").ifBlank { "未知" }
+    val charge = valueOf("充电状态")
+
+    Surface(
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.52f),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.primary) {
+                    Icon(
+                        Icons.Default.PhoneAndroid,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.padding(11.dp).size(28.dp),
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        model,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        "$brand · $android",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+                ) {
+                    Text(
+                        "SDK ${Build.VERSION.SDK_INT}",
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
                 }
             }
 
-            // 分组显示
-            val groups = mapOf(
-                "设备与系统" to listOf("品牌", "制造商", "型号", "设备代号", "产品", "主板", "硬件", "平台", "Android版本", "SDK版本", "安全补丁", "构建号", "ROM", "内核", "运行时长"),
-                "芯片与图形" to listOf("SOC 厂商", "SOC 型号", "SOC 名称", "处理器", "CPU架构", "CPU可用核心数", "CPU 集群", "GPU 渲染器", "GPU 厂商", "OpenGL", "Vulkan"),
-                "传感器与能力" to listOf("传感器数量", "主要传感器", "硬件能力"),
-                "屏幕与相机" to listOf("屏幕尺寸", "屏幕密度", "屏幕分辨率", "当前刷新率", "支持刷新率", "HDR", "广色域", "摄像头数量", "摄像头参数"),
-                "存储空间" to listOf("存储标称", "内部存储总量", "内部存储可用", "内部存储已用", "外部存储总量", "外部存储可用"),
-                "内存状态" to listOf("内存标称", "总内存", "可用内存", "内存占用"),
-                "网络与温控" to listOf("网络连接", "运营商", "温控状态"),
-                "电池状态" to listOf("电池电量", "充电状态", "电池电流", "电池电压", "电池温度", "电池健康", "电池容量估算", "功率估算"),
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OverviewStat(
+                    label = "处理器",
+                    value = if (cores.isNotBlank()) "$cores 核" else "未知",
+                    caption = soc,
+                    modifier = Modifier.weight(1f),
+                )
+                OverviewStat(
+                    label = "内存",
+                    value = memNominal,
+                    caption = if (memPercent.isNotBlank()) "已用 $memPercent" else "总内存",
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OverviewStat(
+                    label = "存储",
+                    value = storageTotal,
+                    caption = if (storageFree.isNotBlank()) "可用 $storageFree" else "内部存储",
+                    modifier = Modifier.weight(1f),
+                )
+                OverviewStat(
+                    label = "电池",
+                    value = battery,
+                    caption = charge.ifBlank { "状态未知" },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OverviewStat(
+    label: String,
+    value: String,
+    caption: String,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(2.dp))
+            Text(
+                value,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
-
-            groups.forEach { (group, keys) ->
-                val groupItems = deviceItems.filter { it.label in keys }
-                if (groupItems.isNotEmpty()) {
-                    item {
-                        Text(group, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp))
-                    }
-                    items(groupItems) { info ->
-                        ElevatedCard(modifier = Modifier.fillMaxWidth().animateContentSize()) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(info.icon, null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
-                                Spacer(Modifier.width(12.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(info.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Text(info.value, fontWeight = FontWeight.Medium, fontFamily = FontFamily.Monospace, fontSize = 13.sp)
-                                }
-                            }
-                        }
-                    }
-                }
+            if (caption.isNotBlank()) {
+                Text(
+                    caption,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontSize = 10.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
+        }
+    }
+}
 
-            // 其他未分组
-            val groupedLabels = groups.values.flatten().toSet()
-            val otherItems = deviceItems.filter { it.label !in groupedLabels }
-            if (otherItems.isNotEmpty()) {
-                item {
-                    Text("其他", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp))
-                }
-                items(otherItems) { info ->
-                    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
+@Composable
+private fun DeviceGroupCard(
+    title: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    items: List<DeviceInfoItem>,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+            Text(
+                title,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+            ) {
+                Text(
+                    "${items.size} 项",
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        ElevatedCard(
+            modifier = Modifier.fillMaxWidth().animateContentSize(),
+            shape = RoundedCornerShape(22.dp),
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                items.forEachIndexed { index, info ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(11.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
                         ) {
-                            Icon(info.icon, null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
-                            Spacer(Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(info.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(info.value, fontWeight = FontWeight.Medium, fontFamily = FontFamily.Monospace, fontSize = 13.sp)
-                            }
+                            Icon(
+                                info.icon,
+                                contentDescription = null,
+                                modifier = Modifier.padding(7.dp).size(18.dp),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
                         }
+                        Spacer(Modifier.width(11.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                info.label,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Spacer(Modifier.height(1.dp))
+                            Text(
+                                info.value,
+                                fontWeight = FontWeight.Medium,
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 12.5.sp,
+                                lineHeight = 17.sp,
+                            )
+                        }
+                    }
+                    if (index != items.lastIndex) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(start = 54.dp, end = 14.dp),
+                            thickness = 0.6.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                        )
                     }
                 }
             }
@@ -400,9 +632,11 @@ private fun getDeviceInfo(context: Context): List<DeviceInfoItem> {
     add("摄像头参数", summarizeCameras(cameras), Icons.Default.CameraAlt)
 
     try {
+        // 优先使用 StorageStatsManager（与系统设置口径一致），失败再回退 StatFs
+        val systemStats = CpuInfoPort.internalStorageStats(context)
         val internalStat = StatFs(Environment.getDataDirectory().path)
-        val internalTotal = internalStat.blockSizeLong * internalStat.blockCountLong
-        val internalAvail = internalStat.blockSizeLong * internalStat.availableBlocksLong
+        val internalTotal = systemStats?.first ?: (internalStat.blockSizeLong * internalStat.blockCountLong)
+        val internalAvail = systemStats?.second ?: (internalStat.blockSizeLong * internalStat.availableBlocksLong)
         add("存储标称", marketingGb(internalTotal, listOf(8, 16, 32, 64, 128, 256, 512, 1024, 2048))?.let { "$it GB" } ?: "系统未标称", Icons.Default.Storage)
         add("内部存储总量", formatBytes(internalTotal), Icons.Default.Storage)
         add("内部存储可用", formatBytes(internalAvail), Icons.Default.Storage)
@@ -429,6 +663,7 @@ private fun getDeviceInfo(context: Context): List<DeviceInfoItem> {
             add("总内存", formatBytes(memory.totalMem), Icons.Default.Memory)
             add("可用内存", formatBytes(memory.availMem), Icons.Default.Memory)
             add("内存占用", "${formatBytes(used)} · ${(used * 100 / memory.totalMem).coerceIn(0, 100)}%", Icons.Default.Memory)
+            add("内存阈值", "${formatBytes(memory.threshold)} · ${if (memory.lowMemory) "当前处于低内存" else "内存状态正常"}", Icons.Default.Memory)
         }
     } catch (_: Exception) { }
 
@@ -474,7 +709,58 @@ private fun getDeviceInfo(context: Context): List<DeviceInfoItem> {
         }
     } catch (_: Exception) { }
 
+    // ── 以下扩展字段移植自 kamgurgul/cpu-info（Apache-2.0）的数据提供器 ──
+    fun addPortLines(lines: List<CpuInfoPort.Line>) {
+        lines.forEach { line ->
+            add(line.label, line.value, iconForPortLabel(line.label))
+        }
+    }
+    addPortLines(CpuInfoPort.osExtras(context, props))
+    addPortLines(CpuInfoPort.cpuExtras())
+    addPortLines(CpuInfoPort.gpuExtras(context))
+    addPortLines(CpuInfoPort.batteryExtras(context))
+    addPortLines(CpuInfoPort.wirelessExtras(context))
+    addPortLines(CpuInfoPort.audioExtras())
+    addPortLines(CpuInfoPort.storageVolumeLines(context))
+    addPortLines(CpuInfoPort.screenExtras(context))
+    addPortLines(CpuInfoPort.sensorExtras(context))
+    addPortLines(CpuInfoPort.thermalExtras())
+
     return items
+}
+
+private fun iconForPortLabel(label: String): androidx.compose.ui.graphics.vector.ImageVector = when (label) {
+    "版本代号", "基础系统", "Android ID", "系统语言", "时区" -> Icons.Default.Android
+    "构建指纹", "构建类型", "Bootloader" -> Icons.Default.Build
+    "运行环境" -> Icons.Default.Terminal
+    "可见系统应用数", "可见用户应用数" -> Icons.Default.Apps
+    "Play 系统更新" -> Icons.Default.SystemUpdate
+    "媒体性能等级" -> Icons.Default.Speed
+    "Treble", "A/B 无缝更新", "系统加密", "安全提供者", "Root 状态" -> Icons.Default.Security
+    "安全元件" -> Icons.Default.Security
+    "系统特性数", "硬件能力" -> Icons.Default.SettingsInputComponent
+    "CPU 当前频率", "CPU 频率范围" -> Icons.Default.Speed
+    "OpenGL ES" -> Icons.Default.Code
+    "电池技术", "电池在位" -> Icons.Default.BatteryFull
+    "充电方式", "电池循环次数", "电池平均电流", "电池剩余电荷", "预计充满时间", "电池设计容量" -> Icons.Default.Bolt
+    "蓝牙", "蓝牙 LE", "蓝牙 MAC" -> Icons.Default.Bluetooth
+    "GPS" -> Icons.Default.GpsFixed
+    "NFC", "NFC 卡模拟" -> Icons.Default.Nfc
+    "Wi-Fi", "Wi-Fi P2P", "Wi-Fi Aware", "Wi-Fi Direct", "Wi-Fi Passpoint", "Wi-Fi 频段能力", "Wi-Fi MAC" -> Icons.Default.Wifi
+    "红外发射器" -> Icons.Default.SettingsRemote
+    "USB OTG" -> Icons.Default.Usb
+    "手机制式", "SIM 运营商", "SIM 状态", "SIM 卡数量" -> Icons.Default.SimCard
+    "SIM 国家", "网络国家" -> Icons.Default.Public
+    "MCC / MNC" -> Icons.Default.CellTower
+    "移动数据状态", "移动网络类型" -> Icons.Default.SignalCellularAlt
+    "eSIM 支持", "5G NR 支持" -> Icons.Default.NetworkCell
+    "传感器供应商", "传感器详情" -> Icons.Default.Sensors
+    "声卡数量", "声卡", "ALSA 版本" -> Icons.Default.GraphicEq
+    "挂载存储卷" -> Icons.Default.SdStorage
+    "屏幕级别", "密度等级", "屏幕逻辑尺寸" -> Icons.Default.Screenshot
+    "温度传感器数量", "温度传感器" -> Icons.Default.Thermostat
+    "内存阈值" -> Icons.Default.Memory
+    else -> Icons.Default.Info
 }
 
 private data class GpuInfo(val renderer: String, val vendor: String, val version: String)
@@ -504,7 +790,7 @@ private fun readSystemProperties(): Map<String, String> {
     }.getOrDefault(emptyMap())
 }
 
-/** Best-effort ROM label matching the property keys used by Voyage's DeviceProbe. */
+/** Best-effort ROM label matching the property keys used by 参考实现的 DeviceProbe. */
 private fun readRomLabel(props: Map<String, String>): String? {
     fun p(key: String): String? = props[key]?.trim()?.takeIf { it.isNotEmpty() }
     p("ro.mi.os.version.name")?.let { return "HyperOS ${it.removePrefix("OS")}" }
@@ -556,7 +842,7 @@ private fun formatFrequency(khz: Long): String = when {
     else -> "$khz kHz"
 }
 
-/** Voyage rounds totals to the nearest marketing capacity, e.g. 11.2 GB -> 12 GB. */
+/** 参考实现 rounds totals to the nearest marketing capacity, e.g. 11.2 GB -> 12 GB. */
 private fun marketingGb(bytes: Long, candidates: List<Int>): Int? {
     if (bytes <= 0L) return null
     val rawGb = bytes / 1_000_000_000.0
@@ -629,8 +915,9 @@ private fun readVulkanVersion(packageManager: PackageManager): String? {
     val version = feature.version
     if (version <= 0) return null
     val major = version shr 22
-    val minor = (version shr 12) and 0x3ff
-    return "$major.$minor"
+    val minor = (version shl 10) ushr 22
+    val patch = (version shl 20) ushr 22
+    return "$major.$minor.$patch"
 }
 
 private fun readHdrTypes(display: Display?): String {

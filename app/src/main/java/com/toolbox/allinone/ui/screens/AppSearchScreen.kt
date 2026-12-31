@@ -1,5 +1,6 @@
 package com.toolbox.allinone.ui.screens
 
+import com.toolbox.allinone.ui.theme.QfSkeletonList
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -47,13 +48,11 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import com.toolbox.allinone.ui.theme.QfButton as Button
-import androidx.compose.material3.CircularProgressIndicator
-import com.toolbox.allinone.ui.theme.QfFilterChip as FilterChip
+import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
@@ -88,6 +87,10 @@ import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.basic.MochiTextField
+
+
 
 private const val APP_SEARCH_PREFS = "app_search_prefs"
 private const val APP_FAVORITES_KEY = "favorites"
@@ -304,14 +307,14 @@ fun AppSearchScreen(navController: NavController) {
             )
         }
         item {
-            OutlinedTextField(
+            MochiTextField(
                 value = query,
                 onValueChange = { query = it },
                 modifier = Modifier.fillMaxWidth(),
+                placeholder = "搜索应用名称或包名",
                 singleLine = true,
+                leading = { Icon(Icons.Default.Search, null) },
                 shape = RoundedCornerShape(16.dp),
-                leadingIcon = { Icon(Icons.Default.Search, null) },
-                placeholder = { Text("搜索应用名称或包名") },
             )
         }
         item {
@@ -320,10 +323,10 @@ fun AppSearchScreen(navController: NavController) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 listOf("应用库" to apps.size, "收藏" to favorites.size).forEach { (label, count) ->
-                    FilterChip(
+                    MochiChip(
+                        label = "$label $count",
                         selected = tab == label,
                         onClick = { tab = label },
-                        label = { Text("$label $count") },
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -335,10 +338,10 @@ fun AppSearchScreen(navController: NavController) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 listOf("全部" to apps.size, "用户应用" to userCount, "系统应用" to systemCount).forEach { (label, count) ->
-                    FilterChip(
+                    MochiChip(
+                        label = "$label $count",
                         selected = filter == label,
                         onClick = { filter = label },
-                        label = { Text("$label $count") },
                     )
                 }
             }
@@ -355,10 +358,10 @@ fun AppSearchScreen(navController: NavController) {
                     modifier = Modifier.padding(top = 7.dp),
                 )
                 AppSort.entries.forEach { item ->
-                    FilterChip(
+                    MochiChip(
+                        label = item.label,
                         selected = sort == item,
                         onClick = { sort = item },
-                        label = { Text(item.label) },
                     )
                 }
             }
@@ -366,12 +369,11 @@ fun AppSearchScreen(navController: NavController) {
         if (loading) {
             item {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    CircularProgressIndicator()
-                    Text("正在读取已安装应用…", style = MaterialTheme.typography.bodySmall)
+                    Text("正在读取已安装应用…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    QfSkeletonList(count = 6, rows = 2)
                 }
             }
         } else if (filtered.isEmpty()) {

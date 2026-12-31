@@ -79,11 +79,11 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import com.toolbox.allinone.ui.theme.QfButton as Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Checkbox
+import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
+import com.toolbox.allinone.ui.theme.QfCheckbox as Checkbox
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
 import com.toolbox.allinone.ui.theme.QfSwitch as Switch
-import androidx.compose.material3.LinearProgressIndicator
+import com.toolbox.allinone.ui.theme.QfLinearProgressIndicator as LinearProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -126,6 +126,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavController
 import com.toolbox.allinone.filetools.FileReaderRoute
 import com.toolbox.allinone.ui.QfRoutes
+import com.toolbox.allinone.ui.QfTypedRoute
+import com.toolbox.allinone.ui.navigateTyped
 import com.toolbox.allinone.ui.theme.LocalThemeDark
 import com.toolbox.allinone.ui.theme.QfMotionFlavor
 import com.toolbox.allinone.ui.theme.qfMotionLanguage
@@ -140,10 +142,28 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
+import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
+import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
+import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
+import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
+import com.patrykandpatrick.vico.compose.cartesian.data.lineModel
+import com.patrykandpatrick.vico.compose.cartesian.layer.LineCartesianLayer
+import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLine
+import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLineCartesianLayer
+import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
+import com.patrykandpatrick.vico.compose.common.Fill
+import com.patrykandpatrick.vico.compose.common.ProvideVicoTheme
+import com.patrykandpatrick.vico.compose.common.VicoTheme
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import com.toolbox.allinone.ui.theme.QfSwitch
+import com.toolbox.allinone.ui.theme.QfSlider
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.basic.MochiTextField
+import ui.feice.mochi.material3.MochiMaterialTheme
 
 private enum class ReaderHubTab(val label: String) {
     SHELF("书架"), ONLINE("在线书库"), LOCAL("本地导入"), SOURCES("书源管理"), SETTINGS("阅读设置")
@@ -152,6 +172,11 @@ private enum class ReaderHubTab(val label: String) {
 /** Reader center with a warm paper-and-ink visual system, independent from the music module. */
 @Composable
 fun ReaderHubScreen(navController: NavController) {
+    MochiMaterialTheme(useMochiControls = true) { ReaderHubScreenContent(navController) }
+}
+
+@Composable
+private fun ReaderHubScreenContent(navController: NavController) {
     val context = LocalContext.current
     val isDark = LocalThemeDark.current
     val motionEnabled = LocalMotionEnabled.current
@@ -176,12 +201,18 @@ fun ReaderHubScreen(navController: NavController) {
     var onlineLoaded by remember { mutableStateOf(false) }
     var onlineSearchRequest by remember { mutableStateOf(0) }
     var onlineSearchJob by remember { mutableStateOf<Job?>(null) }
+    // 书城推荐页：按书源缓存 explore 分类，避免每次切回 Tab 都重新解析。
+    var discoverCache by remember { mutableStateOf<Map<String, List<ExploreGroup>>>(emptyMap()) }
+    var discoverLoading by remember { mutableStateOf(false) }
+    var discoverError by remember { mutableStateOf<String?>(null) }
+    var discoverRequestSource by remember { mutableStateOf<String?>(null) }
     var customSources by remember { mutableStateOf(bookSourceRepository.all()) }
     var sourceMessage by remember { mutableStateOf<String?>(null) }
     var sourceCacheStats by remember { mutableStateOf(ReaderContentCacheStats(0, 0)) }
     var sourceImportBusy by remember { mutableStateOf(false) }
     var showPasteSourceDialog by rememberSaveable { mutableStateOf(false) }
     var showUrlSourceDialog by rememberSaveable { mutableStateOf(false) }
+    var showCloudSourceDialog by rememberSaveable { mutableStateOf(false) }
     var showSourcePreviewDialog by remember { mutableStateOf(false) }
     var pendingSourceImportText by remember { mutableStateOf("") }
     var pendingSourcePreview by remember { mutableStateOf<BookSourceImportPreview?>(null) }
@@ -204,6 +235,15 @@ fun ReaderHubScreen(navController: NavController) {
     var exploreSourceId by remember { mutableStateOf<String?>(null) }
     // 运行日志页：非 null 时全屏展示
     var showReaderLog by remember { mutableStateOf(false) }
+
+    // 书籍信息页：点击书架/在线书库/本地导入/发现页的书籍先看详情，再开始或继续阅读。
+    var infoShelfBook by remember { mutableStateOf<ShelfBook?>(null) }
+    var infoOnlineBook by remember { mutableStateOf<OnlineNovel?>(null) }
+    var infoDetail by remember { mutableStateOf<ReaderSourceBookInfo?>(null) }
+    var infoChapters by remember { mutableStateOf<List<ReaderSourceChapter>>(emptyList()) }
+    var infoLoading by remember { mutableStateOf(false) }
+    var infoError by remember { mutableStateOf<String?>(null) }
+    var infoLoadJob by remember { mutableStateOf<Job?>(null) }
 
     // Custom online sources must open through their own rule engine instead of handing the
     // book-page URL to the generic file viewer. The old path could show raw website HTML and
@@ -257,6 +297,7 @@ fun ReaderHubScreen(navController: NavController) {
                 author = book.author,
                 kind = book.source,
                 uri = uri.toString(),
+                coverUrl = book.coverUrl,
             )
         )
         refreshShelf()
@@ -400,25 +441,121 @@ fun ReaderHubScreen(navController: NavController) {
 
     fun openShelfBook(book: ShelfBook) {
         val uri = book.uri?.let(Uri::parse)
-        val sourceId = uri?.getQueryParameter("sourceId")
-        val bookUrl = uri?.getQueryParameter("bookUrl")
-        if (uri?.scheme == "qfbook" && !sourceId.isNullOrBlank() && !bookUrl.isNullOrBlank()) {
-            val novel = OnlineNovel(
-                id = uri.lastPathSegment?.toIntOrNull() ?: 0,
-                title = uri.getQueryParameter("title") ?: book.title,
-                author = uri.getQueryParameter("author") ?: book.author,
-                textUrl = bookUrl,
-                language = "zh",
-                downloads = 0,
-                source = ReaderOnlineRepository.SOURCE_CUSTOM,
-                webUrl = uri.getQueryParameter("sourceUrl").orEmpty(),
-                customSourceId = sourceId,
-                bookUrl = bookUrl,
-            )
-            loadCustomBook(novel)
+        val customNovel = shelfBookToCustomNovel(book)
+        if (customNovel != null) {
+            loadCustomBook(customNovel)
         } else if (uri != null) {
             navController.navigate(FileReaderRoute.create(uri)) { launchSingleTop = true }
         }
+    }
+
+    fun closeReaderInfo() {
+        infoLoadJob?.cancel()
+        infoLoadJob = null
+        infoShelfBook = null
+        infoOnlineBook = null
+        infoDetail = null
+        infoChapters = emptyList()
+        infoLoading = false
+        infoError = null
+    }
+
+    fun loadReaderInfoDetail(book: OnlineNovel) {
+        val sourceId = book.customSourceId.orEmpty().trim()
+        val bookUrl = (book.bookUrl ?: book.textUrl).trim()
+        if (sourceId.isBlank() || bookUrl.isBlank()) {
+            infoLoading = false
+            infoError = "书源结果缺少来源 ID 或书籍地址，无法补全书目信息。"
+            return
+        }
+        infoLoadJob?.cancel()
+        infoDetail = null
+        infoChapters = emptyList()
+        infoError = null
+        infoLoading = true
+        infoLoadJob = scope.launch {
+            try {
+                val loaded = withContext(Dispatchers.IO) {
+                    bookSourceEnginePool.loadBook(
+                        sourceId = sourceId,
+                        bookUrl = bookUrl,
+                        fallbackTitle = book.title,
+                        fallbackAuthor = book.author,
+                        fallbackCoverUrl = book.coverUrl,
+                    )
+                }
+                val current = infoOnlineBook
+                if (current != null && current.customSourceId == sourceId && (current.bookUrl ?: current.textUrl).trim() == bookUrl) {
+                    infoDetail = loaded.info
+                    infoChapters = loaded.chapters
+                    if (loaded.chapters.isEmpty()) infoError = "书源没有返回可读章节。"
+                }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                val current = infoOnlineBook
+                if (current != null && current.customSourceId == sourceId && (current.bookUrl ?: current.textUrl).trim() == bookUrl) {
+                    infoError = failure.message ?: "书籍详情加载失败，请检查书源规则或站点状态。"
+                }
+            } finally {
+                val current = infoOnlineBook
+                if (current != null && current.customSourceId == sourceId && (current.bookUrl ?: current.textUrl).trim() == bookUrl) {
+                    infoLoading = false
+                }
+            }
+        }
+    }
+
+    fun openShelfBookInfo(book: ShelfBook) {
+        infoLoadJob?.cancel()
+        infoLoadJob = null
+        infoShelfBook = book
+        infoOnlineBook = null
+        infoDetail = null
+        infoChapters = emptyList()
+        infoError = null
+        infoLoading = false
+        val customNovel = shelfBookToCustomNovel(book)
+        if (customNovel != null) {
+            infoOnlineBook = customNovel
+            loadReaderInfoDetail(customNovel)
+        }
+    }
+
+    fun openOnlineBookInfo(book: OnlineNovel) {
+        infoLoadJob?.cancel()
+        infoLoadJob = null
+        infoShelfBook = repository.get(onlineShelfId(book))
+        infoOnlineBook = book
+        infoDetail = null
+        infoChapters = emptyList()
+        infoError = null
+        infoLoading = false
+        if (book.source == ReaderOnlineRepository.SOURCE_CUSTOM && !book.customSourceId.isNullOrBlank()) {
+            loadReaderInfoDetail(book)
+        }
+    }
+
+    fun readReaderInfoBook() {
+        val shelf = infoShelfBook
+        val online = infoOnlineBook
+        closeReaderInfo()
+        when {
+            online != null -> openOnlineBook(online)
+            shelf != null -> openShelfBook(shelf)
+        }
+    }
+
+    fun addReaderInfoBookToShelf() {
+        val online = infoOnlineBook ?: return
+        val enriched = online.copy(
+            title = infoDetail?.title?.takeIf { it.isNotBlank() } ?: online.title,
+            author = infoDetail?.author?.takeIf { it.isNotBlank() } ?: online.author,
+            coverUrl = infoDetail?.coverUrl?.takeIf { it.isNotBlank() } ?: online.coverUrl,
+        )
+        saveOnlineBookToShelf(enriched)
+        infoShelfBook = repository.get(onlineShelfId(enriched))
+        infoOnlineBook = enriched
     }
 
     fun closeCustomReader() {
@@ -441,6 +578,10 @@ fun ReaderHubScreen(navController: NavController) {
         } else {
             closeCustomReader()
         }
+    }
+
+    BackHandler(enabled = customReaderBook == null && (infoShelfBook != null || infoOnlineBook != null)) {
+        closeReaderInfo()
     }
 
     suspend fun prepareSourcePreview(input: String) {
@@ -642,17 +783,79 @@ fun ReaderHubScreen(navController: NavController) {
         }
     }
 
-    fun startSearch() {
+    fun startSearch(queryOverride: String? = null) {
+        if (queryOverride != null) onlineQuery = queryOverride
         onlineSearchJob?.cancel()
         // 先失效旧请求，防止旧协程的 finally 把新搜索的 loading 关掉。
         onlineSearchRequest++
         onlineSearchJob = scope.launch { searchOnline() }
     }
 
+    suspend fun loadDiscoverGroups(source: String): List<ExploreGroup> {
+        if (source.startsWith("custom:")) {
+            val id = source.removePrefix("custom:")
+            if (id.isBlank() || id == "all") return emptyList()
+            return bookSourceEnginePool.explore(id)
+        }
+        val isWikisource = source == ReaderOnlineRepository.SOURCE_WIKISOURCE
+        val queries = if (isWikisource) {
+            listOf("小说" to "热门小说", "武侠" to "武侠经典", "历史" to "历史演义")
+        } else {
+            listOf("" to "热门经典", "fiction" to "虚构文学", "adventure" to "冒险经典")
+        }
+        val language = if (isWikisource) "zh" else "en"
+        val results = coroutineScope {
+            queries.map { (keyword, title) ->
+                async {
+                    val loaded = runCatching {
+                        onlineRepository.search(keyword, source, language)
+                    }.getOrDefault(emptyList())
+                    title to loaded
+                }
+            }.awaitAll()
+        }
+        if (results.all { it.second.isEmpty() }) {
+            error(if (isWikisource) "中文维基文库暂时无法连接，请检查网络后重试" else "Gutendex 书库暂时无法连接，请检查网络后重试")
+        }
+        return results
+            .map { (title, loaded) -> ExploreGroup(title = title, books = loaded) }
+            .filter { it.books.isNotEmpty() }
+    }
+
+    fun requestDiscover(source: String, force: Boolean = false) {
+        if (source.isBlank() || source == "custom:all") {
+            discoverLoading = false
+            discoverError = null
+            return
+        }
+        if (!force && discoverCache.containsKey(source)) {
+            discoverLoading = false
+            discoverError = null
+            return
+        }
+        discoverRequestSource = source
+        discoverLoading = true
+        discoverError = null
+        scope.launch {
+            try {
+                val groups = loadDiscoverGroups(source)
+                discoverCache = discoverCache + (source to groups)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                if (discoverRequestSource == source) {
+                    discoverError = failure.message?.take(160)?.ifBlank { "推荐内容加载失败，请稍后重试" }
+                        ?: "推荐内容加载失败，请稍后重试"
+                }
+            } finally {
+                if (discoverRequestSource == source) discoverLoading = false
+            }
+        }
+    }
+
     LaunchedEffect(selectedTab, onlineSource) {
-        // Built-in catalogs can show their default lists without a query. Custom sources
-        // should wait for an explicit query instead of surfacing a misleading blank-search error.
-        if (selectedTab == ReaderHubTab.ONLINE && !onlineLoaded && (!onlineSource.startsWith("custom:") || onlineQuery.isNotBlank())) startSearch()
+        // 在线页默认展示推荐/榜单；搜索只在用户输入关键词或点搜索时触发。
+        if (selectedTab == ReaderHubTab.ONLINE) requestDiscover(onlineSource)
     }
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -674,14 +877,14 @@ fun ReaderHubScreen(navController: NavController) {
                 ReaderHubTopBar(
                     title = when (selectedTab) {
                         ReaderHubTab.SHELF -> "阅读空间"
-                        ReaderHubTab.ONLINE -> "在线书库"
+                        ReaderHubTab.ONLINE -> "小说推荐"
                         ReaderHubTab.LOCAL -> "本地书籍"
                         ReaderHubTab.SOURCES -> "自定义书源"
                         ReaderHubTab.SETTINGS -> "阅读偏好"
                     },
                     subtitle = when (selectedTab) {
                         ReaderHubTab.SHELF -> "把喜欢的故事，留在自己的书架"
-                        ReaderHubTab.ONLINE -> "公共领域作品 · 可缓存后离线阅读"
+                        ReaderHubTab.ONLINE -> "精选推荐 · 实时榜单 · 分类书单"
                         ReaderHubTab.LOCAL -> "TXT、EPUB、CBZ、HTML 与 Markdown"
                         ReaderHubTab.SOURCES -> "导入、检查和管理你自己的小说来源"
                         ReaderHubTab.SETTINGS -> "默认阅读体验与内容来源说明"
@@ -721,31 +924,61 @@ fun ReaderHubScreen(navController: NavController) {
                             books = shelfBooks,
                             onPin = { book -> repository.setPinned(book.id, !book.pinned); refreshShelf() },
                             onSetGroup = { book, group -> repository.setGroup(book.id, group); refreshShelf() },
-                            onOpen = { book -> openShelfBook(book) },
+                            onOpen = { book -> openShelfBookInfo(book) },
+                            onContinue = { book -> openShelfBook(book) },
                             onDelete = { book -> repository.remove(book.id); refreshShelf() },
                             onImport = { importLauncher.launch(arrayOf("text/*", "application/epub+zip", "application/vnd.comicbook+zip", "application/x-cbz", "application/octet-stream")) },
                             onOnline = { selectedTabName = ReaderHubTab.ONLINE.name },
-                            onSourceTools = { navController.navigate(QfRoutes.READER_SOURCE_CENTER) { launchSingleTop = true } },
+                            onSourceTools = { navController.navigateTyped(QfTypedRoute.ReaderSourceCenter) { launchSingleTop = true } },
                         )
-                        ReaderHubTab.ONLINE -> OnlineShelfPage(
+                        ReaderHubTab.ONLINE -> ReaderDiscoverPage(
                             query = onlineQuery,
                             source = onlineSource,
                             customSources = customSources.filter { it.enabled },
+                            discoverGroups = discoverCache[onlineSource].orEmpty(),
+                            discoverLoading = discoverLoading,
+                            discoverError = discoverError,
+                            onRefreshDiscover = { requestDiscover(onlineSource, force = true) },
                             onManageSources = { selectedTabName = ReaderHubTab.SOURCES.name },
                             onSourceChanged = { source ->
                                 if (source != onlineSource) {
                                     onlineSource = source
+                                    onlineSearchJob?.cancel()
+                                    onlineSearchRequest++
+                                    onlineLoading = false
+                                    onlineLoaded = false
+                                    onlineBooks = emptyList()
+                                    onlineError = null
+                                    onlineQuery = ""
+                                }
+                            },
+                            onQueryChanged = { value ->
+                                onlineQuery = value
+                                if (value.isBlank() && (onlineLoaded || onlineLoading || onlineError != null)) {
+                                    onlineSearchJob?.cancel()
+                                    onlineSearchRequest++
+                                    onlineLoading = false
                                     onlineLoaded = false
                                     onlineBooks = emptyList()
                                     onlineError = null
                                 }
                             },
-                            onQueryChanged = { onlineQuery = it },
                             books = onlineBooks,
                             loading = onlineLoading,
                             error = onlineError,
+                            searchActive = onlineLoading || onlineLoaded || (onlineError != null && onlineQuery.isNotBlank()),
                             onSearch = { startSearch() },
-                            onOpen = { book -> openOnlineBook(book) },
+                            onQuickSearch = { keyword -> startSearch(keyword) },
+                            onExitSearch = {
+                                onlineSearchJob?.cancel()
+                                onlineSearchRequest++
+                                onlineLoading = false
+                                onlineLoaded = false
+                                onlineBooks = emptyList()
+                                onlineError = null
+                                onlineQuery = ""
+                            },
+                            onOpen = { book -> openOnlineBookInfo(book) },
                             onSave = { book ->
                                 val uri = onlineUri(book)
                                 repository.upsert(
@@ -760,7 +993,7 @@ fun ReaderHubScreen(navController: NavController) {
                         ReaderHubTab.LOCAL -> LocalShelfPage(
                             books = shelfBooks.filter { it.kind == ReaderLibraryRepository.KIND_LOCAL },
                             onImport = { importLauncher.launch(arrayOf("text/*", "application/epub+zip", "application/vnd.comicbook+zip", "application/x-cbz", "application/octet-stream")) },
-                            onOpen = { book -> book.uri?.let(Uri::parse)?.let { navController.navigate(FileReaderRoute.create(it)) { launchSingleTop = true } } },
+                            onOpen = { book -> openShelfBookInfo(book) },
                             onDelete = { book -> repository.remove(book.id); refreshShelf() },
                         )
                         ReaderHubTab.SOURCES -> BookSourceManagementPage(
@@ -785,11 +1018,22 @@ fun ReaderHubScreen(navController: NavController) {
                                 loginRememberCredentials = false
                                 loginStatus = null
                             },
-                            onDiscover = { source -> exploreSourceId = source.id },
+                            onDiscover = { source ->
+                                onlineSource = "custom:${source.id}"
+                                onlineSearchJob?.cancel()
+                                onlineSearchRequest++
+                                onlineLoading = false
+                                onlineLoaded = false
+                                onlineBooks = emptyList()
+                                onlineError = null
+                                onlineQuery = ""
+                                selectedTabName = ReaderHubTab.ONLINE.name
+                            },
                             onOpenLog = { showReaderLog = true },
                             onImportFile = { sourceImportLauncher.launch(arrayOf("application/json", "text/*", "application/octet-stream")) },
                             onPaste = { showPasteSourceDialog = true },
                             onImportUrl = { showUrlSourceDialog = true },
+                            onImportCloud = { showCloudSourceDialog = true },
                             onImportBuiltin = {
                                 val builtins = bookSourceRepository.builtinSourceAddresses()
                                 if (builtins.isEmpty()) {
@@ -861,6 +1105,39 @@ fun ReaderHubScreen(navController: NavController) {
                 )
             }
         }
+        val infoShelf = infoShelfBook
+        val infoOnline = infoOnlineBook
+        if (infoShelf != null || infoOnline != null) {
+            val detail = infoDetail
+            val customSourceId = infoOnline?.customSourceId ?: infoShelf?.let { shelfBookToCustomNovel(it)?.customSourceId }
+            val customSourceName = customSourceId?.takeIf { it.isNotBlank() }?.let { bookSourceRepository.get(it)?.name } ?: "自定义书源"
+            val sourceName = when {
+                infoOnline?.source == ReaderOnlineRepository.SOURCE_CUSTOM || !customSourceId.isNullOrBlank() -> customSourceName
+                infoOnline?.source == ReaderOnlineRepository.SOURCE_WIKISOURCE || infoShelf?.kind == ReaderOnlineRepository.SOURCE_WIKISOURCE -> "中文维基文库"
+                infoOnline?.source == ReaderOnlineRepository.SOURCE_GUTENBERG || infoShelf?.kind == ReaderOnlineRepository.SOURCE_GUTENBERG -> "Project Gutenberg"
+                infoShelf?.kind == ReaderLibraryRepository.KIND_LOCAL -> "本地文件"
+                infoOnline != null -> infoOnline.source.ifBlank { "在线书库" }
+                infoShelf?.kind?.isNotBlank() == true -> infoShelf?.kind.orEmpty()
+                else -> "阅读中心"
+            }
+            val inShelf = infoShelf != null || (infoOnline?.let { novel -> shelfBooks.any { it.id == onlineShelfId(novel) } } == true)
+            ReaderBookInfoPage(
+                shelfBook = infoShelf,
+                onlineBook = infoOnline,
+                sourceName = sourceName,
+                detail = detail,
+                chapters = infoChapters,
+                loading = infoLoading,
+                error = infoError,
+                inShelf = inShelf,
+                progress = infoShelf?.progress ?: 0,
+                chapterIndex = infoShelf?.chapterIndex ?: 0,
+                onBack = ::closeReaderInfo,
+                onRead = ::readReaderInfoBook,
+                onAddShelf = if (!inShelf && infoOnline != null) ({ addReaderInfoBookToShelf() }) else null,
+                onRetry = { infoOnline?.let { loadReaderInfoDetail(it) } },
+            )
+        }
         if (customReaderBook != null) {
             val activeBook = customReaderBook!!
             CustomSourceReaderOverlay(
@@ -920,12 +1197,24 @@ fun ReaderHubScreen(navController: NavController) {
                     sourceId = source.id,
                     loadGroups = { id -> bookSourceEnginePool.explore(id) },
                     onClose = { exploreSourceId = null },
-                    onOpen = { book -> openOnlineBook(book) },
+                    onOpen = { book -> exploreSourceId = null; openOnlineBookInfo(book) },
                 )
             }
         }
         if (showReaderLog) {
             ReaderLogScreen(onClose = { showReaderLog = false })
+        }
+        if (showCloudSourceDialog) {
+            ReaderCloudBookSourceDialog(
+                repository = bookSourceRepository,
+                onDismiss = { showCloudSourceDialog = false },
+                onPreviewReady = { input, preview ->
+                    pendingSourceImportText = input
+                    pendingSourcePreview = preview
+                    showCloudSourceDialog = false
+                    showSourcePreviewDialog = true
+                },
+            )
         }
         if (showPasteSourceDialog) {
             AlertDialog(
@@ -934,7 +1223,7 @@ fun ReaderHubScreen(navController: NavController) {
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("支持通用/阅读书源 JSON 对象或数组。导入时不校验书源字段和规则可用性；原始规则保存在本机，脚本规则会保留但不会执行。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        OutlinedTextField(value = sourcePasteText, onValueChange = { sourcePasteText = it }, modifier = Modifier.fillMaxWidth().height(220.dp), placeholder = { Text("粘贴 JSON 内容…") }, shape = RoundedCornerShape(16.dp))
+                        MochiTextField(value = sourcePasteText, onValueChange = { sourcePasteText = it }, modifier = Modifier.fillMaxWidth().height(220.dp), placeholder = "粘贴 JSON 内容…", singleLine = false, maxLines = 10)
                     }
                 },
                 confirmButton = {
@@ -962,7 +1251,7 @@ fun ReaderHubScreen(navController: NavController) {
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("请输入返回书源 JSON 的公开地址。只读取并解析 JSON 结构，不校验书源规则。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        OutlinedTextField(value = sourceImportUrl, onValueChange = { sourceImportUrl = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("https://example.com/book-source.json") }, shape = RoundedCornerShape(16.dp))
+                        MochiTextField(value = sourceImportUrl, onValueChange = { sourceImportUrl = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, placeholder = "https://example.com/book-source.json")
                         if (sourceImportBusy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
                     }
                 },
@@ -1069,7 +1358,7 @@ fun ReaderHubScreen(navController: NavController) {
                                 modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp).verticalScroll(rememberScrollState()),
                             )
                         } else {
-                            OutlinedTextField(value = editRulesText, onValueChange = { editRulesText = it; editRulesError = null }, modifier = Modifier.fillMaxWidth().height(300.dp), placeholder = { Text("JSON 对象") }, shape = RoundedCornerShape(16.dp))
+                            MochiTextField(value = editRulesText, onValueChange = { editRulesText = it; editRulesError = null }, modifier = Modifier.fillMaxWidth().height(300.dp), placeholder = "JSON 对象", singleLine = false, maxLines = 12)
                         }
                         if (editRulesError != null) Text(editRulesError!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                     }
@@ -1116,15 +1405,13 @@ fun ReaderHubScreen(navController: NavController) {
                         }
                         loginFields.forEach { field ->
                             when (field.type) {
-                                ReaderLoginField.Type.TEXT, ReaderLoginField.Type.PASSWORD -> OutlinedTextField(
+                                ReaderLoginField.Type.TEXT, ReaderLoginField.Type.PASSWORD -> MochiTextField(
                                     value = loginInputValues[field.name].orEmpty(),
                                     onValueChange = { loginInputValues = loginInputValues + (field.name to it.take(2048)) },
                                     modifier = Modifier.fillMaxWidth(),
-                                    label = { Text(field.label + if (field.required) " *" else "") },
-                                    placeholder = { if (field.placeholder.isNotBlank()) Text(field.placeholder) },
+                                    placeholder = field.label + if (field.required) " *" else "",
                                     singleLine = true,
-                                    visualTransformation = if (field.type == ReaderLoginField.Type.PASSWORD) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
-                                    shape = RoundedCornerShape(14.dp),
+                                    secure = field.type == ReaderLoginField.Type.PASSWORD,
                                 )
                                 ReaderLoginField.Type.SELECT -> {
                                     var expanded by remember(source.id, field.name) { mutableStateOf(false) }
@@ -1147,7 +1434,7 @@ fun ReaderHubScreen(navController: NavController) {
                                 }
                                 ReaderLoginField.Type.TOGGLE -> Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(field.label, modifier = Modifier.weight(1f))
-                                    Switch(
+                                    QfSwitch(
                                         checked = loginInputValues[field.name]?.toBooleanStrictOrNull() ?: field.defaultValue.toBooleanStrictOrNull() ?: false,
                                         onCheckedChange = { loginInputValues = loginInputValues + (field.name to it.toString()) },
                                     )
@@ -1219,7 +1506,7 @@ fun ReaderHubScreen(navController: NavController) {
             AlertDialog(
                 onDismissRequest = { renameSourceId = null },
                 title = { Text("修改书源显示名称") },
-                text = { OutlinedTextField(value = renameSourceText, onValueChange = { renameSourceText = it }, singleLine = true, label = { Text("书源名称") }) },
+                text = { MochiTextField(value = renameSourceText, onValueChange = { renameSourceText = it }, modifier = Modifier.fillMaxWidth(), placeholder = "书源名称", singleLine = true) },
                 confirmButton = { TextButton(onClick = { bookSourceRepository.updateName(renameSourceId!!, renameSourceText); renameSourceId = null; refreshSources() }) { Text("保存") } },
                 dismissButton = { TextButton(onClick = { renameSourceId = null }) { Text("取消") } },
             )
@@ -1420,14 +1707,13 @@ private fun CustomSourceReaderOverlay(
                         }
                     }
                     if (chapters.isNotEmpty()) item {
-                        OutlinedTextField(
+                        MochiTextField(
                             value = chapterQuery,
                             onValueChange = { chapterQuery = it },
                             modifier = Modifier.fillMaxWidth(),
+                            placeholder = "搜索章节名称",
                             singleLine = true,
-                            shape = RoundedCornerShape(15.dp),
-                            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                            placeholder = { Text("搜索章节名称") },
+                            leading = { Icon(Icons.Default.Search, contentDescription = null) },
                         )
                     }
                     if (chaptersError != null) item {
@@ -1485,6 +1771,26 @@ private fun onlineUri(book: OnlineNovel): Uri {
             .appendQueryParameter("bookUrl", book.bookUrl ?: book.textUrl)
     }
     return builder.build()
+}
+
+private fun shelfBookToCustomNovel(book: ShelfBook): OnlineNovel? {
+    val uri = book.uri?.let(Uri::parse) ?: return null
+    val sourceId = uri.getQueryParameter("sourceId")
+    val bookUrl = uri.getQueryParameter("bookUrl")
+    if (uri.scheme != "qfbook" || sourceId.isNullOrBlank() || bookUrl.isNullOrBlank()) return null
+    return OnlineNovel(
+        id = uri.lastPathSegment?.toIntOrNull() ?: 0,
+        title = uri.getQueryParameter("title") ?: book.title,
+        author = uri.getQueryParameter("author") ?: book.author,
+        textUrl = bookUrl,
+        language = "zh",
+        downloads = 0,
+        source = ReaderOnlineRepository.SOURCE_CUSTOM,
+        webUrl = uri.getQueryParameter("sourceUrl").orEmpty(),
+        customSourceId = sourceId,
+        bookUrl = bookUrl,
+        coverUrl = book.coverUrl,
+    )
 }
 
 private fun readerColorScheme(isDark: Boolean) = if (isDark) {
@@ -1551,6 +1857,7 @@ private fun ReaderHubTopBar(title: String, subtitle: String, onBack: () -> Unit)
 private fun ShelfPage(
     books: List<ShelfBook>,
     onOpen: (ShelfBook) -> Unit,
+    onContinue: (ShelfBook) -> Unit,
     onDelete: (ShelfBook) -> Unit,
     onImport: () -> Unit,
     onOnline: () -> Unit,
@@ -1634,7 +1941,7 @@ private fun ShelfPage(
                             Text("${books.size} 本藏书 · 本地优先 · 阅读进度自动保存", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.height(4.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Button(onClick = { if (continueBook != null) onOpen(continueBook) else onImport() }, shape = RoundedCornerShape(15.dp)) {
+                                Button(onClick = { if (continueBook != null) onContinue(continueBook) else onImport() }, shape = RoundedCornerShape(15.dp)) {
                                     Icon(if (continueBook != null) Icons.Default.PlayArrow else Icons.Default.Add, null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(6.dp))
                                     Text(if (continueBook != null) "继续阅读" else "导入第一本")
@@ -1682,15 +1989,13 @@ private fun ShelfPage(
                 ReadingPulseStrip(books = books, todayReadingSeconds = todayReadingSeconds)
             }
             item {
-                OutlinedTextField(
+                MochiTextField(
                     value = query,
                     onValueChange = { query = it },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
+                    placeholder = "搜索书名或作者",
                     singleLine = true,
-                    placeholder = { Text("搜索书名或作者") },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                    trailingIcon = if (query.isNotBlank()) ({ IconButton(onClick = { query = "" }) { Icon(Icons.Default.DeleteOutline, contentDescription = "清除搜索") } }) else null,
+                    leading = { Icon(Icons.Default.Search, contentDescription = null) },
                 )
             }
             item {
@@ -1815,7 +2120,7 @@ private fun ShelfPage(
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("分组可用来整理自己的书单，例如“正在读”“稍后看”或“经典”。留空会移除分组。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        OutlinedTextField(value = groupEditorText, onValueChange = { groupEditorText = it.take(64) }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("分组名称") })
+                        MochiTextField(value = groupEditorText, onValueChange = { groupEditorText = it.take(64) }, modifier = Modifier.fillMaxWidth(), placeholder = "分组名称", singleLine = true)
                         if (groups.isNotEmpty()) {
                             Text("已有分组", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1863,6 +2168,50 @@ private fun ReadingPulseStrip(books: List<ShelfBook>, todayReadingSeconds: Int) 
     val todayMinutes = todayReadingSeconds / 60
     val finished = books.count { it.progress >= 100 }
     val inProgress = books.count { it.progress in 1..99 }
+    // R62：7 日阅读柱图 + 连续阅读天数 + 累计阅读（数据来自本地按日历史，无网络请求）。
+    val history = remember(todayReadingSeconds, context) { ReaderReadingStatsStore.history(context) }
+    val week = remember(history) {
+        ReaderReadingStatsStore.dailySeries(history, java.time.LocalDate.now(), 7)
+    }
+    val streakDays = remember(history) {
+        ReaderReadingStatsStore.streakDays(history, java.time.LocalDate.now())
+    }
+    val longestStreak = remember(history) {
+        ReaderReadingStatsStore.longestStreak(history)
+    }
+    val totalMinutes = remember(history) {
+        ReaderReadingStatsStore.totalSeconds(history) / 60
+    }
+    var showHeatmap by remember { mutableStateOf(false) }
+    val weekdayLabels = listOf("一", "二", "三", "四", "五", "六", "日")
+    // R77 / 开源清单 #43：7 日阅读趋势改用 Vico 3.2.3 折线图。
+    val vicoModelProducer = remember { CartesianChartModelProducer() }
+    val chartColor = MaterialTheme.colorScheme.primary
+    val chartLine = LineCartesianLayer.rememberLine(
+        fill = LineCartesianLayer.LineFill.single(Fill(chartColor)),
+        areaFill = LineCartesianLayer.AreaFill.single(Fill(chartColor.copy(alpha = 0.14f))),
+    )
+    val chartLayer = rememberLineCartesianLayer(
+        lineProvider = LineCartesianLayer.LineProvider.series(listOf(chartLine)),
+    )
+    val readChart = rememberCartesianChart(
+        chartLayer,
+        startAxis = VerticalAxis.rememberStart(
+            valueFormatter = CartesianValueFormatter.decimal(0, suffix = " 分"),
+        ),
+        bottomAxis = HorizontalAxis.rememberBottom(
+            valueFormatter = CartesianValueFormatter { _, value, _ ->
+                weekdayLabels[value.toInt().coerceIn(0, weekdayLabels.lastIndex)]
+            },
+        ),
+    )
+    LaunchedEffect(week) {
+        runCatching {
+            vicoModelProducer.runTransaction {
+                lineModel { series(week.map { (it.seconds / 60.0).coerceAtLeast(0.0) as Number }) }
+            }
+        }
+    }
     Surface(
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surface,
@@ -1885,7 +2234,7 @@ private fun ReadingPulseStrip(books: List<ShelfBook>, todayReadingSeconds: Int) 
                 }
                 Surface(
                     onClick = {
-                        val nextGoal = when (goalMinutes) { 15 -> 30; 30 -> 45; 45 -> 60; else -> 15 }
+                        val nextGoal = when (goalMinutes) { 15 -> 30; 30 -> 45; 45 -> 60; 60 -> 90; else -> 15 }
                         goalMinutes = nextGoal
                         ReaderReadingStatsStore.setGoalMinutes(context, nextGoal)
                     },
@@ -1911,7 +2260,57 @@ private fun ReadingPulseStrip(books: List<ShelfBook>, todayReadingSeconds: Int) 
                 modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(50)),
                 color = MaterialTheme.colorScheme.primary,
                 trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                gapSize = (-1).dp,
+                drawStopIndicator = {},
             )
+            // 7 日阅读趋势（参考 Legado / Readest 的阅读统计卡片思路，clean-room 自研实现）
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "7 日阅读",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        "连续 $streakDays 天 · 最长 $longestStreak 天 · 累计 $totalMinutes 分钟",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                val vicoTheme = VicoTheme(
+                    candlestickCartesianLayerColors = VicoTheme.CandlestickCartesianLayerColors(
+                        bullish = chartColor,
+                        neutral = MaterialTheme.colorScheme.outline,
+                        bearish = MaterialTheme.colorScheme.error,
+                    ),
+                    columnCartesianLayerColors = listOf(chartColor),
+                    lineCartesianLayerColors = listOf(chartColor),
+                    lineColor = MaterialTheme.colorScheme.outlineVariant,
+                    textColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                ProvideVicoTheme(vicoTheme) {
+                    CartesianChartHost(
+                        chart = readChart,
+                        modelProducer = vicoModelProducer,
+                        modifier = Modifier.fillMaxWidth().height(128.dp),
+                    )
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "本地按日统计 · 最多保留 120 天",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = { showHeatmap = true }) {
+                    Text("阅读热力图", style = MaterialTheme.typography.labelMedium)
+                }
+            }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 ReadingPulseMetric("藏书", "${books.size}", Modifier.weight(1f))
                 Box(Modifier.width(1.dp).height(24.dp).background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)))
@@ -1921,6 +2320,227 @@ private fun ReadingPulseStrip(books: List<ShelfBook>, todayReadingSeconds: Int) 
             }
         }
     }
+    if (showHeatmap) {
+        ReadingHeatmapDialog(
+            history = history,
+            goalSeconds = goalSeconds,
+            streakDays = streakDays,
+            onDismiss = { showHeatmap = false },
+        )
+    }
+}
+
+/**
+ * R63：30 天阅读热力图（按周一至周日对齐的日历格）。
+ * 只读本地阅读统计，不发起网络请求；颜色深浅按当天阅读秒数相对目标/区间最大值分 4 档。
+ */
+@Composable
+private fun ReadingHeatmapDialog(
+    history: Map<String, Int>,
+    goalSeconds: Int,
+    streakDays: Int,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    val today = java.time.LocalDate.now()
+    var rangeDays by remember { mutableIntStateOf(30) }
+    var selectedDate by remember { mutableStateOf(today) }
+    val longestStreak = remember(history) { ReaderReadingStatsStore.longestStreak(history) }
+    val days = remember(history, rangeDays) { ReaderReadingStatsStore.dailySeries(history, today, rangeDays) }
+    val activeDays = days.count { it.seconds > 0 }
+    val totalSeconds = days.sumOf { it.seconds }
+    val maxSeconds = days.maxOfOrNull { it.seconds } ?: 0
+    val leadingBlanks = (days.firstOrNull()?.date?.dayOfWeek?.value ?: 1) - 1
+    val cells: List<ReaderReadingStatsStore.DailyReading?> = remember(days) {
+        buildList<ReaderReadingStatsStore.DailyReading?> {
+            repeat(leadingBlanks) { add(null) }
+            addAll(days)
+            while (size % 7 != 0) add(null)
+        }
+    }
+    val heatMax = maxOf(goalSeconds, maxSeconds, 60)
+    val emptyColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+    val primary = MaterialTheme.colorScheme.primary
+    val weekdayLabels = listOf("一", "二", "三", "四", "五", "六", "日")
+    val weekdayLong = listOf("周一", "周二", "周三", "周四", "周五", "周六", "周日")
+    val selectedDay = days.firstOrNull { it.date == selectedDate } ?: days.last()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { TextButton(onClick = onDismiss) { Text("关闭") } },
+        dismissButton = {
+            TextButton(onClick = {
+                val activeDaysText = "$activeDays"
+                val averageMinutes = if (activeDays > 0) totalSeconds / activeDays / 60 else 0
+                val summary = buildString {
+                    appendLine("清风工具箱 · 阅读统计")
+                    appendLine("今天：${today.monthValue} 月 ${today.dayOfMonth} 日，连续 $streakDays 天，最长 $longestStreak 天")
+                    appendLine("今日目标：${goalSeconds / 60} 分钟")
+                    appendLine("近 $rangeDays 天：累计 ${totalSeconds / 60} 分钟，有阅读 $activeDaysText 天，日均 $averageMinutes 分钟，单日最高 ${maxSeconds / 60} 分钟")
+                    append("点选详情：${selectedDay.date.monthValue} 月 ${selectedDay.date.dayOfMonth} 日，阅读 ${selectedDay.seconds / 60} 分钟")
+                }
+                clipboard.setText(androidx.compose.ui.text.AnnotatedString(summary))
+                android.widget.Toast.makeText(context, "阅读统计摘要已复制", android.widget.Toast.LENGTH_SHORT).show()
+            }) { Text("复制统计") }
+        },
+        title = {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("阅读热力图", fontWeight = FontWeight.Bold)
+                Text(
+                    "今天 ${today.monthValue} 月 ${today.dayOfMonth} 日 · 连续 $streakDays 天 · 最长 $longestStreak 天",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MochiChip(label = "30 天", selected = rangeDays == 30, onClick = { rangeDays = 30; selectedDate = today })
+                    MochiChip(label = "90 天", selected = rangeDays == 90, onClick = { rangeDays = 90; selectedDate = today })
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        "有阅读 $activeDays 天",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    weekdayLabels.forEach { label ->
+                        Text(
+                            label,
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        )
+                    }
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 224.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    cells.chunked(7).forEach { row ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            row.forEach { day ->
+                                val shape = RoundedCornerShape(7.dp)
+                                val cellColor = if (day == null || day.seconds <= 0) {
+                                    emptyColor
+                                } else {
+                                    val fraction = (day.seconds.toFloat() / heatMax.toFloat()).coerceIn(0f, 1f)
+                                    val alpha = when {
+                                        fraction < 0.25f -> 0.28f
+                                        fraction < 0.50f -> 0.48f
+                                        fraction < 0.75f -> 0.70f
+                                        else -> 1f
+                                    }
+                                    primary.copy(alpha = alpha)
+                                }
+                                val isToday = day?.date == today
+                                val isSelected = day != null && day.date == selectedDay.date
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(28.dp)
+                                        .clip(shape)
+                                        .background(cellColor)
+                                        .then(
+                                            when {
+                                                isSelected -> Modifier.border(2.dp, MaterialTheme.colorScheme.tertiary, shape)
+                                                isToday -> Modifier.border(1.5.dp, primary, shape)
+                                                else -> Modifier
+                                            }
+                                        )
+                                        .clickable(enabled = day != null) {
+                                            day?.let { selectedDate = it.date }
+                                        },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    if (isToday) {
+                                        Text(
+                                            "今",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontSize = 9.sp,
+                                            color = if ((day?.seconds ?: 0) > 0) MaterialTheme.colorScheme.onPrimary else primary,
+                                            fontWeight = FontWeight.Bold,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                val detailSeconds = selectedDay.seconds
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "${selectedDay.date.monthValue} 月 ${selectedDay.date.dayOfMonth} 日 · ${weekdayLong[selectedDay.date.dayOfWeek.value - 1]}",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (selectedDay.date == today) {
+                                Text("今天", style = MaterialTheme.typography.labelSmall, color = primary, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                        Text(
+                            if (detailSeconds <= 0) {
+                                "当天没有阅读记录"
+                            } else {
+                                val extraSeconds = detailSeconds % 60
+                                val minutesText = "${detailSeconds / 60} 分钟" + if (extraSeconds > 0) " $extraSeconds 秒" else ""
+                                val percent = (detailSeconds * 100 / goalSeconds.coerceAtLeast(1)).coerceAtMost(999)
+                                "阅读 $minutesText · 完成当日目标 $percent%"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        if (detailSeconds > 0) {
+                            Text(
+                                if (detailSeconds >= goalSeconds) "已达成 ${goalSeconds / 60} 分钟阅读目标"
+                                else "距 ${goalSeconds / 60} 分钟目标还差 ${((goalSeconds - detailSeconds + 59) / 60).coerceAtLeast(1)} 分钟",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("少", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.width(4.dp))
+                    listOf(emptyColor, primary.copy(alpha = 0.28f), primary.copy(alpha = 0.48f), primary.copy(alpha = 0.70f), primary).forEach { color ->
+                        Box(Modifier.padding(horizontal = 2.dp).size(10.dp).clip(RoundedCornerShape(3.dp)).background(color))
+                    }
+                    Spacer(Modifier.width(4.dp))
+                    Text("多", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        "点色块查看当天",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                    )
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    ReadingPulseMetric("$rangeDays 天累计", "${totalSeconds / 60} 分钟", Modifier.weight(1f))
+                    Box(Modifier.width(1.dp).height(24.dp).background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)))
+                    ReadingPulseMetric("有记录日均", "${if (activeDays > 0) totalSeconds / activeDays / 60 else 0} 分钟", Modifier.weight(1f))
+                    Box(Modifier.width(1.dp).height(24.dp).background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)))
+                    ReadingPulseMetric("单日最高", "${maxSeconds / 60} 分钟", Modifier.weight(1f))
+                    Box(Modifier.width(1.dp).height(24.dp).background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)))
+                    ReadingPulseMetric("最长连续", "$longestStreak 天", Modifier.weight(1f))
+                }
+            }
+        }
+    )
 }
 
 @Composable
@@ -2235,14 +2855,13 @@ private fun OnlineShelfPage(
                     TextButton(onClick = onManageSources) { Icon(Icons.Default.RssFeed, null, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(5.dp)); Text("管理自定义书源") }
                     Spacer(Modifier.height(4.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(
+                        MochiTextField(
                             value = query,
                             onValueChange = onQueryChanged,
                             modifier = Modifier.weight(1f),
+                            placeholder = if (source.startsWith("custom:")) "在当前书源搜索书名或作者" else "书名或作者（英文检索更全）",
                             singleLine = true,
-                            shape = RoundedCornerShape(16.dp),
-                            placeholder = { Text(if (source.startsWith("custom:")) "在当前书源搜索书名或作者" else "书名或作者（英文检索更全）") },
-                            leadingIcon = { Icon(Icons.Default.Search, null) },
+                            leading = { Icon(Icons.Default.Search, null) },
                         )
                         Spacer(Modifier.width(8.dp))
                         IconButton(onClick = onSearch, enabled = !loading) {
@@ -2315,7 +2934,7 @@ private fun OnlineShelfPage(
             }
         }
         items(books, key = { "${it.source}:${it.customSourceId.orEmpty()}:${it.id}" }) { book ->
-            Surface(shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.80f), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))) {
+            Surface(onClick = { onOpen(book) }, shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.80f), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))) {
                 Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(width = 68.dp, height = 88.dp).clip(RoundedCornerShape(13.dp)).background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f)), contentAlignment = Alignment.Center) {
                         // Keep a visible fallback beneath the network image: failed/blocked cover URLs
@@ -2346,7 +2965,7 @@ private fun OnlineShelfPage(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = { onOpen(book) }, shape = RoundedCornerShape(14.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 5.dp)) { Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(17.dp)); Text("阅读") }
+                            Button(onClick = { onOpen(book) }, shape = RoundedCornerShape(14.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 5.dp)) { Icon(Icons.Default.MenuBook, null, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(4.dp)); Text("详情") }
                             TextButton(onClick = { onSave(book) }) { Icon(Icons.Default.Bookmark, null, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text("收藏") }
                         }
                     }
@@ -2368,6 +2987,7 @@ private fun BookSourceManagementPage(
     onImportFile: () -> Unit,
     onPaste: () -> Unit,
     onImportUrl: () -> Unit,
+    onImportCloud: () -> Unit,
     onImportBuiltin: () -> Unit,
     builtinBusy: Boolean,
     onToggle: (ReaderBookSource, Boolean) -> Unit,
@@ -2432,6 +3052,9 @@ OutlinedButton(onClick = onImportUrl, modifier = Modifier.fillMaxWidth(), shape 
                                 }
                                 Spacer(Modifier.width(7.dp)); Text(if (builtinBusy) "导入中…" else "一键导入精选书源")
                             }
+                            OutlinedButton(onClick = onImportCloud, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp)) {
+                                Icon(Icons.Default.CloudDownload, null, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(7.dp)); Text("云端书源库")
+                            }
                             OutlinedButton(onClick = onOpenLog, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp)) {
                                 Icon(Icons.Default.BugReport, null, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(7.dp)); Text("运行日志")
                             }
@@ -2469,15 +3092,15 @@ OutlinedButton(onClick = onImportUrl, modifier = Modifier.fillMaxWidth(), shape 
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                FilterChip(
+                MochiChip(
+                    label = "仅看近期失败",
                     selected = onlyIssueSources,
                     onClick = { onlyIssueSources = !onlyIssueSources },
-                    label = { Text("仅看近期失败") },
                 )
-                FilterChip(
+                MochiChip(
+                    label = "按健康度排序",
                     selected = sortSourcesByHealth,
                     onClick = { sortSourcesByHealth = !sortSourcesByHealth },
-                    label = { Text("按健康度排序") },
                 )
                 Text(
                     "本次会话健康度，仅作排序提示",
@@ -2560,7 +3183,7 @@ OutlinedButton(onClick = onImportUrl, modifier = Modifier.fillMaxWidth(), shape 
                                     },
                                 )
                             }
-                            Switch(checked = source.enabled, onCheckedChange = { onToggle(source, it) })
+                            QfSwitch(checked = source.enabled, onCheckedChange = { onToggle(source, it) })
                         }
                         Text(source.sourceUrl, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -2697,6 +3320,493 @@ private fun LocalShelfPage(books: List<ShelfBook>, onImport: () -> Unit, onOpen:
     }
 }
 
+private fun readerBookFormatLabel(shelfBook: ShelfBook?, onlineBook: OnlineNovel?, title: String): String {
+    val raw = listOfNotNull(shelfBook?.uri, shelfBook?.title, onlineBook?.webUrl, onlineBook?.title, title).joinToString(" ")
+    val ext = Regex("""\.(txt|epub|cbz|html|htm|md|pdf)\b""", RegexOption.IGNORE_CASE).find(raw)?.groupValues?.get(1)?.uppercase()
+    if (ext != null) return ext
+    return when {
+        onlineBook?.source == ReaderOnlineRepository.SOURCE_CUSTOM || shelfBook?.kind == ReaderOnlineRepository.SOURCE_CUSTOM -> "书源章节"
+        onlineBook?.source == ReaderOnlineRepository.SOURCE_GUTENBERG -> onlineBook.language.uppercase().ifBlank { "EPUB/TXT" }
+        onlineBook?.source == ReaderOnlineRepository.SOURCE_WIKISOURCE || shelfBook?.kind == ReaderOnlineRepository.SOURCE_WIKISOURCE -> "中文文本"
+        shelfBook?.kind == ReaderLibraryRepository.KIND_LOCAL -> "本地文件"
+        else -> "在线文本"
+    }
+}
+
+/** 与在线影视详情页同样的“背景头图 + 信息卡 + 主要操作”结构，配色沿用阅读中心暖纸色系。 */
+@Composable
+private fun ReaderBookInfoPage(
+    shelfBook: ShelfBook?,
+    onlineBook: OnlineNovel?,
+    sourceName: String,
+    detail: ReaderSourceBookInfo?,
+    chapters: List<ReaderSourceChapter>,
+    loading: Boolean,
+    error: String?,
+    inShelf: Boolean,
+    progress: Int,
+    chapterIndex: Int,
+    onBack: () -> Unit,
+    onRead: () -> Unit,
+    onAddShelf: (() -> Unit)?,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val title = detail?.title?.takeIf { it.isNotBlank() }
+        ?: shelfBook?.title?.takeIf { it.isNotBlank() }
+        ?: onlineBook?.title?.takeIf { it.isNotBlank() }
+        ?: "未命名书籍"
+    val author = detail?.author?.takeIf { it.isNotBlank() }
+        ?: shelfBook?.author?.takeIf { it.isNotBlank() }
+        ?: onlineBook?.author?.takeIf { it.isNotBlank() }
+        ?: "未知作者"
+    val coverUrl = detail?.coverUrl?.takeIf { it.isNotBlank() }
+        ?: shelfBook?.coverUrl?.takeIf { it.isNotBlank() }
+        ?: onlineBook?.coverUrl.orEmpty()
+    val kind = shelfBook?.kind ?: onlineBook?.source ?: ReaderLibraryRepository.KIND_LOCAL
+    val previewBook = remember(title, author, kind, coverUrl) {
+        ShelfBook(id = "reader-info-preview", title = title, author = author, kind = kind, coverUrl = coverUrl)
+    }
+    val format = readerBookFormatLabel(shelfBook, onlineBook, title)
+    val palette = READER_COVER_PALETTES[Math.floorMod((title + author + kind).hashCode(), READER_COVER_PALETTES.size)]
+    val readLabel = if (progress > 0) "继续阅读 · $progress%" else "开始阅读"
+    val chapterCount = chapters.size.takeIf { it > 0 }
+    val latestChapter = detail?.latestChapterTitle?.takeIf { it.isNotBlank() }
+    val intro = detail?.intro?.trim().orEmpty()
+    val introText = intro.ifBlank {
+        when {
+            loading -> "正在从书源补全简介、目录与最新章节…"
+            !error.isNullOrBlank() -> "未能获取完整书籍信息：$error"
+            kind == ReaderLibraryRepository.KIND_LOCAL -> "这是一本保存在本机的书籍，阅读进度与书签仅保留在当前设备。"
+            onlineBook?.source == ReaderOnlineRepository.SOURCE_WIKISOURCE -> "来自中文维基文库的公共文化作品。不同作品的版权与许可状态不同，请在来源页面确认并遵守署名要求。"
+            onlineBook?.source == ReaderOnlineRepository.SOURCE_GUTENBERG -> "来自 Project Gutenberg 的外文经典。作品版权状态因地区而异，正文会在阅读时缓存到本机。"
+            else -> "暂无简介。进入阅读后可在目录中选择章节，或返回在线书库更换书源。"
+        }
+    }
+    val introCollapsible = introText.length > 130 || introText.count { it == '\n' } > 4
+    var introExpanded by remember(title) { mutableStateOf(false) }
+    var chapterQuery by remember(title) { mutableStateOf("") }
+    var chapterDescending by remember(title) { mutableStateOf(false) }
+    val indexedChapters = remember(chapters, chapterQuery, chapterDescending) {
+        val needle = chapterQuery.trim()
+        val filtered = chapters.mapIndexedNotNull { index, chapter ->
+            val match = needle.isBlank() ||
+                chapter.title.contains(needle, ignoreCase = true) ||
+                (index + 1).toString() == needle
+            if (match) index to chapter else null
+        }
+        if (chapterDescending) filtered.reversed() else filtered
+    }
+    val visibleChapters = indexedChapters.take(12)
+    val currentChapterTitle = chapters.getOrNull(chapterIndex)?.title?.takeIf { it.isNotBlank() }
+    val infoRows = buildList {
+        add("来源" to sourceName)
+        add("类型" to format)
+        if (!detail?.kind.isNullOrBlank()) add("分类" to detail?.kind.orEmpty())
+        if (chapters.isNotEmpty()) add("章节" to "${chapters.size} 章")
+        if (latestChapter != null) add("最新章节" to latestChapter)
+        if (!detail?.wordCount.isNullOrBlank()) add("字数" to detail?.wordCount.orEmpty())
+        if (!detail?.updateTime.isNullOrBlank()) add("更新时间" to detail?.updateTime.orEmpty())
+        if (shelfBook != null && shelfBook.addedAt > 0L) {
+            add("加入时间" to java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date(shelfBook.addedAt)))
+        }
+    }
+    Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    listOf(
+                        MaterialTheme.colorScheme.background,
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                        MaterialTheme.colorScheme.background,
+                    )
+                )
+            )
+        ) {
+            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Surface(
+                        onClick = onBack,
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.size(42.dp),
+                        shadowElevation = 1.dp,
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
+                        }
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text(
+                            "书籍详情 · $sourceName",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.8.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primaryContainer) {
+                        Text(
+                            if (inShelf) "已在书架" else "未收藏",
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 28.dp),
+                ) {
+                    Box(Modifier.fillMaxWidth().height(228.dp)) {
+                        Box(Modifier.matchParentSize().background(Brush.linearGradient(palette)))
+                        if (coverUrl.isNotBlank()) {
+                            AsyncImage(
+                                model = coverUrl,
+                                contentDescription = "《$title》封面",
+                                modifier = Modifier.matchParentSize().graphicsLayer { alpha = 0.62f },
+                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                            )
+                        }
+                        Box(
+                            Modifier.matchParentSize().background(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        Color.Black.copy(alpha = 0.28f),
+                                        Color.Black.copy(alpha = 0.10f),
+                                        Color.Black.copy(alpha = 0.64f),
+                                    )
+                                )
+                            )
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = Color.Black.copy(alpha = 0.34f),
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.24f)),
+                            modifier = Modifier.align(Alignment.TopStart).padding(16.dp),
+                        ) {
+                            Text(
+                                sourceName,
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        Box(Modifier.align(Alignment.Center).size(94.dp), contentAlignment = Alignment.Center) {
+                            Box(Modifier.matchParentSize().border(1.dp, Color.White.copy(alpha = 0.32f), CircleShape))
+                            Surface(
+                                onClick = onRead,
+                                shape = CircleShape,
+                                color = Color.White.copy(alpha = 0.24f),
+                                border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.85f)),
+                                modifier = Modifier.size(62.dp),
+                                shadowElevation = 6.dp,
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        if (progress > 0) Icons.Default.PlayArrow else Icons.Default.MenuBook,
+                                        contentDescription = readLabel,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(31.dp),
+                                    )
+                                }
+                            }
+                        }
+                        Column(
+                            Modifier.align(Alignment.BottomStart).padding(start = 18.dp, end = 112.dp, bottom = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(readLabel, color = Color.White, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (progress > 0) {
+                                Text("已读 $progress% · 第 ${chapterIndex + 1} 章", color = Color.White.copy(alpha = 0.82f), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                            } else if (chapterCount != null) {
+                                Text("共 $chapterCount 章 · 点击播放入口开始阅读", color = Color.White.copy(alpha = 0.82f), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                            }
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.25f)),
+                            shadowElevation = 6.dp,
+                            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 18.dp, bottom = 14.dp).size(width = 82.dp, height = 112.dp),
+                        ) {
+                            ReaderBookCover(book = previewBook, modifier = Modifier.fillMaxSize(), compact = true)
+                        }
+                    }
+                    Column(
+                        Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(author, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        Row(
+                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            listOfNotNull(
+                                sourceName.takeIf { it.isNotBlank() },
+                                format.takeIf { it.isNotBlank() },
+                                detail?.kind?.takeIf { it.isNotBlank() },
+                                if (inShelf) "书架藏书" else null,
+                                if (shelfBook?.pinned == true) "置顶" else null,
+                                shelfBook?.groupName?.takeIf { it.isNotBlank() }?.let { "分组 · $it" },
+                            ).distinct().forEach { label ->
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = MaterialTheme.colorScheme.surface,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
+                                ) {
+                                    Text(
+                                        label,
+                                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                        }
+                        if (shelfBook != null) {
+                            Surface(
+                                shape = RoundedCornerShape(20.dp),
+                                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+                            ) {
+                                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Default.AutoStories, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("阅读进度", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                        Text("${progress.coerceIn(0, 100)}%", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                    }
+                                    LinearProgressIndicator(
+                                        progress = { progress.coerceIn(0, 100) / 100f },
+                                        modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)),
+                                    )
+                                    Text(
+                                        if (chapterCount != null) "第 ${chapterIndex + 1} / $chapterCount 章"
+                                        else "第 ${chapterIndex + 1} 章 · 进度自动保存",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+                        ) {
+                            Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp)) {
+                                infoRows.forEachIndexed { index, row ->
+                                    Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.Top) {
+                                        Text(row.first, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(76.dp))
+                                        Text(
+                                            row.second,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.weight(1f),
+                                            maxLines = if (row.first == "最新章节") 2 else 3,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    if (index != infoRows.lastIndex) {
+                                        Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)))
+                                    }
+                                }
+                            }
+                        }
+                        if (loading) {
+                            Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)) {
+                                Row(
+                                    Modifier.fillMaxWidth().padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                                    Text("正在读取书源详情与目录…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                                }
+                            }
+                        }
+                        if (!error.isNullOrBlank()) {
+                            Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f)) {
+                                Row(
+                                    Modifier.fillMaxWidth().padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Icon(Icons.Default.BugReport, null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(18.dp))
+                                    Text(error, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onTertiaryContainer, modifier = Modifier.weight(1f))
+                                    TextButton(onClick = onRetry) { Text("重试") }
+                                }
+                            }
+                        }
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Button(onClick = onRead, modifier = Modifier.weight(1f), shape = RoundedCornerShape(16.dp)) {
+                                Icon(if (progress > 0) Icons.Default.PlayArrow else Icons.Default.MenuBook, null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(readLabel, maxLines = 1)
+                            }
+                            if (onAddShelf != null) {
+                                OutlinedButton(onClick = onAddShelf, shape = RoundedCornerShape(16.dp)) {
+                                    Icon(Icons.Default.Bookmark, null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(5.dp))
+                                    Text("加入书架")
+                                }
+                            }
+                        }
+                        if (shelfBook != null && progress > 0) {
+                            Text(
+                                buildString {
+                                    append("读到 第 ${chapterIndex + 1} 章")
+                                    if (!currentChapterTitle.isNullOrBlank()) append(" · $currentChapterTitle")
+                                    append(" · $progress%")
+                                },
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Icon(Icons.Default.MenuBook, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                                Text("简介", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                if (detail != null) {
+                                    TextButton(onClick = onRetry) { Text("刷新", style = MaterialTheme.typography.labelMedium) }
+                                }
+                            }
+                            Text(
+                                introText,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                lineHeight = 22.sp,
+                                maxLines = if (!introExpanded && introCollapsible) 5 else Int.MAX_VALUE,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (introCollapsible) {
+                                TextButton(
+                                    onClick = { introExpanded = !introExpanded },
+                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 0.dp, vertical = 0.dp),
+                                ) {
+                                    Text(if (introExpanded) "收起" else "展开全文", style = MaterialTheme.typography.labelMedium)
+                                }
+                            }
+                        }
+                        if (chapters.isNotEmpty()) {
+                            Surface(
+                                shape = RoundedCornerShape(20.dp),
+                                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+                            ) {
+                                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Default.ViewList, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("目录", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                        Text("共 ${chapters.size} 章", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    if (chapters.size > 6) {
+                                        Row(
+                                            Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        ) {
+                                            MochiTextField(
+                                                value = chapterQuery,
+                                                onValueChange = { chapterQuery = it.take(40) },
+                                                modifier = Modifier.weight(1f),
+                                                placeholder = "按章节名或序号查找",
+                                                singleLine = true,
+                                                leading = { Icon(Icons.Default.Search, null) },
+                                            )
+                                            TextButton(onClick = { chapterDescending = !chapterDescending }) {
+                                                Text(if (chapterDescending) "改为正序" else "改为倒序", maxLines = 1)
+                                            }
+                                        }
+                                    }
+                                    if (visibleChapters.isEmpty()) {
+                                        Text("没有匹配的章节，换个关键词或序号试试。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    } else {
+                                        visibleChapters.forEach { (index, chapter) ->
+                                            val isCurrent = shelfBook != null && index == chapterIndex
+                                            Row(
+                                                Modifier.fillMaxWidth()
+                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .then(if (isCurrent) Modifier.background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)) else Modifier)
+                                                    .padding(horizontal = 6.dp, vertical = 8.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                            ) {
+                                                Text(
+                                                    "${index + 1}",
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
+                                                    maxLines = 1,
+                                                    modifier = Modifier.width(30.dp),
+                                                )
+                                                Text(
+                                                    chapter.title.ifBlank { "第 ${index + 1} 章" },
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = if (isCurrent) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.weight(1f),
+                                                )
+                                                if (isCurrent) {
+                                                    Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)) {
+                                                        Text(
+                                                            "当前",
+                                                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            color = MaterialTheme.colorScheme.primary,
+                                                            fontWeight = FontWeight.SemiBold,
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        val remaining = indexedChapters.size - visibleChapters.size
+                                        Text(
+                                            when {
+                                                remaining > 0 -> "还有 $remaining 章未展示，进入阅读后可查看全部 ${chapters.size} 章目录并选择章节。"
+                                                chapters.size > 6 -> "共 ${chapters.size} 章，进入阅读后可在完整目录中切换章节。"
+                                                else -> "进入阅读后可从目录切换章节。"
+                                            },
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun ReaderHubSettingsPage(context: android.content.Context) {
     val store = remember(context) { ReaderDefaultPreferencesStore(context) }
@@ -2734,8 +3844,20 @@ private fun ReaderHubSettingsPage(context: android.content.Context) {
                         }
                     }
                     Spacer(Modifier.height(8.dp))
+                    Text("快捷排版方案", style = MaterialTheme.typography.labelLarge)
+                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        ReaderLayoutPreset.entries.forEach { preset ->
+                            TextButton(onClick = { update(preset.applyTo(defaults)) }) {
+                                Text(
+                                    preset.label,
+                                    color = if (preset.matches(defaults)) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontWeight = if (preset.matches(defaults)) FontWeight.Bold else FontWeight.Normal,
+                                )
+                            }
+                        }
+                    }
                     Text("默认字号 ${defaults.fontSizeSp.toInt()}sp", style = MaterialTheme.typography.labelLarge)
-                    Slider(
+                    QfSlider(
                         value = defaults.fontSizeSp,
                         onValueChange = { defaults = defaults.copy(fontSizeSp = it) },
                         onValueChangeFinished = { store.save(defaults) },
@@ -2743,7 +3865,7 @@ private fun ReaderHubSettingsPage(context: android.content.Context) {
                         steps = 19,
                     )
                     Text("默认行距 ${String.format(java.util.Locale.getDefault(), "%.2f", defaults.lineSpacing)}", style = MaterialTheme.typography.labelLarge)
-                    Slider(
+                    QfSlider(
                         value = defaults.lineSpacing,
                         onValueChange = { defaults = defaults.copy(lineSpacing = it) },
                         onValueChangeFinished = { store.save(defaults) },
@@ -2751,7 +3873,7 @@ private fun ReaderHubSettingsPage(context: android.content.Context) {
                         steps = 13,
                     )
                     Text("默认朗读速度 ${String.format(java.util.Locale.getDefault(), "%.1f", defaults.speechRate)}×", style = MaterialTheme.typography.labelLarge)
-                    Slider(
+                    QfSlider(
                         value = defaults.speechRate,
                         onValueChange = { defaults = defaults.copy(speechRate = it) },
                         onValueChangeFinished = { store.save(defaults) },
@@ -2759,7 +3881,7 @@ private fun ReaderHubSettingsPage(context: android.content.Context) {
                         steps = 8,
                     )
                     Text("默认左右页边距 ${defaults.horizontalMarginDp.toInt()} dp", style = MaterialTheme.typography.labelLarge)
-                    Slider(
+                    QfSlider(
                         value = defaults.horizontalMarginDp,
                         onValueChange = { defaults = defaults.copy(horizontalMarginDp = it) },
                         onValueChangeFinished = { store.save(defaults) },
@@ -2780,10 +3902,10 @@ private fun ReaderHubSettingsPage(context: android.content.Context) {
                             Text("默认段首缩进", fontWeight = FontWeight.Medium)
                             Text("按中文小说阅读习惯排版", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Switch(checked = defaults.firstLineIndent, onCheckedChange = { update(defaults.copy(firstLineIndent = it)) })
+                        QfSwitch(checked = defaults.firstLineIndent, onCheckedChange = { update(defaults.copy(firstLineIndent = it)) })
                     }
                     Text(if (defaults.screenBrightness < 0f) "默认亮度：跟随系统" else "默认亮度：${(defaults.screenBrightness * 100).toInt()}%", style = MaterialTheme.typography.labelLarge)
-                    Slider(
+                    QfSlider(
                         value = if (defaults.screenBrightness < 0f) 0.55f else defaults.screenBrightness,
                         onValueChange = { defaults = defaults.copy(screenBrightness = it.coerceIn(0.15f, 1f)) },
                         onValueChangeFinished = { store.save(defaults) },
@@ -2796,15 +3918,30 @@ private fun ReaderHubSettingsPage(context: android.content.Context) {
                             Text("阅读时保持屏幕常亮", fontWeight = FontWeight.Medium)
                             Text("长时间阅读时防止屏幕自动熄灭", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Switch(checked = defaults.keepScreenOn, onCheckedChange = { update(defaults.copy(keepScreenOn = it)) })
+                        QfSwitch(checked = defaults.keepScreenOn, onCheckedChange = { update(defaults.copy(keepScreenOn = it)) })
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("音量键翻页", fontWeight = FontWeight.Medium)
                             Text("音量上键上一页，音量下键下一页", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Switch(checked = defaults.volumeKeyTurn, onCheckedChange = { update(defaults.copy(volumeKeyTurn = it)) })
+                        QfSwitch(checked = defaults.volumeKeyTurn, onCheckedChange = { update(defaults.copy(volumeKeyTurn = it)) })
                     }
+                    Spacer(Modifier.height(4.dp))
+                    Text("自动翻页（每页停留）", style = MaterialTheme.typography.labelLarge)
+                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        listOf(0 to "关闭", 5 to "5 秒", 10 to "10 秒", 15 to "15 秒", 30 to "30 秒").forEach { (seconds, label) ->
+                            val selected = defaults.autoTurnSeconds == seconds
+                            TextButton(onClick = { update(defaults.copy(autoTurnSeconds = seconds)) }) {
+                                Text(
+                                    label,
+                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                )
+                            }
+                        }
+                    }
+                    Text("开启后正文页按设定秒数自动翻到下一页，点按阅读界面或打开菜单时暂停计时。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -2846,7 +3983,7 @@ private fun EmptyReaderPanel(title: String, detail: String, icon: androidx.compo
 private fun ReaderHubNavBar(selected: ReaderHubTab, onSelect: (ReaderHubTab) -> Unit, modifier: Modifier) {
     val tabs = listOf(
         Triple(ReaderHubTab.SHELF, Icons.Default.LibraryBooks, "书架"),
-        Triple(ReaderHubTab.ONLINE, Icons.Default.CloudDownload, "在线"),
+        Triple(ReaderHubTab.ONLINE, Icons.Default.AutoStories, "推荐"),
         Triple(ReaderHubTab.LOCAL, Icons.Default.FolderOpen, "导入"),
         Triple(ReaderHubTab.SOURCES, Icons.Default.RssFeed, "书源"),
         Triple(ReaderHubTab.SETTINGS, Icons.Default.Settings, "设置"),

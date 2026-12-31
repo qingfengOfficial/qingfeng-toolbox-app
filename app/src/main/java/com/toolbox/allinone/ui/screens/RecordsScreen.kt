@@ -37,15 +37,18 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.toolbox.allinone.domain.RecentOperation
 import com.toolbox.allinone.domain.RecentOperationManager
+import com.toolbox.allinone.ui.resolveToolDestination
 import com.toolbox.allinone.ui.theme.QfEmptyPanel
 import com.toolbox.allinone.ui.theme.QfMetricGrid
 import com.toolbox.allinone.ui.theme.QfMetricItem
 import com.toolbox.allinone.ui.theme.QfTopAppBar
-import com.toolbox.allinone.ui.theme.QfSurface
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import ui.feice.mochi.list.MochiListCard
+import ui.feice.mochi.list.MochiListRow
+import ui.feice.mochi.material3.MochiMaterialTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,6 +72,8 @@ fun RecordsScreen(navController: NavController) {
     }
     var showClear by remember { mutableStateOf(false) }
 
+    // R132：记录页接入组件库主题桥，操作记录卡片改用组件库列表容器与列表行。
+    MochiMaterialTheme(useMochiControls = true) {
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = {
@@ -95,15 +100,15 @@ fun RecordsScreen(navController: NavController) {
                 QfMetricGrid(
                     listOf(
                         QfMetricItem("全部记录", operations.size.toString(), Icons.Default.History, "本地保存"),
-                        QfMetricItem("今天", operations.count { sameDay(it.timestamp) }.toString(), Icons.Default.OpenInNew, "最近操作")
+                        QfMetricItem("今天", operations.count { sameDay(it.timestamp) }.toString(), Icons.Default.OpenInNew, "最近打开")
                     )
                 )
             }
             if (operations.isEmpty()) {
                 item {
                     QfEmptyPanel(
-                        title = "还没有操作记录",
-                        message = "使用计算器、文件工具、天气或其他功能后，结果会在这里留下可追溯记录。",
+                        title = "还没有使用记录",
+                        message = "打开计算器、文件工具、天气或其他功能后，入口与打开时间会记录在这里，方便继续上次的工作。",
                         icon = Icons.Default.SearchOff
                     )
                 }
@@ -113,7 +118,8 @@ fun RecordsScreen(navController: NavController) {
                         operation = operation,
                         onOpen = {
                             operation.route?.let { route ->
-                                runCatching { navController.navigate(route) }
+                                // 最近记录里保存的是工具表原始 route，可能含 tool_music / tool_reader 等旧别名。
+                                runCatching { navController.navigate(resolveToolDestination(route)) }
                             }
                         },
                         onDelete = {
@@ -130,7 +136,7 @@ fun RecordsScreen(navController: NavController) {
         AlertDialog(
             onDismissRequest = { showClear = false },
             title = { Text("清空记录？") },
-            text = { Text("这只会删除清风保存的操作记录，不会删除文件、备忘或其他业务数据。") },
+            text = { Text("这只会删除清风保存的打开记录，不会删除文件、备忘或其他业务数据。") },
             confirmButton = {
                 Button(onClick = {
                     RecentOperationManager.clear(context)
@@ -141,31 +147,37 @@ fun RecordsScreen(navController: NavController) {
             dismissButton = { OutlinedButton(onClick = { showClear = false }) { Text("取消") } }
         )
     }
+    }
 }
 
 @Composable
 private fun RecordItem(operation: RecentOperation, onOpen: () -> Unit, onDelete: () -> Unit) {
-    QfSurface(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Surface(
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.primaryContainer
-            ) {
-                Icon(Icons.Default.History, null, modifier = Modifier.padding(9.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(operation.toolName, style = MaterialTheme.typography.titleSmall)
-                Text(operation.action, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                Text(operation.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
-                Text(RecentOperationManager.formatTime(operation.timestamp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            if (operation.route != null) IconButton(onClick = onOpen) { Icon(Icons.Default.OpenInNew, contentDescription = "再次打开") }
-            IconButton(onClick = onDelete) { Icon(Icons.Default.DeleteSweep, contentDescription = "删除") }
-        }
+    MochiListCard(modifier = Modifier.fillMaxWidth()) {
+        MochiListRow(
+            title = operation.toolName,
+            subtitle = buildString {
+                append(operation.action)
+                if (operation.detail.isNotBlank()) append(" · ${operation.detail}")
+                append("\n")
+                append(RecentOperationManager.formatTime(operation.timestamp))
+            },
+            leading = {
+                Surface(
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer
+                ) {
+                    Icon(Icons.Default.History, null, modifier = Modifier.padding(9.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                }
+            },
+            trailing = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (operation.route != null) {
+                        IconButton(onClick = onOpen) { Icon(Icons.Default.OpenInNew, contentDescription = "再次打开") }
+                    }
+                    IconButton(onClick = onDelete) { Icon(Icons.Default.DeleteSweep, contentDescription = "删除") }
+                }
+            },
+        )
     }
 }
 

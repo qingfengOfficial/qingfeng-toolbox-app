@@ -16,17 +16,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material3.AssistChip
 import com.toolbox.allinone.ui.theme.QfButton as Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import com.toolbox.allinone.ui.theme.QfSwitch as Switch
@@ -44,10 +43,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
 import com.toolbox.allinone.ui.theme.LocalMotionEnabled
-import com.toolbox.allinone.ui.theme.NativeSurfaceCard
+import com.toolbox.allinone.ui.theme.QfContainedLoadingMark
+import com.toolbox.allinone.ui.theme.QfExpressiveEmptyArt
+import com.toolbox.allinone.ui.theme.QfFloatingToolbar
 import com.toolbox.allinone.ui.theme.QfIosDatePickerCard
+import com.toolbox.allinone.ui.theme.QfLoadingMark
+import com.toolbox.allinone.ui.theme.QfSplitButton
+import com.toolbox.allinone.ui.theme.QfSplitMenuItem
+import com.toolbox.allinone.ui.theme.QfSegmentedTabs
+import com.toolbox.allinone.ui.theme.QfShimmerPlaceholder
 import com.toolbox.allinone.ui.theme.QfShape
 import com.toolbox.allinone.ui.theme.QfSlider
+import com.toolbox.allinone.ui.theme.QfWavyProgress
 import com.toolbox.allinone.ui.theme.QfSuccessColor
 import com.toolbox.allinone.ui.theme.QfWarningColor
 import com.toolbox.allinone.ui.theme.QfErrorColor
@@ -56,6 +63,13 @@ import com.toolbox.allinone.ui.theme.QfTopAppBar
 import com.toolbox.allinone.ui.theme.ThemeStyle
 import com.toolbox.allinone.ui.theme.ToolboxTheme
 import java.time.LocalDate
+import com.toolbox.allinone.ui.theme.QfSwitch
+import ui.feice.mochi.list.MochiListCard
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.basic.MochiTextField
+
+
+
 
 /**
  * A real, in-app component preview page for validating shared design tokens without
@@ -65,6 +79,7 @@ import java.time.LocalDate
 fun DesignSystemPreviewScreen(onBack: () -> Unit) {
     var demoSwitch by remember { mutableStateOf(true) }
     var demoText by remember { mutableStateOf("清风工具箱") }
+    var demoSegment by remember { mutableStateOf(0) }
     var feedback by remember { mutableStateOf("预览页的按钮会在这里反馈操作结果。") }
     val motionEnabled = LocalMotionEnabled.current
 
@@ -99,7 +114,7 @@ fun DesignSystemPreviewScreen(onBack: () -> Unit) {
                 }
             }
             item {
-                NativeSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                MochiListCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         Modifier.fillMaxWidth().padding(QfSpacing.cardPadding),
                         verticalArrangement = Arrangement.spacedBy(QfSpacing.sm)
@@ -125,7 +140,7 @@ fun DesignSystemPreviewScreen(onBack: () -> Unit) {
                 }
             }
             item {
-                NativeSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                MochiListCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         Modifier.fillMaxWidth().padding(QfSpacing.cardPadding),
                         verticalArrangement = Arrangement.spacedBy(QfSpacing.sm)
@@ -140,39 +155,159 @@ fun DesignSystemPreviewScreen(onBack: () -> Unit) {
                             OutlinedButton(onClick = { demoSwitch = !demoSwitch; feedback = "已切换示例开关" }) { Text("次要操作") }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(QfSpacing.xs)) {
-                            AssistChip(onClick = { feedback = "组件状态：已就绪" }, label = { Text("已就绪") }, leadingIcon = { Icon(Icons.Default.CheckCircle, null, Modifier.size(16.dp)) })
-                            AssistChip(onClick = { feedback = "组件状态：需要注意" }, label = { Text("需要注意") }, leadingIcon = { Icon(Icons.Default.Info, null, Modifier.size(16.dp)) })
+                            MochiChip(
+                                label = "已就绪",
+                                selected = false,
+                                onClick = { feedback = "组件状态：已就绪" },
+                                leadingIcon = { Icon(Icons.Default.CheckCircle, null, Modifier.size(16.dp)) },
+                            )
+                            MochiChip(
+                                label = "需要注意",
+                                selected = false,
+                                onClick = { feedback = "组件状态：需要注意" },
+                                leadingIcon = { Icon(Icons.Default.Info, null, Modifier.size(16.dp)) },
+                            )
                         }
                     }
                 }
             }
             item {
-                NativeSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                MochiListCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(QfSpacing.cardPadding),
+                        verticalArrangement = Arrangement.spacedBy(QfSpacing.sm)
+                    ) {
+                        Text("Expressive 新组件", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "连接式分段按钮、形状形变加载、波浪进度、微光骨架屏与几何空态插图；关闭动效时自动静止。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        QfSegmentedTabs(
+                            items = listOf("标准", "专注", "夜间"),
+                            selectedIndex = demoSegment,
+                            onSelected = {
+                                demoSegment = it
+                                feedback = "已切换到「${listOf("标准", "专注", "夜间")[it]}」模式"
+                            }
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            QfLoadingMark(modifier = Modifier.size(44.dp))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("形状形变加载 + 波浪进度", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                                QfWavyProgress(
+                                    progress = { 0.25f + demoSegment * 0.25f },
+                                    modifier = Modifier.fillMaxWidth().height(20.dp),
+                                    color = MaterialTheme.colorScheme.primary,
+                                    trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                                )
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            QfShimmerPlaceholder(modifier = Modifier.size(40.dp), shape = CircleShape)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                QfShimmerPlaceholder(modifier = Modifier.fillMaxWidth(0.56f).height(12.dp))
+                                QfShimmerPlaceholder(modifier = Modifier.fillMaxWidth(0.82f).height(10.dp))
+                            }
+                            QfShimmerPlaceholder(modifier = Modifier.size(width = 38.dp, height = 12.dp))
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            QfExpressiveEmptyArt(icon = Icons.Default.AutoAwesome)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text("几何光晕空态插图", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                                Text("用于空列表、无搜索结果与等待首次同步的页面。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+            }
+            item {
+                MochiListCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(QfSpacing.cardPadding),
+                        verticalArrangement = Arrangement.spacedBy(QfSpacing.sm)
+                    ) {
+                        Text("悬浮工具栏与分体按钮", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "胶囊悬浮工具条、主次动作合体的分体按钮，以及带主题色容器的形变加载器；用于批量操作、保存方案与行内等待状态。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        QfFloatingToolbar(modifier = Modifier.fillMaxWidth()) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                IconButton(onClick = { feedback = "悬浮工具条：操作一" }) {
+                                    Icon(Icons.Default.AutoAwesome, contentDescription = "操作一")
+                                }
+                                IconButton(onClick = { feedback = "悬浮工具条：操作二" }) {
+                                    Icon(Icons.Default.Info, contentDescription = "操作二")
+                                }
+                                IconButton(onClick = { feedback = "悬浮工具条：操作三" }) {
+                                    Icon(Icons.Default.CheckCircle, contentDescription = "操作三")
+                                }
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            QfContainedLoadingMark(modifier = Modifier.size(46.dp))
+                            QfSplitButton(
+                                text = "保存示例",
+                                icon = Icons.Default.CheckCircle,
+                                onClick = { feedback = "分体按钮：保存" },
+                                menuItems = listOf(
+                                    QfSplitMenuItem("保存并应用") { feedback = "分体按钮：保存并应用" },
+                                    QfSplitMenuItem("仅保存草稿") { feedback = "分体按钮：保存草稿" },
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+            item {
+                MochiListCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         Modifier.fillMaxWidth().padding(QfSpacing.cardPadding),
                         verticalArrangement = Arrangement.spacedBy(QfSpacing.sm)
                     ) {
                         Text("输入框与设置项", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        OutlinedTextField(
+                        MochiTextField(
                             value = demoText,
                             onValueChange = { demoText = it },
                             modifier = Modifier.fillMaxWidth(),
+                            placeholder = "示例输入",
                             singleLine = true,
-                            label = { Text("示例输入") },
-                            leadingIcon = { Icon(Icons.Default.Tune, contentDescription = null) }
+                            leading = { Icon(Icons.Default.Tune, contentDescription = null) },
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text("示例开关", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
                                 Text("验证触控、文本层级和控件间距", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Switch(checked = demoSwitch, onCheckedChange = { demoSwitch = it })
+                            QfSwitch(checked = demoSwitch, onCheckedChange = { demoSwitch = it })
                         }
                     }
                 }
             }
             item {
-                NativeSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                MochiListCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         Modifier.fillMaxWidth().padding(QfSpacing.cardPadding),
                         verticalArrangement = Arrangement.spacedBy(QfSpacing.sm)
@@ -199,7 +334,7 @@ fun DesignSystemPreviewScreen(onBack: () -> Unit) {
                 }
             }
             item {
-                NativeSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                MochiListCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         Modifier.fillMaxWidth().padding(QfSpacing.cardPadding),
                         verticalArrangement = Arrangement.spacedBy(QfSpacing.xs)
@@ -254,7 +389,7 @@ internal fun IosControlsPreview() {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                MochiListCard(Modifier.fillMaxWidth()) {
                     Column(
                         Modifier.fillMaxWidth().padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -264,7 +399,7 @@ internal fun IosControlsPreview() {
                                 Text("精确开关", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
                                 Text("51×31dp 轨道，44dp 触控", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Switch(checked = demoSwitch, onCheckedChange = { demoSwitch = it })
+                            QfSwitch(checked = demoSwitch, onCheckedChange = { demoSwitch = it })
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text("滑杆", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)

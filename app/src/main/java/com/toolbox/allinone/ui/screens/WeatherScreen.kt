@@ -6,6 +6,8 @@ import com.toolbox.allinone.ui.theme.QfQuickActionRail
 import com.toolbox.allinone.ui.theme.QfMetricGrid
 import com.toolbox.allinone.ui.theme.QfMetricItem
 import com.toolbox.allinone.ui.theme.QfStatePanel
+import ui.feice.mochi.basic.MochiTextField
+import ui.feice.mochi.material3.MochiMaterialTheme
 
 import android.content.Context
 import androidx.compose.foundation.Canvas
@@ -58,12 +60,19 @@ import kotlin.math.sin
 import com.toolbox.allinone.ui.theme.QfButton as Button
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
+import com.toolbox.allinone.ui.theme.QfRadioButton as RadioButton
+import com.toolbox.allinone.ui.theme.QfLinearProgressIndicator as LinearProgressIndicator
+import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
+import com.toolbox.allinone.ui.theme.QfHorizontalDivider as HorizontalDivider
 
 
 @Composable
 fun WeatherScreen() {
+    // R134：天气页接入组件库主题桥，城市搜索与 API 管理输入框统一改用组件库。
+    MochiMaterialTheme(useMochiControls = true) {
     ModulePermissionGate(PermissionCenter.requirement(PermissionCenter.Module.WEATHER)) {
         WeatherScreenContent()
+    }
     }
 }
 
@@ -343,7 +352,7 @@ private fun WeatherScreenContent() {
             item {
                 val refreshedAt = prefs.getLong("last_refresh_at", 0L)
                 val timeText = if (refreshedAt > 0L) SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(refreshedAt)) else "暂无"
-                Text("数据源：${prefs.getString("provider", "auto") ?: "auto"} · 最近更新 $timeText · 下拉可刷新", color = Color.White.copy(.66f), fontSize = 10.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                Text("数据源：${apiSettings.provider} · 最近更新 $timeText · 下拉可刷新", color = Color.White.copy(.66f), fontSize = 10.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
             }
         }
         PullRefreshIndicator(
@@ -685,7 +694,7 @@ fun CitySearchSheet(onDismiss: () -> Unit, onCitySelected: (CityInfo) -> Unit) {
         }
     ) }) { p ->
         Column(Modifier.fillMaxSize().padding(p).padding(16.dp)) {
-            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("搜索省 / 市 / 县") }, singleLine = true)
+            MochiTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(), placeholder = "搜索省 / 市 / 县", singleLine = true, leading = { Icon(Icons.Default.Search, null) })
             Spacer(Modifier.height(12.dp))
             if (loading) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { QfLoadingPulse(Modifier.size(12.dp)); LinearProgressIndicator(Modifier.weight(1f)) }
             val results = when { local.isNotEmpty() -> local; geoResults.isNotEmpty() -> geoResults; else -> remote }
@@ -721,6 +730,12 @@ private fun ProviderCapabilityCard(provider: String) {
             Triple("空气质量", "Open-Meteo US AQI", true),
             Triple("官方预警", "未接入", false),
             Triple("生活指数", "未接入", false),
+        )
+        "caiyun" -> listOf(
+            Triple("实时 / 48 小时 / 15 日", "国内天气接口", true),
+            Triple("空气质量", "国内 AQI（中国标准）", true),
+            Triple("官方预警", "公共预警接口", true),
+            Triple("生活指数", "紫外线 / 穿衣 / 舒适度 / 洗车 / 感冒", true),
         )
         "custom" -> listOf(
             Triple("实时", "自定义接口", true),
@@ -804,6 +819,7 @@ fun WeatherSettingsSheet(
                     Triple("metno", "MET Norway", "api.met.no · 免 Key；全球模型，逐日/日出日落与 AQI 由 Open-Meteo 补足"),
                     Triple("visualcrossing", "Visual Crossing", "weather.visualcrossing.com/.../timeline · 免 Key 公平使用入口"),
                     Triple("weatherapi", "WeatherAPI.com", "api.weatherapi.com/v1 · 免费层 100,000 次/月、3 日预报，需要独立 Key"),
+                    Triple("caiyun", "国内天气接口", "国内气象与预警公共接口 · 免 Key；实时、48 小时、15 日、AQI、预警、生活指数"),
                     Triple("custom", "自定义接口", "使用兼容当前 CurrentWeather 字段的 HTTPS JSON 接口")
                 )
                 choices.forEach { (id, title, summary) ->
@@ -822,7 +838,7 @@ fun WeatherSettingsSheet(
                                 Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             when (id) {
-                                "openmeteo", "visualcrossing", "metno" -> Text("免 Key", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                                "openmeteo", "visualcrossing", "metno", "caiyun" -> Text("免 Key", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
                                 "weatherapi" -> Text("需 Key", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
                             }
                         }
@@ -835,29 +851,27 @@ fun WeatherSettingsSheet(
             if (selected == "auto" || selected == "qweather") {
                 item {
                     Text("和风天气凭据", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    OutlinedTextField(
+                    MochiTextField(
                         value = host, onValueChange = { host = it }, modifier = Modifier.fillMaxWidth(),
-                        label = { Text("专属 API Host") }, placeholder = { Text("xxx.xy.qweatherapi.com") }, singleLine = true,
-                        supportingText = { Text("填写开发者控制台分配的 Host；不要填写路径或 Key。") }
+                        placeholder = "专属 API Host（xxx.xy.qweatherapi.com）", singleLine = true,
+                        supportingText = "填写开发者控制台分配的 Host；不要填写路径或 Key。"
                     )
-                    OutlinedTextField(
+                    MochiTextField(
                         value = qweatherKey, onValueChange = { qweatherKey = it }, modifier = Modifier.fillMaxWidth(),
-                        label = { Text("和风天气 API Key") }, singleLine = true,
-                        visualTransformation = if (revealKey) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation(),
-                        trailingIcon = { IconButton(onClick = { revealKey = !revealKey }) { Icon(if (revealKey) Icons.Default.VisibilityOff else Icons.Default.Visibility, contentDescription = if (revealKey) "隐藏密钥" else "显示密钥") } },
-                        supportingText = { Text("密钥只保存在本机加密保管箱，不写入普通设置或备份。") }
+                        placeholder = "和风天气 API Key", singleLine = true,
+                        secure = !revealKey, onRevealChange = { revealKey = it },
+                        supportingText = "密钥只保存在本机加密保管箱，不写入普通设置或备份。"
                     )
                 }
             }
             if (selected == "weatherapi") {
                 item {
                     Text("WeatherAPI.com 凭据", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    OutlinedTextField(
+                    MochiTextField(
                         value = weatherApiKey, onValueChange = { weatherApiKey = it }, modifier = Modifier.fillMaxWidth(),
-                        label = { Text("WeatherAPI.com API Key") }, singleLine = true,
-                        visualTransformation = if (revealKey) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation(),
-                        trailingIcon = { IconButton(onClick = { revealKey = !revealKey }) { Icon(if (revealKey) Icons.Default.VisibilityOff else Icons.Default.Visibility, contentDescription = if (revealKey) "隐藏密钥" else "显示密钥") } },
-                        supportingText = { Text("使用独立加密槽位保存，不与和风天气或自定义接口共用密钥。") }
+                        placeholder = "WeatherAPI.com API Key", singleLine = true,
+                        secure = !revealKey, onRevealChange = { revealKey = it },
+                        supportingText = "使用独立加密槽位保存，不与和风天气或自定义接口共用密钥。"
                     )
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .65f))) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -870,26 +884,25 @@ fun WeatherSettingsSheet(
             if (selected == "custom") {
                 item {
                     Text("自定义服务", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    OutlinedTextField(
+                    MochiTextField(
                         value = url, onValueChange = { url = it }, modifier = Modifier.fillMaxWidth(),
-                        label = { Text("HTTPS 请求地址") }, placeholder = { Text("https://example.com/weather?lat={lat}&lon={lon}") },
-                        singleLine = false, minLines = 2,
-                        supportingText = { Text("支持占位符：{lat}、{lon}、{city}、{key}。必须使用 HTTPS。") }
+                        placeholder = "HTTPS 请求地址：https://example.com/weather?lat={lat}&lon={lon}",
+                        singleLine = false, maxLines = 3,
+                        supportingText = "支持占位符：{lat}、{lon}、{city}、{key}。必须使用 HTTPS。"
                     )
-                    OutlinedTextField(
+                    MochiTextField(
                         value = customKey, onValueChange = { customKey = it }, modifier = Modifier.fillMaxWidth(),
-                        label = { Text("自定义服务 Key") }, singleLine = true,
-                        visualTransformation = if (revealKey) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation(),
-                        trailingIcon = { IconButton(onClick = { revealKey = !revealKey }) { Icon(if (revealKey) Icons.Default.VisibilityOff else Icons.Default.Visibility, contentDescription = if (revealKey) "隐藏密钥" else "显示密钥") } }
+                        placeholder = "自定义服务 Key", singleLine = true,
+                        secure = !revealKey, onRevealChange = { revealKey = it },
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(param, { param = it }, Modifier.weight(1f), label = { Text("Key 参数名") }, singleLine = true)
-                        OutlinedTextField(header, { header = it }, Modifier.weight(1f), label = { Text("认证请求头（可选）") }, singleLine = true)
+                        MochiTextField(value = param, onValueChange = { param = it }, modifier = Modifier.weight(1f), placeholder = "Key 参数名", singleLine = true)
+                        MochiTextField(value = header, onValueChange = { header = it }, modifier = Modifier.weight(1f), placeholder = "认证请求头（可选）", singleLine = true)
                     }
                     Text("认证头只会附加到这一条自定义请求，不会发送到 Open-Meteo 的回退或城市搜索请求。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            if (selected == "openmeteo" || selected == "visualcrossing" || selected == "metno") {
+            if (selected == "openmeteo" || selected == "visualcrossing" || selected == "metno" || selected == "caiyun") {
                 item {
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .65f))) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -897,6 +910,7 @@ fun WeatherSettingsSheet(
                                 when (selected) {
                                     "openmeteo" -> "Open-Meteo · 免 Key"
                                     "metno" -> "MET Norway · 免 Key"
+                                    "caiyun" -> "国内天气接口 · 免 Key"
                                     else -> "Visual Crossing · 免 Key 公平使用入口"
                                 },
                                 fontWeight = FontWeight.SemiBold
@@ -905,6 +919,7 @@ fun WeatherSettingsSheet(
                                 when (selected) {
                                     "openmeteo" -> "已适配实时天气、逐小时预报、逐日预报、城市地理编码与 Open-Meteo 空气质量。免费接口仅限非商业用途，官方建议每日请求量低于 10,000 次，需按条款注明数据来源。官方预警和生活指数未接入。"
                                     "metno" -> "已适配 MET Norway 实时天气与逐小时预报，逐日、日出日落、UV 和 AQI 由 Open-Meteo 补足。MET Norway 要求请求携带可识别的 User-Agent；数据按 CC BY 4.0 署名，免费层有公平使用限制。官方预警和生活指数未接入。"
+                                    "caiyun" -> "免 Key 公共天气与预警接口：天气预报 + 天气预警。已适配实时天气、48 小时逐小时、15 日逐日、中国标准 AQI、官方预警与 5 项生活指数；无需填写密钥。公共入口可用性取决于服务方，若返回异常会自动在诊断里标注。"
                                     else -> "已适配实时天气、逐小时预报和逐日预报。免 Key 请求采用 IP 公平使用策略，官方未给出固定的永久免费请求数；高频或复杂请求可能触发限流。建议低频刷新，当前使用 15 分钟内存缓存。空气质量、官方预警和生活指数未接入。数据展示区会标注 Visual Crossing 来源。"
                                 },
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant

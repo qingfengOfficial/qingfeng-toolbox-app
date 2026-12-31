@@ -8,6 +8,7 @@ import android.content.IntentFilter
 import android.os.BatteryManager
 import android.widget.FrameLayout
 import android.widget.RemoteViews
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,7 +19,10 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.toolbox.allinone.R
@@ -43,6 +47,25 @@ fun NativeWidgetPreview(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    // 静态预览 / 截图渲染环境无法绘制 AndroidView 里的 RemoteViews，用同尺寸官方预览图兜底；
+    // 真机仍走下面真实的 RemoteViews 渲染。
+    if (LocalInspectionMode.current) {
+        val resName = "widget_preview_" + WidgetPreviewRenderer.typeIdFromProvider(widgetType)
+        val previewRes = context.resources.getIdentifier(resName, "drawable", context.packageName)
+            .takeIf { it != 0 } ?: R.drawable.widget_preview_overview
+        Box(
+            modifier = modifier.fillMaxWidth().height((heightDp + 12).dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Image(
+                painter = painterResource(previewRes),
+                contentDescription = null,
+                modifier = Modifier.width(widthDp.dp).height(heightDp.dp),
+                contentScale = ContentScale.Fit
+            )
+        }
+        return
+    }
     val nightMode = androidx.compose.ui.platform.LocalConfiguration.current.uiMode
     val previewViews by produceState<RemoteViews?>(
         initialValue = null,
@@ -119,9 +142,8 @@ object WidgetPreviewRenderer {
             else -> 110
         }
         val minHeight = when {
-            type == "music" || "music" in type -> 110
             type == "glance_pilot" || "glance" in type -> 100
-            else -> 80
+            else -> 110
         }
         return maxOf(size.first, minWidth) to maxOf(size.second, minHeight)
     }
@@ -139,7 +161,8 @@ object WidgetPreviewRenderer {
         val type = typeIdFromProvider(widgetType)
         val views = when (type) {
             "overview" -> RemoteViews(context.packageName, R.layout.widget_overview)
-            "weather", "temperature" -> RemoteViews(context.packageName, WidgetRenderEngine.weatherLayoutForDimensions(widthDp, heightDp))
+            "weather" -> RemoteViews(context.packageName, WidgetRenderEngine.weatherLayoutForDimensions(widthDp, heightDp))
+            "temperature" -> RemoteViews(context.packageName, R.layout.widget_weather_small)
             "music" -> RemoteViews(context.packageName, WidgetRenderEngine.musicLayoutForDimensions(widthDp, heightDp))
             else -> RemoteViews(context.packageName, WidgetRenderEngine.unifiedLayoutForDimensions(widthDp, heightDp))
         }
@@ -148,7 +171,7 @@ object WidgetPreviewRenderer {
             "overview" -> renderOverview(context, views, style, theme, accent)
             "weather" -> renderWeather(context, views, style, theme, accent)
             "temperature" -> renderTemperature(context, views, style, theme, accent)
-            "music" -> renderMusic(context, views, style, theme, accent)
+            "music" -> renderMusic(context, views, style, theme, accent, widthDp, heightDp)
             else -> renderUnified(context, views, type, style, theme, accent, widthDp, heightDp)
         }
         WidgetRenderEngine.applyDensity(
@@ -165,12 +188,14 @@ object WidgetPreviewRenderer {
             WidgetRenderEngine.hide(views, R.id.widget_dot_container)
         }
         WidgetRenderEngine.applySizeConstraints(
+            context = context,
             views = views,
             widthDp = widthDp,
             heightDp = heightDp,
             isOverview = type == "overview",
             isWeather = type == "weather" || type == "temperature",
-            isMusic = type == "music"
+            isMusic = type == "music",
+            isRing = type == "health" || type == "exercise" || type == "steps"
         )
         WidgetRenderEngine.applyVisibleFields(
             views,
@@ -250,7 +275,7 @@ object WidgetPreviewRenderer {
         WidgetRenderEngine.footer(views, "打开天气 ›", style != "compact")
     }
 
-    private fun renderMusic(context: Context, views: RemoteViews, style: String, theme: String, accent: String) {
+    private fun renderMusic(context: Context, views: RemoteViews, style: String, theme: String, accent: String, widthDp: Int, heightDp: Int) {
         val state = runCatching { AppContainer.from(context).media.state.value }.getOrNull()
         val title = state?.title.orEmpty().ifBlank { "未在播放" }
         val artist = state?.artist.orEmpty().ifBlank { "清风音乐" }
@@ -258,7 +283,12 @@ object WidgetPreviewRenderer {
         WidgetRenderEngine.theme(views, theme, context, "music", accent = accent)
         WidgetRenderEngine.header(views, "音乐控制", R.drawable.ic_widget_music, if (playing) "播放中" else "已暂停")
         views.setTextViewText(R.id.widget_primary, title)
-        views.setTextViewTextSize(R.id.widget_primary, 0, if (style == "compact") 16f else 18f)
+        val smallMusic = WidgetRenderEngine.musicLayoutForDimensions(widthDp, heightDp) == R.layout.widget_music_small
+        val primaryDp = when {
+            smallMusic -> if (style == "compact") 13f else 14f
+            else -> if (style == "compact") 16f else 18f
+        }
+        views.setTextViewTextSize(R.id.widget_primary, android.util.TypedValue.COMPLEX_UNIT_DIP, primaryDp)
         views.setTextViewText(R.id.widget_secondary, artist)
         views.setImageViewResource(R.id.widget_music_cover, R.drawable.ic_widget_music)
         state?.let { playback ->

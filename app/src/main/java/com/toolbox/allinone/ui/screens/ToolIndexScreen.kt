@@ -19,17 +19,20 @@ import com.toolbox.allinone.ui.theme.ToolAccentColor
 import com.toolbox.allinone.ui.theme.QfSectionHeader
 import com.toolbox.allinone.ui.recordToolUsage
 import androidx.compose.ui.platform.LocalContext
-import com.toolbox.allinone.ui.theme.QfFilterChip as FilterChip
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.basic.MochiTextField
+
+
 
 private val toolEnglishKeys = mapOf(
     "计算器" to "calculator", "单位换算" to "converter", "汇率换算" to "currency", "文字工具" to "text",
     "文件工具" to "file", "文件与文档" to "file", "文档与图像" to "docs", "二维码" to "qrcode", "随机工具" to "random",
-    "时间与专注" to "time", "传感器与检测" to "sensor", "密码与验证" to "security", "颜色与图标" to "design",
+    "时间与专注" to "time", "传感器与检测" to "sensor",
     "设备与应用" to "device", "网络与接口" to "network", "阅读中心" to "reader", "数据中心" to "data",
     "统计" to "statistics", "小说阅读" to "reader",
     "密码生成" to "password", "备忘录" to "memo", "日历" to "calendar", "日期计算" to "date",
     "指南针" to "compass", "水平仪" to "level", "手电筒" to "flashlight",
-    "放大镜" to "magnifier", "颜色工具" to "color", "图标库" to "icons", "设备信息" to "device",
+    "放大镜" to "magnifier", "设备信息" to "device",
     "网速测试" to "speed", "健康工具" to "health", "自动化" to "automation",
     "待办清单" to "todo", "倒数日" to "countdown", "番茄钟" to "pomodoro", "白噪音" to "noise", "垃圾分类" to "garbage", "八字排盘" to "bazi"
 )
@@ -76,18 +79,28 @@ fun ToolIndexScreen(navController: NavController) {
                     accent = MaterialTheme.colorScheme.primary
                 )
                 Spacer(Modifier.height(10.dp))
-                OutlinedTextField(
+                MochiTextField(
                     value = query,
                     onValueChange = { query = it },
                     modifier = Modifier.fillMaxWidth(),
+                    placeholder = "搜索功能名称或说明",
                     singleLine = true,
-                    leadingIcon = { Icon(Icons.Default.Search, null) },
-                    placeholder = { Text("搜索功能名称或说明") }
+                    leading = { Icon(Icons.Default.Search, null) },
                 )
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    FilterChip(selected = sortMode == "feature", onClick = { sortMode = "feature" }, label = { Text("功能排序") }, modifier = Modifier.weight(1f))
-                    FilterChip(selected = sortMode == "az", onClick = { sortMode = "az" }, label = { Text("A–Z") }, modifier = Modifier.weight(1f))
+                    MochiChip(
+                        label = "功能排序",
+                        selected = sortMode == "feature",
+                        onClick = { sortMode = "feature" },
+                        modifier = Modifier.weight(1f),
+                    )
+                    MochiChip(
+                        label = "A–Z",
+                        selected = sortMode == "az",
+                        onClick = { sortMode = "az" },
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
             if (sortMode == "feature") {

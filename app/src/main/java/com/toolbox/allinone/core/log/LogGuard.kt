@@ -112,6 +112,10 @@ object LogGuard {
             val dir = QfLog.logDir(context).apply { mkdirs() }
             File(dir, "crash-$stamp.txt").writeText(body)
         }
+        // R123：同一份快照再导出一份到公共下载目录，用户不用 root 也能把日志发出来。
+        CrashExport.toDownloads(context, "崩溃-$stamp.txt", body)
+        // R124：同时登记为「待查看报告」，下次启动时弹窗给用户复制 / 另存。
+        CrashReportStore.save(context, "崩溃报告", body)
     }
 
     // ------------------------------------------------------------ 生命周期

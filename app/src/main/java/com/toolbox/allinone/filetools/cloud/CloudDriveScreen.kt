@@ -1,5 +1,6 @@
 package com.toolbox.allinone.filetools.cloud
 
+import com.toolbox.allinone.ui.theme.QfWavyProgress
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -40,17 +41,16 @@ import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import com.toolbox.allinone.ui.theme.QfButton as Button
-import androidx.compose.material3.CircularProgressIndicator
+import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.Divider
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import com.toolbox.allinone.ui.theme.QfLinearProgressIndicator as LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -75,6 +75,8 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import kotlinx.coroutines.launch
 import java.util.Locale
+import ui.feice.mochi.basic.MochiTextField
+
 
 private data class CloudFolderLevel(val id: String, val name: String)
 
@@ -264,7 +266,7 @@ fun CloudDriveScreen(navController: NavController) {
                     transferProgress = if (total <= 0L) 1f else (received.toDouble() / total.toDouble()).toFloat().coerceIn(0f, 1f)
                 }
                 lastDownloadedUri = destination
-                activityMessage = "下载完成，已保存到系统 Download/清风工具箱"
+                activityMessage = "下载完成，已保存到 Download/清风工具箱/files"
                 Toast.makeText(context, "下载完成：${entry.name}", Toast.LENGTH_SHORT).show()
             } catch (failure: Exception) {
                 error = failure.message ?: "下载失败；已下载分片会保留以便继续"
@@ -325,16 +327,28 @@ fun CloudDriveScreen(navController: NavController) {
                         }
                     }
                 }
-                OutlinedTextField(
+                MochiTextField(
                     value = baseUrl,
                     onValueChange = { baseUrl = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("云枢 HTTPS 地址") },
-                    placeholder = { Text("https://drive.example.com") },
+                    placeholder = "https://drive.example.com",
                     singleLine = true,
                 )
-                OutlinedTextField(value = email, onValueChange = { email = it }, modifier = Modifier.fillMaxWidth(), label = { Text("邮箱") }, singleLine = true)
-                OutlinedTextField(value = password, onValueChange = { password = it }, modifier = Modifier.fillMaxWidth(), label = { Text("密码") }, singleLine = true, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
+                MochiTextField(
+                    value = email,
+                    onValueChange = { email = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = "邮箱",
+                    singleLine = true,
+                )
+                MochiTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = "密码",
+                    singleLine = true,
+                    secure = true,
+                )
                 Button(onClick = { connect() }, enabled = !loading && baseUrl.isNotBlank() && email.isNotBlank() && password.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
                     if (loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Icon(Icons.Default.Cloud, null)
                     Spacer(Modifier.width(8.dp))
@@ -364,7 +378,7 @@ fun CloudDriveScreen(navController: NavController) {
                             Text("空间使用情况", modifier = Modifier.weight(1f).padding(start = 8.dp), fontWeight = FontWeight.SemiBold)
                             Text("${formatBytes(current.usedBytes)} / ${formatBytes(current.quotaBytes)}", style = MaterialTheme.typography.labelMedium)
                         }
-                        LinearProgressIndicator(progress = { current.usedRatio }, modifier = Modifier.fillMaxWidth())
+                        QfWavyProgress(progress = { current.usedRatio }, modifier = Modifier.fillMaxWidth().height(16.dp))
                         Text("单文件上限 ${formatBytes(current.maxFileBytes)} · 权限 ${current.role.ifBlank { role }}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -386,7 +400,7 @@ fun CloudDriveScreen(navController: NavController) {
                 if (transferVisible) {
                     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(activityMessage, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        LinearProgressIndicator(progress = { transferProgress }, modifier = Modifier.fillMaxWidth())
+                        QfWavyProgress(progress = { transferProgress }, modifier = Modifier.fillMaxWidth().height(16.dp), waving = transferVisible)
                     }
                 }
                 activityMessage.takeIf { it.isNotBlank() && !transferVisible }?.let {
@@ -454,14 +468,24 @@ fun CloudDriveScreen(navController: NavController) {
         "create" -> AlertDialog(
             onDismissRequest = { dialog = "" },
             title = { Text("新建文件夹") },
-            text = { OutlinedTextField(value = textValue, onValueChange = { textValue = it }, label = { Text("文件夹名称") }, singleLine = true) },
+            text = { MochiTextField(
+                value = textValue,
+                onValueChange = { textValue = it },
+                placeholder = "文件夹名称",
+                singleLine = true,
+            ) },
             confirmButton = { TextButton(onClick = { createFolder() }, enabled = textValue.isNotBlank()) { Text("创建") } },
             dismissButton = { TextButton(onClick = { dialog = "" }) { Text("取消") } },
         )
         "rename" -> AlertDialog(
             onDismissRequest = { dialog = "" },
             title = { Text("重命名") },
-            text = { OutlinedTextField(value = textValue, onValueChange = { textValue = it }, label = { Text("新名称") }, singleLine = true) },
+            text = { MochiTextField(
+                value = textValue,
+                onValueChange = { textValue = it },
+                placeholder = "新名称",
+                singleLine = true,
+            ) },
             confirmButton = { TextButton(onClick = { renameEntry() }, enabled = textValue.isNotBlank()) { Text("保存") } },
             dismissButton = { TextButton(onClick = { dialog = "" }) { Text("取消") } },
         )

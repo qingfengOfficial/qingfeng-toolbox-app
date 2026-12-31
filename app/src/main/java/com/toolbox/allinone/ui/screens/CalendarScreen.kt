@@ -7,6 +7,8 @@ import com.toolbox.allinone.ui.theme.QfQuickActionRail
 import com.toolbox.allinone.ui.theme.QfMetricGrid
 import com.toolbox.allinone.ui.theme.QfMetricItem
 import com.toolbox.allinone.ui.theme.FeatureStatusChip
+import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
+import com.toolbox.allinone.ui.theme.QfDatePickerDialog
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -40,8 +42,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.*
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+import com.nlf.calendar.Lunar
+import com.nlf.calendar.Solar
 import java.text.SimpleDateFormat
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
+import ui.feice.mochi.basic.MochiTextField
+
 
 // ===== 农历工具 =====
 object LunarCalendar {
@@ -161,8 +169,16 @@ fun CalendarScreen() {
     var year by remember { mutableIntStateOf(today.get(Calendar.YEAR)) }
     var month by remember { mutableIntStateOf(today.get(Calendar.MONTH) + 1) }
     var selectedDay by remember { mutableIntStateOf(today.get(Calendar.DAY_OF_MONTH)) }
-    val selectedKey = calendarDateKey(year, month, selectedDay)
-    val selectedEvents = remember(events, selectedKey) { events.filter { it.dateKey == selectedKey }.sortedBy { it.time } }
+    val daysInMonth = remember(year, month) {
+        Calendar.getInstance().apply { set(year, month - 1, 1) }.getActualMaximum(Calendar.DAY_OF_MONTH)
+    }
+    val safeSelectedDay = selectedDay.coerceIn(1, daysInMonth)
+    val selectedKey = calendarDateKey(year, month, safeSelectedDay)
+    val selectedEvents = remember(events, selectedKey) {
+        events.filter { it.dateKey == selectedKey }.sortedWith(
+            compareBy<CalendarEvent> { if (it.time == "全天") 0 else 1 }.thenBy { it.time }
+        )
+    }
 
     LaunchedEffect(events) {
         val arr = JSONArray()
@@ -172,9 +188,6 @@ fun CalendarScreen() {
         prefs.edit().putString("calendar_events", arr.toString()).apply()
     }
 
-    val daysInMonth = remember(year, month) {
-        Calendar.getInstance().apply { set(year, month - 1, 1) }.getActualMaximum(Calendar.DAY_OF_MONTH)
-    }
     val firstDayOfWeek = remember(year, month) {
         Calendar.getInstance().apply { set(year, month - 1, 1) }.get(Calendar.DAY_OF_WEEK) - 1
     }
@@ -182,13 +195,34 @@ fun CalendarScreen() {
     val dayNames = arrayOf("日", "一", "二", "三", "四", "五", "六")
     val monthNames = arrayOf("一月","二月","三月","四月","五月","六月","七月","八月","九月","十月","十一月","十二月")
 
-    fun prevMonth() { month--; if (month < 1) { month = 12; year-- } }
-    fun nextMonth() { month++; if (month > 12) { month = 1; year++ } }
+    fun shiftMonth(delta: Int) {
+        var newYear = year
+        var newMonth = month + delta
+        if (newMonth < 1) { newMonth = 12; newYear-- } else if (newMonth > 12) { newMonth = 1; newYear++ }
+        val maxDay = Calendar.getInstance().apply { set(newYear, newMonth - 1, 1) }
+            .getActualMaximum(Calendar.DAY_OF_MONTH)
+        year = newYear
+        month = newMonth
+        if (selectedDay > maxDay) selectedDay = maxDay
+    }
+    fun prevMonth() = shiftMonth(-1)
+    fun nextMonth() = shiftMonth(1)
     fun goToday() { year = today.get(Calendar.YEAR); month = today.get(Calendar.MONTH) + 1; selectedDay = today.get(Calendar.DAY_OF_MONTH) }
 
     // 选中日期的农历信息
-    val lunarInfo = remember(year, month, selectedDay) {
-        LunarCalendar.getLunarInfo(year, month, selectedDay)
+    val lunarInfo = remember(year, month, safeSelectedDay) {
+        LunarCalendar.getLunarInfo(year, month, safeSelectedDay)
+    }
+    // 统一日历：用完整农历库直接补齐干支/黄历/宜忌，不再跳到独立页面。
+    val selectedDate = remember(year, month, safeSelectedDay) {
+        runCatching { LocalDate.of(year, month, safeSelectedDay) }.getOrElse { LocalDate.now() }
+    }
+    val preciseLunar = remember(selectedDate) {
+        runCatching { Solar.fromYmd(selectedDate.year, selectedDate.monthValue, selectedDate.dayOfMonth).lunar }.getOrNull()
+    }
+    val preciseFestivals = remember(preciseLunar) {
+        preciseLunar?.let { (it.getFestivals() + it.getOtherFestivals()) }
+            ?.filter { it.isNotBlank() }?.distinct().orEmpty()
     }
 
     // 当月节日列表
@@ -234,7 +268,7 @@ fun CalendarScreen() {
             QfSurface(modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(54.dp).clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
-                        Text(selectedDay.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Text(safeSelectedDay.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
@@ -313,7 +347,7 @@ fun CalendarScreen() {
                                 val isToday = year == today.get(Calendar.YEAR) &&
                                     month == today.get(Calendar.MONTH) + 1 &&
                                     dayNum == today.get(Calendar.DAY_OF_MONTH)
-                                val isSelected = dayNum == selectedDay
+                                val isSelected = dayNum == safeSelectedDay
                                 val isWeekend = col == 0 || col == 6
 
                                 val lunarDay = remember(year, month, dayNum) {
@@ -399,12 +433,12 @@ fun CalendarScreen() {
             ElevatedCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(20.dp)) {
                     val dayOfWeek = arrayOf("星期日","星期一","星期二","星期三","星期四","星期五","星期六")
-                    val cal = Calendar.getInstance().apply { set(year, month - 1, selectedDay) }
+                    val cal = Calendar.getInstance().apply { set(year, month - 1, safeSelectedDay) }
                     val dow = dayOfWeek[cal.get(Calendar.DAY_OF_WEEK) - 1]
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            "${month}月${selectedDay}日",
+                            "${month}月${safeSelectedDay}日",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
@@ -416,11 +450,56 @@ fun CalendarScreen() {
                     Divider()
                     Spacer(Modifier.height(8.dp))
 
-                    // 农历信息
+                    // 农历信息（完整农历 + 黄历直接展示在同一个日历界面）
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        DetailInfoItem("农历", "${lunarInfo.monthName}${lunarInfo.dayName}")
-                        DetailInfoItem("干支", lunarInfo.yearGanZhi)
-                        DetailInfoItem("生肖", "${lunarInfo.zodiac}年")
+                        DetailInfoItem(
+                            "农历",
+                            preciseLunar?.let { "${it.getMonthInChinese()}月${it.getDayInChinese()}" }
+                                ?: "${lunarInfo.monthName}${lunarInfo.dayName}"
+                        )
+                        DetailInfoItem(
+                            "干支",
+                            preciseLunar?.let { "${it.getYearInGanZhi()}年 ${it.getMonthInGanZhi()}月 ${it.getDayInGanZhi()}日" }
+                                ?: lunarInfo.yearGanZhi
+                        )
+                        DetailInfoItem(
+                            "生肖",
+                            preciseLunar?.let { "${it.getYearShengXiao()}年" } ?: "${lunarInfo.zodiac}年"
+                        )
+                    }
+                    if (preciseLunar != null) {
+                        Spacer(Modifier.height(10.dp))
+                        Divider()
+                        Spacer(Modifier.height(8.dp))
+                        if (preciseFestivals.isNotEmpty()) {
+                            Text(
+                                preciseFestivals.joinToString(" · "),
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(bottom = 6.dp)
+                            )
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            DetailInfoItem("值神 / 建除", "${preciseLunar.getDayTianShen()} · ${preciseLunar.getZhiXing()}")
+                            DetailInfoItem("星宿", preciseLunar.getXiu())
+                            DetailInfoItem("纳音", preciseLunar.getDayNaYin())
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "冲煞：${preciseLunar.getDayChongDesc()} · 煞${preciseLunar.getDaySha()}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "宜：${preciseLunar.getDayYi().take(8).joinToString("、")}",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Text(
+                            "忌：${preciseLunar.getDayJi().take(8).joinToString("、")}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
                     }
 
                     if (lunarInfo.festival != null) {
@@ -509,6 +588,8 @@ fun CalendarScreen() {
                 title = "日历工作流"
             )
         }
+        // 日期计算：原本单独的「日期计算」功能直接并入统一日历页
+        item { CalendarDateCalculatorCard() }
         if (monthFestivals.isNotEmpty()) {
             item {
                 Text("本月节日", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
@@ -533,6 +614,83 @@ fun CalendarScreen() {
     }
 }
 
+private enum class CalendarCalcDateField { START, END, BASE }
+
+@Composable
+private fun CalendarDateCalculatorCard() {
+    var pickerField by remember { mutableStateOf<CalendarCalcDateField?>(null) }
+    fun dateLabel(date: LocalDate): String {
+        val weeks = arrayOf("周一", "周二", "周三", "周四", "周五", "周六", "周日")
+        return "${date.year}-${"%02d".format(date.monthValue)}-${"%02d".format(date.dayOfMonth)} ${weeks[date.dayOfWeek.value - 1]}"
+    }
+    var startDate by remember { mutableStateOf(LocalDate.now()) }
+    var endDate by remember { mutableStateOf(LocalDate.now().plusDays(7)) }
+    var baseDate by remember { mutableStateOf(LocalDate.now()) }
+    var offsetText by remember { mutableStateOf("30") }
+    val diffDays = ChronoUnit.DAYS.between(startDate, endDate)
+    val resultDate = remember(baseDate, offsetText) {
+        offsetText.trim().toLongOrNull()?.let { runCatching { baseDate.plusDays(it) }.getOrNull() }
+    }
+    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("日期计算", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("两个日期相差天数", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { pickerField = CalendarCalcDateField.START }, modifier = Modifier.weight(1f)) {
+                    Text(dateLabel(startDate), maxLines = 1, fontSize = 12.sp)
+                }
+                OutlinedButton(onClick = { pickerField = CalendarCalcDateField.END }, modifier = Modifier.weight(1f)) {
+                    Text(dateLabel(endDate), maxLines = 1, fontSize = 12.sp)
+                }
+            }
+            Text(
+                "相差 ${kotlin.math.abs(diffDays)} 天 · ${kotlin.math.abs(diffDays) / 7} 周余 ${kotlin.math.abs(diffDays) % 7} 天",
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Divider()
+            Text("日期加减天数", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { pickerField = CalendarCalcDateField.BASE }, modifier = Modifier.weight(1.2f)) {
+                    Text("${baseDate.monthValue}/${baseDate.dayOfMonth}", maxLines = 1, fontSize = 12.sp)
+                }
+                MochiTextField(
+                    value = offsetText,
+                    onValueChange = { offsetText = it.filter { ch -> ch.isDigit() || ch == '-' }.take(5) },
+                    modifier = Modifier.weight(0.8f),
+                    placeholder = "天数",
+                    singleLine = true,
+                )
+                Text(
+                    resultDate?.let { "= ${it.monthValue}/${it.dayOfMonth} ${dateLabel(it).substringAfterLast(' ')}" } ?: "输入天数",
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp,
+                )
+            }
+        }
+    }
+    val activeField = pickerField
+    if (activeField != null) {
+        val initialDate = when (activeField) {
+            CalendarCalcDateField.START -> startDate
+            CalendarCalcDateField.END -> endDate
+            CalendarCalcDateField.BASE -> baseDate
+        }
+        QfDatePickerDialog(
+            initialDate = initialDate,
+            onDateSelected = { picked ->
+                when (activeField) {
+                    CalendarCalcDateField.START -> startDate = picked
+                    CalendarCalcDateField.END -> endDate = picked
+                    CalendarCalcDateField.BASE -> baseDate = picked
+                }
+                pickerField = null
+            },
+            onDismissRequest = { pickerField = null },
+        )
+    }
+}
+
 @Composable
 private fun CalendarEventDialog(
     initial: CalendarEvent?,
@@ -549,9 +707,27 @@ private fun CalendarEventDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("${dateKey.replace('-', '/')}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                OutlinedTextField(title, { title = it }, label = { Text("标题") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(time, { time = it }, label = { Text("时间，例如 09:30 或 全天") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(note, { note = it }, label = { Text("备注") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+                MochiTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = "标题",
+                    singleLine = true,
+                )
+                MochiTextField(
+                    value = time,
+                    onValueChange = { time = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = "时间，例如 09:30 或 全天",
+                    singleLine = true,
+                )
+                MochiTextField(
+                    value = note,
+                    onValueChange = { note = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = "备注",
+                    singleLine = false,
+                )
             }
         },
         confirmButton = {

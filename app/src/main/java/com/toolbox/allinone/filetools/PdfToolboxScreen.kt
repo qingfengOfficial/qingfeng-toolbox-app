@@ -1,5 +1,6 @@
 package com.toolbox.allinone.filetools
 
+import com.toolbox.allinone.ui.theme.QfTopAppBarBack
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -39,15 +40,22 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.toolbox.allinone.ui.theme.FeatureHero
-import com.toolbox.allinone.ui.theme.NativeSurfaceCard
 import com.toolbox.allinone.ui.theme.QfCapabilityPanel
 import com.toolbox.allinone.ui.theme.QfSectionHeader
 import kotlinx.coroutines.launch
 import com.toolbox.allinone.ui.theme.QfButton as Button
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
-import com.toolbox.allinone.ui.theme.QfFilterChip as FilterChip
 import com.toolbox.allinone.ui.theme.QfSwitch as Switch
 import com.toolbox.allinone.ui.theme.QfSlider as Slider
+import com.toolbox.allinone.ui.theme.QfSwitch
+import com.toolbox.allinone.ui.theme.QfSlider
+import ui.feice.mochi.list.MochiListCard
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.basic.MochiTextField
+import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
+
+
+
 
 private enum class PdfOutputKind {
     PDF,
@@ -167,11 +175,11 @@ private fun PdfModeRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             modes.forEach { item ->
-                FilterChip(
+                MochiChip(
+                    label = item.label,
                     selected = selected == item,
-                    enabled = enabled,
                     onClick = { onSelect(item) },
-                    label = { Text(item.label) },
+                    enabled = enabled,
                     leadingIcon = {
                         Icon(item.icon, contentDescription = null, modifier = Modifier.size(16.dp))
                     },
@@ -553,22 +561,10 @@ fun PdfToolboxScreen(navController: NavController) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text("PDF 工具箱", fontWeight = FontWeight.Bold)
-                        Text(
-                            "整理 · 转换 · 标注 · 优化 · 安全",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "返回")
-                    }
-                },
+            QfTopAppBarBack(
+                onBack = { navController.popBackStack() },
+                title = "PDF 工具箱",
+                subtitle = "整理 · 转换 · 标注 · 优化 · 安全"
             )
         },
     ) { padding ->
@@ -592,7 +588,7 @@ fun PdfToolboxScreen(navController: NavController) {
                 )
             }
             item {
-                NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                MochiListCard(Modifier.fillMaxWidth()) {
                     Column(
                         Modifier.fillMaxWidth().padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -616,7 +612,7 @@ fun PdfToolboxScreen(navController: NavController) {
                 }
             }
             item {
-                NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                MochiListCard(Modifier.fillMaxWidth()) {
                     Column(
                         Modifier.fillMaxWidth().padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -726,7 +722,7 @@ fun PdfToolboxScreen(navController: NavController) {
                 }
             }
             item {
-                NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                MochiListCard(Modifier.fillMaxWidth()) {
                     Column(
                         Modifier.fillMaxWidth().padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -740,38 +736,39 @@ fun PdfToolboxScreen(navController: NavController) {
                             )
                             PdfMode.SPLIT_ZIP -> {
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    FilterChip(
+                                    MochiChip(
+                                        label = "按每份页数",
                                         selected = splitMode == "EVERY_N",
                                         onClick = { splitMode = "EVERY_N" },
-                                        label = { Text("按每份页数") },
                                         enabled = !busy,
                                     )
-                                    FilterChip(
+                                    MochiChip(
+                                        label = "按自定义范围",
                                         selected = splitMode == "RANGES",
                                         onClick = { splitMode = "RANGES" },
-                                        label = { Text("按自定义范围") },
                                         enabled = !busy,
                                     )
                                 }
                                 if (splitMode == "EVERY_N") {
-                                    OutlinedTextField(
+                                    MochiTextField(
                                         value = splitPages,
                                         onValueChange = { splitPages = it },
                                         modifier = Modifier.fillMaxWidth(),
-                                        label = { Text("每份页数") },
-                                        supportingText = { Text("例如 5 表示每 5 页一份，最后一份可以不足 5 页") },
-                                        singleLine = true,
+                                        placeholder = "每份页数",
                                         enabled = !busy,
+                                        singleLine = true,
+                                        supportingText = "例如 5 表示每 5 页一份，最后一份可以不足 5 页",
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                     )
                                 } else {
-                                    OutlinedTextField(
+                                    MochiTextField(
                                         value = splitRanges,
                                         onValueChange = { splitRanges = it },
                                         modifier = Modifier.fillMaxWidth(),
-                                        label = { Text("每份页码") },
-                                        supportingText = { Text("用分号隔开，例如 1-3; 4-8; 9") },
+                                        placeholder = "每份页码",
                                         enabled = !busy,
+                                        singleLine = false,
+                                        supportingText = "用分号隔开，例如 1-3; 4-8; 9",
                                     )
                                 }
                                 Text(
@@ -781,18 +778,27 @@ fun PdfToolboxScreen(navController: NavController) {
                                 )
                             }
                             PdfMode.EXTRACT -> {
-                                OutlinedTextField(
+                                MochiTextField(
                                     value = pageRange,
                                     onValueChange = { pageRange = it },
                                     modifier = Modifier.fillMaxWidth(),
-                                    label = { Text("页码 / 范围") },
-                                    placeholder = { Text("例如 1-3,5,8-") },
-                                    singleLine = true,
+                                    placeholder = "例如 1-3,5,8-",
                                     enabled = !busy,
+                                    singleLine = true,
                                 )
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    FilterChip(selected = keepSelected, onClick = { keepSelected = true }, label = { Text("保留选中页") }, enabled = !busy)
-                                    FilterChip(selected = !keepSelected, onClick = { keepSelected = false }, label = { Text("删除选中页") }, enabled = !busy)
+                                    MochiChip(
+                                        label = "保留选中页",
+                                        selected = keepSelected,
+                                        onClick = { keepSelected = true },
+                                        enabled = !busy,
+                                    )
+                                    MochiChip(
+                                        label = "删除选中页",
+                                        selected = !keepSelected,
+                                        onClick = { keepSelected = false },
+                                        enabled = !busy,
+                                    )
                                 }
                                 Text(
                                     "重复页码会去重；删除全部页面会被拒绝。",
@@ -801,14 +807,13 @@ fun PdfToolboxScreen(navController: NavController) {
                                 )
                             }
                             PdfMode.REARRANGE -> {
-                                OutlinedTextField(
+                                MochiTextField(
                                     value = orderText,
                                     onValueChange = { orderText = it },
                                     modifier = Modifier.fillMaxWidth(),
-                                    label = { Text("新页序") },
-                                    placeholder = { Text("例如 3,1,2,4-") },
-                                    singleLine = true,
+                                    placeholder = "例如 3,1,2,4-",
                                     enabled = !busy,
+                                    singleLine = true,
                                 )
                                 Text(
                                     "按输入顺序重建页面；未列出的页面会被丢弃。先用“提取”保留需要的页面，再重排。",
@@ -817,21 +822,20 @@ fun PdfToolboxScreen(navController: NavController) {
                                 )
                             }
                             PdfMode.ROTATE -> {
-                                OutlinedTextField(
+                                MochiTextField(
                                     value = pageRange,
                                     onValueChange = { pageRange = it },
                                     modifier = Modifier.fillMaxWidth(),
-                                    label = { Text("要旋转的页码") },
-                                    placeholder = { Text("默认 1- 表示全部页面") },
-                                    singleLine = true,
+                                    placeholder = "默认 1- 表示全部页面",
                                     enabled = !busy,
+                                    singleLine = true,
                                 )
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     listOf(90, 180, 270).forEach { value ->
-                                        FilterChip(
+                                        MochiChip(
+                                            label = "$value°",
                                             selected = degrees == value,
                                             onClick = { degrees = value },
-                                            label = { Text("$value°") },
                                             enabled = !busy,
                                         )
                                     }
@@ -844,25 +848,67 @@ fun PdfToolboxScreen(navController: NavController) {
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                    OutlinedTextField(value = cropTop, onValueChange = { cropTop = it }, modifier = Modifier.weight(1f), label = { Text("上 mm") }, singleLine = true, enabled = !busy, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-                                    OutlinedTextField(value = cropBottom, onValueChange = { cropBottom = it }, modifier = Modifier.weight(1f), label = { Text("下 mm") }, singleLine = true, enabled = !busy, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                                    MochiTextField(
+                                        value = cropTop,
+                                        onValueChange = { cropTop = it },
+                                        modifier = Modifier.weight(1f),
+                                        placeholder = "上 mm",
+                                        enabled = !busy,
+                                        singleLine = true,
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    )
+                                    MochiTextField(
+                                        value = cropBottom,
+                                        onValueChange = { cropBottom = it },
+                                        modifier = Modifier.weight(1f),
+                                        placeholder = "下 mm",
+                                        enabled = !busy,
+                                        singleLine = true,
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    )
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                    OutlinedTextField(value = cropLeft, onValueChange = { cropLeft = it }, modifier = Modifier.weight(1f), label = { Text("左 mm") }, singleLine = true, enabled = !busy, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-                                    OutlinedTextField(value = cropRight, onValueChange = { cropRight = it }, modifier = Modifier.weight(1f), label = { Text("右 mm") }, singleLine = true, enabled = !busy, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                                    MochiTextField(
+                                        value = cropLeft,
+                                        onValueChange = { cropLeft = it },
+                                        modifier = Modifier.weight(1f),
+                                        placeholder = "左 mm",
+                                        enabled = !busy,
+                                        singleLine = true,
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    )
+                                    MochiTextField(
+                                        value = cropRight,
+                                        onValueChange = { cropRight = it },
+                                        modifier = Modifier.weight(1f),
+                                        placeholder = "右 mm",
+                                        enabled = !busy,
+                                        singleLine = true,
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    )
                                 }
                             }
                             PdfMode.IMAGES_TO_PDF -> {
                                 Text("纸张", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     listOf("A4" to "A4", "LETTER" to "Letter", "ORIGINAL" to "原图比例").forEach { (value, label) ->
-                                        FilterChip(selected = paperName == value, onClick = { paperName = value }, label = { Text(label) }, enabled = !busy)
+                                        MochiChip(
+                                            label = label,
+                                            selected = paperName == value,
+                                            onClick = { paperName = value },
+                                            enabled = !busy,
+                                        )
                                     }
                                 }
                                 Text("图片摆放", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     listOf("FIT" to "适应页面", "COVER" to "铺满裁切", "STRETCH" to "拉伸铺满").forEach { (value, label) ->
-                                        FilterChip(selected = fitName == value, onClick = { fitName = value }, label = { Text(label) }, enabled = !busy)
+                                        MochiChip(
+                                            label = label,
+                                            selected = fitName == value,
+                                            onClick = { fitName = value },
+                                            enabled = !busy,
+                                        )
                                     }
                                 }
                                 Text(
@@ -875,22 +921,32 @@ fun PdfToolboxScreen(navController: NavController) {
                                 Text("图片格式", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     listOf("PNG" to "PNG", "JPEG" to "JPEG", "WEBP" to "WebP").forEach { (value, label) ->
-                                        FilterChip(selected = imageFormat == value, onClick = { imageFormat = value }, label = { Text(label) }, enabled = !busy)
+                                        MochiChip(
+                                            label = label,
+                                            selected = imageFormat == value,
+                                            onClick = { imageFormat = value },
+                                            enabled = !busy,
+                                        )
                                     }
                                 }
                                 Text("渲染精度", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     listOf("120" to "120 DPI", "150" to "150 DPI", "200" to "200 DPI").forEach { (value, label) ->
-                                        FilterChip(selected = imageDpi == value, onClick = { imageDpi = value }, label = { Text(label) }, enabled = !busy)
+                                        MochiChip(
+                                            label = label,
+                                            selected = imageDpi == value,
+                                            onClick = { imageDpi = value },
+                                            enabled = !busy,
+                                        )
                                     }
                                 }
-                                OutlinedTextField(
+                                MochiTextField(
                                     value = pageRange,
                                     onValueChange = { pageRange = it },
                                     modifier = Modifier.fillMaxWidth(),
-                                    label = { Text("导出范围") },
-                                    singleLine = true,
+                                    placeholder = "导出范围",
                                     enabled = !busy,
+                                    singleLine = true,
                                 )
                                 Text(
                                     "每页导出为 page_001、page_002…，全部打包进 ZIP。JPEG/WebP 质量 92；输出不写相册。",
@@ -899,14 +955,13 @@ fun PdfToolboxScreen(navController: NavController) {
                                 )
                             }
                             PdfMode.EXTRACT_TEXT -> {
-                                OutlinedTextField(
+                                MochiTextField(
                                     value = pageRange,
                                     onValueChange = { pageRange = it },
                                     modifier = Modifier.fillMaxWidth(),
-                                    label = { Text("提取范围") },
-                                    placeholder = { Text("默认 1- 表示全部页面") },
-                                    singleLine = true,
+                                    placeholder = "默认 1- 表示全部页面",
                                     enabled = !busy,
+                                    singleLine = true,
                                 )
                                 Text(
                                     "导出 UTF-8 编码的 TXT，每页带页码分隔；扫描件若没有文字层，需要先做 OCR。",
@@ -918,7 +973,12 @@ fun PdfToolboxScreen(navController: NavController) {
                                 Text("最小宽度", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     listOf("64" to "64 px", "128" to "128 px", "256" to "256 px").forEach { (value, label) ->
-                                        FilterChip(selected = extractMinWidth == value, onClick = { extractMinWidth = value }, label = { Text(label) }, enabled = !busy)
+                                        MochiChip(
+                                            label = label,
+                                            selected = extractMinWidth == value,
+                                            onClick = { extractMinWidth = value },
+                                            enabled = !busy,
+                                        )
                                     }
                                 }
                                 Text(
@@ -928,18 +988,23 @@ fun PdfToolboxScreen(navController: NavController) {
                                 )
                             }
                             PdfMode.PAGE_NUMBERS -> {
-                                OutlinedTextField(
+                                MochiTextField(
                                     value = pageNumberFormat,
                                     onValueChange = { pageNumberFormat = it },
                                     modifier = Modifier.fillMaxWidth(),
-                                    label = { Text("页码格式") },
-                                    supportingText = { Text("{n} 为页码，{total} 为总页数") },
-                                    singleLine = true,
+                                    placeholder = "页码格式",
                                     enabled = !busy,
+                                    singleLine = true,
+                                    supportingText = "{n} 为页码，{total} 为总页数",
                                 )
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     listOf("{n}", "第 {n} 页", "{n} / {total}").forEach { value ->
-                                        FilterChip(selected = pageNumberFormat == value, onClick = { pageNumberFormat = value }, label = { Text(value) }, enabled = !busy)
+                                        MochiChip(
+                                            label = value,
+                                            selected = pageNumberFormat == value,
+                                            onClick = { pageNumberFormat = value },
+                                            enabled = !busy,
+                                        )
                                     }
                                 }
                                 Text("位置", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -949,46 +1014,80 @@ fun PdfToolboxScreen(navController: NavController) {
                                 ).forEach { row ->
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         row.forEach { value ->
-                                            FilterChip(selected = pageNumberPosition == value, onClick = { pageNumberPosition = value }, label = { Text(positionLabel(value)) }, enabled = !busy)
+                                            MochiChip(
+                                                label = positionLabel(value),
+                                                selected = pageNumberPosition == value,
+                                                onClick = { pageNumberPosition = value },
+                                                enabled = !busy,
+                                            )
                                         }
                                     }
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                    OutlinedTextField(value = pageNumberStart, onValueChange = { pageNumberStart = it }, modifier = Modifier.weight(1f), label = { Text("起始页码") }, singleLine = true, enabled = !busy, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                                    OutlinedTextField(value = pageNumberSize, onValueChange = { pageNumberSize = it }, modifier = Modifier.weight(1f), label = { Text("字号 pt") }, singleLine = true, enabled = !busy, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                                    MochiTextField(
+                                        value = pageNumberStart,
+                                        onValueChange = { pageNumberStart = it },
+                                        modifier = Modifier.weight(1f),
+                                        placeholder = "起始页码",
+                                        enabled = !busy,
+                                        singleLine = true,
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    )
+                                    MochiTextField(
+                                        value = pageNumberSize,
+                                        onValueChange = { pageNumberSize = it },
+                                        modifier = Modifier.weight(1f),
+                                        placeholder = "字号 pt",
+                                        enabled = !busy,
+                                        singleLine = true,
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    )
                                 }
-                                OutlinedTextField(
+                                MochiTextField(
                                     value = pageRange,
                                     onValueChange = { pageRange = it },
                                     modifier = Modifier.fillMaxWidth(),
-                                    label = { Text("添加范围") },
-                                    singleLine = true,
+                                    placeholder = "添加范围",
                                     enabled = !busy,
+                                    singleLine = true,
                                 )
                             }
                             PdfMode.WATERMARK -> {
-                                OutlinedTextField(
+                                MochiTextField(
                                     value = watermarkText,
                                     onValueChange = { watermarkText = it },
                                     modifier = Modifier.fillMaxWidth(),
-                                    label = { Text("水印文字") },
-                                    singleLine = true,
+                                    placeholder = "水印文字",
                                     enabled = !busy,
+                                    singleLine = true,
                                 )
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text("不透明度", style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
                                     Text("${(watermarkOpacity * 100).toInt()}%", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                                 }
-                                Slider(
+                                QfSlider(
                                     value = watermarkOpacity,
                                     onValueChange = { watermarkOpacity = it },
                                     valueRange = 0.05f..0.6f,
                                     enabled = !busy,
                                 )
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    OutlinedTextField(value = watermarkSize, onValueChange = { watermarkSize = it }, modifier = Modifier.weight(1f), label = { Text("字号 pt") }, singleLine = true, enabled = !busy, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                                    MochiTextField(
+                                        value = watermarkSize,
+                                        onValueChange = { watermarkSize = it },
+                                        modifier = Modifier.weight(1f),
+                                        placeholder = "字号 pt",
+                                        enabled = !busy,
+                                        singleLine = true,
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    )
                                     listOf(0f to "水平", 45f to "45°", -45f to "-45°").forEach { (value, label) ->
-                                        FilterChip(selected = watermarkRotation == value, onClick = { watermarkRotation = value }, label = { Text(label) }, enabled = !busy)
+                                        MochiChip(
+                                            label = label,
+                                            selected = watermarkRotation == value,
+                                            onClick = { watermarkRotation = value },
+                                            enabled = !busy,
+                                        )
                                     }
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -996,15 +1095,15 @@ fun PdfToolboxScreen(navController: NavController) {
                                         Text("平铺水印", style = MaterialTheme.typography.bodyMedium)
                                         Text("关闭后只在页面中央放一枚", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
-                                    Switch(checked = watermarkTile, onCheckedChange = { watermarkTile = it }, enabled = !busy)
+                                    QfSwitch(checked = watermarkTile, onCheckedChange = { watermarkTile = it }, enabled = !busy)
                                 }
-                                OutlinedTextField(
+                                MochiTextField(
                                     value = pageRange,
                                     onValueChange = { pageRange = it },
                                     modifier = Modifier.fillMaxWidth(),
-                                    label = { Text("添加范围") },
-                                    singleLine = true,
+                                    placeholder = "添加范围",
                                     enabled = !busy,
+                                    singleLine = true,
                                 )
                                 Text(
                                     "文字先栅格化再嵌入，中文不会因缺字体变成方框。",
@@ -1020,10 +1119,10 @@ fun PdfToolboxScreen(navController: NavController) {
                                 ).forEach { row ->
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         row.forEach { (value, label) ->
-                                            FilterChip(
+                                            MochiChip(
+                                                label = label,
                                                 selected = annotationScope == value,
                                                 onClick = { annotationScope = value },
-                                                label = { Text(label) },
                                                 enabled = !busy,
                                             )
                                         }
@@ -1037,41 +1136,41 @@ fun PdfToolboxScreen(navController: NavController) {
                             }
                             PdfMode.ANNOTATE -> {
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                    OutlinedTextField(
+                                    MochiTextField(
                                         value = annotationPage,
                                         onValueChange = { annotationPage = it.filter(Char::isDigit).take(5) },
                                         modifier = Modifier.weight(1f),
-                                        label = { Text("页码") },
-                                        singleLine = true,
+                                        placeholder = "页码",
                                         enabled = !busy,
+                                        singleLine = true,
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                     )
-                                    OutlinedTextField(
+                                    MochiTextField(
                                         value = annotationX,
                                         onValueChange = { annotationX = it },
                                         modifier = Modifier.weight(1f),
-                                        label = { Text("横向 0–1") },
-                                        singleLine = true,
+                                        placeholder = "横向 0–1",
                                         enabled = !busy,
+                                        singleLine = true,
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                     )
-                                    OutlinedTextField(
+                                    MochiTextField(
                                         value = annotationY,
                                         onValueChange = { annotationY = it },
                                         modifier = Modifier.weight(1f),
-                                        label = { Text("纵向 0–1") },
-                                        singleLine = true,
+                                        placeholder = "纵向 0–1",
                                         enabled = !busy,
+                                        singleLine = true,
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                     )
                                 }
-                                OutlinedTextField(
+                                MochiTextField(
                                     value = annotationText,
                                     onValueChange = { annotationText = it.take(4000) },
                                     modifier = Modifier.fillMaxWidth(),
-                                    label = { Text("批注内容") },
-                                    minLines = 3,
+                                    placeholder = "批注内容",
                                     enabled = !busy,
+                                    singleLine = false,
                                 )
                                 Text(
                                     "在指定页的相对位置放一个可点击的文本便签；不会覆盖或改写正文。输出新 PDF，原文件不变。",
@@ -1080,41 +1179,40 @@ fun PdfToolboxScreen(navController: NavController) {
                                 )
                             }
                             PdfMode.SIGN -> {
-                                OutlinedTextField(
+                                MochiTextField(
                                     value = signerName,
                                     onValueChange = { signerName = it.take(80) },
                                     modifier = Modifier.fillMaxWidth(),
-                                    label = { Text("签名人") },
-                                    placeholder = { Text("例如：张三") },
-                                    singleLine = true,
+                                    placeholder = "例如：张三",
                                     enabled = !busy,
+                                    singleLine = true,
                                 )
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                    OutlinedTextField(
+                                    MochiTextField(
                                         value = signerReason,
                                         onValueChange = { signerReason = it.take(120) },
                                         modifier = Modifier.weight(1.4f),
-                                        label = { Text("用途") },
-                                        singleLine = true,
+                                        placeholder = "用途",
                                         enabled = !busy,
+                                        singleLine = true,
                                     )
-                                    OutlinedTextField(
+                                    MochiTextField(
                                         value = signerPage,
                                         onValueChange = { signerPage = it.filter(Char::isDigit).take(5) },
                                         modifier = Modifier.weight(0.6f),
-                                        label = { Text("页码") },
-                                        singleLine = true,
+                                        placeholder = "页码",
                                         enabled = !busy,
+                                        singleLine = true,
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                     )
                                 }
-                                OutlinedTextField(
+                                MochiTextField(
                                     value = signerLocation,
                                     onValueChange = { signerLocation = it.take(120) },
                                     modifier = Modifier.fillMaxWidth(),
-                                    label = { Text("地点（可选）") },
-                                    singleLine = true,
+                                    placeholder = "地点（可选）",
                                     enabled = !busy,
+                                    singleLine = true,
                                 )
                                 Text(
                                     "使用本次生成的 RSA 自签名证书，在页面左下角写入可见签名域并做 PKCS#7 完整性签名。证书随签名嵌入，适合个人留存与完整性校验；不是 CA 受信证书。",
@@ -1135,10 +1233,10 @@ fun PdfToolboxScreen(navController: NavController) {
                                         "FLATTEN" to "展平",
                                         "COMPRESS" to "压缩",
                                     ).forEach { (value, label) ->
-                                        FilterChip(
+                                        MochiChip(
+                                            label = label,
                                             selected = rasterStyle == value,
                                             onClick = { rasterStyle = value },
-                                            label = { Text(label) },
                                             enabled = !busy,
                                         )
                                     }
@@ -1146,10 +1244,10 @@ fun PdfToolboxScreen(navController: NavController) {
                                 Text("渲染精度", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     listOf("120" to "120 DPI", "150" to "150 DPI", "200" to "200 DPI").forEach { (value, label) ->
-                                        FilterChip(
+                                        MochiChip(
+                                            label = label,
                                             selected = rasterDpi == value,
                                             onClick = { rasterDpi = value },
-                                            label = { Text(label) },
                                             enabled = !busy,
                                         )
                                     }
@@ -1193,44 +1291,72 @@ fun PdfToolboxScreen(navController: NavController) {
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
-                                OutlinedTextField(value = metaTitle, onValueChange = { metaTitle = it }, modifier = Modifier.fillMaxWidth(), label = { Text("标题") }, singleLine = true, enabled = !busy)
-                                OutlinedTextField(value = metaAuthor, onValueChange = { metaAuthor = it }, modifier = Modifier.fillMaxWidth(), label = { Text("作者") }, singleLine = true, enabled = !busy)
-                                OutlinedTextField(value = metaSubject, onValueChange = { metaSubject = it }, modifier = Modifier.fillMaxWidth(), label = { Text("主题") }, singleLine = true, enabled = !busy)
-                                OutlinedTextField(value = metaKeywords, onValueChange = { metaKeywords = it }, modifier = Modifier.fillMaxWidth(), label = { Text("关键词") }, singleLine = true, enabled = !busy)
+                                MochiTextField(
+                                    value = metaTitle,
+                                    onValueChange = { metaTitle = it },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    placeholder = "标题",
+                                    enabled = !busy,
+                                    singleLine = true,
+                                )
+                                MochiTextField(
+                                    value = metaAuthor,
+                                    onValueChange = { metaAuthor = it },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    placeholder = "作者",
+                                    enabled = !busy,
+                                    singleLine = true,
+                                )
+                                MochiTextField(
+                                    value = metaSubject,
+                                    onValueChange = { metaSubject = it },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    placeholder = "主题",
+                                    enabled = !busy,
+                                    singleLine = true,
+                                )
+                                MochiTextField(
+                                    value = metaKeywords,
+                                    onValueChange = { metaKeywords = it },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    placeholder = "关键词",
+                                    enabled = !busy,
+                                    singleLine = true,
+                                )
                             }
                             PdfMode.ENCRYPT -> {
-                                OutlinedTextField(
+                                MochiTextField(
                                     value = ownerPassword,
                                     onValueChange = { ownerPassword = it },
                                     modifier = Modifier.fillMaxWidth(),
-                                    label = { Text("权限密码（必填，至少 4 位）") },
-                                    singleLine = true,
+                                    placeholder = "权限密码（必填，至少 4 位）",
                                     enabled = !busy,
-                                    visualTransformation = PasswordVisualTransformation(),
+                                    singleLine = true,
+                                    secure = true,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                                 )
-                                OutlinedTextField(
+                                MochiTextField(
                                     value = userPassword,
                                     onValueChange = { userPassword = it },
                                     modifier = Modifier.fillMaxWidth(),
-                                    label = { Text("打开密码（可留空）") },
-                                    singleLine = true,
+                                    placeholder = "打开密码（可留空）",
                                     enabled = !busy,
-                                    visualTransformation = PasswordVisualTransformation(),
+                                    singleLine = true,
+                                    secure = true,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                                 )
                                 Text("使用权限", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text("允许打印", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                                    Switch(checked = allowPrint, onCheckedChange = { allowPrint = it }, enabled = !busy)
+                                    QfSwitch(checked = allowPrint, onCheckedChange = { allowPrint = it }, enabled = !busy)
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text("允许复制文字与图片", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                                    Switch(checked = allowCopy, onCheckedChange = { allowCopy = it }, enabled = !busy)
+                                    QfSwitch(checked = allowCopy, onCheckedChange = { allowCopy = it }, enabled = !busy)
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text("允许修改内容", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                                    Switch(checked = allowModify, onCheckedChange = { allowModify = it }, enabled = !busy)
+                                    QfSwitch(checked = allowModify, onCheckedChange = { allowModify = it }, enabled = !busy)
                                 }
                                 Text(
                                     "128 位标准加密。权限密码用于限制修改；打开密码为空时，打开文件不要求输入密码。",
@@ -1247,16 +1373,14 @@ fun PdfToolboxScreen(navController: NavController) {
                             }
                         }
                         if (mode != PdfMode.MERGE && mode != PdfMode.IMAGES_TO_PDF && mode != PdfMode.ENCRYPT) {
-                            OutlinedTextField(
+                            MochiTextField(
                                 value = pdfPassword,
                                 onValueChange = { pdfPassword = it },
                                 modifier = Modifier.fillMaxWidth(),
-                                label = {
-                                    Text(if (mode == PdfMode.UNLOCK) "原 PDF 打开密码" else "PDF 打开密码（未加密留空）")
-                                },
-                                singleLine = true,
+                                placeholder = if (mode == PdfMode.UNLOCK) "原 PDF 打开密码" else "PDF 打开密码（未加密留空）",
                                 enabled = !busy,
-                                visualTransformation = PasswordVisualTransformation(),
+                                singleLine = true,
+                                secure = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                             )
                         }
@@ -1264,7 +1388,7 @@ fun PdfToolboxScreen(navController: NavController) {
                 }
             }
             item {
-                NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                MochiListCard(Modifier.fillMaxWidth()) {
                     Column(
                         Modifier.fillMaxWidth().padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -1327,7 +1451,7 @@ fun PdfToolboxScreen(navController: NavController) {
                 }
             }
             item {
-                NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                MochiListCard(Modifier.fillMaxWidth()) {
                     Column(
                         Modifier.fillMaxWidth().padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),

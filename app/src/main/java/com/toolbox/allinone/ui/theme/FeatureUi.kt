@@ -32,10 +32,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoAwesome
 import com.toolbox.allinone.ui.theme.QfFilledTonalButton as FilledTonalButton
+import androidx.compose.material3.ButtonGroup
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,6 +54,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.toolbox.allinone.feel.feelEnter
 
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -58,33 +64,41 @@ fun QfTopAppBar(
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {}
 ) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(
-                horizontal = androidx.compose.ui.res.dimensionResource(com.toolbox.allinone.R.dimen.qf_top_bar_horizontal_margin),
-                vertical = androidx.compose.ui.res.dimensionResource(com.toolbox.allinone.R.dimen.qf_top_bar_vertical_margin)
-            ),
-        shape = QfCardDefaults.shape,
-        color = MaterialTheme.colorScheme.surface.copy(
-            alpha = if (isLiquidGlassTheme()) 0.74f else QfCardDefaults.surfaceAlpha
-        ),
-        border = QfCardDefaults.border,
-        tonalElevation = 0.dp,
-        shadowElevation = QfCardDefaults.shadow
-    ) {
-        TopAppBar(
-            title = title,
-            navigationIcon = navigationIcon,
-            actions = actions,
-            colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
-                containerColor = Color.Transparent,
-                scrolledContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
-                titleContentColor = MaterialTheme.colorScheme.onSurface,
-                navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-                actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+    val style = LocalThemeStyle.current
+    val barModifier = Modifier
+        .fillMaxWidth()
+        .padding(
+            horizontal = androidx.compose.ui.res.dimensionResource(com.toolbox.allinone.R.dimen.qf_top_bar_horizontal_margin),
+            vertical = androidx.compose.ui.res.dimensionResource(com.toolbox.allinone.R.dimen.qf_top_bar_vertical_margin)
         )
+    val barColors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+        containerColor = Color.Transparent,
+        scrolledContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+        titleContentColor = MaterialTheme.colorScheme.onSurface,
+        navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+        actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    if (style == ThemeStyle.GLASS) {
+        // R125：玻璃主题的顶栏是浮层栏，走 Regular 中性玻璃（Haze 模糊 + 顶沿高光 + 细描边高光）。
+        QfHazeGlassSurface(
+            modifier = barModifier,
+            shape = QfCardDefaults.shape,
+            tintAlpha = 0.66f,
+        ) {
+            TopAppBar(title = title, navigationIcon = navigationIcon, actions = actions, colors = barColors)
+        }
+    } else {
+        // iOS 顶栏是实色分组栏（无描边无阴影）；其它主题保持原卡片材质。
+        Surface(
+            modifier = barModifier,
+            shape = QfCardDefaults.shape,
+            color = MaterialTheme.colorScheme.surface.copy(alpha = QfCardDefaults.surfaceAlpha),
+            border = QfCardDefaults.border,
+            tonalElevation = 0.dp,
+            shadowElevation = QfCardDefaults.shadow
+        ) {
+            TopAppBar(title = title, navigationIcon = navigationIcon, actions = actions, colors = barColors)
+        }
     }
 }
 
@@ -166,7 +180,7 @@ fun FeatureHero(
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -187,7 +201,7 @@ fun QfSectionHeader(
     val style = LocalThemeStyle.current
     val marker = style == ThemeStyle.VOYAGE || style == ThemeStyle.IOS
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().feelEnter(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(if (marker) 8.dp else 12.dp)
     ) {
@@ -333,6 +347,7 @@ fun QfActionPill(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun QfSegmentedTabs(
     items: List<String>,
@@ -340,39 +355,68 @@ fun QfSegmentedTabs(
     onSelected: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.58f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.40f))
-    ) {
-        val scrollable = items.size > 4
-        Row(
-            modifier = Modifier
-                .padding(4.dp)
-                .then(if (scrollable) Modifier.horizontalScroll(rememberScrollState()) else Modifier),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+    if (items.isEmpty()) return
+    val current = selectedIndex.coerceIn(0, items.lastIndex)
+    if (items.size <= 4) {
+        // Material 3 Expressive 连接式按钮组：选中项形变为胶囊，切换时自带形状过渡。
+        ButtonGroup(
+            modifier = modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             items.forEachIndexed { index, text ->
-                val selected = index == selectedIndex
-                Surface(
-                    modifier = (if (scrollable) Modifier.widthIn(min = 88.dp) else Modifier.weight(1f))
-                        .qfClickable { onSelected(index) },
-                    shape = RoundedCornerShape(18.dp),
-                    color = if (selected) MaterialTheme.colorScheme.surface else Color.Transparent,
-                    tonalElevation = if (selected) 2.dp else 0.dp,
-                    shadowElevation = if (selected) 2.dp else 0.dp
+                val selected = index == current
+                val shape = when {
+                    index == 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes(
+                        checkedShape = ButtonGroupDefaults.connectedButtonCheckedShape
+                    )
+                    index == items.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes(
+                        checkedShape = ButtonGroupDefaults.connectedButtonCheckedShape
+                    )
+                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes(
+                        checkedShape = ButtonGroupDefaults.connectedButtonCheckedShape
+                    )
+                }
+                ToggleButton(
+                    checked = selected,
+                    onCheckedChange = { if (!selected) onSelected(index) },
+                    modifier = Modifier.weight(1f).heightIn(min = 44.dp),
+                    shapes = shape,
+                    colors = ToggleButtonDefaults.tonalToggleButtonColors(),
                 ) {
-                    Box(Modifier.heightIn(min = 40.dp).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
-                        Text(
-                            text,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                            color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                    Text(
+                        text,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
+                }
+            }
+        }
+    } else {
+        // 超过 4 项改为可横向滚动的独立 ToggleButton，保持 44dp 触控高度不压缩。
+        Row(
+            modifier = modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            items.forEachIndexed { index, text ->
+                val selected = index == current
+                ToggleButton(
+                    checked = selected,
+                    onCheckedChange = { if (!selected) onSelected(index) },
+                    modifier = Modifier.widthIn(min = 88.dp).heightIn(min = 44.dp),
+                    shapes = ToggleButtonDefaults.shapes(),
+                    colors = ToggleButtonDefaults.tonalToggleButtonColors(),
+                ) {
+                    Text(
+                        text,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
                 }
             }
         }
@@ -427,7 +471,7 @@ fun FeatureStatusChip(
 
 @Composable
 fun ToolAccentColor(category: String): Color {
-    // Voyage 纸感下把工具分类色收进暖色纸面谱系，避免米纸底上出现高饱和的彩虹色块。
+    // 暖纸主题下把工具分类色收进暖色纸面谱系，避免米纸底上出现高饱和的彩虹色块。
     if (LocalThemeStyle.current == ThemeStyle.VOYAGE) {
         return when (category) {
             "计算" -> QfVoyagePalette.Clay

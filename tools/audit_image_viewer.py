@@ -88,8 +88,8 @@ check("解码失败面板", 'DecodeErrorPanel' in viewer and '"无法解码这�
 check("失败给系统打开", 'onOpenExternal' in viewer)
 
 # ---- 存相册实现 ----
-check("MediaStore 写入", 'MediaStore.Images.Media.EXTERNAL_CONTENT_URI' in save)
-check("相册目录", 'Pictures/清风工具箱' in save)
+check("MediaStore 写入", 'MediaStore.Downloads.EXTERNAL_CONTENT_URI' in save)
+check("统一 photos 目录", 'Download/清风工具箱/photos' in save)
 check("IS_PENDING 两步", 'IS_PENDING, 1' in save and 'IS_PENDING, 0' in save)
 check("失败删除半成品", 'resolver.delete(target' in save)
 check("重名最多四次尝试", 'MAX_ATTEMPTS = 4' in save)

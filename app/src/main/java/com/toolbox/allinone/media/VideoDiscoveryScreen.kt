@@ -1,5 +1,6 @@
 package com.toolbox.allinone.media
 
+import com.toolbox.allinone.ui.theme.QfWavyLoadingProgress
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -26,11 +27,11 @@ import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Refresh
 import com.toolbox.allinone.ui.theme.QfButton as Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
+import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import com.toolbox.allinone.ui.theme.QfFilterChip as FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
+import com.toolbox.allinone.ui.theme.QfLinearProgressIndicator as LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
 import androidx.compose.material3.Surface
@@ -53,6 +54,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import ui.feice.mochi.basic.MochiChip
+
 
 private val DISCOVERY_MODES = listOf("目录源", "发现榜单", "公开资料", "公版片库")
 private val AREA_OPTIONS = listOf("全部", "大陆", "美国", "日本", "韩国", "香港", "台湾", "泰国", "其他")
@@ -214,7 +217,8 @@ internal fun VideoDiscoveryScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 DISCOVERY_MODES.forEach { mode ->
-                    FilterChip(
+                    MochiChip(
+                        label = mode,
                         selected = discoveryMode == mode,
                         onClick = {
                             if (mode != discoveryMode) {
@@ -224,7 +228,6 @@ internal fun VideoDiscoveryScreen(
                                 onSelectMode(mode)
                             }
                         },
-                        label = { Text(mode) },
                     )
                 }
             }
@@ -271,10 +274,10 @@ internal fun VideoDiscoveryScreen(
                         horizontalArrangement = Arrangement.spacedBy(7.dp),
                     ) {
                         cmsSources.forEach { source ->
-                            FilterChip(
+                            MochiChip(
+                                label = source.name.take(14),
                                 selected = source.id == activeSource?.id,
                                 onClick = { sourceId = source.id },
-                                label = { Text(source.name.take(14), maxLines = 1) },
                             )
                         }
                     }
@@ -284,20 +287,21 @@ internal fun VideoDiscoveryScreen(
                         fontWeight = FontWeight.SemiBold,
                     )
                     if (categoriesLoading) {
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        QfWavyLoadingProgress(modifier = Modifier.fillMaxWidth().height(16.dp))
                     }
                     Row(
                         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(7.dp),
                     ) {
-                        FilterChip(
+                        MochiChip(
+                            label = "全部",
                             selected = typeId.isBlank(),
                             onClick = { if (typeId.isNotBlank()) { typeId = ""; loadPage(true) } },
-                            label = { Text("全部") },
                         )
                         visibleCategories.forEach { category ->
-                            FilterChip(
+                            MochiChip(
                                 // 选中子类时父级也保持高亮，用户能看出当前处在哪棵树下。
+                                label = category.name.take(10),
                                 selected = typeId == category.id || category.id == selectedParentId,
                                 onClick = {
                                     if (typeId != category.id) {
@@ -305,7 +309,6 @@ internal fun VideoDiscoveryScreen(
                                         loadPage(true)
                                     }
                                 },
-                                label = { Text(category.name.take(10), maxLines = 1) },
                             )
                         }
                         if (rootCategories.size > CATEGORY_CHIP_LIMIT) {
@@ -322,7 +325,8 @@ internal fun VideoDiscoveryScreen(
                         ) {
                             Text("子类", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
                             childCategories.forEach { category ->
-                                FilterChip(
+                                MochiChip(
+                                    label = category.name.take(10),
                                     selected = typeId == category.id,
                                     onClick = {
                                         if (typeId != category.id) {
@@ -330,7 +334,6 @@ internal fun VideoDiscoveryScreen(
                                             loadPage(true)
                                         }
                                     },
-                                    label = { Text(category.name.take(10), maxLines = 1) },
                                 )
                             }
                         }
@@ -345,10 +348,10 @@ internal fun VideoDiscoveryScreen(
                     ) {
                         AREA_OPTIONS.forEach { option ->
                             val value = if (option == "全部") "" else option
-                            FilterChip(
+                            MochiChip(
+                                label = option,
                                 selected = area == value,
                                 onClick = { if (area != value) { area = value; loadPage(true) } },
-                                label = { Text(option, maxLines = 1) },
                             )
                         }
                     }
@@ -359,26 +362,26 @@ internal fun VideoDiscoveryScreen(
                     ) {
                         YEAR_FALLBACK.forEach { option ->
                             val value = if (option == "全部") "" else option
-                            FilterChip(
+                            MochiChip(
+                                label = option,
                                 selected = year == value,
                                 onClick = { if (year != value) { year = value; loadPage(true) } },
-                                label = { Text(option, maxLines = 1) },
                             )
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("排序", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.width(10.dp))
-                        FilterChip(
+                        MochiChip(
+                            label = "最新",
                             selected = sort == "time",
                             onClick = { if (sort != "time") { sort = "time"; loadPage(true) } },
-                            label = { Text("最新") },
                         )
                         Spacer(Modifier.width(7.dp))
-                        FilterChip(
+                        MochiChip(
+                            label = "热门",
                             selected = sort == "hit",
                             onClick = { if (sort != "hit") { sort = "hit"; loadPage(true) } },
-                            label = { Text("热门") },
                         )
                         Spacer(Modifier.weight(1f))
                         IconButtonRefresh(enabled = !loading, onClick = { loadCategories(true); loadPage(true, force = true) })
@@ -418,7 +421,7 @@ internal fun VideoDiscoveryScreen(
         }
 
         if (loading && entries.isEmpty()) {
-            item { LinearProgressIndicator(modifier = Modifier.fillMaxWidth()) }
+            item { QfWavyLoadingProgress(modifier = Modifier.fillMaxWidth().height(16.dp)) }
         }
 
         if (!loading && entries.isEmpty()) {

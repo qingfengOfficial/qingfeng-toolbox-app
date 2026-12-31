@@ -2,6 +2,12 @@ package com.toolbox.allinone.media.videotools
 
 import android.content.ContentResolver
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Typeface
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
@@ -20,6 +26,7 @@ import java.util.UUID
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -30,7 +37,7 @@ import kotlin.math.roundToInt
  * cache file; the UI then hands the result to the system document picker. No upload, no URL
  * resolver, no bundled media source.
  *
- * Compression follows the Voyage-style plan pipeline:
+ * Compression follows the 暖纸-style plan pipeline:
  * source probe -> encoder probe -> plan (short-edge scale / fps / CRF or bitrate / audio /
  * optional two-pass) -> FFmpeg arguments -> byte/time progress -> size comparison.
  */
@@ -50,6 +57,20 @@ object VideoToolkitEngine {
         MUTE("静音", "移除音轨，画面不重新编码", "mp4", "video/mp4"),
         ROTATE("旋转", "顺时针旋转 90° / 180° / 270°", "mp4", "video/mp4"),
         GIF("转 GIF", "480p、10fps 的循环动图", "gif", "image/gif"),
+        BRIGHTEN("提亮", "提升画面亮度与阴影细节（FFmpeg eq 滤镜）", "mp4", "video/mp4"),
+        CONTRAST("对比度", "增强画面明暗对比（FFmpeg eq 滤镜）", "mp4", "video/mp4"),
+        DENOISE("降噪", "hqdn3d 时域/空域降噪，减轻暗光噪点", "mp4", "video/mp4"),
+        REVERSE("倒放", "视频与音频倒放（短片段效果最佳）", "mp4", "video/mp4"),
+        TEXT("文字水印", "叠加标题或字幕文字，可选位置、字号、颜色与半透明底", "mp4", "video/mp4"),
+        LOGO("图片水印", "把 PNG/JPG 标志叠到视频画面，支持位置、大小与透明度", "mp4", "video/mp4"),
+        BGM("背景音乐", "添加本地音乐，可调音量并选择保留原声混音或替换原声", "mp4", "video/mp4"),
+    }
+
+    /** Preset strengths shared by the picture-effect operations. */
+    enum class EffectLevel(val label: String, val strength: Float) {
+        LIGHT("轻度", 0.5f),
+        STANDARD("标准", 1.0f),
+        STRONG("强力", 1.5f),
     }
 
     enum class Resolution(val label: String, val maxShortEdge: Int?) {
@@ -152,6 +173,33 @@ object VideoToolkitEngine {
         R90("90°", "transpose=1"),
         R180("180°", "hflip,vflip"),
         R270("270°", "transpose=2"),
+    }
+
+    enum class OverlayPosition(val label: String) {
+        TOP_LEFT("左上"),
+        TOP_RIGHT("右上"),
+        CENTER("居中"),
+        BOTTOM_LEFT("左下"),
+        BOTTOM_CENTER("底部居中"),
+        BOTTOM_RIGHT("右下"),
+    }
+
+    enum class TextSize(val label: String, val fraction: Float) {
+        SMALL("小", 0.032f),
+        MEDIUM("中", 0.046f),
+        LARGE("大", 0.064f),
+    }
+
+    enum class TextColor(val label: String, val argb: Int) {
+        WHITE("白色", 0xFFFFFFFF.toInt()),
+        YELLOW("黄色", 0xFFFFEB3B.toInt()),
+        BLACK("黑色", 0xFF111111.toInt()),
+    }
+
+    enum class LogoScale(val label: String, val fraction: Float) {
+        SMALL("小", 0.12f),
+        MEDIUM("中", 0.18f),
+        LARGE("大", 0.26f),
     }
 
     enum class ExtractKind {
@@ -260,6 +308,10 @@ object VideoToolkitEngine {
         val metadata: Metadata,
     )
 
+    data class PreparedImage(val file: File, val displayName: String)
+
+    data class PreparedBgm(val file: File, val displayName: String, val durationMs: Long)
+
     data class Request(
         val operation: Operation,
         val compress: CompressSettings = CompressSettings(),
@@ -269,6 +321,19 @@ object VideoToolkitEngine {
         val speed: Speed = Speed.DOUBLE,
         val frameMs: Long = 0L,
         val rotation: Rotation = Rotation.R90,
+        val effectLevel: EffectLevel = EffectLevel.STANDARD,
+        val text: String = "",
+        val textPosition: OverlayPosition = OverlayPosition.BOTTOM_CENTER,
+        val textSize: TextSize = TextSize.MEDIUM,
+        val textColor: TextColor = TextColor.WHITE,
+        val textBackground: Boolean = true,
+        val logoFile: File? = null,
+        val logoPosition: OverlayPosition = OverlayPosition.TOP_RIGHT,
+        val logoScale: LogoScale = LogoScale.MEDIUM,
+        val logoOpacity: Float = 0.85f,
+        val bgmFile: File? = null,
+        val bgmVolume: Float = 0.35f,
+        val bgmKeepOriginal: Boolean = true,
     ) {
         fun outputFileName(
             timestamp: Long = System.currentTimeMillis(),
@@ -283,6 +348,13 @@ object VideoToolkitEngine {
                 Operation.MUTE -> "muted"
                 Operation.ROTATE -> "rotated_${rotation.label.removeSuffix("°")}"
                 Operation.GIF -> "animated"
+                Operation.BRIGHTEN -> "brighten_${effectLevel.name.lowercase(Locale.US)}"
+                Operation.CONTRAST -> "contrast_${effectLevel.name.lowercase(Locale.US)}"
+                Operation.DENOISE -> "denoise_${effectLevel.name.lowercase(Locale.US)}"
+                Operation.REVERSE -> "reversed"
+                Operation.TEXT -> "text_overlay"
+                Operation.LOGO -> "logo_overlay"
+                Operation.BGM -> "bgm"
             }
             val extension = when (operation) {
                 Operation.COMPRESS -> compress.codec.extension
@@ -341,6 +413,61 @@ object VideoToolkitEngine {
 
     fun deletePrepared(input: PreparedVideo?) {
         runCatching { input?.file?.delete() }
+    }
+
+    suspend fun prepareLogo(context: Context, uri: Uri): PreparedImage = withContext(Dispatchers.IO) {
+        val resolver = context.contentResolver
+        val displayName = queryDisplayName(resolver, uri) ?: "logo.png"
+        val extension = displayName.substringAfterLast('.', "png").lowercase(Locale.US)
+            .filter { it.isLetterOrDigit() }.take(8).ifBlank { "png" }
+        val dir = File(context.cacheDir, "video_toolkit").apply { mkdirs() }
+        val file = File(dir, "logo_${System.currentTimeMillis()}_${UUID.randomUUID().toString().take(6)}.$extension")
+        try {
+            resolver.openInputStream(uri)?.use { input ->
+                file.outputStream().use { output -> input.copyTo(output) }
+            } ?: error("无法读取水印图片")
+            require(file.length() > 0L) { "水印图片是空文件" }
+            require(file.length() <= 30L * 1024L * 1024L) { "水印图片超过 30 MB" }
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(file.absolutePath, bounds)
+            require(bounds.outWidth > 0 && bounds.outHeight > 0) { "无法识别图片，请选择 PNG 或 JPG 水印" }
+            PreparedImage(file, displayName)
+        } catch (error: Throwable) {
+            file.delete()
+            throw error
+        }
+    }
+
+    suspend fun prepareBgm(context: Context, uri: Uri): PreparedBgm = withContext(Dispatchers.IO) {
+        val resolver = context.contentResolver
+        val displayName = queryDisplayName(resolver, uri) ?: "bgm.mp3"
+        val extension = displayName.substringAfterLast('.', "mp3").lowercase(Locale.US)
+            .filter { it.isLetterOrDigit() }.take(8).ifBlank { "mp3" }
+        val dir = File(context.cacheDir, "video_toolkit").apply { mkdirs() }
+        val file = File(dir, "bgm_${System.currentTimeMillis()}_${UUID.randomUUID().toString().take(6)}.$extension")
+        var retriever: MediaMetadataRetriever? = null
+        try {
+            resolver.openInputStream(uri)?.use { input ->
+                file.outputStream().use { output -> input.copyTo(output) }
+            } ?: error("无法读取背景音乐")
+            require(file.length() > 0L) { "背景音乐是空文件" }
+            require(file.length() <= 100L * 1024L * 1024L) { "背景音乐超过 100 MB，请选择较短的音频" }
+            val loader = MediaMetadataRetriever()
+            retriever = loader
+            loader.setDataSource(file.absolutePath)
+            val durationMs = loader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+            require(durationMs > 0L) { "无法读取背景音乐时长，请换一个音频文件" }
+            PreparedBgm(file, displayName, durationMs)
+        } catch (error: Throwable) {
+            file.delete()
+            throw error
+        } finally {
+            runCatching { retriever?.release() }
+        }
+    }
+
+    fun deleteAsset(file: File?) {
+        runCatching { file?.delete() }
     }
 
     /** Preview a plan without running FFmpeg. Uses the cached probe or all candidates. */
@@ -448,20 +575,31 @@ object VideoToolkitEngine {
         )
         output.delete()
         val expectedMs = expectedDurationMs(input.metadata.durationMs, request)
-        val command = buildLegacyCommand(input, request, output)
-        val session = executeLegacyFfmpeg(command, expectedMs, onProgress)
-        val returnCode = session.returnCode
-        if (returnCode?.isValueCancel == true) {
-            output.delete()
-            throw kotlinx.coroutines.CancellationException("视频处理已取消")
+        val textOverlay = if (request.operation == Operation.TEXT) renderTextOverlay(input, request) else null
+        try {
+            val command = when (request.operation) {
+                Operation.TEXT, Operation.LOGO, Operation.BGM ->
+                    buildOverlayCommand(input, request, output, textOverlay)
+                else -> buildLegacyCommand(input, request, output)
+            }
+            val session = executeLegacyFfmpeg(command, expectedMs, onProgress)
+            val returnCode = session.returnCode
+            if (returnCode?.isValueCancel == true) {
+                output.delete()
+                throw kotlinx.coroutines.CancellationException("视频处理已取消")
+            }
+            if (returnCode?.isValueSuccess != true) {
+                output.delete()
+                val detail = session.output.orEmpty()
+                    .lineSequence().map { it.trim() }.lastOrNull { it.isNotBlank() }
+                error(detail ?: "FFmpeg 处理失败（返回码 $returnCode），请换一种操作或检查视频编码。")
+            }
+            require(output.isFile && output.length() > 0L) { "FFmpeg 没有生成有效文件" }
+            onProgress(1f)
+            return output
+        } finally {
+            runCatching { textOverlay?.delete() }
         }
-        if (returnCode?.isValueSuccess != true) {
-            output.delete()
-            error("FFmpeg 处理失败（返回码 $returnCode），请换一种操作或检查视频编码。")
-        }
-        require(output.isFile && output.length() > 0L) { "FFmpeg 没有生成有效文件" }
-        onProgress(1f)
-        return output
     }
 
     // -------------------------------------------------------------------------
@@ -817,6 +955,21 @@ object VideoToolkitEngine {
         }
     }
 
+    /** FFmpeg video filter for the picture-effect operations; shared with unit tests. */
+    fun effectFilter(operation: Operation, level: EffectLevel): String {
+        val strength = level.strength.toDouble()
+        return when (operation) {
+            Operation.BRIGHTEN -> "eq=brightness=${decimal(0.16 * strength)}"
+            Operation.CONTRAST -> "eq=contrast=${decimal(1.0 + 0.30 * strength)}"
+            Operation.DENOISE -> {
+                val spatial = decimal(strength)
+                val temporal = decimal(3.0 * strength)
+                "hqdn3d=$spatial:$spatial:$temporal:$temporal"
+            }
+            else -> error("该操作没有可用的画面滤镜")
+        }
+    }
+
     private fun buildLegacyCommand(input: PreparedVideo, request: Request, output: File): String {
         val source = quote(input.file.absolutePath)
         val target = quote(output.absolutePath)
@@ -849,7 +1002,141 @@ object VideoToolkitEngine {
             Operation.MUTE -> "$base -map 0:v:0 -an -c:v copy -movflags +faststart $target"
             Operation.ROTATE -> "$base -vf ${request.rotation.filter} $videoCodec $audioCodec -movflags +faststart $target"
             Operation.GIF -> "$base -vf \"fps=10,scale=480:-2:flags=lanczos\" -an -loop 0 $target"
+            Operation.BRIGHTEN, Operation.CONTRAST, Operation.DENOISE ->
+                "$base -vf \"${effectFilter(request.operation, request.effectLevel)}\" $videoCodec $audioCodec -movflags +faststart $target"
+            Operation.REVERSE -> if (input.metadata.hasAudio) {
+                "$base -vf reverse -af areverse $videoCodec $audioCodec -movflags +faststart $target"
+            } else {
+                "$base -vf reverse -an $videoCodec -movflags +faststart $target"
+            }
+            Operation.TEXT, Operation.LOGO, Operation.BGM -> error("叠加操作走独立链路")
         }
+    }
+
+    internal fun overlayPosition(position: OverlayPosition): String = when (position) {
+        OverlayPosition.TOP_LEFT -> "x=main_w*0.045:y=main_h*0.045"
+        OverlayPosition.TOP_RIGHT -> "x=main_w-overlay_w-main_w*0.045:y=main_h*0.045"
+        OverlayPosition.CENTER -> "x=(main_w-overlay_w)/2:y=(main_h-overlay_h)/2"
+        OverlayPosition.BOTTOM_LEFT -> "x=main_w*0.045:y=main_h-overlay_h-main_h*0.060"
+        OverlayPosition.BOTTOM_CENTER -> "x=(main_w-overlay_w)/2:y=main_h-overlay_h-main_h*0.080"
+        OverlayPosition.BOTTOM_RIGHT -> "x=main_w-overlay_w-main_w*0.045:y=main_h-overlay_h-main_h*0.060"
+    }
+
+    private fun displayWidth(metadata: Metadata): Int {
+        val rotation = ((metadata.rotation % 360) + 360) % 360
+        return if (rotation == 90 || rotation == 270) metadata.height else metadata.width
+    }
+
+    /** 生成文字/图片水印/背景音乐叠加的 FFmpeg 命令；单独暴露为 internal 便于单测。 */
+    internal fun buildOverlayCommand(
+        input: PreparedVideo,
+        request: Request,
+        output: File,
+        textOverlay: File? = null,
+    ): String {
+        val source = quote(input.file.absolutePath)
+        val target = quote(output.absolutePath)
+        val videoCodec = "-c:v mpeg4 -q:v 4"
+        val audioCodec = "-c:a aac -b:a 128k"
+        return when (request.operation) {
+            Operation.TEXT -> {
+                require(request.text.isNotBlank()) { "请输入要叠加的文字" }
+                val overlay = textOverlay ?: error("文字图层尚未生成")
+                val position = overlayPosition(request.textPosition)
+                "-y -hide_banner -i $source -i ${quote(overlay.absolutePath)} " +
+                    "-filter_complex \"[0:v][1:v]overlay=$position[vout]\" " +
+                    "-map \"[vout]\" -map 0:a? $videoCodec $audioCodec -movflags +faststart $target"
+            }
+            Operation.LOGO -> {
+                val logo = request.logoFile ?: error("请先选择水印图片")
+                val targetWidth = (displayWidth(input.metadata) * request.logoScale.fraction).roundToInt().coerceAtLeast(24)
+                val opacity = decimal(request.logoOpacity.coerceIn(0.1f, 1f).toDouble())
+                val position = overlayPosition(request.logoPosition)
+                val filter = "[1:v]scale=$targetWidth:-2,format=rgba,colorchannelmixer=aa=$opacity[logo];" +
+                    "[0:v][logo]overlay=$position[vout]"
+                "-y -hide_banner -i $source -i ${quote(logo.absolutePath)} " +
+                    "-filter_complex \"$filter\" -map \"[vout]\" -map 0:a? " +
+                    "$videoCodec $audioCodec -movflags +faststart $target"
+            }
+            Operation.BGM -> {
+                val bgm = request.bgmFile ?: error("请先选择背景音乐")
+                val volume = decimal(request.bgmVolume.coerceIn(0.05f, 1f).toDouble())
+                val keepOriginal = request.bgmKeepOriginal && input.metadata.hasAudio
+                val audioFilter = if (keepOriginal) {
+                    "[1:a]volume=$volume,aresample=44100[bgm];" +
+                        "[0:a][bgm]amix=inputs=2:duration=first:dropout_transition=2[aout]"
+                } else {
+                    "[1:a]volume=$volume,aresample=44100[aout]"
+                }
+                "-y -hide_banner -i $source -stream_loop -1 -i ${quote(bgm.absolutePath)} " +
+                    "-filter_complex \"$audioFilter\" -map 0:v:0 -map \"[aout]\" " +
+                    "-c:v copy $audioCodec -shortest -movflags +faststart $target"
+            }
+            else -> error("该操作不走叠加命令")
+        }
+    }
+
+    private fun renderTextOverlay(input: PreparedVideo, request: Request): File {
+        val width = displayWidth(input.metadata).coerceAtLeast(320)
+        val fontSize = (width * request.textSize.fraction).coerceIn(18f, 220f)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = request.textColor.argb
+            textSize = fontSize
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            setShadowLayer(fontSize * 0.08f, 0f, fontSize * 0.05f, android.graphics.Color.BLACK)
+        }
+        val lines = wrapOverlayText(request.text.trim(), paint, width * 0.86f - fontSize * 1.2f, 3)
+        val lineHeight = fontSize * 1.32f
+        val padX = fontSize * 0.55f
+        val padY = fontSize * 0.35f
+        val maxLineWidth = lines.maxOfOrNull { paint.measureText(it) } ?: fontSize
+        val bitmapWidth = ceil(maxLineWidth + padX * 2f).toInt().coerceAtLeast(1)
+        val bitmapHeight = ceil(lines.size * lineHeight + padY * 2f + fontSize * 0.2f).toInt().coerceAtLeast(1)
+        val bitmap = Bitmap.createBitmap(bitmapWidth, bitmapHeight, Bitmap.Config.ARGB_8888)
+        try {
+            val canvas = Canvas(bitmap)
+            if (request.textBackground) {
+                val background = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x88000000.toInt() }
+                val radius = fontSize * 0.35f
+                canvas.drawRoundRect(RectF(0f, 0f, bitmapWidth.toFloat(), bitmapHeight.toFloat()), radius, radius, background)
+            }
+            val baseline = -paint.fontMetrics.ascent
+            lines.forEachIndexed { index, line ->
+                canvas.drawText(line, padX, padY + baseline + index * lineHeight, paint)
+            }
+            val file = File(input.file.parentFile, "text_${UUID.randomUUID()}.png")
+            file.outputStream().use { output ->
+                require(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) { "文字图层生成失败" }
+            }
+            return file
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
+    private fun wrapOverlayText(text: String, paint: Paint, maxWidth: Float, maxLines: Int): List<String> {
+        val result = mutableListOf<String>()
+        val paragraphs = text.replace("\r", "").split('\n')
+        for (paragraph in paragraphs) {
+            if (result.size >= maxLines) break
+            if (paragraph.isBlank()) {
+                result += " "
+                continue
+            }
+            val line = StringBuilder()
+            for (character in paragraph) {
+                val candidate = line.toString() + character
+                if (line.isNotEmpty() && paint.measureText(candidate) > maxWidth) {
+                    result += line.toString()
+                    if (result.size >= maxLines) break
+                    line.setLength(0)
+                }
+                line.append(character)
+            }
+            if (result.size < maxLines && line.isNotEmpty()) result += line.toString()
+        }
+        if (result.isEmpty()) result += ""
+        return result.take(maxLines)
     }
 
     private fun expectedDurationMs(durationMs: Long, request: Request): Long = when (request.operation) {

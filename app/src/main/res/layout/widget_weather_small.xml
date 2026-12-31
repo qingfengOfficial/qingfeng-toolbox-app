@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg_weather"
-    android:padding="14dp">
+    android:padding="12dp">
 
     <TextView
             android:id="@+id/widget_accent_strip"
@@ -104,7 +104,7 @@
                 android:fontFamily="sans-serif-medium"
                 android:maxLines="1"
                 android:textColor="@color/widget_text_primary"
-                android:textSize="11sp" />
+                android:textSize="11dp" />
             <TextView
                 android:id="@+id/widget_header_trailing"
                 android:layout_width="wrap_content"
@@ -112,7 +112,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textColor="@color/widget_text_accent"
-                android:textSize="8sp" />
+                android:textSize="8dp" />
         </LinearLayout>
         <LinearLayout
             android:id="@+id/widget_primary_row"
@@ -129,7 +129,7 @@
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="@color/widget_text_primary"
-                android:textSize="28sp"
+                android:textSize="28dp"
                 android:textStyle="bold" />
             <TextView
                 android:id="@+id/widget_primary_side"
@@ -140,7 +140,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textColor="@color/widget_text_secondary"
-                android:textSize="8sp" />
+                android:textSize="8dp" />
         </LinearLayout>
         <TextView
             android:id="@+id/widget_secondary"
@@ -149,7 +149,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:textColor="@color/widget_text_secondary"
-            android:textSize="8sp" />
+            android:textSize="8dp" />
         <TextView
             android:id="@+id/widget_meta"
             android:layout_width="match_parent"
@@ -158,7 +158,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:textColor="@color/widget_text_secondary"
-            android:textSize="7sp" />
+            android:textSize="7dp" />
         <LinearLayout
             android:id="@+id/widget_weather_stats"
             android:layout_width="match_parent"
@@ -176,7 +176,7 @@
                 android:paddingTop="3dp"
                 android:paddingBottom="3dp"
                 android:textColor="@color/widget_text_secondary"
-                android:textSize="7sp" />
+                android:textSize="7dp" />
             <TextView
                 android:id="@+id/widget_weather_stat_humidity"
                 android:layout_width="0dp"
@@ -189,7 +189,7 @@
                 android:paddingTop="3dp"
                 android:paddingBottom="3dp"
                 android:textColor="@color/widget_text_secondary"
-                android:textSize="7sp" />
+                android:textSize="7dp" />
             <TextView
                 android:id="@+id/widget_weather_stat_wind"
                 android:layout_width="0dp"
@@ -202,7 +202,7 @@
                 android:paddingTop="3dp"
                 android:paddingBottom="3dp"
                 android:textColor="@color/widget_text_secondary"
-                android:textSize="7sp" />
+                android:textSize="7dp" />
         </LinearLayout>
         <LinearLayout
             android:id="@+id/widget_weather_forecast"
@@ -249,6 +249,6 @@
             android:paddingEnd="7dp"
             android:paddingBottom="3dp"
             android:textColor="@color/widget_text_accent"
-            android:textSize="8sp" />
+            android:textSize="8dp" />
     </LinearLayout>
 </FrameLayout>

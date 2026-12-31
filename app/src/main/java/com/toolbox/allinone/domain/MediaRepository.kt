@@ -71,11 +71,31 @@ interface MediaRepository {
     fun clearMusicCache(): Long = 0L
     /** 音频磁盘缓存当前占用字节；默认实现返回 0。 */
     fun musicCacheSizeBytes(): Long = 0L
+    /** 重新读取边听边缓存开关与上限并立即裁剪；默认实现仅返回当前占用。 */
+    fun refreshMusicCachePolicy(): Long = musicCacheSizeBytes()
+    /** 重新读取播放方式 / 打断与恢复设置并立即应用；默认实现无操作。 */
+    fun refreshMusicFocusPolicy() {}
+    /** 耳机拔出/蓝牙断开（ACTION_AUDIO_BECOMING_NOISY）；默认保持旧行为暂停，音乐仓库按设置决定。 */
+    fun onAudioBecomingNoisy() { pause() }
 }
+
+/** 只读播放会话投影：供听歌报告汇总，不暴露 Room 实体。 */
+data class MediaPlaybackSession(
+    val uri: String,
+    val fileName: String,
+    val durationMs: Long,
+    val startedAt: Long,
+    val endedAt: Long,
+    val completed: Boolean,
+)
 
 interface PreviewUsageGateway {
     suspend fun recordPlayback(uri: String, fileName: String, durationMs: Long, completed: Boolean)
     suspend fun recordReading(uri: String, fileName: String, durationMs: Long, completed: Boolean)
+    /** 查询 [start, end] 内的 media 类型播放会话（按 startedAt 升序）。 */
+    suspend fun mediaSessions(start: Long, end: Long): List<MediaPlaybackSession> = emptyList()
+    /** 清除全部本机 media 播放会话；未实现或失败返回 false。 */
+    suspend fun clearMediaSessions(): Boolean = false
 }
 
 interface ReaderPreferencesGateway {

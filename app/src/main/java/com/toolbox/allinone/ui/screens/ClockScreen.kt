@@ -51,9 +51,13 @@ import com.toolbox.allinone.core.permission.PermissionCenter
 import com.toolbox.allinone.ui.theme.QfButton as Button
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
-import com.toolbox.allinone.ui.theme.QfFilterChip as FilterChip
 import com.toolbox.allinone.ui.theme.QfFilledTonalButton as FilledTonalButton
 import com.toolbox.allinone.ui.theme.QfSwitch as Switch
+import com.toolbox.allinone.ui.theme.QfSwitch
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.basic.MochiTextField
+import ui.feice.mochi.material3.MochiMaterialTheme
+import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
 
 // ===== 数据模型 =====
 data class WorldCity(
@@ -99,6 +103,8 @@ fun ClockScreen() {
     var tab by remember { mutableIntStateOf(0) }
     val tabs = listOf("世界时钟", "闹钟", "秒表", "计时器")
 
+    // R134：时钟页接入组件库主题桥，闹钟/计时器标签页共用组件库输入框与芯片。
+    MochiMaterialTheme(useMochiControls = true) {
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp)) {
         QfSegmentedTabs(items = tabs, selectedIndex = tab, onSelected = { tab = it })
         Spacer(Modifier.height(10.dp))
@@ -113,6 +119,7 @@ fun ClockScreen() {
                 3 -> TimerTab()
             }
         }
+    }
     }
 }
 
@@ -398,9 +405,10 @@ fun AlarmTab() {
         // 标题
         item {
             if (alarmError != null) {
-                AssistChip(
+                MochiChip(
+                    label = "闹钟提示：${alarmError}",
+                    selected = false,
                     onClick = { alarmError = null },
-                    label = { Text("闹钟提示：${alarmError}") },
                     leadingIcon = { Icon(Icons.Default.Warning, null, modifier = Modifier.size(16.dp)) }
                 )
                 Spacer(Modifier.height(8.dp))
@@ -467,7 +475,7 @@ fun AlarmTab() {
                             Text(alarm.ringtone, fontSize = 11.sp, color = MaterialTheme.colorScheme.outline)
                         }
                     }
-                    Switch(
+                    QfSwitch(
                         checked = alarm.enabled,
                         onCheckedChange = { checked ->
                             alarms = alarms.map { if (it.id == alarm.id) it.copy(enabled = checked) else it }
@@ -536,9 +544,9 @@ fun AlarmEditDialog(initial: AlarmItem?, onDismiss: () -> Unit, onSave: (AlarmIt
                 }
 
                 // 标签
-                OutlinedTextField(
+                MochiTextField(
                     value = label, onValueChange = { label = it },
-                    label = { Text("标签") }, placeholder = { Text("如：起床、开会...") },
+                    placeholder = "标签（如：起床、开会...）",
                     modifier = Modifier.fillMaxWidth(), singleLine = true
                 )
 
@@ -562,7 +570,7 @@ fun AlarmEditDialog(initial: AlarmItem?, onDismiss: () -> Unit, onSave: (AlarmIt
                 // 振动
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("振动", modifier = Modifier.weight(1f))
-                    Switch(checked = vibrate, onCheckedChange = { vibrate = it })
+                    QfSwitch(checked = vibrate, onCheckedChange = { vibrate = it })
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("贪睡", modifier = Modifier.weight(1f))
@@ -743,14 +751,14 @@ fun TimerTab() {
             title = { Text("自定义时间") },
             text = {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(value = customH, onValueChange = { customH = it.filter { c -> c.isDigit() } },
-                        label = { Text("时") }, modifier = Modifier.weight(1f), singleLine = true)
+                    MochiTextField(value = customH, onValueChange = { customH = it.filter { c -> c.isDigit() } },
+                        placeholder = "时", modifier = Modifier.weight(1f), singleLine = true)
                     Text(":")
-                    OutlinedTextField(value = customM, onValueChange = { customM = it.filter { c -> c.isDigit() } },
-                        label = { Text("分") }, modifier = Modifier.weight(1f), singleLine = true)
+                    MochiTextField(value = customM, onValueChange = { customM = it.filter { c -> c.isDigit() } },
+                        placeholder = "分", modifier = Modifier.weight(1f), singleLine = true)
                     Text(":")
-                    OutlinedTextField(value = customS, onValueChange = { customS = it.filter { c -> c.isDigit() } },
-                        label = { Text("秒") }, modifier = Modifier.weight(1f), singleLine = true)
+                    MochiTextField(value = customS, onValueChange = { customS = it.filter { c -> c.isDigit() } },
+                        placeholder = "秒", modifier = Modifier.weight(1f), singleLine = true)
                 }
             },
             confirmButton = {
@@ -822,19 +830,20 @@ fun TimerTab() {
                 val row = if (rowIdx == 0) presets.take(4) else presets.drop(4)
                 row.forEach { (sec, label) ->
                     val selected = totalSeconds == sec && !running
-                    FilterChip(
+                    MochiChip(
+                        label = label,
                         selected = selected,
                         onClick = { totalSeconds = sec; remaining = sec; running = false; finished = false },
-                        label = { Text(label, fontSize = 11.sp) },
                         modifier = Modifier.weight(1f)
                     )
                 }
                 // 补齐空位
                 if (row.size < 4) {
                     repeat(4 - row.size) {
-                        AssistChip(
+                        MochiChip(
+                            label = "自定义",
+                            selected = false,
                             onClick = { showCustomInput = true },
-                            label = { Text("自定义", fontSize = 11.sp) },
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -905,11 +914,11 @@ fun AddWorldCitySheet(onDismiss: () -> Unit, onAdd: (WorldCity) -> Unit) {
         }
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
-            OutlinedTextField(
+            MochiTextField(
                 value = query, onValueChange = { query = it },
-                label = { Text("搜索城市") },
+                placeholder = "搜索城市",
                 modifier = Modifier.fillMaxWidth(), singleLine = true,
-                leadingIcon = { Icon(Icons.Default.Search, null) }
+                leading = { Icon(Icons.Default.Search, null) }
             )
             Spacer(Modifier.height(12.dp))
             LazyColumn {

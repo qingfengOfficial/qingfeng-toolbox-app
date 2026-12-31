@@ -1,135 +1,293 @@
 package com.toolbox.allinone.media
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import com.toolbox.allinone.ui.theme.LocalThemeDark
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import android.widget.Toast
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import com.toolbox.allinone.media.MusicDownloader.Status
+import com.toolbox.allinone.core.storage.AppStorage
+import com.toolbox.allinone.ui.theme.QfCardDefaults
+import com.toolbox.allinone.ui.theme.QfEmptyState
+import com.toolbox.allinone.ui.theme.QfErrorColor
+import com.toolbox.allinone.ui.theme.QfFilterChip
+import com.toolbox.allinone.ui.theme.QfFilledTonalButton
+import com.toolbox.allinone.ui.theme.QfLinearProgressIndicator
+import com.toolbox.allinone.ui.theme.QfOutlinedButton
+import com.toolbox.allinone.ui.theme.QfSectionHeader
+import com.toolbox.allinone.ui.theme.QfSuccessColor
+import com.toolbox.allinone.ui.theme.QfSurface
+import com.toolbox.allinone.ui.theme.QfTextButton
+import com.toolbox.allinone.ui.theme.QfTopAppBarBack
 import kotlinx.coroutines.launch
 
+/**
+ * R139 音乐下载中心改版：
+ *  - 顶部改为主题化的摘要卡（进行中数量 / 总进度 / 固定保存目录），不再是一句裸文本；
+ *  - 任务按「全部 / 进行中 / 已完成 / 失败」筛选，带封面、音质角标、状态、进度与取消/重试；
+ *  - 所有入口统一保存到 `Download/清风工具箱/music`，页面上明确显示保存路径；
+ *  - 采用 Qf 组件（QfSurface / QfFilterChip / QfLinearProgressIndicator / QfEmptyState），
+ *    随 iOS、液态玻璃、Google、voyage 与原生主题切换外观。
+ */
 @Composable
 fun MusicDownloadScreen(navController: NavController) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val tasks by MusicDownloader.tasks.collectAsStateWithLifecycle()
-    val active = tasks.count { it.status == Status.DOWNLOADING || it.status == Status.QUEUED }
-    val success = tasks.count { it.status == Status.COMPLETED }
-    val failed = tasks.count { it.status == Status.FAILED }
-    val finished = success + failed
+    var filter by remember { mutableStateOf(DownloadFilter.ALL) }
+    var retryingKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var message by remember { mutableStateOf<String?>(null) }
 
-    // edge-to-edge：整页避开状态栏/挖孔/导航条，返回键不被系统栏遮挡
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+    val active = remember(tasks) { tasks.filter { it.status == MusicDownloader.Status.QUEUED || it.status == MusicDownloader.Status.DOWNLOADING } }
+    val completed = remember(tasks) { tasks.filter { it.status == MusicDownloader.Status.COMPLETED } }
+    val failed = remember(tasks) { tasks.filter { it.status == MusicDownloader.Status.FAILED } }
+    val visible = remember(tasks, filter) {
+        when (filter) {
+            DownloadFilter.ALL -> tasks
+            DownloadFilter.ACTIVE -> active
+            DownloadFilter.COMPLETED -> completed
+            DownloadFilter.FAILED -> failed
+        }
+    }
+    val activeProgress = active.map { it.progress.coerceIn(0f, 1f) }.average().toFloat().takeIf { !it.isNaN() } ?: 0f
+    val animatedProgress by animateFloatAsState(activeProgress, label = "musicDownloadSummaryProgress")
+
+    Scaffold(
+        containerColor = Color.Transparent,
+        topBar = {
+            QfTopAppBarBack(
+                onBack = { navController.popBackStack() },
+                title = "音乐下载",
+                subtitle = "保存到 ${MusicDownloadQuality.folderFile()}",
+                actions = {
+                    if (completed.isNotEmpty() || failed.isNotEmpty()) {
+                        QfTextButton(onClick = {
+                            MusicDownloader.clearFinished()
+                            message = "已清理已完成与失败记录"
+                        }) { Text("清理记录") }
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            IconButton(onClick = { navController.popBackStack() }) {
-                Icon(Icons.Default.KeyboardArrowLeft, "返回")
+            item { DownloadSummaryCard(activeCount = active.size, completedCount = completed.size, failedCount = failed.size, progress = animatedProgress) }
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    DownloadFilter.entries.forEach { item ->
+                        QfFilterChip(
+                            selected = filter == item,
+                            onClick = { filter = item },
+                            label = { Text("${item.label} ${item.count(tasks)}") },
+                        )
+                    }
+                }
             }
-            Column(Modifier.weight(1f)) {
-                Text("下载管理", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            message?.let { text ->
+                item {
+                    Surface(
+                        shape = QfCardDefaults.shape,
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(text, modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+            if (visible.isEmpty()) {
+                item {
+                    QfEmptyState(
+                        title = when (filter) {
+                            DownloadFilter.ALL -> "还没有下载任务"
+                            DownloadFilter.ACTIVE -> "当前没有正在下载的歌曲"
+                            DownloadFilter.COMPLETED -> "还没有已完成的下载"
+                            DownloadFilter.FAILED -> "没有失败的下载"
+                        },
+                        message = "在歌曲、播放器、歌单或账号歌单里点「下载」，选择标准 / 高品 / 无损，文件统一保存到 Download/清风工具箱/music。",
+                        icon = Icons.Default.Download,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            } else {
+                item {
+                    QfSectionHeader(
+                        title = when (filter) {
+                            DownloadFilter.ALL -> "全部任务"
+                            DownloadFilter.ACTIVE -> "正在下载"
+                            DownloadFilter.COMPLETED -> "已完成"
+                            DownloadFilter.FAILED -> "失败任务"
+                        },
+                        subtitle = "保存目录：${MusicDownloadQuality.folderDisplayName()}",
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+                items(visible, key = { it.key }) { task ->
+                    DownloadTaskCard(
+                        task = task,
+                        retrying = retryingKeys.contains(task.key),
+                        onCancel = { MusicDownloader.cancel(task.key) },
+                        onRetry = {
+                            if (!retryingKeys.contains(task.key)) {
+                                retryingKeys = retryingKeys + task.key
+                                scope.launch {
+                                    val uri = runCatching { MusicDownloader.retry(context, task.key) }.getOrNull()
+                                    retryingKeys = retryingKeys - task.key
+                                    message = if (uri != null) "《${task.title}》已重新下载并保存到 ${MusicDownloadQuality.folderFile()}"
+                                    else "《${task.title}》重试失败，请检查音源或存储空间"
+                                }
+                            }
+                        },
+                    )
+                }
+            }
+            item { Spacer(Modifier.height(24.dp)) }
+        }
+    }
+}
+
+private enum class DownloadFilter(val label: String) {
+    ALL("全部"),
+    ACTIVE("进行中"),
+    COMPLETED("已完成"),
+    FAILED("失败");
+
+    fun count(tasks: List<MusicDownloader.Task>): Int = when (this) {
+        ALL -> tasks.size
+        ACTIVE -> tasks.count { it.status == MusicDownloader.Status.QUEUED || it.status == MusicDownloader.Status.DOWNLOADING }
+        COMPLETED -> tasks.count { it.status == MusicDownloader.Status.COMPLETED }
+        FAILED -> tasks.count { it.status == MusicDownloader.Status.FAILED }
+    }
+}
+
+@Composable
+private fun DownloadSummaryCard(
+    activeCount: Int,
+    completedCount: Int,
+    failedCount: Int,
+    progress: Float,
+) {
+    QfSurface(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)) {
+                    Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.MusicNote, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+                    }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        if (activeCount > 0) "正在下载 $activeCount 首" else "音乐下载中心",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Icon(Icons.Default.Folder, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
+                        Text(
+                            MusicDownloadQuality.folderDisplayName(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)) {
+                    Text(
+                        AppStorage.ROOT,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                    )
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                DownloadStatPill("进行中", activeCount, MaterialTheme.colorScheme.primary, Modifier.weight(1f))
+                DownloadStatPill("已完成", completedCount, QfSuccessColor, Modifier.weight(1f))
+                DownloadStatPill("失败", failedCount, QfErrorColor, Modifier.weight(1f))
+            }
+            if (activeCount > 0) {
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    QfLinearProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(6.dp))
+                    Text(
+                        "总进度 ${(progress * 100).toInt().coerceIn(0, 100)}% · 下载中可在本页取消，完成后在 清风工具箱/music 查看",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else {
                 Text(
-                    if (active > 0) "$active 个任务进行中" else "管理最近下载任务",
+                    "下载文件统一归类到 清风工具箱/music，320k / 无损会自动尝试内嵌封面与歌词",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (finished > 0) {
-                IconButton(onClick = {
-                    MusicDownloader.clearFinished()
-                    // 【提示】清除已完成任务反馈
-                    Toast.makeText(context, "已清除 ${finished} 个已完成任务", Toast.LENGTH_SHORT).show()
-                }) {
-                    Icon(Icons.Default.DeleteSweep, "清除已完成")
-                }
-            }
         }
+    }
+}
 
-        if (tasks.isNotEmpty()) {
-            // 固定卡片大小（不铺满整行）：外层 Box 居中，卡片宽 300dp，背景透明
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Surface(
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
-                // 卡片背景透明（透出氛围光），不叠白色块
-                color = musicCardColor(LocalThemeDark.current),
-                modifier = Modifier.fillMaxWidth(0.92f).widthIn(max = 520.dp).padding(vertical = 4.dp),
-            ) {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                ) {
-                    DownloadSummary("进行中", active, MaterialTheme.colorScheme.primary, Icons.Default.Download)
-                    DownloadSummary("已完成", success, MaterialTheme.colorScheme.primary, Icons.Default.CheckCircle)
-                    DownloadSummary("失败", failed, MaterialTheme.colorScheme.error, Icons.Default.ErrorOutline)
-                }
-            }
-            }
-        }
-
-        if (tasks.isEmpty()) {
-            Column(
-                Modifier.fillMaxSize().padding(32.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Icon(Icons.Default.MusicNote, null, modifier = Modifier.padding(12.dp), tint = MaterialTheme.colorScheme.primary)
-                Text("暂无下载任务", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(6.dp))
-                Text("从发现页下载歌曲后，任务会显示在这里。", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        } else {
-            LazyColumn(
-                Modifier.fillMaxSize(),
-                // 24dp 仅为列表底部呼吸位；导航条避让已由根 Column 的 safeDrawing inset 统一处理，避免双重留白
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                items(tasks, key = { it.key }) { task ->
-                    DownloadTaskCard(task, context, scope)
-                }
-            }
+@Composable
+private fun DownloadStatPill(label: String, count: Int, accent: Color, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = QfCardDefaults.shape,
+        color = accent.copy(alpha = 0.10f),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.22f)),
+    ) {
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(count.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = accent)
         }
     }
 }
@@ -137,113 +295,150 @@ fun MusicDownloadScreen(navController: NavController) {
 @Composable
 private fun DownloadTaskCard(
     task: MusicDownloader.Task,
-    context: android.content.Context,
-    scope: kotlinx.coroutines.CoroutineScope,
+    retrying: Boolean,
+    onCancel: () -> Unit,
+    onRetry: () -> Unit,
 ) {
-    val statusText = when (task.status) {
-        Status.QUEUED -> "等待下载"
-        Status.DOWNLOADING -> "下载中 ${(task.progress * 100).toInt()}%"
-        Status.COMPLETED -> "下载完成"
-        Status.FAILED -> "下载失败${task.error?.let { "：$it" }.orEmpty()}"
+    val statusColor = when (task.status) {
+        MusicDownloader.Status.QUEUED, MusicDownloader.Status.DOWNLOADING -> MaterialTheme.colorScheme.primary
+        MusicDownloader.Status.COMPLETED -> QfSuccessColor
+        MusicDownloader.Status.FAILED -> QfErrorColor
     }
-    val retryable = task.sourceUrl.isNotBlank() || (
-        task.key.startsWith("song_") && task.key.removePrefix("song_").substringBeforeLast('_').toLongOrNull() != null
-    )
-    val statusIcon = when (task.status) {
-        Status.COMPLETED -> Icons.Default.CheckCircle
-        Status.FAILED -> Icons.Default.ErrorOutline
-        else -> Icons.Default.MusicNote
+    val statusLabel = when (task.status) {
+        MusicDownloader.Status.QUEUED -> "排队中"
+        MusicDownloader.Status.DOWNLOADING -> "下载中 ${(task.progress.coerceIn(0f, 1f) * 100).toInt()}%"
+        MusicDownloader.Status.COMPLETED -> "已完成"
+        MusicDownloader.Status.FAILED -> task.error?.takeIf { it.isNotBlank() } ?: "下载失败"
     }
-    Surface(
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
-        // 卡片背景透明（透出氛围光），不叠白色块
-        color = musicCardColor(LocalThemeDark.current),
-        tonalElevation = 1.dp,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(statusIcon, null, tint = if (task.status == Status.FAILED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.width(8.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(task.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
-                    Text(
-                        listOf(task.artist.ifBlank { "未知歌手" }, task.quality).joinToString(" · "),
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    val qualityLabel = MusicDownloadQuality.label(task.quality)
+
+    QfSurface(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                Box(modifier = Modifier.size(52.dp)) {
+                    SongCoverImage(
+                        coverUrl = task.coverUrl,
+                        size = 52.dp,
+                        title = task.title,
+                        artist = task.artist,
+                        corner = 14.dp,
                     )
+                    Surface(
+                        shape = CircleShape,
+                        color = Color.Black.copy(alpha = 0.55f),
+                        modifier = Modifier.align(Alignment.BottomEnd).size(20.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                when (task.status) {
+                                    MusicDownloader.Status.COMPLETED -> Icons.Default.CheckCircle
+                                    MusicDownloader.Status.FAILED -> Icons.Default.ErrorOutline
+                                    else -> Icons.Default.Download
+                                },
+                                null,
+                                tint = if (task.status == MusicDownloader.Status.COMPLETED) QfSuccessColor else Color.White,
+                                modifier = Modifier.size(13.dp),
+                            )
+                        }
+                    }
                 }
-                if (task.status == Status.COMPLETED && task.uri != null) {
-                    // 这里只保留保存结果展示，打开文件由系统文件管理器/媒体库负责；避免把任务卡变成第二套播放器。
-                    Icon(Icons.Default.CheckCircle, "已保存", tint = MaterialTheme.colorScheme.primary)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        task.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        task.artist.ifBlank { "未知歌手" },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.11f),
+                        ) {
+                            Text(
+                                qualityLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                            )
+                        }
+                        Text(
+                            MusicDownloadQuality.folderFile(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
-            }
-            Spacer(Modifier.height(10.dp))
-            when (task.status) {
-                Status.QUEUED -> LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                Status.DOWNLOADING -> LinearProgressIndicator(
-                    progress = { com.toolbox.allinone.ui.animation.safeProgress(task.progress) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Status.COMPLETED -> LinearProgressIndicator(progress = { 1f }, modifier = Modifier.fillMaxWidth())
-                Status.FAILED -> Text(statusText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-            }
-            if (task.status != Status.FAILED && task.status != Status.COMPLETED) {
-                Spacer(Modifier.height(5.dp))
-                Text(statusText, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
                 when (task.status) {
-                    Status.DOWNLOADING, Status.QUEUED -> {
-                        IconButton(onClick = {
-                            MusicDownloader.cancel(task.key)
-                            // 【提示】取消下载反馈
-                            Toast.makeText(context, "已取消《${task.title}》下载", Toast.LENGTH_SHORT).show()
-                        }) {
-                            Icon(Icons.Default.Close, contentDescription = "取消下载")
+                    MusicDownloader.Status.QUEUED, MusicDownloader.Status.DOWNLOADING -> {
+                        QfOutlinedButton(
+                            onClick = onCancel,
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                            modifier = Modifier.height(34.dp),
+                        ) {
+                            Icon(Icons.Default.Close, null, modifier = Modifier.size(14.dp))
+                            Spacer(Modifier.width(3.dp))
+                            Text("取消", style = MaterialTheme.typography.labelSmall)
                         }
                     }
-                    Status.FAILED -> {
-                        if (retryable) {
-                            IconButton(onClick = {
-                                scope.launch {
-                                    val result = MusicDownloader.retry(context, task.key)
-                                    if (result == null) Toast.makeText(context, "重试失败，请返回歌单重新获取音源。", Toast.LENGTH_SHORT).show()
-                                    else Toast.makeText(context, "已重新提交《${task.title}》", Toast.LENGTH_SHORT).show()
-                                }
-                            }) {
-                                Icon(Icons.Default.Refresh, contentDescription = "重新下载")
-                            }
-                        } else {
-                            Text("返回歌单重新匹配", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    MusicDownloader.Status.FAILED -> {
+                        QfFilledTonalButton(
+                            onClick = onRetry,
+                            enabled = !retrying,
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                            modifier = Modifier.height(34.dp),
+                        ) {
+                            Icon(Icons.Default.Refresh, null, modifier = Modifier.size(14.dp))
+                            Spacer(Modifier.width(3.dp))
+                            Text(if (retrying) "重试中" else "重试", style = MaterialTheme.typography.labelSmall)
                         }
                     }
-                    Status.COMPLETED -> Unit
+                    MusicDownloader.Status.COMPLETED -> {
+                        Surface(shape = CircleShape, color = QfSuccessColor.copy(alpha = 0.12f)) {
+                            Text(
+                                "已保存",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = QfSuccessColor,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                            )
+                        }
+                    }
                 }
             }
-        }
-    }
-}
-
-
-@Composable
-private fun DownloadSummary(
-    label: String,
-    value: Int,
-    tint: androidx.compose.ui.graphics.Color,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, null, tint = tint, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(6.dp))
-        Column {
-            Text(value.toString(), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            when (task.status) {
+                MusicDownloader.Status.QUEUED, MusicDownloader.Status.DOWNLOADING -> {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        QfLinearProgressIndicator(
+                            progress = { task.progress.coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxWidth().height(5.dp),
+                        )
+                        Text(statusLabel, style = MaterialTheme.typography.labelSmall, color = statusColor)
+                    }
+                }
+                MusicDownloader.Status.FAILED -> {
+                    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(Icons.Default.ErrorOutline, null, tint = QfErrorColor, modifier = Modifier.size(15.dp))
+                        Text(statusLabel, style = MaterialTheme.typography.labelSmall, color = QfErrorColor, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                MusicDownloader.Status.COMPLETED -> {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(Icons.Default.CheckCircle, null, tint = QfSuccessColor, modifier = Modifier.size(15.dp))
+                        Text("已保存到 ${MusicDownloadQuality.folderDisplayName()}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
         }
     }
 }

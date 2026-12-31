@@ -21,14 +21,17 @@ object PlayHistory {
         val album: String = "",
         val durationMs: Long = 0L,
         val playedAt: Long = System.currentTimeMillis(),
+        /** R65：同 uri 的累计播放次数（旧记录缺省按 1 次处理）。 */
+        val playCount: Int = 1,
     )
 
-    /** 记录一条（去重：同 uri 移到最前；最多 100 条）。 */
+    /** 记录一条（去重：同 uri 移到最前并累加播放次数；最多 100 条）。 */
     @Synchronized
     fun record(context: Context, item: HistoryItem) {
         val list = load(context).toMutableList()
+        val previousCount = list.firstOrNull { it.uri == item.uri }?.playCount ?: 0
         list.removeAll { it.uri == item.uri }
-        list.add(0, item)
+        list.add(0, item.copy(playCount = previousCount + 1))
         save(context, list.take(100))
     }
 
@@ -49,6 +52,7 @@ object PlayHistory {
                     album = o.optString("album"),
                     durationMs = o.optLong("durationMs"),
                     playedAt = o.optLong("playedAt"),
+                    playCount = o.optInt("playCount", 1).coerceAtLeast(1),
                 )
             }
         }.getOrDefault(emptyList())
@@ -70,6 +74,7 @@ object PlayHistory {
                     put("album", h.album)
                     put("durationMs", h.durationMs)
                     put("playedAt", h.playedAt)
+                    put("playCount", h.playCount.coerceAtLeast(1))
                 }
             )
         }

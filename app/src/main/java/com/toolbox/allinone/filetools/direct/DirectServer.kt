@@ -35,7 +35,7 @@ internal class DirectServer(
     interface Callbacks {
         fun onOffer(offer: DirectOffer, respond: (Boolean) -> Unit)
         fun onProgress(fileName: String, written: Long, total: Long)
-        fun onFileReceived(fileName: String, bytes: Long, savedUri: String)
+        fun onFileReceived(fileName: String, bytes: Long, savedUri: String, mimeType: String, senderName: String, relativeFolder: String)
         fun onStatus(message: String)
     }
 
@@ -223,7 +223,14 @@ internal class DirectServer(
                             put("fileId", file.id)
                             put("verifiedBytes", file.size)
                         })
-                        callbacks.onFileReceived(file.name, file.size, uri.toString())
+                        callbacks.onFileReceived(
+                            fileName = file.name,
+                            bytes = file.size,
+                            savedUri = uri.toString(),
+                            mimeType = file.mimeType,
+                            senderName = senderName,
+                            relativeFolder = DirectProtocol.safeFolder(file.folder).orEmpty(),
+                        )
                     }
 
                     val complete = DirectProtocol.frameRead(input)

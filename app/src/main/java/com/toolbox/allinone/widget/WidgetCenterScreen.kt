@@ -60,7 +60,6 @@ import com.toolbox.allinone.ui.theme.QfButton as Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import com.toolbox.allinone.ui.theme.QfFilterChip as FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -81,6 +80,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.navigation.NavController
+import ui.feice.mochi.basic.MochiChip
+
 
 private data class WidgetSizeOption(
     val id: String,
@@ -200,11 +201,11 @@ fun WidgetCenterScreen(navController: NavController) {
             horizontalArrangement = Arrangement.spacedBy(7.dp)
         ) {
             listOf("ios" to "iOS", "frosted" to "毛玻璃", "gradient" to "渐变", "aurora" to "极光", "crystal" to "晶体").forEach { (id, label) ->
-                FilterChip(
+                MochiChip(
+                    label = label,
                     selected = selectedTheme == id,
                     onClick = { selectedTheme = id },
                     enabled = supportsAppearance,
-                    label = { Text(label) }
                 )
             }
         }
@@ -240,11 +241,11 @@ fun WidgetCenterScreen(navController: NavController) {
                     "minimal" to "极简",
                     "dashboard" to "数据面板"
                 ).forEach { (id, label) ->
-                    FilterChip(
+                    MochiChip(
+                        label = label,
                         selected = selectedDensity == id,
                         onClick = { selectedDensity = id },
                         enabled = supportsAppearance,
-                        label = { Text(label) }
                     )
                 }
             }
@@ -275,13 +276,13 @@ fun WidgetCenterScreen(navController: NavController) {
                 contentPadding = PaddingValues(vertical = 1.dp)
             ) {
                 items(categories, key = { it }, contentType = { "category-chip" }) { category ->
-                    FilterChip(
+                    MochiChip(
+                        label = category,
                         selected = selectedCategory == category,
                         onClick = {
                             selectedCategory = category
                             widgetOptions.firstOrNull { category == "全部" || it.category == category }?.let { selectedId = it.id }
                         },
-                        label = { Text(category) }
                     )
                 }
             }

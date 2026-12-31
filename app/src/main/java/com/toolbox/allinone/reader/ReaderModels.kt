@@ -90,7 +90,12 @@ data class ReaderPreferences(
     val letterSpacing: Float = 0.02f,
     /** 页眉页脚：章节名、页码、本章进度、时间与电量。 */
     val showPageFurniture: Boolean = true,
-)
+    /** R62：自动翻页间隔秒数；0 = 关闭，允许 5/10/15/30。 */
+    val autoTurnSeconds: Int = 0,
+) {
+    val normalizedAutoTurnSeconds: Int
+        get() = if (autoTurnSeconds in setOf(5, 10, 15, 30)) autoTurnSeconds else 0
+}
 
 data class ReaderBookmark(
     /** Legacy pixel position retained for the document previewer. */

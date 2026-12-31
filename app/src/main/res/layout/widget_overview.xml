@@ -4,8 +4,8 @@
     android:background="@drawable/widget_bg_qf_surface"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:padding="16dp"
-    android:clipToPadding="false">
+    android:padding="12dp"
+    android:clipToPadding="true">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -31,7 +31,7 @@
                 android:layout_marginStart="9dp"
                 android:layout_weight="1"
                 android:textColor="@color/widget_text_primary"
-                android:textSize="14sp"
+                android:textSize="14dp"
                 android:textStyle="bold" />
             <TextView
             android:fontFamily="sans-serif"
@@ -39,7 +39,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textColor="@color/widget_text_accent"
-                android:textSize="11sp" />
+                android:textSize="11dp" />
         </LinearLayout>
 
         <LinearLayout
@@ -60,7 +60,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:textColor="@color/widget_text_secondary"
-                    android:textSize="10sp" />
+                    android:textSize="10dp" />
                 <TextView
                 android:fontFamily="sans-serif"
                     android:id="@+id/overview_alarm_value"
@@ -68,7 +68,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:textColor="@color/widget_text_primary"
-                    android:textSize="28sp"
+                    android:textSize="28dp"
                     android:textStyle="bold" />
                 <TextView
                 android:fontFamily="sans-serif"
@@ -78,7 +78,7 @@
                     android:layout_marginTop="2dp"
                     android:maxLines="1"
                     android:textColor="@color/widget_text_accent"
-                    android:textSize="10sp" />
+                    android:textSize="10dp" />
             </LinearLayout>
 
             <LinearLayout
@@ -93,7 +93,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:textColor="@color/widget_text_secondary"
-                    android:textSize="10sp" />
+                    android:textSize="10dp" />
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -105,7 +105,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:textColor="@color/widget_text_primary"
-                        android:textSize="25sp"
+                        android:textSize="25dp"
                         android:textStyle="bold" />
                     <TextView
                     android:fontFamily="sans-serif"
@@ -117,7 +117,7 @@
                         android:ellipsize="end"
                         android:maxLines="1"
                         android:textColor="@color/widget_text_secondary"
-                        android:textSize="10sp" />
+                        android:textSize="10dp" />
                 </LinearLayout>
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -130,14 +130,14 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:textColor="@color/widget_text_secondary"
-                        android:textSize="10sp" />
+                        android:textSize="10dp" />
                     <TextView
                     android:fontFamily="sans-serif"
                         android:id="@+id/overview_battery"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:textColor="@color/widget_text_secondary"
-                        android:textSize="10sp" />
+                        android:textSize="10dp" />
                 </LinearLayout>
                 <ProgressBar
                     android:id="@+id/overview_battery_progress"
@@ -158,6 +158,6 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:textColor="@color/widget_text_accent"
-            android:textSize="10sp" />
+            android:textSize="10dp" />
     </LinearLayout>
 </FrameLayout>

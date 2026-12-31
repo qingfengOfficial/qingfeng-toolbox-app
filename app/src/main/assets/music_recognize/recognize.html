@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>QF AFP Encoder</title></head>
+<body>
+<script>
+// 将 CommonJS 打包的网易云 afp 指纹编码器接入 WebView。
+// 所有资源由应用内 shouldInterceptRequest 从 assets 提供，不访问外网。
+window.require = function (name) {
+  if (name === 'crypto') return window.crypto;
+  if (name === 'fs') {
+    return {
+      readFile: function (p, cb) {
+        fetch(p).then(function (r) { return r.arrayBuffer(); })
+          .then(function (b) { cb(b); }, function (e) { console.error(e); });
+      }
+    };
+  }
+  return {};
+};
+window.module = { exports: {} };
+window.exports = window.module.exports;
+</script>
+<script src="afp_bundle.js"></script>
+<script>
+window.QfRecognition = {
+  encodeFromUrl: function (url) {
+    return fetch(url).then(function (r) {
+      if (!r.ok) throw new Error('pcm fetch failed: ' + r.status);
+      return r.arrayBuffer();
+    }).then(function (buf) {
+      var i16 = new Int16Array(buf);
+      var f32 = new Float32Array(i16.length);
+      for (var i = 0; i < i16.length; i++) f32[i] = i16[i] / 32768;
+      var data = {
+        sampleRate: 48000,
+        getChannelData: function () { return f32; }
+      };
+      return window.module.exports.Encode(data, 0, 6, 0);
+    }).then(function (fp) {
+      if (window.QfBridge && window.QfBridge.onFingerprint) window.QfBridge.onFingerprint(String(fp));
+      return fp;
+    }).catch(function (e) {
+      if (window.QfBridge && window.QfBridge.onError) window.QfBridge.onError(String(e && e.message ? e.message : e));
+    });
+  }
+};
+</script>
+</body>
+</html>

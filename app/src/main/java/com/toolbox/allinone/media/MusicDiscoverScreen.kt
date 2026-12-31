@@ -51,8 +51,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.AlertDialog
-import com.toolbox.allinone.ui.theme.QfFilterChip as FilterChip
-import androidx.compose.material3.HorizontalDivider
+import com.toolbox.allinone.ui.theme.QfHorizontalDivider as HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.getValue
@@ -78,6 +77,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.FontFamily
@@ -90,13 +90,18 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavController
 import com.toolbox.allinone.core.AppContainer
+import com.toolbox.allinone.core.permission.PermissionCenter
 import com.toolbox.allinone.notify.StatusNotifier
 import com.toolbox.allinone.ui.QfRoutes
+import com.toolbox.allinone.ui.QfTypedRoute
+import com.toolbox.allinone.ui.navigateTyped
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.util.Locale
+import ui.feice.mochi.basic.MochiChip
+
 
 private class MusicDiscoverMemoryCache {
     var platformKey: String = ""
@@ -132,7 +137,7 @@ fun MusicDiscoverScreen(
     var loading by remember { mutableStateOf(true) }
     var refreshing by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    // Voyage 刊头需要展示收藏数量；一次性异步读取，避免在组合期做 SharedPreferences 磁盘 I/O。
+    // 暖纸 刊头需要展示收藏数量；一次性异步读取，避免在组合期做 SharedPreferences 磁盘 I/O。
     var favoriteCount by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {
         favoriteCount = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
@@ -152,38 +157,15 @@ fun MusicDiscoverScreen(
     var searchMessage by remember { mutableStateOf<String?>(null) }
     // 全局操作提示（播放失败/加载失败等，3 秒后自动消失）
     var actionMessage by remember { mutableStateOf<String?>(null) }
-    // 下载设置：音质选择弹窗 + 系统文件管理器选择保存文件夹（SAF OpenDocumentTree）
+    // 下载设置：统一音质弹窗 + 固定保存到 Download/清风工具箱/music（不再选文件夹）
     // 用 rememberSaveable 存基础字段（id/title/artist）：页面因数据加载/重建时不丢弹窗目标
     var downloadTargetId by rememberSaveable { mutableStateOf(0L) }
     var downloadTargetTitle by rememberSaveable { mutableStateOf("") }
     var downloadTargetArtist by rememberSaveable { mutableStateOf("") }
-    // 【D】内嵌封面/歌词：弹窗确认时重建 OnlineSong 需要完整 album/coverUrl（之前硬编码 "" 导致封面丢失）
+    // 内嵌封面/歌词：弹窗确认时重建 OnlineSong 需要完整 album/coverUrl
     var downloadTargetAlbum by rememberSaveable { mutableStateOf("") }
     var downloadTargetCover by rememberSaveable { mutableStateOf("") }
-    var downloadQuality by remember { mutableStateOf("320k") }
-    // 【下载目录·文件管理应用选择】OpenDocumentTree 选目录（SAF 持久授权，无需 MANAGE_EXTERNAL_STORAGE）
-    val downloadPrefs = context.getSharedPreferences("music_download", Context.MODE_PRIVATE)
-    val savedDirUri = remember { downloadPrefs.getString("dir_uri", null) }
-    var downloadDirUri by remember { mutableStateOf(savedDirUri?.let { runCatching { Uri.parse(it) }.getOrNull() }) }
-    var downloadDirName by remember { mutableStateOf(downloadPrefs.getString("dir_name", null) ?: "未选择文件夹") }
-    val chooseDownloadDir = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree()
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        runCatching {
-            context.contentResolver.takePersistableUriPermission(
-                uri,
-                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-            )
-        }
-        downloadDirUri = uri
-        // 显示名：取 DocumentFile 名称；取不到用 uri 尾段
-        val name = runCatching {
-            androidx.documentfile.provider.DocumentFile.fromTreeUri(context, uri)?.name
-        }.getOrNull()?.takeIf { it.isNotBlank() }
-        downloadDirName = name ?: uri.lastPathSegment?.substringAfterLast(':') ?: "已选择文件夹"
-        downloadPrefs.edit().putString("dir_uri", uri.toString()).putString("dir_name", downloadDirName).apply()
-    }
+    var downloadQuality by rememberSaveable { mutableStateOf("320k") }
     // 【C】下载歌词勾选（默认不勾）
     var downloadLyric by remember { mutableStateOf(false) }
     // 【下载通知权限】点下载时若未授权先弹系统框（权限仅影响下载完成通知，拒绝不拦截下载、不跳设置页）
@@ -440,7 +422,7 @@ fun MusicDiscoverScreen(
                 preferredSource = MusicPlaybackPreferences.sourceName(context),
             )
             if (result == null) {
-                actionMessage = "无法获取《${song.title}》的可播放音源，正在尝试其它音源"
+                actionMessage = "无法获取《${song.title}》的可播放音源，请切换音源或检查网络后重试"
                 delay(3500)
                 actionMessage = null
                 return@launch
@@ -474,12 +456,11 @@ fun MusicDiscoverScreen(
 
     /** 下载在线歌曲：弹音质选择 + 保存文件夹（SAF 系统文件管理器选目录）。 */
     fun downloadSong(song: OnlineSong) {
-        // 【下载通知权限】Android 13+ 未授权时先弹系统框（拒绝不拦截，仅影响下载完成通知）
-        if (android.os.Build.VERSION.SDK_INT >= 33 &&
-            androidx.core.content.ContextCompat.checkSelfPermission(
-                context, android.Manifest.permission.POST_NOTIFICATIONS
-            ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        // 【下载通知权限】Android 13+ 未授权时先弹系统框（拒绝不拦截下载；已永久拒绝则静默跳过，不打断下载）
+        if (android.os.Build.VERSION.SDK_INT >= 33 && !PermissionCenter.notificationsAllowed(context) &&
+            !PermissionCenter.isPermanentlyDenied(context, android.Manifest.permission.POST_NOTIFICATIONS)
         ) {
+            PermissionCenter.markPermissionRequested(context, android.Manifest.permission.POST_NOTIFICATIONS)
             downloadPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         }
         MusicLog.d("download", "downloadSong 被调用 song=${song.id} ${song.title}")
@@ -491,89 +472,37 @@ fun MusicDiscoverScreen(
         downloadTargetCover = song.coverUrl
     }
 
-    /** 真正执行下载（音质已选定）。保存到文件管理应用选择的 SAF 目录（OpenDocumentTree 持久授权）。 */
-    fun doDownload(song: OnlineSong, quality: String, dirUri: Uri) {
+    /** 真正执行下载（音质已选定）。统一保存到 Download/清风工具箱/music。 */
+    fun doDownload(song: OnlineSong, quality: String, alsoLyric: Boolean) {
         val key = "song_${song.id}_$quality"
         if (MusicDownloader.isDownloading(key)) {
             actionMessage = "《${song.title}》正在下载中…"
             return
         }
-        val br = when (quality) {
-            "128k" -> 128000
-            "flac" -> 999000
-            else -> 320000
-        }
-        val isHighQuality = quality != "128k" // 高品质（320k/flac）自动内嵌封面+歌词；128k 保持原流程
         scope.launch {
-            val url = MusicApiClient.songUrlAny(song.id, br)
-            if (url == null) {
-                actionMessage = "无法获取《${song.title}》的播放地址，下载失败"
-                delay(3000)
-                actionMessage = null
-                return@launch
+            actionMessage = "正在下载《${song.title}》(${MusicDownloadQuality.label(quality)})…"
+            val result = MusicPlaylistDownload.download(
+                context = context,
+                song = song,
+                quality = quality,
+                alsoLyric = alsoLyric,
+            )
+            actionMessage = when (result.status) {
+                MusicPlaylistDownload.Status.COMPLETED -> "《${song.title}》${result.detail}"
+                MusicPlaylistDownload.Status.ALREADY_RUNNING -> "《${song.title}》正在下载中，不重复提交"
+                MusicPlaylistDownload.Status.FAILED -> "《${song.title}》下载失败：${result.detail}"
             }
-            actionMessage = "正在下载《${song.title}》($quality)…"
-            val ok: Boolean
-            var lyricOk = false
-            if (isHighQuality) {
-                // 【D】高品质：自动内嵌封面+歌词（jaudiotagger，写进音频文件本身），SAF 目录
-                val payload = runCatching { MusicApiClient.lyricDetailedAny(song.id) }.getOrNull()
-                val lrc = payload?.let { if (it.yrc.isNotBlank()) it.yrc else it.lrc }.orEmpty()
-                val uri = MusicDownloader.downloadHighQualityToDir(
-                    context = context,
-                    url = url,
-                    title = song.title,
-                    artist = song.artist,
-                    album = song.album,
-                    coverUrl = song.coverUrl,
-                    lyricContent = lrc.ifBlank { null },
-                    key = key,
-                    dirUri = dirUri,
-                    requestedQuality = quality,
-                )
-                ok = uri != null
-                lyricOk = lrc.isNotBlank() // 内嵌路径：只要拿到歌词就算成功（写入结果不强校验）
-            } else {
-                // 128k：SAF 目录（downloadToDir 内部走 writeViaSafDir）
-                ok = MusicDownloader.downloadToDir(
-                    context = context,
-                    url = url,
-                    title = song.title,
-                    artist = song.artist,
-                    key = key,
-                    dirUri = dirUri,
-                    requestedQuality = quality,
-                ) != null
-                // 【C】勾选了「下载歌词」：音频下载成功后，拉歌词写同名 .lrc 到同一 SAF 目录
-                if (ok && downloadLyric) {
-                    lyricOk = runCatching {
-                        val payload = MusicApiClient.lyricDetailedAny(song.id)
-                        val lrc = if (payload.yrc.isNotBlank()) payload.yrc else payload.lrc
-                        lrc.isNotBlank() && MusicDownloader.downloadLyricToDir(
-                            context = context,
-                            dirUri = dirUri,
-                            title = song.title,
-                            lrcContent = lrc,
-                        ) != null
-                    }.getOrDefault(false)
-                }
-            }
-            actionMessage = if (ok) {
-                if (isHighQuality) "《${song.title}》已保存到所选文件夹（内嵌封面歌词）"
-                else if (downloadLyric) "《${song.title}》已保存到所选文件夹" + if (lyricOk) "（含歌词）" else "（歌词获取失败）"
-                else "《${song.title}》已保存到所选文件夹"
-            } else "《${song.title}》下载失败"
-            if (ok) {
+            if (result.status == MusicPlaylistDownload.Status.COMPLETED) {
                 StatusNotifier.show(
                     context = context,
                     title = "音乐下载完成",
-                    message = "《${song.title}》已保存到所选文件夹",
+                    message = "《${song.title}》${result.detail}",
                     id = (song.id xor song.id.ushr(32)).toInt().coerceAtLeast(1),
                     feature = StatusNotifier.Feature.MUSIC,
                     route = QfRoutes.MUSIC_DOWNLOADS,
                 )
             }
-            delay(3000)
+            delay(3500)
             actionMessage = null
         }
     }
@@ -584,101 +513,30 @@ fun MusicDiscoverScreen(
         containerColor = Color.Transparent,
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            // ── 下载音质选择弹窗（含自定义文件夹） ──
+            // ── 统一下载弹窗：音质 + 歌词 + 固定保存目录 ──
             if (downloadTargetId != 0L) {
-                MusicLog.d("download", "AlertDialog 进入渲染分支 id=$downloadTargetId title=$downloadTargetTitle")
-                val target = OnlineSong(
-                    id = downloadTargetId,
-                    title = downloadTargetTitle,
-                    artist = downloadTargetArtist,
-                    album = "",
-                    durationMs = 0L,
-                    coverUrl = "",
-                    songUrl = null,
-                )
-                AlertDialog(
-                    onDismissRequest = { downloadTargetId = 0L },
-                    title = { Text("下载《${target.title}》") },
-                    text = {
-                        Column {
-                            Text("选择音质：", style = MaterialTheme.typography.labelLarge)
-                            listOf("128k", "320k", "flac").forEach { q ->
-                                Row(
-                                    Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
-                                        .clickable { downloadQuality = q }
-                                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Icon(
-                                        if (downloadQuality == q) Icons.Default.RadioButtonChecked else Icons.Default.RadioButtonUnchecked,
-                                        null,
-                                        tint = if (downloadQuality == q) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                    Spacer(Modifier.width(10.dp))
-                                    Text(q, style = MaterialTheme.typography.bodyMedium)
-                                }
-                            }
-                            Spacer(Modifier.height(12.dp))
-                            Text("保存文件夹：", style = MaterialTheme.typography.labelLarge)
-                            // 【下载目录·文件管理应用选择】点击弹出系统文件管理器选目录（SAF 持久授权）
-                            Row(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
-                                    .clickable { chooseDownloadDir.launch(null) }
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(Icons.Default.FolderOpen, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    downloadDirName,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = if (downloadDirUri != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "选择文件夹", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
-                            }
-                            // 【C】下载歌词勾选项（默认不勾；勾选后音频下载完自动拉歌词写同名 .lrc）
-                            Spacer(Modifier.height(8.dp))
-                            Row(
-                                Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
-                                    .clickable { downloadLyric = !downloadLyric }
-                                    .padding(horizontal = 4.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                androidx.compose.material3.Checkbox(
-                                    checked = downloadLyric,
-                                    onCheckedChange = { downloadLyric = it },
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    "同时下载歌词（.lrc）",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
-                            }
-                        }
+                val targetId = downloadTargetId
+                MusicDownloadDialog(
+                    title = "下载《${downloadTargetTitle}》",
+                    subtitle = downloadTargetArtist.ifBlank { "未知歌手" },
+                    initialQuality = downloadQuality,
+                    initialLyric = downloadLyric,
+                    onDismiss = { downloadTargetId = 0L },
+                    onConfirm = { quality, lyric ->
+                        val s = OnlineSong(
+                            id = targetId,
+                            title = downloadTargetTitle,
+                            artist = downloadTargetArtist,
+                            album = downloadTargetAlbum,
+                            durationMs = 0L,
+                            coverUrl = downloadTargetCover,
+                            songUrl = null,
+                        )
+                        downloadQuality = quality
+                        downloadLyric = lyric
+                        downloadTargetId = 0L
+                        doDownload(s, quality, lyric)
                     },
-                    confirmButton = {
-                        TextButton(onClick = {
-                            val s = if (downloadTargetId != 0L) OnlineSong(
-                                id = downloadTargetId,
-                                title = downloadTargetTitle,
-                                artist = downloadTargetArtist,
-                                album = downloadTargetAlbum,
-                                durationMs = 0L,
-                                coverUrl = downloadTargetCover,
-                                songUrl = null,
-                            ) else null
-                            downloadTargetId = 0L
-                            val dir = downloadDirUri
-                            if (s != null && dir != null) doDownload(s, downloadQuality, dir)
-                        },
-                        enabled = downloadDirUri != null,
-                    ) { Text("下载") }
-                    },
-                    dismissButton = { TextButton(onClick = { downloadTargetId = 0L }) { Text("取消") } },
                 )
             }
             PullToRefreshBox(
@@ -705,7 +563,7 @@ fun MusicDiscoverScreen(
                             },
                             platform = MusicSourceStore.searchPlatform(context),
                             onPlatform = { p -> switchContentPlatform(p) },
-                            onOpenSearch = { navController.navigate(com.toolbox.allinone.ui.QfRoutes.MUSIC_SEARCH) { launchSingleTop = true } },
+                            onOpenSearch = { navController.navigateTyped(QfTypedRoute.MusicSearch) { launchSingleTop = true } },
                         )
                     }
                     if (searching) {
@@ -737,9 +595,9 @@ fun MusicDiscoverScreen(
                                     Row(
                                         Modifier.fillMaxWidth().clickable {
                                             when (result.resultType) {
-                                                MusicSearchType.ALBUM -> navController.navigate("music_album/${result.id}") { launchSingleTop = true }
-                                                MusicSearchType.ARTIST -> navController.navigate("music_artist/${result.id}") { launchSingleTop = true }
-                                                MusicSearchType.PLAYLIST -> navController.navigate("online_playlist/${result.id}") { launchSingleTop = true }
+                                                MusicSearchType.ALBUM -> navController.navigateTyped(QfTypedRoute.MusicAlbum(result.id.toString())) { launchSingleTop = true }
+                                                MusicSearchType.ARTIST -> navController.navigateTyped(QfTypedRoute.MusicArtist(result.id.toString())) { launchSingleTop = true }
+                                                MusicSearchType.PLAYLIST -> navController.navigateTyped(QfTypedRoute.OnlinePlaylist(result.id.toString())) { launchSingleTop = true }
                                                 MusicSearchType.SONG -> Unit
                                             }
                                         }.padding(horizontal = 16.dp, vertical = 9.dp),
@@ -787,33 +645,31 @@ fun MusicDiscoverScreen(
                         LazyColumn(state = listStates.getValue(channel), contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 116.dp, bottom = 200.dp)) {
                             // 顶部信息栏随列表滚动（不固定）
                             item {
-                                if (MusicThemeState.isVoyage()) {
-                                    MusicVoyageMasthead(
-                                        greeting = voyageGreeting,
-                                        poem = voyagePoem,
-                                        songCount = hotSongs.size.coerceAtLeast(0),
-                                        favoriteCount = favoriteCount,
-                                        playlistCount = playlists.size,
-                                        songLabel = "热歌",
-                                        sourceLabel = MusicSourceStore.searchPlatform(context).title,
+                                // 信息排版统一（v40）：所有音乐主题共用同一刊头/主推/频道/搜索/每日推荐顺序，
+                                // 颜色与卡片样式由共享组件按主题自适应。
+                                MusicVoyageMasthead(
+                                    greeting = voyageGreeting,
+                                    poem = voyagePoem,
+                                    songCount = hotSongs.size.coerceAtLeast(0),
+                                    favoriteCount = favoriteCount,
+                                    playlistCount = playlists.size,
+                                    songLabel = "热歌",
+                                    sourceLabel = MusicSourceStore.searchPlatform(context).title,
+                                )
+                                val heroSong = dailyRecommendation?.songs?.firstOrNull() ?: hotSongs.firstOrNull()
+                                if (channel == 0 && heroSong != null) {
+                                    val heroQueue = dailyRecommendation?.songs?.takeIf { it.isNotEmpty() } ?: hotSongs
+                                    val isDailyHero = dailyRecommendation?.songs?.any { it.id == heroSong.id } == true
+                                    MusicVoyageHero(
+                                        song = heroSong,
+                                        onPlay = { playSong(heroSong, heroQueue) },
+                                        onShuffle = { playAll(heroQueue, 0) },
+                                        eyebrow = if (isDailyHero) "DAILY MIX · 今日推荐" else "EDITOR'S PICK · 今日热歌",
+                                        supportingText = if (isDailyHero) {
+                                            dailyRecommendation?.reasons?.get(heroSong.id).orEmpty()
+                                        } else "",
                                     )
-                                    val heroSong = dailyRecommendation?.songs?.firstOrNull() ?: hotSongs.firstOrNull()
-                                    if (channel == 0 && heroSong != null) {
-                                        val heroQueue = dailyRecommendation?.songs?.takeIf { it.isNotEmpty() } ?: hotSongs
-                                        val isDailyHero = dailyRecommendation?.songs?.any { it.id == heroSong.id } == true
-                                        MusicVoyageHero(
-                                            song = heroSong,
-                                            onPlay = { playSong(heroSong, heroQueue) },
-                                            onShuffle = { playAll(heroQueue, 0) },
-                                            eyebrow = if (isDailyHero) "DAILY MIX · 今日推荐" else "EDITOR'S PICK · 今日热歌",
-                                            supportingText = if (isDailyHero) {
-                                                dailyRecommendation?.reasons?.get(heroSong.id).orEmpty()
-                                            } else "",
-                                        )
-                                        Spacer(Modifier.height(10.dp))
-                                    }
-                                } else {
-                                    Spacer(Modifier.height(6.dp))
+                                    Spacer(Modifier.height(10.dp))
                                 }
                                 ChannelCapsule(
                                     channels = channels,
@@ -832,9 +688,18 @@ fun MusicDiscoverScreen(
                                     onType = { searchType = it },
                                     platform = MusicSourceStore.searchPlatform(context),
                                     onPlatform = { p -> switchContentPlatform(p) },
-                                    onOpenSearch = { navController.navigate(com.toolbox.allinone.ui.QfRoutes.MUSIC_SEARCH) { launchSingleTop = true } },
+                                    onOpenSearch = { navController.navigateTyped(QfTypedRoute.MusicSearch) { launchSingleTop = true } },
+                                )
+                                Spacer(Modifier.height(10.dp))
+                                MusicRecognizeBanner(
+                                    onClick = { navController.navigateTyped(QfTypedRoute.MusicRecognize) { launchSingleTop = true } },
                                 )
                                 if (channel == 0) {
+                                    MusicDailyHomeBanner(
+                                        onOpen = {
+                                            navController.navigateTyped(QfTypedRoute.MusicDaily) { launchSingleTop = true }
+                                        },
+                                    )
                                     dailyRecommendation?.let { daily ->
                                         MusicDailyShelf(
                                             daily = daily,
@@ -858,38 +723,44 @@ fun MusicDiscoverScreen(
                                 // 官方排行榜横排（对齐 MobMusic：封面+榜名+播放量+更新频率）
                                 if (toplists.isNotEmpty()) {
                                     item {
-                                        if (MusicThemeState.isVoyage()) {
-                                            MusicChartShelf(
-                                                charts = toplists,
-                                                onOpen = { chart ->
-                                                    navController.navigate("online_playlist/${chart.id}") { launchSingleTop = true }
-                                                },
-                                                onOpenAll = {
-                                                    navController.navigate(QfRoutes.MUSIC_RANKINGS) { launchSingleTop = true }
-                                                },
-                                            )
-                                        } else {
-                                            ToplistSection(toplists, navController)
-                                        }
+                                        MusicChartShelf(
+                                            charts = toplists,
+                                            onOpen = { chart ->
+                                                navController.navigateTyped(QfTypedRoute.OnlinePlaylist(chart.id.toString())) { launchSingleTop = true }
+                                            },
+                                            onOpenAll = {
+                                                navController.navigateTyped(QfTypedRoute.MusicRankings) { launchSingleTop = true }
+                                            },
+                                        )
                                     }
                                 } else {
                                     item {
                                         val platformTitle = MusicSourceStore.searchPlatform(context).title
-                                        TopListCard(
-                                            title = if (platformTitle.contains("网易云")) "TOP500" else "$platformTitle 热歌",
-                                            subtitle = if (platformTitle.contains("网易云")) "云音乐热歌榜 · 全网热门单曲" else "当前 API 平台的热歌榜",
-                                            songCount = hotSongs.size.coerceAtLeast(0),
-                                            onPlay = { playAll(hotSongs, 0) },
-                                        )
+                                        androidx.compose.foundation.layout.Column {
+                                            TopListCard(
+                                                title = if (platformTitle.contains("网易云")) "TOP500" else "$platformTitle 热歌",
+                                                subtitle = if (platformTitle.contains("网易云")) "云音乐热歌榜 · 全网热门单曲" else "当前 API 平台的热歌榜",
+                                                songCount = hotSongs.size.coerceAtLeast(0),
+                                                onPlay = { playAll(hotSongs, 0) },
+                                            )
+                                            // 非网易云平台没有官方榜目录时，也必须保留完整排行榜入口，
+                                            // 用户可在榜单页按平台切换（QQ/酷狗/酷我/咪咕等）。
+                                            androidx.compose.material3.TextButton(
+                                                onClick = { navController.navigateTyped(QfTypedRoute.MusicRankings) { launchSingleTop = true } },
+                                                modifier = Modifier.padding(horizontal = 14.dp),
+                                            ) {
+                                                Text("查看完整排行榜 · 切换平台 →")
+                                            }
+                                        }
                                     }
                                 }
                             }
-                            if (MusicThemeState.isVoyage() && channel == 0 && playlists.isNotEmpty()) {
+                            if (channel == 0 && playlists.isNotEmpty()) {
                                 item {
                                     MusicVoyagePlaylistShelf(
                                         playlists = playlists,
                                         onOpen = { playlist ->
-                                            navController.navigate("online_playlist/${playlist.id}") { launchSingleTop = true }
+                                            navController.navigateTyped(QfTypedRoute.OnlinePlaylist(playlist.id.toString())) { launchSingleTop = true }
                                         },
                                     )
                                 }
@@ -907,13 +778,13 @@ fun MusicDiscoverScreen(
                                     SongRow(song, onClick = { playSong(song, newSongs) }, onDownload = { downloadSong(song) })
                                 }
                             }
-                            // Voyage 推荐页已经有 MusicVoyagePlaylistShelf，避免同一批歌单再以 Material 列表重复出现。
-                            if (playlists.isNotEmpty() && !(MusicThemeState.isVoyage() && channel == 0)) {
+                            // 推荐页统一使用上方歌单架；这里的纵向歌单列表只服务“歌单”频道，避免重复出现。
+                            if (channel == 3 && playlists.isNotEmpty()) {
                                 item { HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.surfaceVariant) }
-                                item { SectionHeader(if (channel == 3) "歌单推荐大全" else "为你推荐歌单", if (channel == 3) "按风格与场景探索歌单" else "发现更多氛围与风格歌单") { navController.navigate(QfRoutes.MUSIC_RECOMMENDATIONS) { launchSingleTop = true } } }
+                                item { SectionHeader(if (channel == 3) "歌单推荐大全" else "为你推荐歌单", if (channel == 3) "按风格与场景探索歌单" else "发现更多氛围与风格歌单") { navController.navigateTyped(QfTypedRoute.MusicRecommendations) { launchSingleTop = true } } }
                                 itemsIndexed(playlists.take(if (channel == 3) 24 else 12), key = { i, pl -> "pl_${i}_${pl.id}" }) { i, playlist ->
                                     PlaylistRow(playlist) {
-                                        navController.navigate("online_playlist/${playlist.id}") { launchSingleTop = true }
+                                        navController.navigateTyped(QfTypedRoute.OnlinePlaylist(playlist.id.toString())) { launchSingleTop = true }
                                     }
                                 }
                             }
@@ -923,18 +794,14 @@ fun MusicDiscoverScreen(
                         LazyColumn(state = listStates.getValue(channel), contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 116.dp, bottom = 200.dp)) {
                             // 顶部信息栏随列表滚动（不固定）
                             item {
-                                if (MusicThemeState.isVoyage()) {
-                                    MusicVoyageMasthead(
-                                        greeting = voyageGreeting,
-                                        poem = voyagePoem,
-                                        songCount = channelSongs[channel]?.size ?: 0,
-                                        favoriteCount = favoriteCount,
-                                        playlistCount = playlists.size,
-                                        songLabel = "本榜",
-                                    )
-                                } else {
-                                    Spacer(Modifier.height(6.dp))
-                                }
+                                MusicVoyageMasthead(
+                                    greeting = voyageGreeting,
+                                    poem = voyagePoem,
+                                    songCount = channelSongs[channel]?.size ?: 0,
+                                    favoriteCount = favoriteCount,
+                                    playlistCount = playlists.size,
+                                    songLabel = "本榜",
+                                )
                                 ChannelCapsule(
                                     channels = channels,
                                     selected = channel,
@@ -952,7 +819,7 @@ fun MusicDiscoverScreen(
                                     onType = { searchType = it },
                                     platform = MusicSourceStore.searchPlatform(context),
                                     onPlatform = { p -> switchContentPlatform(p) },
-                                    onOpenSearch = { navController.navigate(com.toolbox.allinone.ui.QfRoutes.MUSIC_SEARCH) { launchSingleTop = true } },
+                                    onOpenSearch = { navController.navigateTyped(QfTypedRoute.MusicSearch) { launchSingleTop = true } },
                                 )
                             }
                             val title = channels.getOrElse(channel) { "推荐" }
@@ -1034,7 +901,13 @@ internal fun DiscoverListSkeleton(rows: Int = 5) {
         animationSpec = infiniteRepeatable(tween(durationMillis = 650), RepeatMode.Reverse),
         label = "pulse",
     )
-    val blockColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = pulse)
+    val voyageSkeleton = MusicThemeState.isVoyage()
+    val darkSkeleton = LocalThemeDark.current
+    val blockColor = if (voyageSkeleton) {
+        MusicVoyage.card(darkSkeleton).copy(alpha = (pulse * 0.55f).coerceIn(0.16f, 0.55f))
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = pulse)
+    }
     Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
         repeat(rows) {
             Row(
@@ -1077,7 +950,7 @@ private fun DiscoverSearchBar(
         Surface(
             onClick = { onOpenSearch() },
             shape = RoundedCornerShape(if (voyage) 14.dp else 16.dp),
-            // Voyage：米纸卡片式搜索框；其它主题透明，直接透出氛围光
+            // 暖纸：米纸卡片式搜索框；其它主题透明，直接透出氛围光
             color = if (voyage) MusicVoyage.card(dark).copy(alpha = 0.72f) else Color.Transparent,
             border = androidx.compose.foundation.BorderStroke(
                 1.dp,
@@ -1116,24 +989,11 @@ private fun DiscoverSearchBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box {
-                Surface(
+                // 醒目的平台切换胶囊：主题浅底 + 描边 + 切换图标 + 当前平台名 + 下拉箭头。
+                MusicPlatformSwitchButton(
+                    platform = platform,
                     onClick = { platformMenu = true },
-                    shape = RoundedCornerShape(16.dp),
-                    // 背景透明（不叠图块），文字/图标仍清晰
-                    color = Color.Transparent,
-                ) {
-                    Row(
-                        // 触控区扩大到 44dp 高，方便点击
-                        Modifier
-                            .height(44.dp)
-                            .padding(horizontal = 11.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("${platform.title}", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
-                        Spacer(Modifier.width(2.dp))
-                        Icon(Icons.Default.ArrowDropDown, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
-                    }
-                }
+                )
                 DropdownMenu(expanded = platformMenu, onDismissRequest = { platformMenu = false }) {
                     MusicSourceStore.SearchPlatform.entries.forEach { p ->
                         DropdownMenuItem(
@@ -1163,10 +1023,10 @@ private fun DiscoverSearchBar(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 MusicSearchType.values().forEach { type ->
-                    FilterChip(
+                    MochiChip(
+                        label = type.title,
                         selected = searchType == type,
                         onClick = { onType(type) },
-                        label = { Text(type.title) },
                         modifier = Modifier.height(32.dp),
                     )
                 }
@@ -1275,7 +1135,7 @@ private fun ToplistSection(
         ) {
             Text("排行榜", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
-            TextButton(onClick = { navController.navigate(QfRoutes.MUSIC_RANKINGS) { launchSingleTop = true } }) {
+            TextButton(onClick = { navController.navigateTyped(QfTypedRoute.MusicRankings) { launchSingleTop = true } }) {
                 Text("全部榜单")
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, modifier = Modifier.size(16.dp))
             }
@@ -1288,7 +1148,7 @@ private fun ToplistSection(
                 Column(
                     Modifier
                         .width(72.dp)
-                        .clickable { navController.navigate("online_playlist/${t.id}") { launchSingleTop = true } }
+                        .clickable { navController.navigateTyped(QfTypedRoute.OnlinePlaylist(t.id.toString())) { launchSingleTop = true } }
                 ) {
                     // 封面（带播放量角标，缩小适配紧凑布局）
                     Box(Modifier.width(72.dp).height(72.dp).clip(RoundedCornerShape(10.dp))) {
@@ -1326,10 +1186,17 @@ private fun TopListCard(
     songCount: Int,
     onPlay: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(if (MusicThemeState.isVoyage()) 18.dp else 22.dp)
     val isDark = LocalThemeDark.current
     val isIos = MusicThemeState.isIos()
     val isVoyage = MusicThemeState.isVoyage()
+    val isGlass = MusicThemeState.style == "glass"
+    // R125：iOS 分组卡 26dp / 玻璃分组卡 28dp 连续圆角；其它风格保持原圆角。
+    val shape: Shape = when {
+        isIos -> com.toolbox.allinone.ui.theme.QfShapes26.section
+        isGlass -> com.toolbox.allinone.ui.theme.QfShapes26.card
+        isVoyage -> RoundedCornerShape(18.dp)
+        else -> RoundedCornerShape(22.dp)
+    }
     // 固定卡片大小（不铺满整行）：外层 Box 撑满宽度并居中，卡片宽 300dp × 高 96dp
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
     Surface(
@@ -1348,13 +1215,13 @@ private fun TopListCard(
                 .clip(shape)
                 .background(
                     when {
-                        // Voyage：陶土红纸卡，不再透出背景
+                        // 暖纸：陶土红纸卡，不再透出背景
                         isVoyage -> MusicVoyage.heroBrush(isDark)
-                        // iOS：完全透明（透出氛围光）——用户明确要求卡片背景全部变透明，不叠任何图块
-                        isIos -> Brush.linearGradient(
+                        // R125：iOS / 液态玻璃档改为中性实色分组卡（浅白 / 深 #1C1C1E），不允许装饰渐变
+                        isIos || isGlass -> Brush.linearGradient(
                             listOf(
-                                Color.Transparent,
-                                Color.Transparent,
+                                if (isDark) Color(0xFF1C1C1E) else Color.White,
+                                if (isDark) Color(0xFF1C1C1E) else Color.White,
                             )
                         )
                         // 原生：半透明主色渐变（保持原样，区别在无光斑背景）
@@ -1412,6 +1279,22 @@ private fun TopListCard(
 
 @Composable
 private fun SectionHeader(title: String, subtitle: String, onAction: () -> Unit) {
+    if (MusicThemeState.isVoyage()) {
+        val kicker = when {
+            title.contains("热歌") || title.contains("飙升") -> "CHART"
+            title.contains("新歌") -> "NEW RELEASES"
+            title.contains("歌单") -> "COLLECTION"
+            else -> "SELECTION"
+        }
+        MusicVoyageSectionHeader(
+            kicker = kicker,
+            title = title,
+            subtitle = subtitle,
+            trailing = "播放全部",
+            onTrailing = onAction,
+        )
+        return
+    }
     // 标题+副标题 Column 与右侧操作按钮垂直居中对齐（titleLarge 层级，副标题 labelSmall 弱化）
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
@@ -1444,6 +1327,16 @@ private fun SectionHeader(title: String, subtitle: String, onAction: () -> Unit)
 
 @Composable
 private fun RankedSongRow(rank: Int, song: OnlineSong, onClick: () -> Unit, onDownload: () -> Unit = {}, onFavorite: () -> Unit = {}) {
+    if (MusicThemeState.isVoyage()) {
+        MusicVoyageTrackRow(
+            song = song,
+            rank = rank,
+            onClick = onClick,
+            onDownload = onDownload,
+            onFavorite = onFavorite,
+        )
+        return
+    }
     val context = LocalContext.current
     val voyage = MusicThemeState.isVoyage()
     val dark = LocalThemeDark.current
@@ -1523,7 +1416,7 @@ private fun RankedSongRow(rank: Int, song: OnlineSong, onClick: () -> Unit, onDo
         // 收藏 + 更多合并为单个"更多"菜单（减少行内操作位，行更紧凑）
         var menuExpanded by remember(song.id) { mutableStateOf(false) }
         Box {
-            IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(36.dp)) {
+            IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(44.dp)) {
                 Icon(Icons.Default.MoreVert, "更多", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
             }
             DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
@@ -1543,6 +1436,16 @@ private fun RankedSongRow(rank: Int, song: OnlineSong, onClick: () -> Unit, onDo
 }
 @Composable
 private fun SongRow(song: OnlineSong, sub: String? = null, onClick: () -> Unit, onDownload: () -> Unit = {}, onFavorite: () -> Unit = {}) {
+    if (MusicThemeState.isVoyage()) {
+        MusicVoyageTrackRow(
+            song = song,
+            sub = sub,
+            onClick = onClick,
+            onDownload = onDownload,
+            onFavorite = onFavorite,
+        )
+        return
+    }
     val context = LocalContext.current
     val voyage = MusicThemeState.isVoyage()
     val dark = LocalThemeDark.current
@@ -1625,7 +1528,7 @@ private fun SongRow(song: OnlineSong, sub: String? = null, onClick: () -> Unit, 
         // 收藏 + 更多合并为单个"更多"菜单（减少行内操作位，行更紧凑）
         var menuExpanded by remember(song.id) { mutableStateOf(false) }
         Box {
-            IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(36.dp)) {
+            IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(44.dp)) {
                 Icon(Icons.Default.MoreVert, "更多", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
             }
             DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {

@@ -25,6 +25,13 @@ DATE_SCREENS = [
     JAVA / "ui/screens/CountdownScreen.kt",
     JAVA / "ui/screens/LifeToolsScreen.kt",
 ]
+MOTION = JAVA / "ui/theme/QfMochiMotion.kt"
+THEME_COMPONENTS = JAVA / "ui/theme/ThemeComponents.kt"
+DESIGN = JAVA / "ui/theme/QfDesignSystem.kt"
+BUTTONS = JAVA / "ui/theme/QfButtons.kt"
+NAV = JAVA / "ui/LiquidCapsuleNav.kt"
+MAIN_SCREEN = JAVA / "ui/MainScreen.kt"
+SETTINGS = JAVA / "ui/screens/SettingsScreen.kt"
 
 failures: list[str] = []
 
@@ -90,14 +97,61 @@ def main() -> None:
     need(PREVIEW, "IosControlsPreview", "缺少 iOS 控件画廊预览")
     need(SCREENSHOT, "IosHomeDarkScreenshot", "缺少 iOS 深色首页截图测试")
     need(SCREENSHOT, "IosControlsScreenshot", "缺少 iOS 控件画廊截图测试")
-    need(JAVA / "ui/theme/QfDesignSystem.kt", "RoundedCornerShape(14.dp)", "iOS 弹窗 14dp 圆角缺失")
+    # R125：iOS 弹窗改用 QfShapes26.dialog（28dp 连续圆角），不再用旧 14dp 圆角。
+    need(JAVA / "ui/theme/QfDesignSystem.kt", "QfShapes26.dialog", "iOS 弹窗连续 28dp 圆角缺失")
+    need(CONTROLS, "0xFF0088FF", "iOS 系统蓝 tint 缺失")
+
+    # R126：mochi-compose 0.7.0 弹簧档位 + 按压/开关/滑块/胶囊导航/设置分组列表。
+    for token, label in [
+        ("Page(0.42f, 1.00f)", "缺少 Page 弹簧档"),
+        ("Present(0.42f, 0.86f)", "缺少 Present 弹簧档"),
+        ("Pop(0.36f, 0.78f)", "缺少 Pop 弹簧档"),
+        ("Control(0.34f, 0.86f)", "缺少 Control 弹簧档"),
+        ("Settle(0.28f, 1.00f)", "缺少 Settle 弹簧档"),
+        ("QuickSettle(0.16f, 1.00f)", "缺少 QuickSettle 弹簧档"),
+        ("Bounce(0.34f, 0.55f)", "缺少 Bounce 弹簧档"),
+        ("PressDown(0.22f, 0.62f)", "缺少 PressDown 弹簧档"),
+        ("PressRelease(0.38f, 0.62f)", "缺少 PressRelease 弹簧档"),
+        ("fun stiffness(response: Float): Float", "弹簧刚度公式缺失"),
+        ("fun <T> qfMochiSpec(token: QfSpringToken)", "动效开关适配入口 qfMochiSpec 缺失"),
+    ]:
+        need(MOTION, token, label)
+    for token, label in [
+        ("draggable(", "QfSwitch 缺少水平拖动"),
+        ("rememberDraggableState", "QfSwitch 缺少拖动状态"),
+        ("rubberBandFraction(", "QfSwitch 缺少越界橡皮筋"),
+        ("onDragStopped", "QfSwitch 缺少松手结算"),
+        ("knobFraction.snapTo(dragDisplay)", "QfSwitch 松手未对齐当前位置"),
+        ("QfMochiMotion.spec(QfSpringToken.Control, motionScale)", "QfSwitch 未用 Control 弹簧"),
+        ("qfIosSliderTrackThickness", "QfSlider 拖动轨道加粗缺失"),
+        ("trackThickness.toPx()", "QfSlider 轨道厚度未参与绘制"),
+        ("qfIosSliderThumbElevation", "QfSlider 拖动抬升阴影缺失"),
+        ("qfMochiSpec(QfSpringToken.Bounce)", "QfSliderThumb 未用 Bounce 弹簧"),
+    ]:
+        need(CONTROLS, token, label)
+    for token in ("QfSpringToken.PressDown", "QfSpringToken.PressRelease"):
+        need(THEME_COMPONENTS, token, f"qfClickable 未用 {token}")
+        need(DESIGN, token, f"QfSurface 未用 {token}")
+    need(THEME_COMPONENTS, "fun Modifier.qfPressScale(", "Material 按钮按压缩放 qfPressScale 缺失")
+    need(BUTTONS, "qfPressScale(source", "QfButton 系列未接入按压缩放")
+    need(NAV, "Animatable((tabW * selectedIndex).value)", "胶囊导航指示块未改 Animatable")
+    need(NAV, "QfSpringToken.Pop", "胶囊导航未用 Pop 弹簧")
+    need(NAV, "indicatorOffset.velocity", "胶囊导航缺少速度拉伸")
+    need(MAIN_SCREEN, "QfSpringToken.Page", "根 Tab 转场未用 Page 弹簧")
+    need(MAIN_SCREEN, "tabSwitchSpec", "根 Tab 转场缺少共享弹簧规格")
+    # R130：设置页分组卡/行/开关改由组件库组件承担（MochiListCard 自带连续圆角分组卡、MochiListRow 自带按压反馈）
+    need(SETTINGS, "MochiMaterialTheme(useMochiControls = true)", "设置页缺少组件库主题桥")
+    need(SETTINGS, "MochiListCard(", "SettingsCard 未改用组件库分组卡")
+    need(SETTINGS, "MochiListRow(", "SettingsItem 未改用组件库列表行")
+    need(SETTINGS, "MochiSwitchControl(", "SettingsSwitch 未改用组件库开关")
+    need(SETTINGS, "QfShapes26.small", "设置行图标块缺少 26dp 连续圆角")
 
     if failures:
         print("未通过：")
         for item in failures:
             print(" -", item)
         sys.exit(1)
-    print("iOS 2.0 控件审计通过：QfSwitch / QfSlider / QfDatePickerDialog / 深色首页 / 控件画廊")
+    print("iOS 2.0 控件与 R126 动效审计通过：QfSwitch / QfSlider / QfDatePickerDialog / mochi 弹簧 / 胶囊导航 / 分组设置列表")
 
 
 if __name__ == "__main__":

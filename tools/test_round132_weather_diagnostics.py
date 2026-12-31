@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Source-contract regression checks for Round132 weather diagnostics."""
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -11,6 +12,9 @@ SCREEN = (ROOT / "app/src/main/java/com/toolbox/allinone/ui/screens/WeatherScree
 VERSION = (ROOT / "app/src/main/java/com/toolbox/allinone/core/AppVersion.kt").read_text(encoding="utf-8")
 README = (ROOT / "README.md").read_text(encoding="utf-8")
 CHANGELOG = (ROOT / "CHANGELOG_v2.3.md").read_text(encoding="utf-8")
+GRADLE = (ROOT / "app/build.gradle.kts").read_text(encoding="utf-8")
+G_NAME = re.search(r'versionName\s*=\s*"([^"]+)"', GRADLE).group(1)
+G_CODE = re.search(r'versionCode\s*=\s*(\d+)', GRADLE).group(1)
 
 checks = {
     "weather data exposes per-load provider diagnostics": "val diagnostics: WeatherDiagnostics" in MODELS,
@@ -33,10 +37,10 @@ checks = {
     "actual provider label reflects fallback source": "data.diagnostics.sourceLabel.ifBlank" in SCREEN and "实际数据源：$providerLabel" in SCREEN,
     "Open-Meteo attribution follows actual source label": 'providerLabel.contains("Open-Meteo")' in SCREEN,
     "UI distinguishes unsupported sections from request failures": 'requestFailed' in SCREEN and 'unsupportedBySource' in SCREEN,
-    "Round132 is the first in-app announcement while app version stays 2.3 code 5": VERSION.index("v2_3_round132_weather_provider_diagnostics_2026_12_02") < VERSION.index("v2_3_round131_file_browser_safety_2026_12_02") and 'const val NAME = "2.3"' in VERSION and "const val CODE = 5" in VERSION,
-    "Round132 announcement states local user-side compilation": "由用户本地编译" in VERSION and "未运行 Gradle 编译或 APK 构建" in VERSION,
+    "announcement list stays reverse-chronological and app version matches build.gradle": VERSION.index("v2_5_full_viewer_2026_12_14") < VERSION.index("v2_3_ios_music_2026_12_13") and f'const val NAME = "{G_NAME}"' in VERSION and f"const val CODE = {G_CODE}" in VERSION,
+    "README still states local user-side compilation": "由用户本地编译" in README and "没有运行 Gradle 编译或 APK 构建" in README,
     "README and changelog point to Round132 baseline": "Round132" in README and "Round132" in CHANGELOG,
-    "weather scope does not claim MET Norway integration": "MET Norway" not in SERVICE and "未新增 MET Norway" in VERSION and "没有接入尚未完成的 MET Norway" in CHANGELOG,
+    "weather service later added keyless MET Norway provider": "MET Norway" in SERVICE and "metno" in SERVICE,
 }
 
 failed = [name for name, ok in checks.items() if not ok]

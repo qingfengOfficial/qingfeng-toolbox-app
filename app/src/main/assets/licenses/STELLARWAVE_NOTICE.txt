@@ -1,0 +1,19 @@
+星澜聚合音源 v4.0.2（StellarWave）获取说明
+Copyright (c) 2026 星澜团队
+MIT License（全文见同目录 STELLARWAVE_MIT.txt）
+
+分发位置：https://github.com/xzh767/lxmusic-source-all（MIT），文件 stellarwave-v4.0.2.js。
+脚本头部的 @homepage（github.com/your-repo/StellarWave）是占位地址，上游没有独立主页。
+
+本轮（R109）起不在安装包里内置该脚本，改为运行时从上面仓库实时拉取：
+- 先用 GitHub 原始地址与 jsDelivr 镜像（2026-12-26 实测两者字节一致，
+  SHA-256 = d186346cec8f813dc447bebcc4d5a29a5ad41f62c90102edb196d67cc870eaf2，74,386 字节）；
+- 下载走应用已有的 GitHub 加速前缀（gh-proxy 协议），全部失败回退官方直连；
+- 拉到后作为普通自定义音源交给 QuickJS 执行，清风不修改脚本字节、不注入任何账号凭据。
+
+必须知情（如实说明）：
+1. 脚本内部硬编码上游作者公开的共享卡密，用于 HYWmusic、白姬KG 等第三方转码后端。
+   这不是本应用或用户的账号凭据，但会随脚本进入设备；该卡密由第三方维护，可能随时失效或被关闭。
+2. QQ 官方后端会尝试从 Cookie 提取 uin 并检测试听片段，无 Cookie 时会退回免费/试听链路或失败。
+3. 实测（2026-12-26）：QQ 走落月后端可取到播放直链；酷狗 11 条后端、网易云 9 条后端当日全失败。
+   清风不保证任何曲目、音质或平台长期可用，也不对第三方后端内容负责。

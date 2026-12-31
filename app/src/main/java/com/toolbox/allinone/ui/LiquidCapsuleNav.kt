@@ -1,7 +1,11 @@
 package com.toolbox.allinone.ui
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,6 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -21,23 +26,55 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.toolbox.allinone.core.androidUiProfile
+import com.toolbox.allinone.ui.theme.LocalGlassStrength
+import com.toolbox.allinone.ui.theme.LocalMotionEnabled
+import com.toolbox.allinone.ui.theme.LocalMotionScale
+import com.toolbox.allinone.ui.theme.LocalHapticEnabled
+import com.toolbox.allinone.ui.theme.LocalQfHazeState
 import com.toolbox.allinone.ui.theme.LocalThemeDark
 import com.toolbox.allinone.ui.theme.LocalThemeStyle
 import com.toolbox.allinone.ui.theme.QfVoyagePalette
+import com.toolbox.allinone.ui.theme.QfContinuousShape
+import com.toolbox.allinone.ui.theme.QfGlassGrade
+import com.toolbox.allinone.ui.theme.QfShapes26
+import com.toolbox.allinone.ui.theme.qfGlassBaseColor
+import com.toolbox.allinone.ui.theme.qfGlassHairlineColor
+import com.toolbox.allinone.ui.theme.LocalGlassScheme
+import com.toolbox.allinone.ui.theme.qfGlassSchemeSpec
+import com.toolbox.allinone.ui.theme.qfGlassSpec
 import com.toolbox.allinone.ui.theme.ThemeStyle
+import com.toolbox.allinone.ui.theme.QfMochiMotion
+import com.toolbox.allinone.ui.theme.QfSpringToken
+import kotlin.math.abs
+import com.kyant.backdrop.backdrops.LayerBackdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.highlight.Highlight
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.hazeEffect
+import androidx.compose.ui.platform.LocalDensity
 
 /**
  * 独立悬浮的液态玻璃胶囊导航：自身只占实际 tab 宽度，父级透明区域不会形成白色方框。
@@ -48,6 +85,8 @@ fun LiquidCapsuleNav(
     currentRoute: String?,
     onNavigate: (String) -> Unit,
     modifier: Modifier = Modifier,
+    /** R75 #27：backdrop 液态玻璃（真实模糊 + 镜面高光）；为空时回退 Haze。 */
+    backdrop: LayerBackdrop? = null,
 ) {
     if (tabs.isEmpty()) return
 
@@ -56,26 +95,48 @@ fun LiquidCapsuleNav(
     val isVoyage = style == ThemeStyle.VOYAGE
     val isIos = style == ThemeStyle.IOS
     val isGoogle = style == ThemeStyle.GOOGLE
+    // R125：iOS 26 的悬浮 Tab Bar 与液态玻璃共用中性玻璃浮层（不再用品牌色折射斑）。
+    val glassChrome = !isVoyage && !isGoogle
+    val motionEnabled = LocalMotionEnabled.current
+    val hapticEnabled = LocalHapticEnabled.current
+    val haptics = LocalHapticFeedback.current
+    val hazeState = LocalQfHazeState.current
+    val profile = androidUiProfile()
+    val blurAvailable = profile.hasBlurRenderEffect
+    val glassStrength = LocalGlassStrength.current.coerceIn(0.6f, 1.4f)
+    val navSpec = qfGlassSpec(QfGlassGrade.REGULAR)
+    val schemeSpec = qfGlassSchemeSpec(LocalGlassScheme.current, isDark)
+    val density = LocalDensity.current
+    val backdropBlurPx = with(density) { navSpec.blurRadius.toPx() }.coerceIn(6f, 140f)
+    val useBackdrop = glassChrome && backdrop != null && blurAvailable
     val tabW = 64.dp
     val barHeight = 58.dp
     val hPad = 6.dp
     val vPad = 5.dp
     val iconSize = 24.dp
     val fontSize = 11.sp
-    val shape = RoundedCornerShape(
+    // iOS 26 Tab Bar / 液态玻璃导航都是悬浮玻璃胶囊；Google 保持 28dp 圆角矩形。
+    val shape: Shape = if (isIos) QfShapes26.capsule else RoundedCornerShape(
         when {
             isGoogle -> 28.dp
-            isIos -> 22.dp
             else -> 25.dp
         }
     )
     val selectedIndex = tabs.indexOfFirst { it.route == currentRoute }.coerceAtLeast(0)
-    val animOffset by animateDpAsState(
-        targetValue = tabW * selectedIndex,
-        animationSpec = spring(dampingRatio = 0.82f, stiffness = 300f),
-        label = "coolGlassOffset"
-    )
+    val motionScale = LocalMotionScale.current
+    // R126：选中指示块改 Animatable + mochi Pop 弹簧（0.36 / 0.78），连续切换 Tab 时继承当前速度。
+    val indicatorOffset = remember { Animatable((tabW * selectedIndex).value) }
+    LaunchedEffect(selectedIndex, motionEnabled, motionScale) {
+        val target = (tabW * selectedIndex).value
+        if (motionEnabled) {
+            indicatorOffset.animateTo(target, QfMochiMotion.spec(QfSpringToken.Pop, motionScale))
+        } else {
+            indicatorOffset.snapTo(target)
+        }
+    }
 
+    val primary = MaterialTheme.colorScheme.primary
+    val glassFill = qfGlassBaseColor(isDark).copy(alpha = navSpec.surfaceAlpha.coerceIn(0.20f, 0.96f))
     Box(
         modifier = modifier
             .width(tabW * tabs.size + hPad * 2)
@@ -83,39 +144,86 @@ fun LiquidCapsuleNav(
             .shadow(
                 elevation = when {
                     isVoyage -> 4.dp
-                    isIos -> 0.dp
                     isGoogle -> 3.dp
+                    glassChrome -> navSpec.shadowElevation
                     isDark -> 12.dp
                     else -> 10.dp
                 },
                 shape = shape,
                 clip = false,
-                ambientColor = Color.Black.copy(alpha = if (isDark) 0.30f else 0.16f),
-                spotColor = Color.Black.copy(alpha = if (isDark) 0.34f else 0.18f),
+                // 浮层阴影是允许的层次；玻璃浮层的阴影用中性黑，不用强调色染色。
+                ambientColor = Color.Black.copy(alpha = if (isDark) 0.28f else 0.14f),
+                spotColor = Color.Black.copy(alpha = if (isDark) 0.32f else 0.16f),
             )
             .clip(shape)
-            .background(
-                when {
-                    isVoyage -> Brush.verticalGradient(
-                        listOf(
-                            QfVoyagePalette.raised(isDark),
-                            QfVoyagePalette.card(isDark),
-                        )
+            // R75 #27：backdrop 读取 NavHost 内容层做真实模糊 + 高光；不可用时回退 Haze。
+            .then(
+                if (useBackdrop) {
+                    Modifier.drawBackdrop(
+                        backdrop = backdrop!!,
+                        shape = { shape },
+                        effects = { blur(backdropBlurPx) },
+                        highlight = { Highlight.Default },
+                        onDrawSurface = {
+                            // 先铺当前玻璃子方案的中性染色层（清透/雾面/液态/深雾 遮盖度不同）。
+                            drawRect(color = glassFill)
+                            // 玻璃本体以当前主题主色染色（随主题色实时变化），再叠中性高光保留液态玻璃质感。
+                            drawRect(
+                                brush = Brush.verticalGradient(
+                                    listOf(
+                                        primary.copy(alpha = if (isDark) 0.30f else 0.20f),
+                                        primary.copy(alpha = if (isDark) 0.12f else 0.07f),
+                                        primary.copy(alpha = if (isDark) 0.20f else 0.12f),
+                                    )
+                                )
+                            )
+                            drawRect(
+                                brush = Brush.verticalGradient(
+                                    listOf(
+                                        Color.White.copy(alpha = if (isDark) 0.12f else 0.36f),
+                                        Color.Transparent,
+                                        Color.White.copy(alpha = if (isDark) 0.03f else 0.10f),
+                                    )
+                                )
+                            )
+                        },
                     )
-                    isIos -> Brush.verticalGradient(
-                        listOf(
-                            MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
-                            MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
-                        )
+                } else if (glassChrome && hazeState != null) {
+                    Modifier.hazeEffect(
+                        state = hazeState,
+                        style = HazeStyle(
+                            backgroundColor = Color.Transparent,
+                            tints = emptyList(),
+                            blurRadius = if (blurAvailable) navSpec.blurRadius else 0.dp,
+                            noiseFactor = schemeSpec.noiseFactor,
+                        ),
                     )
-                    isGoogle -> Brush.verticalGradient(
-                        listOf(
-                            MaterialTheme.colorScheme.surfaceContainer,
-                            MaterialTheme.colorScheme.surfaceContainer,
+                } else Modifier
+            )
+            .then(
+                if (useBackdrop) Modifier else Modifier.background(
+                    brush = when {
+                        isVoyage -> Brush.verticalGradient(
+                            listOf(
+                                QfVoyagePalette.raised(isDark),
+                                QfVoyagePalette.card(isDark),
+                            )
                         )
-                    )
-                    else -> glassBrush(isDark)
-                }
+                        isIos -> Brush.verticalGradient(
+                            listOf(
+                                qfGlassBaseColor(isDark).copy(alpha = navSpec.surfaceAlpha),
+                                qfGlassBaseColor(isDark).copy(alpha = navSpec.surfaceAlpha),
+                            )
+                        )
+                        isGoogle -> Brush.verticalGradient(
+                            listOf(
+                                MaterialTheme.colorScheme.surfaceContainer,
+                                MaterialTheme.colorScheme.surfaceContainer,
+                            )
+                        )
+                        else -> glassBrush(isDark, blurAvailable, glassStrength, primary)
+                    }
+                )
             )
             .then(
                 when {
@@ -125,8 +233,12 @@ fun LiquidCapsuleNav(
                         shape,
                     )
                     isIos -> Modifier.border(
-                        0.5.dp,
-                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.80f),
+                        0.75.dp,
+                        tintedGlass(
+                            qfGlassHairlineColor(QfGlassGrade.REGULAR, isDark),
+                            primary,
+                            if (isDark) 0.42f else 0.34f,
+                        ),
                         shape,
                     )
                     isGoogle -> Modifier.border(
@@ -134,14 +246,95 @@ fun LiquidCapsuleNav(
                         MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.40f),
                         shape,
                     )
-                    else -> Modifier
+                    // 玻璃边光：白色高光 + 主题主色折射，随当前主题色一起变化。
+                    else -> Modifier.border(
+                        width = 0.9.dp,
+                        brush = Brush.linearGradient(
+                            colors = listOf(
+                                Color.White.copy(alpha = if (isDark) 0.40f else 0.92f),
+                                primary.copy(alpha = if (isDark) 0.62f else 0.46f),
+                                Color.White.copy(alpha = if (isDark) 0.16f else 0.42f),
+                                primary.copy(alpha = if (isDark) 0.38f else 0.28f),
+                            )
+                        ),
+                        shape = shape,
+                    )
                 }
             )
     ) {
+        // 液态玻璃光学层：环境折光斑、跟随选中项的流动镜面高光、底部反射月牙与内沿细高光。
+        if (glassChrome) {
+            Canvas(Modifier.matchParentSize()) {
+                val w = size.width
+                val h = size.height
+                val strength = glassStrength.coerceIn(0.6f, 1.35f)
+                val topAlpha = (if (isDark) 0.20f else 0.55f) * strength
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(Color.White.copy(alpha = topAlpha.coerceIn(0f, 0.85f)), Color.Transparent),
+                        center = Offset(w * 0.15f, h * 0.02f),
+                        radius = w * 0.44f,
+                    ),
+                    radius = w * 0.44f,
+                    center = Offset(w * 0.15f, h * 0.02f),
+                )
+                // 镜面高光跟随当前选中的 Tab 平滑滑动，形成“液体被推着走”的折射感。
+                val lensCenter = Offset((indicatorOffset.value.dp + hPad + tabW / 2).toPx(), h * 0.14f)
+                val lensRadius = tabW.toPx() * 1.02f
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            primary.copy(alpha = if (isDark) 0.28f else 0.16f),
+                            primary.copy(alpha = if (isDark) 0.08f else 0.04f),
+                            Color.Transparent,
+                        ),
+                        center = lensCenter,
+                        radius = lensRadius,
+                    ),
+                    radius = lensRadius,
+                    center = lensCenter,
+                )
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = if (isDark) 0.17f else 0.48f),
+                            Color.White.copy(alpha = if (isDark) 0.05f else 0.10f),
+                            Color.Transparent,
+                        ),
+                        center = lensCenter,
+                        radius = lensRadius,
+                    ),
+                    radius = lensRadius,
+                    center = lensCenter,
+                )
+                drawOval(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = if (isDark) 0.08f else 0.22f),
+                            Color.Transparent,
+                        ),
+                        center = Offset(w * 0.5f, h * 0.98f),
+                        radius = h * 0.32f,
+                    ),
+                    topLeft = Offset(w * 0.18f, h * 0.80f),
+                    size = Size(w * 0.64f, h * 0.34f),
+                )
+            }
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .padding(1.25.dp)
+                    .border(
+                        0.6.dp,
+                        Color.White.copy(alpha = if (isDark) 0.18f else 0.55f),
+                        RoundedCornerShape(23.5.dp),
+                    )
+            )
+        }
         Box(
             modifier = Modifier
                 .offset(
-                    x = animOffset + hPad,
+                    x = hPad,
                     // Google/M3 的选中指示器只托住图标，不包住文字；其余主题保留整格胶囊。
                     y = if (isGoogle) 4.dp else 0.dp,
                 )
@@ -153,22 +346,106 @@ fun LiquidCapsuleNav(
                         Modifier.fillMaxHeight().padding(vertical = vPad)
                     }
                 )
+                // 位移与速度拉伸放到绘制层：快速滑动时沿运动轴拉长、垂直轴略收窄；静止时正好压在原位。
+                .graphicsLayer {
+                    translationX = indicatorOffset.value * this.density
+                    val stretch = (abs(indicatorOffset.velocity) / 900f).coerceIn(0f, 0.14f)
+                    scaleX = 1f + stretch
+                    scaleY = 1f - stretch * 0.12f
+                }
                 .clip(if (isGoogle) RoundedCornerShape(16.dp) else RoundedCornerShape(21.dp))
                 .background(
-                    when {
-                        isVoyage -> QfVoyagePalette.accent(isDark)
+                    brush = when {
+                        isVoyage -> SolidColor(QfVoyagePalette.accent(isDark))
                         // iOS tab bar 没有 Material 的选中色块：选中态由系统蓝图标 + 文字表达。
-                        isIos -> Color.Transparent
-                        isGoogle -> MaterialTheme.colorScheme.secondaryContainer
-                        isDark -> Color.White.copy(alpha = 0.13f)
-                        else -> Color.White.copy(alpha = 0.42f)
+                        isIos -> SolidColor(Color.Transparent)
+                        isGoogle -> SolidColor(MaterialTheme.colorScheme.secondaryContainer)
+                        // 选中指示块在 secondaryContainer 基础上混入当前主题主色，随主题色一起变化。
+                        isDark -> SolidColor(tintedGlass(MaterialTheme.colorScheme.secondaryContainer, primary, 0.22f))
+                        else -> SolidColor(tintedGlass(MaterialTheme.colorScheme.secondaryContainer, primary, 0.12f))
                     }
                 )
-        )
+                .then(
+                    if (!isVoyage && !isIos && !isGoogle) {
+                        Modifier.border(
+                            0.7.dp,
+                            Color.White.copy(alpha = if (isDark) 0.16f else 0.62f),
+                            RoundedCornerShape(21.dp)
+                        )
+                    } else Modifier
+                )
+        ) {
+            if (glassChrome) {
+                // 选中胶囊自身的镜面顶光与底部冷色反光，让“透镜”与外壳有材质区分。
+                Box(
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth(0.74f)
+                        .height(4.dp)
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(
+                                    Color.Transparent,
+                                    Color.White.copy(alpha = if (isDark) 0.30f else 0.90f),
+                                    Color.Transparent,
+                                )
+                            ),
+                            RoundedCornerShape(50),
+                        )
+                )
+                Box(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth(0.58f)
+                        .height(1.dp)
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(
+                                    Color.Transparent,
+                                    Color.White.copy(alpha = if (isDark) 0.18f else 0.55f),
+                                    Color.Transparent,
+                                )
+                            )
+                        )
+                )
+            }
+        }
 
-        Row(Modifier.fillMaxHeight()) {
+        // 玻璃外壳顶部的一条细高光：增强悬浮质感，不拦截任何输入。
+        if (!isVoyage && !isIos) {
+            Box(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 1.dp)
+                    .width((tabW * tabs.size + hPad * 2) - 40.dp)
+                    .height(1.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                Color.Transparent,
+                                Color.White.copy(alpha = if (isDark) 0.26f else 0.80f),
+                                Color.Transparent,
+                            )
+                        )
+                    )
+            )
+        }
+
+        // 与选中指示块使用同一水平内边距 hPad：既保证图标/指示器对齐，
+        // 也避免 Row 宽度小于胶囊外框导致左右边缘（尤其最后一格右侧）出现点不到的空白死区。
+        Row(Modifier.fillMaxHeight().padding(horizontal = hPad)) {
             tabs.forEach { tab ->
                 val selected = tab.route == currentRoute
+                val iconScale by animateFloatAsState(
+                    targetValue = if (selected) 1.10f else 1f,
+                    animationSpec = if (motionEnabled) QfMochiMotion.spec(QfSpringToken.Bounce, motionScale) else snap(),
+                    label = "capsuleNavIconScale"
+                )
+                val labelAlpha by animateFloatAsState(
+                    targetValue = if (selected) 1f else 0.84f,
+                    animationSpec = if (motionEnabled) androidx.compose.animation.core.tween(150) else snap(),
+                    label = "capsuleNavLabelAlpha"
+                )
                 val tint = when {
                     isVoyage && selected -> QfVoyagePalette.Cream
                     isVoyage -> QfVoyagePalette.muted(isDark)
@@ -186,12 +463,25 @@ fun LiquidCapsuleNav(
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
-                        ) { onNavigate(tab.route) }
+                        ) {
+                            if (!selected) {
+                                if (motionEnabled && hapticEnabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onNavigate(tab.route)
+                            }
+                        }
                         .semantics { this.selected = selected },
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    Icon(tab.icon, contentDescription = tab.title, tint = tint, modifier = Modifier.size(iconSize))
+                    Icon(
+                        tab.icon,
+                        contentDescription = tab.title,
+                        tint = tint,
+                        modifier = Modifier.size(iconSize).graphicsLayer {
+                            scaleX = iconScale
+                            scaleY = iconScale
+                        }
+                    )
                     Text(
                         text = tab.title,
                         // 选中指示器只包图标后，文字回到表面色，避免文字也泡在浅紫容器里。
@@ -199,6 +489,7 @@ fun LiquidCapsuleNav(
                         fontSize = fontSize,
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                         maxLines = 1,
+                        modifier = Modifier.graphicsLayer { alpha = labelAlpha },
                     )
                 }
             }
@@ -206,20 +497,37 @@ fun LiquidCapsuleNav(
     }
 }
 
-private fun glassBrush(isDark: Boolean): Brush = if (isDark) {
-    Brush.verticalGradient(
-        listOf(
-            Color(0xD82A2E38),
-            Color(0xD51B1F29),
-            Color(0xD20F1218),
+private fun glassBrush(isDark: Boolean, blurAvailable: Boolean, strength: Float, tint: Color): Brush {
+    // 有真实模糊时降低底色遮盖，让背后滚动内容透出来；无模糊设备提高不透明度保证图标识读。
+    // 在浅色白系 / 深色 #1C1C1E 系的中性玻璃底中混入当前主题主色，使胶囊颜色随主题色变化。
+    val base = if (blurAvailable) 0.52f else 0.90f
+    val adopted = (base + (strength - 1f) * 0.10f).coerceIn(0.46f, 0.94f)
+    val mix = if (blurAvailable) (if (isDark) 0.28f else 0.16f) else (if (isDark) 0.36f else 0.24f)
+    return if (isDark) {
+        Brush.verticalGradient(
+            listOf(
+                tintedGlass(Color(0xFF2C2C2E), tint, mix).copy(alpha = adopted),
+                tintedGlass(Color(0xFF1C1C1E), tint, mix * 0.85f).copy(alpha = (adopted - 0.03f).coerceAtLeast(0.42f)),
+                tintedGlass(Color(0xFF141416), tint, mix * 0.70f).copy(alpha = (adopted - 0.06f).coerceAtLeast(0.40f)),
+            )
         )
-    )
-} else {
-    Brush.verticalGradient(
-        listOf(
-            Color(0xD9F4F6FA),
-            Color(0xD3E9ECF2),
-            Color(0xCEE0E4EB),
+    } else {
+        Brush.verticalGradient(
+            listOf(
+                tintedGlass(Color(0xFFFFFFFF), tint, mix).copy(alpha = adopted),
+                tintedGlass(Color(0xFFF7F7F9), tint, mix * 0.90f).copy(alpha = (adopted - 0.03f).coerceAtLeast(0.42f)),
+                tintedGlass(Color(0xFFEEEEF2), tint, mix * 0.78f).copy(alpha = (adopted - 0.06f).coerceAtLeast(0.40f)),
+            )
         )
+    }
+}
+
+private fun tintedGlass(base: Color, tint: Color, fraction: Float): Color {
+    val f = fraction.coerceIn(0f, 1f)
+    return Color(
+        red = base.red + (tint.red - base.red) * f,
+        green = base.green + (tint.green - base.green) * f,
+        blue = base.blue + (tint.blue - base.blue) * f,
+        alpha = 1f,
     )
 }

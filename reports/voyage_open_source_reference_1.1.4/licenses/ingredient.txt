@@ -1,0 +1,40 @@
+成分分析（ingredient/）使用的开源数据
+
+- FoodGuard（https://github.com/qjngbac/FoodGuard）
+  食品添加剂风险评级、别名、过敏原与原料词库、超加工标记、人群与营养规则，整理进 assets/ingredient/food_*.tsv。
+  MIT License, Copyright (c) 2026 qjngbac
+
+- opencosmetics（https://github.com/AndyZhuang/opencosmetics）
+  《已使用化妆品原料目录》中文名与 INCI 名的对照，整理进 assets/ingredient/cosmetic.tsv，并在应用内定期从仓库更新。
+  MIT License, Copyright (c) 2026 open-cosmetics contributors
+
+- Open Food Facts 与 Open Beauty Facts（https://world.openfoodfacts.org、https://world.openbeautyfacts.org）
+  添加剂分类（E 编号、中文名、EFSA 再评估结论）与配料词条；商品资料在应用内实时查询。
+  数据库以 Open Database License（ODbL 1.0）发布，单项内容以 Database Contents License 发布。
+
+- 欧盟 CosIng（https://ec.europa.eu/growth/tools-databases/cosing/）
+  化妆品原料清单与附录 II–VI 的快照取自 Open Beauty Facts 仓库整理的公开数据；分析时逐项实时查询现行条目。
+  © European Union，按欧盟委员会的再利用政策（2011/833/EU）使用。
+
+- GB 2760-2024 添加剂清单取自食品安全国家标准审评中心「GB 2760 在线查询」（https://gb2760.cfsa.net.cn），
+  只收录名称、编号与功能；各类食品的最大使用量在应用内实时查询。
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

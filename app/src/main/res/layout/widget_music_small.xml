@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg_qf_surface"
-    android:padding="14dp">
+    android:padding="12dp">
 
     <TextView
         android:id="@+id/widget_accent_strip"
@@ -45,7 +45,7 @@
                 android:maxLines="1"
                 android:text="音乐控制"
                 android:textColor="@color/widget_text_primary"
-                android:textSize="10sp"
+                android:textSize="10dp"
                 android:textStyle="bold" />
             <TextView
                 android:id="@+id/widget_header_trailing"
@@ -54,7 +54,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textColor="@color/widget_text_accent"
-                android:textSize="8sp" />
+                android:textSize="8dp" />
         </LinearLayout>
 
         <LinearLayout
@@ -87,7 +87,7 @@
                     android:ellipsize="end"
                     android:maxLines="2"
                     android:textColor="@color/widget_text_primary"
-                    android:textSize="11sp"
+                    android:textSize="11dp"
                     android:textStyle="bold" />
                 <TextView
                     android:id="@+id/widget_secondary"
@@ -97,7 +97,7 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:textColor="@color/widget_text_secondary"
-                    android:textSize="8sp" />
+                    android:textSize="8dp" />
                 <ProgressBar
                     android:id="@+id/widget_music_progress"
                     style="@android:style/Widget.ProgressBar.Horizontal"
@@ -113,7 +113,7 @@
                     android:layout_height="wrap_content"
                     android:gravity="end"
                     android:textColor="@color/widget_text_secondary"
-                    android:textSize="7sp" />
+                    android:textSize="7dp" />
             </LinearLayout>
         </LinearLayout>
 
@@ -144,7 +144,7 @@
                 android:gravity="center"
                 android:text="‹"
                 android:textColor="@color/widget_text_accent"
-                android:textSize="16sp" />
+                android:textSize="16dp" />
             <TextView
                 android:id="@+id/widget_music_toggle"
                 android:layout_width="0dp"
@@ -155,7 +155,7 @@
                 android:gravity="center"
                 android:text="▶"
                 android:textColor="@color/widget_text_accent"
-                android:textSize="13sp" />
+                android:textSize="13dp" />
             <TextView
                 android:id="@+id/widget_music_next"
                 android:layout_width="0dp"
@@ -166,7 +166,7 @@
                 android:gravity="center"
                 android:text="›"
                 android:textColor="@color/widget_text_accent"
-                android:textSize="16sp" />
+                android:textSize="16dp" />
         </LinearLayout>
 
         <TextView

@@ -277,7 +277,7 @@ class CloudLanShareService : Service() {
                     ?: headers["x-share-token"]
                     ?: headers["authorization"]?.takeIf { it.startsWith("Bearer ", true) }?.substringAfter(' '))
                     .orEmpty().trim().ifBlank { cookieToken }
-                val publicAsset = path == "/manifest.json" || path == "/icon.svg" || path == "/favicon.ico"
+                val publicAsset = path == "/manifest.json" || path == "/icon.svg" || path == "/favicon.ico" || path == "/sw.js"
                 if (!publicAsset && !constantTimeEquals(token, supplied)) {
                     // 和云枢页面同一套纸本配色，避免扫码失败时看到一页突兀的黑底提示。
                     val body = "<!doctype html><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
@@ -300,15 +300,58 @@ class CloudLanShareService : Service() {
                     return
                 }
                 val segments = uri.pathSegments
-                if (segments.size == 3 && segments[0] == "files" && (segments[2] == "content" || segments[2] == "preview")) {
+                if (segments.size == 3 && segments[0] == "files" && segments[2] == "content") {
                     // pathSegments 已经做过一次百分号解码，id 是 Base64URL，不再二次 decode。
+                    val fileUri = registry[segments[1]]
+                    if (fileUri == null || !isDocumentFile(fileUri)) {
+                        respond(output, 404, "Not Found", "application/json", jsonError("文件不存在或已过期"))
+                        return
+                    }
+                    val download = uri.getQueryParameter("download") == "1" || uri.getQueryParameter("download") == "true"
+                    streamDocument(output, fileUri, headers["range"], !download, method == "HEAD", withDigest = false)
+                    return
+                }
+                if (segments.size == 3 && segments[0] == "files" && segments[2] == "preview") {
+                    // 新版页面（E11/E22/E61）把 /preview 当 JSON 元数据接口，再由 contentUrl 加载媒体；
+                    // 文本类直接返回开头 64 KB，其余类型返回 other 让页面显示「下载原文件」。
                     val id = segments[1]
                     val fileUri = registry[id]
                     if (fileUri == null || !isDocumentFile(fileUri)) {
                         respond(output, 404, "Not Found", "application/json", jsonError("文件不存在或已过期"))
                         return
                     }
-                    streamDocument(output, fileUri, headers["range"], true, method == "HEAD", withDigest = false)
+                    val payload = yunshuPreviewJson(id, fileUri).toByteArray(Charsets.UTF_8)
+                    respond(output, 200, "OK", "application/json; charset=utf-8", if (method == "HEAD") byteArrayOf() else payload, mapOf("Cache-Control" to "no-store"))
+                    return
+                }
+                if (segments.size == 3 && segments[0] == "files" && segments[2] == "zip") {
+                    // 页面里的压缩包 / 文件夹打包读取；只读分享不做压缩包，返回 JSON 让页面 toast 可读原因。
+                    respond(
+                        output, 501, "Not Implemented", "application/json; charset=utf-8",
+                        jsonError("只读分享暂不支持打包下载，请逐个文件下载"),
+                        mapOf("Cache-Control" to "no-store"),
+                    )
+                    return
+                }
+                if (segments.size == 3 && segments[0] == "files" && segments[2] == "versions") {
+                    // 新版 E16/E62 在每次打开详情时都会拉历史版本；只读分享没有版本历史，
+                    // 返回合法空结构（而不是 404），否则 E62 的 MutationObserver 会反复重试。
+                    val id = segments[1]
+                    val fileUri = registry[id]
+                    if (fileUri == null || !isDocumentFile(fileUri)) {
+                        respond(output, 404, "Not Found", "application/json", jsonError("文件不存在或已过期"))
+                        return
+                    }
+                    val (name, size, mime) = queryMeta(fileUri)
+                    val payload = JSONObject()
+                        .put("enabled", false)
+                        .put("versions", JSONArray())
+                        .put("totalBytes", 0)
+                        .put("current", JSONObject().put("id", id).put("name", name).put("size", size).put("mime", mime))
+                        .put("policy", JSONObject().put("maxCount", 0).put("maxDays", 0))
+                        .put("globalMax", 0)
+                        .toString().toByteArray(Charsets.UTF_8)
+                    respond(output, 200, "OK", "application/json; charset=utf-8", if (method == "HEAD") byteArrayOf() else payload, mapOf("Cache-Control" to "no-store"))
                     return
                 }
                 if (segments.size == 3 && segments[0] == "files" && segments[2] == "download") {
@@ -338,6 +381,57 @@ class CloudLanShareService : Service() {
                 if (path == "/health") {
                     val payload = JSONObject().put("ok", true).put("version", 1).put("readOnly", true)
                         .toString().toByteArray(Charsets.UTF_8)
+                    respond(output, 200, "OK", "application/json; charset=utf-8", payload, mapOf("Cache-Control" to "no-store"))
+                    return
+                }
+                if (path == "/search") {
+                    // E10/E45 的云端内容搜索：只读分享按文件/文件夹名称匹配，返回页面期望的分页结构。
+                    val query = uri.getQueryParameter("q").orEmpty().trim().lowercase(Locale.ROOT)
+                    val limit = (uri.getQueryParameter("limit")?.toIntOrNull() ?: 100).coerceIn(1, 200)
+                    val offset = (uri.getQueryParameter("offset")?.toIntOrNull() ?: 0).coerceAtLeast(0)
+                    val all = runCatching { JSONArray(buildYunshuFilesJson()) }.getOrDefault(JSONArray())
+                    val matched = JSONArray()
+                    if (query.isNotEmpty()) {
+                        for (index in 0 until all.length()) {
+                            val row = all.optJSONObject(index) ?: continue
+                            if (row.optString("name").lowercase(Locale.ROOT).contains(query)) matched.put(row)
+                        }
+                    }
+                    val page = JSONArray()
+                    val from = min(offset, matched.length())
+                    val to = min(matched.length(), from + limit)
+                    for (index in from until to) page.put(matched.optJSONObject(index) ?: continue)
+                    val payload = JSONObject()
+                        .put("results", page)
+                        .put("total", matched.length())
+                        .put("offset", offset)
+                        .put("limit", limit)
+                        .put("hasMore", to < matched.length())
+                        .toString().toByteArray(Charsets.UTF_8)
+                    respond(output, 200, "OK", "application/json; charset=utf-8", payload, mapOf("Cache-Control" to "no-store"))
+                    return
+                }
+                if (path == "/sw.js") {
+                    // 新版页面启动时会注册 /sw.js；共享页不缓存离线副本，只返回一个最小空 Worker，
+                    // 避免控制台 404 与 E69 离线状态条误判。
+                    val script = "self.addEventListener('install',function(){self.skipWaiting()});" +
+                        "self.addEventListener('activate',function(e){e.waitUntil(self.clients.claim())});"
+                    respond(output, 200, "OK", "application/javascript; charset=utf-8", script.toByteArray(Charsets.UTF_8), mapOf("Cache-Control" to "no-store"))
+                    return
+                }
+                if (path == "/tags") {
+                    val payload = JSONObject().put("tags", JSONArray()).toString().toByteArray(Charsets.UTF_8)
+                    respond(output, 200, "OK", "application/json; charset=utf-8", payload, mapOf("Cache-Control" to "no-store"))
+                    return
+                }
+                if (path == "/shares" || path == "/auth/announcements" || path == "/trash" || path == "/approvals") {
+                    // 新版模块进入页面就会静默拉取这些账户级数据；只读分享没有对应概念，统一返回空结构。
+                    val payload = when (path) {
+                        "/shares" -> JSONArray().toString()
+                        "/auth/announcements" -> JSONObject().put("announcements", JSONArray()).toString()
+                        "/trash" -> JSONObject().put("summary", JSONObject().put("total", 0)).put("items", JSONArray()).put("total", 0).toString()
+                        else -> JSONObject().put("summary", JSONObject().put("todo", 0).put("total", 0)).put("items", JSONArray()).put("total", 0).toString()
+                    }.toByteArray(Charsets.UTF_8)
                     respond(output, 200, "OK", "application/json; charset=utf-8", payload, mapOf("Cache-Control" to "no-store"))
                     return
                 }
@@ -553,7 +647,7 @@ class CloudLanShareService : Service() {
                     .put("mime", row.optString("mime"))
                     .put("hasContent", !isDir)
                     .put("trashed", false)
-                    .put("shared", false)
+                    .put("shared", JSONArray())
                 // 0 会被前端 new Date(0) 显示成 1970，没有时间就别写这个字段。
                 val modified = row.optLong("modified", 0L)
                 if (modified > 0L) item.put("modified", modified)
@@ -566,6 +660,51 @@ class CloudLanShareService : Service() {
         // 若用构建前的规模，下一次请求签名必然不同，缓存永远不会命中。
         yunshuFilesCache = Triple(registry.size * 31 + rootKey.hashCode(), now, payload)
         return payload
+    }
+
+    /** 新版云枢的 /files/<id>/preview 返回 JSON；媒体给 contentUrl，文本直接带开头 64 KB。 */
+    private fun yunshuPreviewJson(id: String, uri: Uri): String {
+        val (name, size, mime) = queryMeta(uri)
+        val ext = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
+        val base = JSONObject().put("name", name).put("mime", mime).put("size", size)
+        val mediaExt = setOf(
+            "png", "jpg", "jpeg", "gif", "webp", "bmp", "svg", "avif",
+            "mp4", "webm", "mov", "mkv", "m4v",
+            "mp3", "wav", "ogg", "oga", "m4a", "flac", "aac", "pdf",
+        )
+        if (mime.startsWith("image/") || mime.startsWith("video/") || mime.startsWith("audio/") ||
+            mime == "application/pdf" || ext in mediaExt) {
+            return base.put("previewKind", "media").put("contentUrl", "/files/$id/content").toString()
+        }
+        val textExt = setOf(
+            "txt", "md", "markdown", "json", "xml", "csv", "tsv", "yaml", "yml", "log", "ini", "conf", "cfg",
+            "js", "mjs", "cjs", "ts", "jsx", "tsx", "vue", "kt", "kts", "java", "py", "c", "cc", "cpp", "h", "hpp",
+            "cs", "go", "rs", "php", "html", "htm", "css", "scss", "sass", "less", "sh", "bash", "zsh", "bat", "cmd",
+            "ps1", "sql", "properties", "gradle", "toml", "srt", "vtt", "lrc", "env", "gitignore", "editorconfig",
+        )
+        val isText = mime.startsWith("text/") || ext in textExt || mime in setOf(
+            "application/json", "application/xml", "application/javascript", "application/x-javascript",
+            "application/x-yaml", "application/yaml", "application/x-sh", "application/sql", "application/toml",
+        )
+        if (isText) {
+            val cap = 64 * 1024
+            val buffer = ByteArray(cap)
+            var total = 0
+            var truncated = false
+            runCatching {
+                contentResolver.openInputStream(uri)?.use { input ->
+                    while (total < cap) {
+                        val read = input.read(buffer, total, cap - total)
+                        if (read < 0) break
+                        total += read
+                    }
+                    if (total >= cap && input.read() >= 0) truncated = true
+                }
+            }
+            val text = if (total > 0) String(buffer, 0, total, Charsets.UTF_8) else ""
+            return base.put("previewKind", "text").put("text", text).put("truncated", truncated).toString()
+        }
+        return base.put("previewKind", "other").toString()
     }
 
     private fun streamDocument(

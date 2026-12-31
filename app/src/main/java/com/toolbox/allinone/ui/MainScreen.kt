@@ -4,6 +4,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -20,6 +21,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -34,12 +38,21 @@ import com.toolbox.allinone.media.MediaPlayerRoute
 import com.toolbox.allinone.media.MediaPlayerScreen
 import com.toolbox.allinone.media.MusicHomeScreen
 import com.toolbox.allinone.media.MusicLibraryScreen
+import com.toolbox.allinone.media.RadioScreen
 import com.toolbox.allinone.media.musicColorScheme
 import com.toolbox.allinone.core.androidUiProfile
+import com.toolbox.allinone.core.storage.safeString
 import com.toolbox.allinone.ui.animation.*
 import com.toolbox.allinone.ui.screens.*
 import com.toolbox.allinone.ui.theme.*
+import androidx.compose.ui.graphics.graphicsLayer
+import dev.chrisbanes.haze.hazeSource
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 
+
+import kotlin.math.abs
+import com.toolbox.allinone.ui.theme.QfLinearProgressIndicator as LinearProgressIndicator
 
 private fun isFullScreenFeatureRoute(route: String): Boolean {
     val exactRoutes = setOf(
@@ -63,6 +76,7 @@ private fun isFullScreenFeatureRoute(route: String): Boolean {
         QfRoutes.PAN_RESOLVER,
         QfRoutes.FILE_BROWSER,
         QfRoutes.FILE_CLEANER,
+        QfRoutes.APK_ANALYZER,
         QfRoutes.FILE_INSIGHTS,
         QfRoutes.CONVERSION_TASKS,
         QfRoutes.BATCH_TASKS,
@@ -123,15 +137,17 @@ fun MainScreen(
     }
     LaunchedEffect(initialFileRequest?.token) {
         if (initialFileRequest != null) {
-            navController.navigate(Screen.FileTools.route) { launchSingleTop = true }
+            navController.navigateTyped(QfTypedRoute.FileTools) { launchSingleTop = true }
         }
     }
     LaunchedEffect(initialRoute) {
-        val route = initialRoute?.takeIf { it.isNotBlank() && it != Screen.Home.route } ?: return@LaunchedEffect
+        val route = initialRoute?.takeIf { it.isNotBlank() && it != QfTypedRoute.Home.route } ?: return@LaunchedEffect
         runCatching {
-            navController.navigate(route) {
-                launchSingleTop = true
-                restoreState = true
+            val typed = QfTypedRoute.fromLegacy(route)
+            if (typed != null) {
+                navController.navigateTyped(typed) { launchSingleTop = true; restoreState = true }
+            } else {
+                navController.navigate(route) { launchSingleTop = true; restoreState = true }
             }
         }.onFailure {
             com.toolbox.allinone.core.AppLogger.w(context, "Navigation", "ignored invalid initial route=$route", it)
@@ -153,11 +169,14 @@ fun MainScreen(
     val featureExitScale = 1f - (1f - motion.enterScale) * 0.22f
     val enterDuration = (motion.navEnterMs * motionScale).toInt().coerceAtLeast(80)
     val exitDuration = (motion.navExitMs * motionScale).toInt().coerceAtLeast(80)
-    val navStyle = when (prefs.getString(ThemeKeys.NAV_STYLE, "glass_capsule")) {
+    val navStyle = when (prefs.safeString(ThemeKeys.NAV_STYLE, "glass_capsule")) {
         "glass", "glass_capsule" -> NavigationStyle.GLASS
         "capsule" -> NavigationStyle.CAPSULE
         else -> NavigationStyle.NATIVE
     }
+    val qfHazeState = LocalQfHazeState.current
+    // R75 #27：backdrop 液态玻璃内容层（NavHost 登记后，底部胶囊用真实 blur + 高光绘制）
+    val qfGlassBackdrop = rememberLayerBackdrop()
 
     // Bottom chrome belongs to shell-level destinations only. Full-screen modules and
     // detail tools stay immersive even if a user accidentally adds their route to a custom
@@ -168,25 +187,62 @@ fun MainScreen(
             bottomTabs.any { it.route == currentRoute }
     }
 
-    // 根 Tab 之间是平级切换，用淡入+轻微缩放；只有进出工具页才用横向滑动，避免“换 Tab 像压栈”。
+    // R126：根 Tab 是平级切换，改用 mochi Page 弹簧（0.42 / 1.00）淡入+轻微缩放，
+    // 换目标时继承当前进度；只有进出工具页才用横向滑动，避免“换 Tab 像压栈”。
+    val tabSwitchSpec = if (motionEnabled) {
+        QfMochiMotion.spec<Float>(QfSpringToken.Page, motionScale)
+    } else {
+        androidx.compose.animation.core.snap<Float>()
+    }
     val isRootTab: (String) -> Boolean = { route -> bottomTabs.any { it.route == route } }
+    val haptics = LocalHapticFeedback.current
+    val hapticEnabled = LocalHapticEnabled.current
+    // 根 Tab 左右顺序：+1 表示向右相邻 Tab（页面从右侧滑入），-1 表示向左相邻 Tab。
+    fun rootTabDirection(fromRoute: String?, toRoute: String?): Int {
+        val fromIndex = bottomTabs.indexOfFirst { it.route == fromRoute }
+        val toIndex = bottomTabs.indexOfFirst { it.route == toRoute }
+        return if (fromIndex >= 0 && toIndex >= 0 && fromIndex != toIndex) {
+            if (toIndex > fromIndex) 1 else -1
+        } else 0
+    }
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
         NavHost(
             navController = navController,
-            startDestination = Screen.Home.route,
+            startDestination = QfTypedRoute.Home.route,
             modifier = Modifier
                 .fillMaxSize()
-                .imePadding(),
+                .imePadding()
+                // 仅在使用玻璃胶囊导航时把页面内容登记为 Haze 源，胶囊内部才能实时模糊/折射背后滚动内容。
+                .then(
+                    if (showBottomChrome && navStyle == NavigationStyle.GLASS) {
+                        Modifier.then(
+                            if (qfHazeState != null) Modifier.hazeSource(
+                                state = qfHazeState,
+                                zIndex = 1f,
+                                key = "qf_navhost",
+                            ) else Modifier
+                        ).layerBackdrop(qfGlassBackdrop)
+                    } else Modifier
+                ),
             enterTransition = {
                 val featureTransition = isFullScreenFeatureRoute(initialState.destination.route.orEmpty()) ||
                     isFullScreenFeatureRoute(targetState.destination.route.orEmpty())
                 val duration = if (featureTransition) (enterDuration * 0.88f).toInt().coerceIn(90, 620) else enterDuration
                 val tabSwitch = !featureTransition && isRootTab(initialState.destination.route.orEmpty()) && isRootTab(targetState.destination.route.orEmpty())
                 if (!motionEnabled) androidx.compose.animation.EnterTransition.None
-                else if (tabSwitch) fadeIn(animationSpec = tween(duration, easing = LinearOutSlowInEasing)) +
-                    scaleIn(initialScale = tabEnterScale, animationSpec = tween(duration, easing = motion.enterEasing()))
+                else if (tabSwitch) {
+                    val direction = rootTabDirection(initialState.destination.route, targetState.destination.route)
+                    val tabDuration = (duration * 0.92f).toInt().coerceIn(140, 460)
+                    val scaleSpec = tween<Float>(tabDuration, easing = motion.enterEasing())
+                    val fadeSpec = tween<Float>((tabDuration * 0.82f).toInt().coerceAtLeast(80))
+                    if (direction == 0) fadeIn(fadeSpec) + scaleIn(initialScale = tabEnterScale, animationSpec = tabSwitchSpec)
+                    else slideInHorizontally(
+                        initialOffsetX = { width -> if (direction > 0) width else -width },
+                        animationSpec = tween(tabDuration, easing = motion.enterEasing())
+                    ) + fadeIn(fadeSpec) + scaleIn(initialScale = 0.992f, animationSpec = scaleSpec)
+                }
                 else fadeIn(animationSpec = tween((duration * 0.86f).toInt().coerceAtLeast(80), easing = LinearOutSlowInEasing)) +
                     slideInHorizontally(
                         // Full-screen tools should feel like entering a workspace, not shifting a card.
@@ -201,8 +257,16 @@ fun MainScreen(
                 val duration = if (featureTransition) (exitDuration * 0.88f).toInt().coerceIn(80, 460) else exitDuration
                 val tabSwitch = !featureTransition && isRootTab(initialState.destination.route.orEmpty()) && isRootTab(targetState.destination.route.orEmpty())
                 if (!motionEnabled) androidx.compose.animation.ExitTransition.None
-                else if (tabSwitch) fadeOut(animationSpec = tween(duration, easing = FastOutLinearInEasing)) +
-                    scaleOut(targetScale = tabExitScale, animationSpec = tween(duration, easing = LinearOutSlowInEasing))
+                else if (tabSwitch) {
+                    val direction = rootTabDirection(initialState.destination.route, targetState.destination.route)
+                    val tabDuration = (duration * 0.92f).toInt().coerceIn(140, 460)
+                    val fadeSpec = tween<Float>((tabDuration * 0.82f).toInt().coerceAtLeast(80))
+                    if (direction == 0) fadeOut(fadeSpec) + scaleOut(targetScale = tabExitScale, animationSpec = tabSwitchSpec)
+                    else slideOutHorizontally(
+                        targetOffsetX = { width -> if (direction > 0) -width else width },
+                        animationSpec = tween(tabDuration, easing = FastOutLinearInEasing)
+                    ) + fadeOut(fadeSpec)
+                }
                 else fadeOut(animationSpec = tween(duration, easing = FastOutLinearInEasing)) +
                     slideOutHorizontally(
                         targetOffsetX = { width -> if (featureTransition) -width / (navSlideDivisor * 3) else -width / (navSlideDivisor + 6) },
@@ -216,8 +280,17 @@ fun MainScreen(
                 val duration = if (featureTransition) (enterDuration * 0.88f).toInt().coerceIn(90, 620) else enterDuration
                 val tabSwitch = !featureTransition && isRootTab(initialState.destination.route.orEmpty()) && isRootTab(targetState.destination.route.orEmpty())
                 if (!motionEnabled) androidx.compose.animation.EnterTransition.None
-                else if (tabSwitch) fadeIn(animationSpec = tween(duration, easing = LinearOutSlowInEasing)) +
-                    scaleIn(initialScale = tabEnterScale, animationSpec = tween(duration, easing = motion.enterEasing()))
+                else if (tabSwitch) {
+                    val direction = rootTabDirection(initialState.destination.route, targetState.destination.route)
+                    val tabDuration = (duration * 0.92f).toInt().coerceIn(140, 460)
+                    val scaleSpec = tween<Float>(tabDuration, easing = motion.enterEasing())
+                    val fadeSpec = tween<Float>((tabDuration * 0.82f).toInt().coerceAtLeast(80))
+                    if (direction == 0) fadeIn(fadeSpec) + scaleIn(initialScale = tabEnterScale, animationSpec = tabSwitchSpec)
+                    else slideInHorizontally(
+                        initialOffsetX = { width -> if (direction > 0) width else -width },
+                        animationSpec = tween(tabDuration, easing = motion.enterEasing())
+                    ) + fadeIn(fadeSpec) + scaleIn(initialScale = 0.992f, animationSpec = scaleSpec)
+                }
                 else fadeIn(animationSpec = tween((duration * 0.9f).toInt().coerceAtLeast(80), easing = LinearOutSlowInEasing)) +
                     slideInHorizontally(
                         initialOffsetX = { width -> if (featureTransition) -width / (navSlideDivisor * 2) else -width / navSlideDivisor },
@@ -231,8 +304,16 @@ fun MainScreen(
                 val duration = if (featureTransition) (exitDuration * 0.88f).toInt().coerceIn(80, 460) else exitDuration
                 val tabSwitch = !featureTransition && isRootTab(initialState.destination.route.orEmpty()) && isRootTab(targetState.destination.route.orEmpty())
                 if (!motionEnabled) androidx.compose.animation.ExitTransition.None
-                else if (tabSwitch) fadeOut(animationSpec = tween(duration, easing = FastOutLinearInEasing)) +
-                    scaleOut(targetScale = tabExitScale, animationSpec = tween(duration, easing = LinearOutSlowInEasing))
+                else if (tabSwitch) {
+                    val direction = rootTabDirection(initialState.destination.route, targetState.destination.route)
+                    val tabDuration = (duration * 0.92f).toInt().coerceIn(140, 460)
+                    val fadeSpec = tween<Float>((tabDuration * 0.82f).toInt().coerceAtLeast(80))
+                    if (direction == 0) fadeOut(fadeSpec) + scaleOut(targetScale = tabExitScale, animationSpec = tabSwitchSpec)
+                    else slideOutHorizontally(
+                        targetOffsetX = { width -> if (direction > 0) -width else width },
+                        animationSpec = tween(tabDuration, easing = FastOutLinearInEasing)
+                    ) + fadeOut(fadeSpec)
+                }
                 else fadeOut(animationSpec = tween(duration, easing = FastOutLinearInEasing)) +
                     slideOutHorizontally(
                         targetOffsetX = { width -> if (featureTransition) width / (navSlideDivisor * 3) else width / (navSlideDivisor + 6) },
@@ -241,32 +322,54 @@ fun MainScreen(
                     scaleOut(targetScale = featureExitScale, animationSpec = tween(duration, easing = LinearOutSlowInEasing))
             }
         ) {
-            composable(Screen.Home.route) { HomeScreen(navController) }
-            composable(Screen.Weather.route) { WeatherScreenV3() }
-            composable(Screen.Clock.route) { ClockScreen() }
-            composable(Screen.Calendar.route) { CalendarScreen() }
-            composable(Screen.Compass.route) { CompassScreen() }
-            composable(Screen.Tools.route) { ToolsScreen(navController) }
-            composable("widget_center") { com.toolbox.allinone.widget.WidgetCenterScreen(navController) }
-            composable(Screen.Favorites.route) { FavoritesScreen(navController) }
-            composable(Screen.Workbench.route) { WorkbenchScreen(navController) }
-            composable(Screen.GlobalSearch.route) { entry ->
+            composable(QfTypedRoute.Home.route) { HomeScreen(navController) }
+            composable(QfTypedRoute.Weather.route) { WeatherScreenV3() }
+            composable(QfTypedRoute.Clock.route) { ClockScreen() }
+            composable(QfTypedRoute.Calendar.route) { CalendarScreen() }
+            composable(QfTypedRoute.Compass.route) { CompassScreen() }
+            composable(QfTypedRoute.Tools.route) { ToolsScreen(navController) }
+            composable(QfTypedRoute.WidgetCenter.route) { com.toolbox.allinone.widget.WidgetCenterScreen(navController) }
+            composable(QfTypedRoute.Favorites.route) { FavoritesScreen(navController) }
+            composable(QfTypedRoute.Workbench.route) { WorkbenchScreen(navController) }
+            composable(QfTypedRoute.GlobalSearch.route) { entry ->
                 val initialQuery = remember(entry) {
                     navController.previousBackStackEntry?.savedStateHandle?.remove<String>("global_search_initial_query").orEmpty()
                 }
                 GlobalSearchScreen(navController, initialQuery = initialQuery)
             }
-            composable(Screen.BackupRestore.route) { BackupRestoreScreen(onBack = { navController.popBackStack() }) }
-            composable(Screen.Statistics.route) { StatisticsScreen(navController) }
-            composable(Screen.Records.route) { RecordsScreen(navController) }
-            composable(QfRoutes.LIFE_TOOLS) { LifeToolsScreen(navController) }
-            composable(QfRoutes.LIFE_WISH_CAPSULE) { WishCapsuleScreen(navController) }
-            composable(QfRoutes.LIFE_DECISION) { DecisionWeightScreen(navController) }
-            composable(QfRoutes.LIFE_KNOWLEDGE_BASE) { KnowledgeBaseScreen(navController) }
-            composable(QfRoutes.LIFE_WEEKLY_REVIEW) { WeeklyReviewScreen(navController) }
-            composable(QfRoutes.LIFE_GROWTH_TREE) { GrowthTreeScreen(navController) }
-            composable(QfRoutes.LIFE_TIMELINE) { LifeTimelineScreen(navController) }
-            composable("life_tool/{toolId}") { entry ->
+            composable(QfTypedRoute.BackupRestore.route) { BackupRestoreScreen(onBack = { navController.popBackStack() }) }
+            composable(QfTypedRoute.Statistics.route) { StatisticsScreen(navController) }
+            composable(QfTypedRoute.Records.route) { RecordsScreen(navController) }
+            composable(QfTypedRoute.LifeTools.route) { LifeToolsScreen(navController) }
+            composable(QfTypedRoute.LifeWishCapsule.route) { WishCapsuleScreen(navController) }
+            composable(QfTypedRoute.LifeDecision.route) { DecisionWeightScreen(navController) }
+            composable(QfTypedRoute.LifeKnowledgeBase.route) { KnowledgeBaseScreen(navController) }
+            composable(QfTypedRoute.LifeWeeklyReview.route) { WeeklyReviewScreen(navController) }
+            composable(QfTypedRoute.LifeGrowthTree.route) { GrowthTreeScreen(navController) }
+            composable(QfTypedRoute.LifeTimeline.route) { LifeTimelineScreen(navController) }
+            composable(QfTypedRoute.LifeVoyagePeriod.route) { com.toolbox.allinone.life.LifeVoyageScreen("period", onBack = { navController.popBackStack() }) }
+            composable(QfTypedRoute.LifeVoyageBmi.route) { com.toolbox.allinone.life.LifeVoyageScreen("bmi", onBack = { navController.popBackStack() }) }
+            composable(QfTypedRoute.LifeVoyageWoodfish.route) { com.toolbox.allinone.life.LifeVoyageScreen("woodfish", onBack = { navController.popBackStack() }) }
+            composable(QfTypedRoute.LifeVoyageLifegrid.route) { com.toolbox.allinone.life.LifeVoyageScreen("lifegrid", onBack = { navController.popBackStack() }) }
+            composable(QfTypedRoute.LifeVoyageAlmanac.route) { com.toolbox.allinone.life.LifeVoyageScreen("almanac", onBack = { navController.popBackStack() }) }
+            composable(QfTypedRoute.LifeVoyagePerpetual.route) { com.toolbox.allinone.life.LifeVoyageScreen("perpetual", onBack = { navController.popBackStack() }) }
+            composable(QfTypedRoute.LifeVoyageKinship.route) { com.toolbox.allinone.life.LifeVoyageScreen("kinship", onBack = { navController.popBackStack() }) }
+            composable(QfTypedRoute.LifeVoyageDanmaku.route) { com.toolbox.allinone.life.LifeVoyageScreen("danmaku", onBack = { navController.popBackStack() }) }
+            composable(QfTypedRoute.LifeVoyageScoreboard.route) { com.toolbox.allinone.life.LifeVoyageScreen("scoreboard", onBack = { navController.popBackStack() }) }
+            composable(QfTypedRoute.LifeVoyageSubscription.route) { com.toolbox.allinone.life.LifeVoyageScreen("subscription", onBack = { navController.popBackStack() }) }
+            composable(QfTypedRoute.LifeVoyageStopwatch.route) { com.toolbox.allinone.life.LifeVoyageScreen("stopwatch", onBack = { navController.popBackStack() }) }
+            composable(QfTypedRoute.LifeVoyageRecipe.route) { com.toolbox.allinone.life.LifeVoyageScreen("recipe", onBack = { navController.popBackStack() }) }
+            composable(QfTypedRoute.LifeVoyageExtras.route) { com.toolbox.allinone.life.LifeVoyageScreen("extras", onBack = { navController.popBackStack() }) }
+            composable(QfTypedRoute.LifeVoyageDailyBrief.route) { com.toolbox.allinone.life.LifeVoyageScreen("daily_brief", onBack = { navController.popBackStack() }) }
+            composable(QfTypedRoute.LifeVoyageTodayInHistory.route) { com.toolbox.allinone.life.LifeVoyageScreen("today_in_history", onBack = { navController.popBackStack() }) }
+            composable(QfTypedRoute.LifeVoyageHotboard.route) { com.toolbox.allinone.life.LifeVoyageScreen("hotboard", onBack = { navController.popBackStack() }) }
+            composable(QfTypedRoute.LifeVoyageGoldPrice.route) { com.toolbox.allinone.life.LifeVoyageScreen("gold_price", onBack = { navController.popBackStack() }) }
+            composable(QfTypedRoute.LifeVoyageOilPrice.route) { com.toolbox.allinone.life.LifeVoyageScreen("oil_price", onBack = { navController.popBackStack() }) }
+            composable(QfTypedRoute.LifeVoyageRailway.route) { com.toolbox.allinone.life.LifeVoyageScreen("railway", onBack = { navController.popBackStack() }) }
+            composable(QfTypedRoute.LifeSkillZiwei.route) { com.toolbox.allinone.life.LifeSkillScreen("ziwei", onBack = { navController.popBackStack() }) }
+            composable(QfTypedRoute.LifeSkillNajia.route) { com.toolbox.allinone.life.LifeSkillScreen("najia", onBack = { navController.popBackStack() }) }
+            composable(QfTypedRoute.LifeSkillIngredient.route) { com.toolbox.allinone.life.LifeSkillScreen("ingredient", onBack = { navController.popBackStack() }) }
+            composable(QfTypedRoute.LifeTool.PATTERN) { entry ->
                 val toolId = entry.arguments?.getString("toolId")
                 if (!toolId.isNullOrBlank()) {
                     com.toolbox.allinone.lifetools.LifeToolWorkspaceScreen(navController, toolId)
@@ -274,10 +377,10 @@ fun MainScreen(
                     navController.popBackStack()
                 }
             }
-            composable(Screen.Infrared.route) { InfraredRemoteScreen(navController) }
-            composable(QfRoutes.TOOL_INDEX) { ToolIndexScreen(navController) }
+            composable(QfTypedRoute.Infrared.route) { InfraredRemoteScreen(navController) }
+            composable(QfTypedRoute.ToolIndex.route) { ToolIndexScreen(navController) }
             composable(
-                route = QfRoutes.TOOL_HUB,
+                route = QfTypedRoute.ToolHub.PATTERN,
                 arguments = listOf(androidx.navigation.navArgument("hubId") {
                     type = androidx.navigation.NavType.StringType
                     nullable = true
@@ -286,62 +389,63 @@ fun MainScreen(
             ) { entry ->
                 ToolHubScreen(navController, entry.arguments?.getString("hubId"))
             }
-            composable(QfRoutes.TOOL_MANAGER) { ToolManagerScreen(navController) }
-            composable(QfRoutes.TOOL_TODO) { TodoScreen(navController) }
-            composable(QfRoutes.TOOL_COUNTDOWN) { CountdownScreen(navController) }
-            composable(QfRoutes.TOOL_POMODORO) { PomodoroScreen(navController) }
-            composable(QfRoutes.TOOL_NOISE) { WhiteNoiseScreen(navController) }
-            composable(QfRoutes.TOOL_GARBAGE_SORT) { GarbageSortScreen(navController) }
-            composable(QfRoutes.TOOL_BAZI) { BaziScreen(navController) }
-            composable(QfRoutes.QUICK_TOOLS) { QuickToolPickerScreen(navController) }
-            composable(QfRoutes.TOOL_INFRARED) { InfraredRemoteScreen(navController) }
-            composable(Screen.Settings.route) { SettingsScreen(
-                onOpenThemeStudio = { navController.navigate(Screen.ThemeStudio.route) },
-                onOpenLogs = { navController.navigate("system_logs") },
-                onOpenLogConsole = { navController.navigate(QfRoutes.LOG_CONSOLE) },
-                onOpenNotifications = { navController.navigate(Screen.Notifications.route) },
-                onOpenPermissions = { navController.navigate(Screen.Permissions.route) },
-                onOpenSecretVault = { navController.navigate(Screen.SecretVault.route) },
-                onOpenAutomation = { navController.navigate(Screen.Automation.route) },
-                onOpenDesignPreview = { navController.navigate(QfRoutes.DESIGN_PREVIEW) },
-                onOpenBackupRestore = { navController.navigate(Screen.BackupRestore.route) },
-                onOpenOpenSource = { navController.navigate(QfRoutes.OPEN_SOURCE) },
-                onOpenDiagnostics = { navController.navigate(QfRoutes.DIAGNOSTICS) },
-                onOpenApiDebugger = { navController.navigate(QfRoutes.API_DEBUGGER) },
-                onOpenNetworkDiagnostics = { navController.navigate(QfRoutes.NETWORK_DIAG) },
-                onOpenDeviceInfo = { navController.navigate(QfRoutes.TOOL_DEVICE) },
-                onOpenDataCenter = { navController.navigate(QfRoutes.DATA_CENTER) },
-                onOpenInfrared = { navController.navigate(QfRoutes.TOOL_INFRARED) },
+            composable(QfTypedRoute.ToolManager.route) { ToolManagerScreen(navController) }
+            composable(QfTypedRoute.ToolTodo.route) { TodoScreen(navController) }
+            composable(QfTypedRoute.ToolCountdown.route) { CountdownScreen(navController) }
+            composable(QfTypedRoute.ToolPomodoro.route) { PomodoroScreen(navController) }
+            composable(QfTypedRoute.ToolNoise.route) { WhiteNoiseScreen(navController) }
+            composable(QfTypedRoute.ToolRadio.route) { RadioScreen(navController) }
+            composable(QfTypedRoute.ToolGarbageSort.route) { GarbageSortScreen(navController) }
+            composable(QfTypedRoute.ToolBazi.route) { BaziScreen(navController) }
+            composable(QfTypedRoute.QuickTools.route) { QuickToolPickerScreen(navController) }
+            composable(QfTypedRoute.ToolInfrared.route) { InfraredRemoteScreen(navController) }
+            composable(QfTypedRoute.Settings.route) { SettingsScreen(
+                onOpenThemeStudio = { navController.navigateTyped(QfTypedRoute.ThemeStudio) },
+                onOpenLogs = { navController.navigateTyped(QfTypedRoute.SystemLogs) },
+                onOpenLogConsole = { navController.navigateTyped(QfTypedRoute.LogConsole) },
+                onOpenNotifications = { navController.navigateTyped(QfTypedRoute.Notifications) },
+                onOpenPermissions = { navController.navigateTyped(QfTypedRoute.Permissions) },
+                onOpenSecretVault = { navController.navigateTyped(QfTypedRoute.SecretVault) },
+                onOpenAutomation = { navController.navigateTyped(QfTypedRoute.Automation) },
+                onOpenDesignPreview = { navController.navigateTyped(QfTypedRoute.DesignPreview) },
+                onOpenMochiGallery = { navController.navigateTyped(QfTypedRoute.MochiGallery) },
+                onOpenBackupRestore = { navController.navigateTyped(QfTypedRoute.BackupRestore) },
+                onOpenOpenSource = { navController.navigateTyped(QfTypedRoute.OpenSource) },
+                onOpenDiagnostics = { navController.navigateTyped(QfTypedRoute.Diagnostics) },
+                onOpenNetworkDiagnostics = { navController.navigateTyped(QfTypedRoute.NetworkDiag) },
+                onOpenDeviceInfo = { navController.navigateTyped(QfTypedRoute.ToolDevice) },
+                onOpenDataCenter = { navController.navigateTyped(QfTypedRoute.DataCenter) },
+                onOpenInfrared = { navController.navigateTyped(QfTypedRoute.ToolInfrared) },
             ) }
-            composable(QfRoutes.DESIGN_PREVIEW) { DesignSystemPreviewScreen(onBack = { navController.popBackStack() }) }
-            composable(QfRoutes.OPEN_SOURCE) { OpenSourceScreen(onBack = { navController.popBackStack() }) }
-            composable(Screen.ThemeStudio.route) { ThemeStudioScreen(onBack = { navController.popBackStack() }) }
-            composable(Screen.Notifications.route) { NotificationCenterScreen(navController) }
-            composable(Screen.Permissions.route) { PermissionCenterScreen(navController) }
-            composable(Screen.SecretVault.route) { SecretVaultScreen(navController) }
-            composable(QfRoutes.SYSTEM_LOGS) { ErrorLogScreen(onBack = { navController.popBackStack() }) }
-            composable(QfRoutes.LOG_CONSOLE) { LogConsoleScreen(onBack = { navController.popBackStack() }) }
-            composable(Screen.Automation.route) { com.toolbox.allinone.automation.AutomationScreen(navController) }
-            composable("tool_calc") { CalculatorScreen(navController) }
-            composable(QfRoutes.TOOL_CONVERTER) { ConverterScreen(navController) }
-            composable(QfRoutes.TOOL_CURRENCY) { CurrencyScreen(navController) }
-            composable(QfRoutes.TOOL_RANDOM) { RandomScreen(navController) }
-            composable(QfRoutes.TOOL_TEXT) { TextToolsScreen(navController) }
-            composable("file_tools") { com.toolbox.allinone.filetools.FileToolsScreen(navController, initialUri = initialFileRequest?.uri, initialUriToken = initialFileRequest?.token) }
-            composable(QfRoutes.PDF_TOOLBOX) { com.toolbox.allinone.filetools.PdfToolboxScreen(navController) }
-            composable(QfRoutes.IMAGE_TOOLBOX) { com.toolbox.allinone.filetools.ImageToolboxScreen(navController) }
-            composable(QfRoutes.PHONE_LAB) { PhoneLabScreen(navController) }
-            composable(QfRoutes.DOC_SCAN) { com.toolbox.allinone.filetools.DocScanScreen(navController) }
-            composable(QfRoutes.EXCEL_PDF) { com.toolbox.allinone.filetools.ExcelPdfScreen(navController) }
-            composable(QfRoutes.BATCH_TASKS) { com.toolbox.allinone.filetools.BatchTaskScreen(navController) }
-            composable(QfRoutes.TASK_CENTER) { TaskCenterScreen(navController) }
-            composable(QfRoutes.RECENT_OPERATIONS) { RecentOperationsScreen(navController) }
-            composable(QfRoutes.DATA_CENTER) { DataCenterScreen(navController) }
-            composable(QfRoutes.DIAGNOSTICS) { DiagnosticScreen(navController) }
-            composable(QfRoutes.FILE_SHARE) { com.toolbox.allinone.filetools.LocalTransferCenterScreen(navController) }
-            composable(QfRoutes.CLOUD_LAN_SHARE) { com.toolbox.allinone.filetools.LocalTransferCenterScreen(navController) }
-            composable(QfRoutes.PAN_RESOLVER) { com.toolbox.allinone.filetools.panresolver.PanResolverScreen(navController) }
-            composable(QfRoutes.FILE_BROWSER) { com.toolbox.allinone.filetools.FileBrowserScreen(navController) }
+            composable(QfTypedRoute.DesignPreview.route) { DesignSystemPreviewScreen(onBack = { navController.popBackStack() }) }
+            composable(QfTypedRoute.MochiGallery.route) { MochiGalleryScreen(onBack = { navController.popBackStack() }) }
+            composable(QfTypedRoute.OpenSource.route) { OpenSourceScreen(onBack = { navController.popBackStack() }) }
+            composable(QfTypedRoute.ThemeStudio.route) { ThemeStudioScreen(onBack = { navController.popBackStack() }) }
+            composable(QfTypedRoute.Notifications.route) { NotificationCenterScreen(navController) }
+            composable(QfTypedRoute.Permissions.route) { PermissionCenterScreen(navController) }
+            composable(QfTypedRoute.SecretVault.route) { SecretVaultScreen(navController) }
+            composable(QfTypedRoute.SystemLogs.route) { ErrorLogScreen(onBack = { navController.popBackStack() }) }
+            composable(QfTypedRoute.LogConsole.route) { LogConsoleScreen(onBack = { navController.popBackStack() }) }
+            composable(QfTypedRoute.Automation.route) { com.toolbox.allinone.automation.AutomationScreen(navController) }
+            composable(QfTypedRoute.Calculator.route) { CalculatorScreen(navController) }
+            composable(QfTypedRoute.ToolConverter.route) { ConverterScreen(navController) }
+            composable(QfTypedRoute.ToolCurrency.route) { CurrencyScreen(navController) }
+            composable(QfTypedRoute.ToolRandom.route) { RandomScreen(navController) }
+            composable(QfTypedRoute.ToolText.route) { TextToolsScreen(navController) }
+            composable(QfTypedRoute.FileTools.route) { com.toolbox.allinone.filetools.FileToolsScreen(navController, initialUri = initialFileRequest?.uri, initialUriToken = initialFileRequest?.token) }
+            composable(QfTypedRoute.PdfToolbox.route) { com.toolbox.allinone.filetools.PdfToolboxScreen(navController) }
+            composable(QfTypedRoute.ImageToolbox.route) { com.toolbox.allinone.filetools.ImageToolboxScreen(navController) }
+            composable(QfTypedRoute.DocScan.route) { com.toolbox.allinone.filetools.DocScanScreen(navController) }
+            composable(QfTypedRoute.ExcelPdf.route) { com.toolbox.allinone.filetools.ExcelPdfScreen(navController) }
+            composable(QfTypedRoute.BatchTasks.route) { com.toolbox.allinone.filetools.BatchTaskScreen(navController) }
+            composable(QfTypedRoute.TaskCenter.route) { TaskCenterScreen(navController) }
+            composable(QfTypedRoute.RecentOperations.route) { RecentOperationsScreen(navController) }
+            composable(QfTypedRoute.DataCenter.route) { DataCenterScreen(navController) }
+            composable(QfTypedRoute.Diagnostics.route) { DiagnosticScreen(navController) }
+            composable(QfTypedRoute.FileShare.route) { com.toolbox.allinone.filetools.LocalTransferCenterScreen(navController) }
+            composable(QfTypedRoute.CloudLanShare.route) { com.toolbox.allinone.filetools.LocalTransferCenterScreen(navController) }
+            composable(QfTypedRoute.PanResolver.route) { com.toolbox.allinone.filetools.panresolver.PanResolverScreen(navController) }
+            composable(QfTypedRoute.FileBrowser.route) { com.toolbox.allinone.filetools.FileBrowserScreen(navController) }
             composable(com.toolbox.allinone.filetools.FileReaderRoute.pattern) { entry ->
                 val payload = entry.arguments?.getString("payload")
                 val uri = payload?.let { com.toolbox.allinone.filetools.FileReaderRoute.decode(it) }
@@ -360,6 +464,15 @@ fun MainScreen(
                     navController.popBackStack()
                 }
             }
+            composable(com.toolbox.allinone.filetools.ApkAnalyzerRoute.pattern) { entry ->
+                val payload = entry.arguments?.getString("payload")
+                val uri = payload?.let { com.toolbox.allinone.filetools.ApkAnalyzerRoute.decode(it) }
+                if (uri != null) {
+                    com.toolbox.allinone.filetools.ApkAnalyzerScreen(navController, initialUri = uri)
+                } else {
+                    navController.popBackStack()
+                }
+            }
             composable(com.toolbox.allinone.imageviewer.ImageViewerRoute.pattern) { entry ->
                 val payload = entry.arguments?.getString("payload")
                 val uri = payload?.let { com.toolbox.allinone.imageviewer.ImageViewerRoute.decode(it) }
@@ -369,20 +482,45 @@ fun MainScreen(
                     navController.popBackStack()
                 }
             }
-            composable(QfRoutes.READER_HUB) { com.toolbox.allinone.reader.ReaderHubScreen(navController) }
-            composable(QfRoutes.VIDEO_CENTER) { com.toolbox.allinone.media.VideoCenterScreen(navController) }
-            composable(QfRoutes.ONLINE_CINEMA) {
+            composable(QfTypedRoute.ReaderHub.route) { com.toolbox.allinone.reader.ReaderHubScreen(navController) }
+            composable(QfTypedRoute.VideoCenter.route) { com.toolbox.allinone.media.VideoCenterScreen(navController) }
+            composable(QfTypedRoute.OnlineCinema.route) {
                 com.toolbox.allinone.media.onlinecinema.OnlineCinemaScreen(navController)
             }
-            composable(QfRoutes.VIDEO_TOOLKIT) {
+            composable(QfTypedRoute.VideoToolkit.route) {
                 com.toolbox.allinone.media.videotools.VideoToolkitScreen(navController)
             }
+            composable(QfTypedRoute.AudioToolkit.route) {
+                com.toolbox.allinone.media.audio.AudioToolkitScreen(navController)
+            }
+            composable(QfTypedRoute.ToolExifClean.route) {
+                com.toolbox.allinone.security.ExifCleanScreen(onBack = { navController.popBackStack() })
+            }
+            composable(QfTypedRoute.ToolCollageMaker.route) {
+                com.toolbox.allinone.media.CollageMakerScreen(onBack = { navController.popBackStack() })
+            }
+            composable(QfTypedRoute.ToolDictionary.route) {
+                com.toolbox.allinone.texttools.DictionaryScreen(onBack = { navController.popBackStack() })
+            }
+            composable(QfTypedRoute.ToolHanziStrokes.route) {
+                com.toolbox.allinone.texttools.HanziStrokeScreen(onBack = { navController.popBackStack() })
+            }
+            composable(QfTypedRoute.ToolOfficeLegacy.route) {
+                com.toolbox.allinone.filetools.OfficeLegacyScreen(onBack = { navController.popBackStack() })
+            }
+            composable(QfTypedRoute.ToolCalendarPager.route) {
+                com.toolbox.allinone.ui.screens.KizitonwoseCalendarScreen(onBack = { navController.popBackStack() })
+            }
             composable(
-                route = "${QfRoutes.ONLINE_CINEMA_PLAY}?token={token}&title={title}&live={live}",
+                route = "${QfRoutes.ONLINE_CINEMA_PLAY}?token={token}&title={title}&live={live}&series={series}&film={film}&kind={kind}&resume={resume}",
                 arguments = listOf(
                     androidx.navigation.navArgument("token") { defaultValue = "" },
                     androidx.navigation.navArgument("title") { defaultValue = "" },
                     androidx.navigation.navArgument("live") { defaultValue = "false" },
+                    androidx.navigation.navArgument("series") { defaultValue = "" },
+                    androidx.navigation.navArgument("film") { defaultValue = "" },
+                    androidx.navigation.navArgument("kind") { defaultValue = "" },
+                    androidx.navigation.navArgument("resume") { defaultValue = "0" },
                 ),
             ) { entry ->
                 com.toolbox.allinone.media.onlinecinema.OnlineCinemaPlayerScreen(
@@ -390,6 +528,10 @@ fun MainScreen(
                     encodedUrl = entry.arguments?.getString("token").orEmpty(),
                     encodedTitle = entry.arguments?.getString("title").orEmpty(),
                     live = entry.arguments?.getString("live")?.toBoolean() == true,
+                    encodedSeries = entry.arguments?.getString("series").orEmpty(),
+                    encodedFilm = entry.arguments?.getString("film").orEmpty(),
+                    watchKind = entry.arguments?.getString("kind").orEmpty(),
+                    resumeMs = entry.arguments?.getString("resume")?.toLongOrNull() ?: 0L,
                 )
             }
             composable(
@@ -407,7 +549,7 @@ fun MainScreen(
                     startIndex = entry.arguments?.getString("index")?.toIntOrNull() ?: 0,
                 )
             }
-            composable(QfRoutes.MUSIC_LIBRARY) { MusicHomeScreen(navController, appContainer) }
+            composable(QfTypedRoute.MusicLibrary.route) { MusicHomeScreen(navController, appContainer) }
             // 音乐搜索页（独立全屏：搜索历史 + 实时联想 + 结果列表），包音乐配色
             composable(
                 route = "music_search?kw={kw}",
@@ -422,17 +564,22 @@ fun MainScreen(
                 }
             }
             // 音乐二级页面统一包音乐配色，避免跳转后主题割裂。
-            composable(QfRoutes.MUSIC_RANKINGS) {
+            composable(QfTypedRoute.MusicRecognize.route) {
+                MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
+                    com.toolbox.allinone.media.MusicRecognizeScreen(navController)
+                }
+            }
+            composable(QfTypedRoute.MusicRankings.route) {
                 MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
                     com.toolbox.allinone.media.MusicRankingsScreen(navController, appContainer)
                 }
             }
-            composable(QfRoutes.MUSIC_RECOMMENDATIONS) {
+            composable(QfTypedRoute.MusicRecommendations.route) {
                 MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
                     com.toolbox.allinone.media.MusicPlaylistRecommendationsScreen(navController)
                 }
             }
-            composable("music_album/{catalogId}") { entry ->
+            composable(QfTypedRoute.MusicAlbum.PATTERN) { entry ->
                 val catalogId = entry.arguments?.getString("catalogId")?.toLongOrNull()
                 if (catalogId != null) {
                     MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
@@ -444,7 +591,7 @@ fun MainScreen(
                     }
                 } else navController.popBackStack()
             }
-            composable("music_artist/{catalogId}") { entry ->
+            composable(QfTypedRoute.MusicArtist.PATTERN) { entry ->
                 val catalogId = entry.arguments?.getString("catalogId")?.toLongOrNull()
                 if (catalogId != null) {
                     MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
@@ -456,7 +603,7 @@ fun MainScreen(
                     }
                 } else navController.popBackStack()
             }
-            composable("online_playlist/{playlistId}") { entry ->
+            composable(QfTypedRoute.OnlinePlaylist.PATTERN) { entry ->
                 val playlistId = entry.arguments?.getString("playlistId")?.toLongOrNull()
                 if (playlistId != null) {
                     MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
@@ -466,24 +613,39 @@ fun MainScreen(
                     navController.popBackStack()
                 }
             }
-            composable(QfRoutes.LOCAL_PLAYLISTS) {
+            composable(QfTypedRoute.LocalPlaylists.route) {
                 MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
                     com.toolbox.allinone.media.PlaylistListScreen(navController)
                 }
             }
             // MUSIC_CLOUD 独立路由已删除：收藏页作为 CLOUD Tab 内嵌于 MusicHomeScreen（B 方案收口），
             // 不再保留双渲染入口，避免同一页面两条路径两种外壳
-            composable(QfRoutes.MUSIC_HISTORY) {
+            composable(QfTypedRoute.MusicHistory.route) {
                 MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
                     com.toolbox.allinone.media.MusicHistoryScreen(navController, appContainer)
                 }
             }
-            composable(QfRoutes.MUSIC_DOWNLOADS) {
+            composable(QfTypedRoute.MusicDaily.route) {
+                MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
+                    com.toolbox.allinone.media.MusicDailyScreen(navController, appContainer)
+                }
+            }
+            composable(QfTypedRoute.MusicReport.route) {
+                MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
+                    com.toolbox.allinone.media.MusicReportScreen(navController, appContainer)
+                }
+            }
+            composable(QfTypedRoute.MusicProfile.route) {
+                MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
+                    com.toolbox.allinone.media.MusicProfileScreen(navController, appContainer)
+                }
+            }
+            composable(QfTypedRoute.MusicDownloads.route) {
                 MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
                     com.toolbox.allinone.media.MusicDownloadScreen(navController)
                 }
             }
-            composable(QfRoutes.PLAYLIST_DETAIL) { entry ->
+            composable(QfTypedRoute.PlaylistDetail.PATTERN) { entry ->
                 val playlistId = entry.arguments?.getString("playlistId")
                 if (!playlistId.isNullOrBlank()) {
                     MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
@@ -515,28 +677,24 @@ fun MainScreen(
                     navController.popBackStack()
                 }
             }
-            composable(QfRoutes.FILE_CLEANER) { com.toolbox.allinone.filetools.FileCleanerScreen(navController) }
-            composable(QfRoutes.FILE_INSIGHTS) { com.toolbox.allinone.filetools.FileInsightsScreen(navController) }
-            composable(QfRoutes.CONVERSION_TASKS) { com.toolbox.allinone.filetools.ConversionTaskScreen(navController) }
-            composable(QfRoutes.TOOL_COLOR) { ColorScreen(navController) }
-            composable(QfRoutes.TOOL_PASSWORD) { PasswordScreen(navController) }
-            composable("tool_memo") { MemoScreen(navController) }
-            composable(QfRoutes.TOOL_QRCODE) { QRCodeScreen(navController) }
-            composable(QfRoutes.TOOL_LEVEL) { LevelScreen(navController) }
-            composable(QfRoutes.TOOL_TIMER) { TimerScreen(navController) }
-            composable(QfRoutes.TOOL_FLASH) { FlashScreen(navController) }
-            composable(QfRoutes.TOOL_DATE) { DateScreen(navController) }
-            composable(QfRoutes.TOOL_MAGNIFIER) { MagnifierScreen(navController) }
-            composable(QfRoutes.TOOL_ICONS) { IconsScreen(navController) }
-            composable(QfRoutes.TOOL_DEVICE) { DeviceScreen(navController) }
-            composable(QfRoutes.APP_SEARCH) { AppSearchScreen(navController) }
-            composable(QfRoutes.TOOL_SPEED) { SpeedScreen(navController) }
-            composable(QfRoutes.NETWORK_DIAG) { NetworkDiagnosticsScreen(navController) }
-            composable(QfRoutes.API_DEBUGGER) { com.toolbox.allinone.devtools.ApiDebuggerScreen(navController) }
-            composable(QfRoutes.TOTP) { com.toolbox.allinone.security.TotpScreen(navController) }
-            composable(QfRoutes.TOOL_CRYPTO) { com.toolbox.allinone.security.CryptoHashScreen(navController) }
-            composable(QfRoutes.READER_SOURCE_CENTER) { com.toolbox.allinone.reader.ReaderSourceCenterScreen(navController) }
-            composable(QfRoutes.TOOL_HEALTH) { HealthScreen(navController) }
+            composable(QfTypedRoute.FileCleaner.route) { com.toolbox.allinone.filetools.FileCleanerScreen(navController) }
+            composable(QfTypedRoute.ApkAnalyzer.route) { com.toolbox.allinone.filetools.ApkAnalyzerScreen(navController) }
+            composable(QfTypedRoute.FileInsights.route) { com.toolbox.allinone.filetools.FileInsightsScreen(navController) }
+            composable(QfTypedRoute.ConversionTasks.route) { com.toolbox.allinone.filetools.ConversionTaskScreen(navController) }
+            composable(QfTypedRoute.ToolPassword.route) { PasswordScreen(navController) }
+            composable(QfTypedRoute.Memo.route) { MemoScreen(navController) }
+            composable(QfTypedRoute.ToolQrcode.route) { QRCodeScreen(navController) }
+            composable(QfTypedRoute.ToolLevel.route) { LevelScreen(navController) }
+            composable(QfTypedRoute.ToolTimer.route) { TimerScreen(navController) }
+            composable(QfTypedRoute.ToolFlash.route) { FlashScreen(navController) }
+            composable(QfTypedRoute.ToolDate.route) { DateScreen(navController) }
+            composable(QfTypedRoute.ToolMagnifier.route) { MagnifierScreen(navController) }
+            composable(QfTypedRoute.ToolDevice.route) { DeviceScreen(navController) }
+            composable(QfTypedRoute.AppSearch.route) { AppSearchScreen(navController) }
+            composable(QfTypedRoute.ToolSpeed.route) { SpeedScreen(navController) }
+            composable(QfTypedRoute.NetworkDiag.route) { NetworkDiagnosticsScreen(navController) }
+            composable(QfTypedRoute.ReaderSourceCenter.route) { com.toolbox.allinone.reader.ReaderSourceCenterScreen(navController) }
+            composable(QfTypedRoute.ToolHealth.route) { HealthScreen(navController) }
         }
 
         // 主题签名层：只画不拦截输入；暖纸墨晕 / 玻璃扫光，iOS 与原生不额外叠加
@@ -547,47 +705,71 @@ fun MainScreen(
             // 全局任务条（有任务时悬浮在导航上方）
             GlobalTaskStrip(
                 appContainer = appContainer,
-                onOpen = { navController.navigate(QfRoutes.BATCH_TASKS) },
+                onOpen = { navController.navigateTyped(QfTypedRoute.BatchTasks) },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .offset(y = (-68).dp),
             )
 
-            // 底部导航（悬浮胶囊，居中）
-            when (navStyle) {
-                NavigationStyle.CAPSULE -> Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .navigationBarsPadding()
-                        .padding(bottom = 10.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CapsuleNavigationBar(
+            // 底部导航（悬浮胶囊，居中）。左右滑动只在这个导航栏区域生效：
+            // 手指在导航栏上左右滑，越过阈值即顺滑切到相邻根 Tab；点击与拖动互不冲突。
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .pointerInput(currentRoute, bottomTabs) {
+                        val threshold = 40.dp.toPx()
+                        var totalDrag = 0f
+                        var switched = false
+                        detectHorizontalDragGestures(
+                            onDragStart = {
+                                totalDrag = 0f
+                                switched = false
+                            },
+                            onDragCancel = {
+                                totalDrag = 0f
+                                switched = false
+                            },
+                            onDragEnd = {
+                                totalDrag = 0f
+                                switched = false
+                            },
+                            onHorizontalDrag = { _, dragAmount ->
+                                if (!switched) {
+                                    totalDrag += dragAmount
+                                    if (abs(totalDrag) >= threshold) {
+                                        switched = true
+                                        val currentIndex = bottomTabs.indexOfFirst { it.route == currentRoute }
+                                        val step = if (totalDrag < 0f) 1 else -1
+                                        val target = if (currentIndex >= 0) bottomTabs.getOrNull(currentIndex + step) else null
+                                        if (target != null) {
+                                            if (hapticEnabled) {
+                                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            }
+                                            navigateToRootTab(navController, target.route)
+                                        }
+                                    }
+                                }
+                            },
+                        )
+                    }
+                    .navigationBarsPadding()
+                    .padding(bottom = if (navStyle == NavigationStyle.NATIVE) 0.dp else 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                when (navStyle) {
+                    NavigationStyle.CAPSULE -> CapsuleNavigationBar(
                         currentDestination = currentDestination,
                         tabs = bottomTabs,
                         onNavigate = { route -> navigateToRootTab(navController, route) }
                     )
-                }
-                NavigationStyle.GLASS -> Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .navigationBarsPadding()
-                        .padding(bottom = 10.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    LiquidCapsuleNav(
+                    NavigationStyle.GLASS -> LiquidCapsuleNav(
                         tabs = bottomTabs,
                         currentRoute = currentRoute,
-                        onNavigate = { route -> navigateToRootTab(navController, route) }
+                        onNavigate = { route -> navigateToRootTab(navController, route) },
+                        backdrop = qfGlassBackdrop,
                     )
-                }
-                NavigationStyle.NATIVE -> Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .navigationBarsPadding(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    NativeNavigationBar(currentDestination, navController, bottomTabs)
+                    NavigationStyle.NATIVE -> NativeNavigationBar(currentDestination, navController, bottomTabs)
                 }
             }
         }
@@ -608,28 +790,34 @@ private fun GlobalTaskStrip(appContainer: AppContainer, onOpen: () -> Unit, modi
     if (title != null && (progress != null || failed)) {
         val themeStyle = LocalThemeStyle.current
         val dark = LocalThemeDark.current
+        val stripGlass = qfGlassSpec(QfGlassGrade.REGULAR)
+        // R125：iOS 分组卡 26dp 连续圆角；玻璃主题的浮动任务条走 Regular 中性玻璃（允许浮层阴影）。
         val stripShape = when (themeStyle) {
-            ThemeStyle.GLASS -> RoundedCornerShape(20.dp)
+            ThemeStyle.GLASS -> QfShapes26.card
+            ThemeStyle.IOS -> QfShapes26.section
             ThemeStyle.GOOGLE -> RoundedCornerShape(16.dp)
-            ThemeStyle.IOS -> RoundedCornerShape(16.dp)
             ThemeStyle.VOYAGE -> RoundedCornerShape(12.dp)
             else -> RoundedCornerShape(16.dp)
         }
         val stripSurface = when (themeStyle) {
-            ThemeStyle.GLASS -> MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
+            ThemeStyle.GLASS -> qfGlassBaseColor(dark).copy(alpha = stripGlass.surfaceAlpha)
             ThemeStyle.GOOGLE -> MaterialTheme.colorScheme.surfaceContainer
             ThemeStyle.IOS -> MaterialTheme.colorScheme.surface
             ThemeStyle.VOYAGE -> QfVoyagePalette.card(dark)
             else -> MaterialTheme.colorScheme.surface.copy(alpha = 0.96f)
         }
         val stripBorder = when (themeStyle) {
-            ThemeStyle.GLASS -> androidx.compose.ui.graphics.Color.White.copy(alpha = 0.42f)
+            ThemeStyle.GLASS -> qfGlassHairlineColor(QfGlassGrade.REGULAR, dark)
             ThemeStyle.GOOGLE -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.40f)
-            ThemeStyle.IOS -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+            // iOS 分组卡无装饰描边。
+            ThemeStyle.IOS -> androidx.compose.ui.graphics.Color.Transparent
             ThemeStyle.VOYAGE -> QfVoyagePalette.line(dark)
             else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
         }
-        val stripShadow = if (themeStyle == ThemeStyle.GLASS) 10.dp else 0.dp
+        val stripShadow = when (themeStyle) {
+            ThemeStyle.GLASS -> stripGlass.shadowElevation
+            else -> 0.dp
+        }
         androidx.compose.material3.Surface(
             modifier = modifier
                 .wrapContentWidth()
@@ -658,6 +846,40 @@ private fun GlobalTaskStrip(appContainer: AppContainer, onOpen: () -> Unit, modi
     }
 }
 
+/**
+ * 底栏图标：被选中时从 0.86 弹到 1（spring ζ0.42），回退时静默复位。
+ * 只做图标，不动指示器与标签宽度，避免和现有胶囊动画抢节奏。
+ */
+@Composable
+private fun PopNavIcon(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    selected: Boolean,
+    tint: androidx.compose.ui.graphics.Color,
+    size: androidx.compose.ui.unit.Dp,
+) {
+    val feel = com.toolbox.allinone.feel.rememberFeelConfig()
+    val pop = remember { Animatable(1f) }
+    LaunchedEffect(selected) {
+        if (selected && feel.enabled) {
+            pop.snapTo(0.86f)
+            pop.animateTo(1f, spring(dampingRatio = 0.42f, stiffness = 650f))
+        } else {
+            pop.snapTo(1f)
+        }
+    }
+    Icon(
+        imageVector = icon,
+        contentDescription = null,
+        tint = tint,
+        modifier = Modifier
+            .size(size)
+            .graphicsLayer {
+                scaleX = pop.value
+                scaleY = pop.value
+            },
+    )
+}
+
 @Composable
 private fun NativeNavigationBar(
     currentDestination: androidx.navigation.NavDestination?,
@@ -677,7 +899,14 @@ private fun NativeNavigationBar(
         tabs.take(5).forEach { screen ->
             val selected = currentDestination?.hierarchy?.any { it.route == screen.route } == true
             NavigationBarItem(
-                icon = { Icon(screen.icon, contentDescription = screen.title) },
+                icon = {
+                    PopNavIcon(
+                        icon = screen.icon,
+                        selected = selected,
+                        tint = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                        size = 24.dp,
+                    )
+                },
                 label = { Text(screen.title, maxLines = 1) },
                 selected = selected,
                 colors = NavigationBarItemDefaults.colors(
@@ -828,11 +1057,11 @@ private fun CapsuleNavItem(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
-            Icon(
-                icon,
-                contentDescription = title,
+            PopNavIcon(
+                icon = icon,
+                selected = selected,
                 tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(21.dp)
+                size = 21.dp,
             )
             if (selected) {
                 Text(

@@ -19,6 +19,7 @@ DESIGN = (SRC / "ui/theme/QfDesignSystem.kt").read_text(encoding="utf-8")
 FEATURE = (SRC / "ui/theme/FeatureUi.kt").read_text(encoding="utf-8")
 SETTINGS = (SRC / "ui/screens/SettingsScreen.kt").read_text(encoding="utf-8")
 STUDIO = (SRC / "ui/screens/ThemeStudioScreen.kt").read_text(encoding="utf-8")
+IOS26 = (SRC / "ui/theme/QfIos26.kt").read_text(encoding="utf-8")
 
 
 def require(name: str, condition: bool, detail: str = "") -> None:
@@ -58,12 +59,18 @@ def check_components() -> None:
 
 def check_previews() -> None:
     require("预览 token", "data class QfStylePreview" in DESIGN and "fun qfStylePreview" in DESIGN)
-    for label in ("半透明 · 26dp 大圆角", "分组白卡 · 12dp 小圆角", "米纸衬线 · 14dp 小圆角", "实色卡片 · 20dp 圆角", "色调表面 · 16dp 卡片"):
+    for label in ("全局毛玻璃 · ${glassScheme.label} · 28dp", "分组卡片 · 26dp 连续圆角", "米纸衬线 · 14dp 小圆角", "实色卡片 · 20dp 圆角", "色调表面 · 16dp 卡片"):
         require(f"预览标签 {label}", label in DESIGN)
     require("设置页预览接入", "qfStylePreview(style)" in SETTINGS)
     require("主题工作室预览接入", "qfStylePreview(id)" in STUDIO)
     require("iOS 背景分支", "val ios = LocalThemeStyle.current == ThemeStyle.IOS" in THEME)
     require("Google 背景分支", "val google = LocalThemeStyle.current == ThemeStyle.GOOGLE" in THEME)
+    # R125：iOS 26.5 色板 / 中性玻璃色板 / G2 连续圆角 / 三档玻璃令牌必须存在并接入主题。
+    for token in ("data class QfIosPalette", "fun qfIosColorScheme", "fun qfGlassColorScheme", "class QfContinuousShape", "object QfShapes26", "enum class QfGlassGrade", "fun qfGlassSpec"):
+        require(f"QfIos26 {token}", token in IOS26)
+    require("Theme 接 iOS 色板", "qfIosColorScheme(false)" in THEME and "qfIosColorScheme(true)" in THEME)
+    require("Theme 接玻璃色板", "qfGlassColorScheme(seed, resolvedDark, amoled, glassScheme)" in THEME)
+    require("玻璃背景去彩色光斑", "RadialGradient" not in THEME.split("fun LiquidGlassBackdrop(")[1].split("fun LiquidGlassSurface(")[0] if "fun LiquidGlassBackdrop(" in THEME else False)
 
 
 def strip_comments_and_strings(src: str) -> str:
@@ -133,7 +140,7 @@ def main() -> int:
         check_theme_scale()
         check_components()
         check_previews()
-        for name in ("Theme.kt", "QfDesignSystem.kt", "FeatureUi.kt", "SettingsScreen.kt", "ThemeStudioScreen.kt"):
+        for name in ("Theme.kt", "QfIos26.kt", "QfMochiMotion.kt", "QfDesignSystem.kt", "LiquidGlassIntegration.kt", "QfHazeGlass.kt", "FeatureUi.kt", "SettingsScreen.kt", "ThemeStudioScreen.kt"):
             check_balance(next(SRC.rglob(name)))
     except AssertionError as error:
         print(f"未通过：{error}")

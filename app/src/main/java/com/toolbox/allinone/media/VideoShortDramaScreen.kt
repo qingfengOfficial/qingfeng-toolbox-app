@@ -7,6 +7,7 @@ import com.toolbox.allinone.ui.theme.QfPopupDefaults
 import java.util.Base64
 import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.clickable
@@ -39,7 +40,8 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.ScreenRotation
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.AlertDialog
+import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,6 +50,7 @@ import androidx.compose.material3.ModalBottomSheet
 import com.toolbox.allinone.ui.theme.QfSlider as Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -86,6 +89,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import com.toolbox.allinone.ui.theme.QfSlider
 
 // java.util.Base64 (API 26+) keeps these codecs testable on the JVM; android.util.Base64
 // throws "not mocked" in local unit tests.
@@ -236,6 +240,16 @@ fun VideoShortDramaScreen(
             }
         }
         return
+    }
+
+    val seriesEpisodeCount = remember(playlist) { playlist.lines.maxOfOrNull { it.episodes.size } ?: 0 }
+    var reservation by remember(seriesTitle) { mutableStateOf(ShortDramaReservations.find(context, seriesTitle)) }
+    var releasedReservations by remember { mutableStateOf(ShortDramaReservations.released(context)) }
+    var showReleasedDialog by remember { mutableStateOf(false) }
+    LaunchedEffect(seriesTitle, seriesEpisodeCount) {
+        ShortDramaReservations.checkAndMarkReleased(context, seriesTitle, seriesEpisodeCount)
+        reservation = ShortDramaReservations.find(context, seriesTitle)
+        releasedReservations = ShortDramaReservations.released(context)
     }
 
     val pagerState = rememberPagerState(
@@ -520,7 +534,7 @@ fun VideoShortDramaScreen(
                 }
                 if (seekHint.isNotBlank()) {
                     Surface(
-                        modifier = Modifier.align(Alignment.TopCenter).padding(top = 64.dp),
+                        modifier = Modifier.align(Alignment.TopCenter).padding(top = if (releasedReservations.isNotEmpty()) 142.dp else 64.dp),
                         shape = RoundedCornerShape(50),
                         color = Color.Black.copy(alpha = 0.62f),
                     ) {
@@ -574,6 +588,27 @@ fun VideoShortDramaScreen(
                     Icon(Icons.Default.Close, "关闭", tint = Color.White)
                 }
             }
+            Surface(
+                onClick = {
+                    ShortDramaReservations.toggle(
+                        context = context,
+                        title = seriesTitle,
+                        sourceLabel = "竖屏短剧",
+                        episodeCount = seriesEpisodeCount,
+                    )
+                    reservation = ShortDramaReservations.find(context, seriesTitle)
+                    releasedReservations = ShortDramaReservations.released(context)
+                },
+                shape = RoundedCornerShape(50),
+                color = Color.Black.copy(alpha = 0.45f),
+            ) {
+                Text(
+                    if (reservation != null) "已预约" else "预约",
+                    color = if (reservation != null) Color(0xFFFFB74D) else Color.White,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
+                )
+            }
             Spacer(Modifier.weight(1f))
             Surface(
                 onClick = {
@@ -603,6 +638,65 @@ fun VideoShortDramaScreen(
             Surface(shape = RoundedCornerShape(50), color = Color.Black.copy(alpha = 0.45f)) {
                 IconButton(onClick = { showEpisodes = true }) {
                     Icon(Icons.Default.PlaylistPlay, "选集", tint = Color.White)
+                }
+            }
+        }
+
+        if (releasedReservations.isNotEmpty()) {
+            Column(
+                Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 58.dp, start = 16.dp, end = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Surface(
+                    onClick = { showReleasedDialog = true },
+                    shape = RoundedCornerShape(50),
+                    color = Color.Black.copy(alpha = 0.62f),
+                    border = BorderStroke(1.dp, Color(0x80FFB74D)),
+                ) {
+                    Text(
+                        text = shortDramaReleasesSummaryText(releasedReservations.size),
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    )
+                }
+                val currentReservation = reservation
+                if (currentReservation != null && currentReservation.released) {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = Color(0xE6222836),
+                        border = BorderStroke(1.dp, Color(0x66FFB74D)),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Text(
+                                text = shortDramaReleaseCountText(currentReservation.latestEpisodeCount),
+                                color = Color.White,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Surface(
+                                onClick = {
+                                    ShortDramaReservations.markSeen(context, seriesTitle)
+                                    reservation = ShortDramaReservations.find(context, seriesTitle)
+                                    releasedReservations = ShortDramaReservations.released(context)
+                                },
+                                shape = RoundedCornerShape(50),
+                                color = Color(0x33FFB74D),
+                            ) {
+                                Text(
+                                    SHORT_DRAMA_RELEASE_ACTION,
+                                    color = Color(0xFFFFD180),
+                                    fontSize = 11.sp,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -665,7 +759,7 @@ fun VideoShortDramaScreen(
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             val progress = if (durationMs > 0L) (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) else 0f
-            Slider(
+            QfSlider(
                 value = if (dragging) dragValue else progress,
                 onValueChange = { value ->
                     dragging = true
@@ -696,6 +790,45 @@ fun VideoShortDramaScreen(
                 Text(formatDramaClock(durationMs), color = Color(0xFFD6D6E0), fontSize = 11.sp)
             }
         }
+    }
+
+    if (showReleasedDialog) {
+        AlertDialog(
+            onDismissRequest = { showReleasedDialog = false },
+            title = { Text("预约短剧已上线") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    releasedReservations.forEach { item ->
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                item.title,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.sp,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                shortDramaReleaseCountText(item.latestEpisodeCount),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontSize = 11.sp,
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    ShortDramaReservations.markAllSeen(context)
+                    reservation = ShortDramaReservations.find(context, seriesTitle)
+                    releasedReservations = ShortDramaReservations.released(context)
+                    showReleasedDialog = false
+                }) { Text(SHORT_DRAMA_RELEASE_ACTION) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showReleasedDialog = false }) { Text("关闭") }
+            },
+        )
     }
 
     if (showEpisodes) {

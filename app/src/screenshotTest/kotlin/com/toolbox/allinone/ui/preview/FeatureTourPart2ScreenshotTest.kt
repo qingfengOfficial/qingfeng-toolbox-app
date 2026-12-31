@@ -6,7 +6,6 @@ import androidx.navigation.compose.rememberNavController
 import com.android.tools.screenshot.PreviewTest
 import com.toolbox.allinone.automation.AutomationScreen
 import com.toolbox.allinone.core.AppContainer
-import com.toolbox.allinone.devtools.ApiDebuggerScreen
 import com.toolbox.allinone.filetools.*
 import com.toolbox.allinone.filetools.panresolver.PanResolverScreen
 import com.toolbox.allinone.media.MusicHomeScreen
@@ -18,12 +17,12 @@ import com.toolbox.allinone.media.videotools.VideoToolkitScreen
 import com.toolbox.allinone.media.onlinecinema.OnlineCinemaScreen
 import com.toolbox.allinone.reader.ReaderHubScreen
 import com.toolbox.allinone.reader.ReaderSourceCenterScreen
-import com.toolbox.allinone.security.TotpScreen
 import com.toolbox.allinone.ui.HomeScreen
 import com.toolbox.allinone.ui.screens.*
 import com.toolbox.allinone.ui.theme.ThemeStyle
 import com.toolbox.allinone.ui.theme.ToolboxTheme
 import com.toolbox.allinone.widget.WidgetCenterScreen
+import com.toolbox.allinone.weather.*
 
 @Composable
 private fun tour(content: @Composable () -> Unit) {
@@ -81,7 +80,7 @@ fun FileInsightsScreenshot() = tour { FileInsightsScreen(rememberNavController()
 fun LocalTransferScreenshot() = tour { LocalTransferCenterScreen(rememberNavController()) }
 
 @PreviewTest
-@Preview(name = "网盘解析", widthDp = 390, heightDp = 1200, showBackground = true)
+@Preview(name = "网盘解析", widthDp = 390, heightDp = 1200, showBackground = true, locale = "zh-rCN")
 @Composable
 fun PanResolverScreenshot() = tour { PanResolverScreen(rememberNavController()) }
 
@@ -148,15 +147,88 @@ fun ReaderSourceScreenshot() = tour { ReaderSourceCenterScreen(rememberNavContro
 @Composable
 fun TextToolsScreenshot() = tour { TextToolsScreen(rememberNavController()) }
 
-@PreviewTest
-@Preview(name = "TOTP验证器", widthDp = 390, heightDp = 1100, showBackground = true)
-@Composable
-fun TotpTourScreenshot() = tour { TotpScreen(rememberNavController()) }
+
+/** 预览用样例数据：字段结构对齐国内天气接口真实响应，仅用于渲染设计稿，不代表实时观测。 */
+private fun previewWeatherData(): WeatherData {
+    val city = CityInfo(
+        name = "赣州", province = "江西", adcode = "360700",
+        lat = 25.8466, lon = 114.9326, district = "章贡区", isLocation = true
+    )
+    val current = CurrentWeather(
+        temp = 7, feelsLike = 5, condition = "阴", icon = 3,
+        humidity = 88, windDir = "北风", windSpeed = 8.75, windScale = "3级",
+        pressure = 1011, visibility = 12.4, cloudCover = 98, dewPoint = 5,
+        uvIndex = 0, observeTime = "00:06", isValid = true
+    )
+    val hourly = List(24) { i ->
+        val sky = when (i) {
+            in 0..5 -> "小雨" to 61
+            in 6..11 -> "阴" to 3
+            in 12..17 -> "多云" to 2
+            else -> "晴夜" to 150
+        }
+        HourlyForecast(
+            hour = "%02d".format(i), temp = listOf(5, 5, 4, 4, 4, 5, 6, 7, 8, 9, 9, 8, 8, 7, 7, 6, 6, 5, 5, 4, 4, 4, 3, 3)[i],
+            condition = sky.first, icon = sky.second, pop = if (i in 0..7) 40 else 10,
+            windDir = "北风", windSpeed = 8.0, humidity = 85, pressure = 1012, windScale = "3级"
+        )
+    }
+    val weekdays = listOf("今天", "明天", "后天", "周二", "周三", "周四", "周五")
+    val days = listOf(
+        Triple("2026-12-19", 10 to 5, "小雨" to 61),
+        Triple("2026-12-20", 8 to 4, "阴" to 3),
+        Triple("2026-12-21", 11 to 4, "多云" to 2),
+        Triple("2026-12-22", 13 to 5, "晴" to 0),
+        Triple("2026-12-23", 14 to 6, "晴" to 0),
+        Triple("2026-12-24", 12 to 7, "多云" to 2),
+        Triple("2026-12-25", 10 to 6, "阴" to 3),
+    )
+    val daily = days.mapIndexed { i, (date, temps, sky) ->
+        DailyForecast(
+            date = date, weekDay = weekdays[i],
+            iconDay = sky.second, iconNight = if (sky.second == 0) 150 else sky.second,
+            conditionDay = sky.first, conditionNight = if (sky.first == "晴") "晴夜" else sky.first,
+            tempMax = temps.first, tempMin = temps.second, pop = if (i == 0) 60 else 20,
+            windDir = "北风", windScaleDay = "3级", windScaleNight = "2级",
+            uvIndex = if (sky.first == "晴") 4 else 1, humidity = 82, pressure = 1014
+        )
+    }
+    return WeatherData(
+        city = city, current = current, hourly = hourly, daily = daily,
+        alerts = listOf(
+            WeatherAlert(
+                title = "江西省气象台发布大风蓝色预警", level = "蓝色", type = "大风",
+                content = "预计未来 24 小时部分地区阵风可达 6 级，请注意防范。",
+                pubTime = "12-18 16:00", severity = 1
+            )
+        ),
+        alertsAvailable = true,
+        airQuality = AirQuality(
+            aqi = 13, level = "一级", category = "优", pm25 = 7.0, pm10 = 13.0,
+            o3 = 31.0, no2 = 13.0, so2 = 4.0, co = 0.6, description = "国内 AQI（中国标准）"
+        ),
+        indices = listOf(
+            LifeIndex(name = "防晒", category = "最弱", level = 1, description = "最弱"),
+            LifeIndex(name = "穿衣", category = "较冷", level = 3, description = "较冷"),
+            LifeIndex(name = "洗车", category = "适宜", level = 1, description = "适宜"),
+            LifeIndex(name = "舒适度", category = "较舒适", level = 1, description = "较舒适"),
+            LifeIndex(name = "感冒", category = "易发", level = 3, description = "易发"),
+        ),
+        diagnostics = WeatherDiagnostics(
+            sourceLabel = "国内天气接口", checkedAt = 1797606000000L
+        )
+    )
+}
 
 @PreviewTest
-@Preview(name = "天气", widthDp = 390, heightDp = 1100, showBackground = true)
+@Preview(name = "天气", widthDp = 390, heightDp = 1960, showBackground = true)
 @Composable
-fun WeatherTourScreenshot() = tour { WeatherScreen() }
+fun WeatherTourScreenshot() = tour { WeatherScreenV3(previewData = previewWeatherData()) }
+
+@PreviewTest
+@Preview(name = "天气数据卡", widthDp = 390, heightDp = 1980, showBackground = true)
+@Composable
+fun WeatherLowerTourScreenshot() = tour { WeatherScreenV3(previewData = previewWeatherData(), previewStartItemIndex = 6) }
 
 @PreviewTest
 @Preview(name = "日历", widthDp = 390, heightDp = 1100, showBackground = true)
@@ -213,10 +285,6 @@ fun WidgetCenterScreenshot() = tour { WidgetCenterScreen(rememberNavController()
 @Composable
 fun AppSearchScreenshot() = tour { AppSearchScreen(rememberNavController()) }
 
-@PreviewTest
-@Preview(name = "手机检测", widthDp = 390, heightDp = 1100, showBackground = true)
-@Composable
-fun PhoneLabScreenshot() = tour { PhoneLabScreen(rememberNavController()) }
 
 @PreviewTest
 @Preview(name = "健康工具", widthDp = 390, heightDp = 1000, showBackground = true)
@@ -263,10 +331,6 @@ fun SpeedScreenshot() = tour { SpeedScreen(rememberNavController()) }
 @Composable
 fun NetworkDiagnosticsScreenshot() = tour { NetworkDiagnosticsScreen(rememberNavController()) }
 
-@PreviewTest
-@Preview(name = "API调试器", widthDp = 390, heightDp = 1200, showBackground = true)
-@Composable
-fun ApiDebuggerScreenshot() = tour { ApiDebuggerScreen(rememberNavController()) }
 
 @PreviewTest
 @Preview(name = "备份恢复", widthDp = 390, heightDp = 1000, showBackground = true)

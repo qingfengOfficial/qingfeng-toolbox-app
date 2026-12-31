@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Static audit for the Qf button/chip component layer (Round264).
+"""Static audit for the Qf component layer (Round264 button/chip + Round139 controls/progress).
 
 Checks:
-1. QfButtons.kt defines the five wrappers and theme-aware shape branches.
-2. No screen imports the raw Material3 Button/OutlinedButton/TextButton/FilterChip.
-3. Every file that calls one of those components imports the Qf alias (or already calls Qf*).
-4. Alias imports are before the first declaration, so the file still parses as imports-first.
+1. QfButtons.kt defines five button/chip wrappers and theme-aware shape branches.
+2. QfControls.kt defines Checkbox/RadioButton/progress/divider wrappers with theme-aware defaults.
+3. No screen imports raw Material3 components covered by the Qf layer.
+4. Every file calling a covered component imports the Qf alias (or already calls Qf*).
+5. Alias imports are before the first declaration, so the file still parses as imports-first.
 """
 from __future__ import annotations
 
@@ -14,8 +15,12 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1] / "app/src/main/java/com/toolbox/allinone"
-WRAPPER = ROOT / "ui/theme/QfButtons.kt"
-COMPONENTS = ["Button", "OutlinedButton", "TextButton", "FilterChip", "FilledTonalButton"]
+BUTTON_WRAPPER = ROOT / "ui/theme/QfButtons.kt"
+CONTROL_WRAPPER = ROOT / "ui/theme/QfControls.kt"
+WRAPPERS = {BUTTON_WRAPPER, CONTROL_WRAPPER}
+BUTTON_COMPONENTS = ["Button", "OutlinedButton", "TextButton", "FilterChip", "FilledTonalButton"]
+CONTROL_COMPONENTS = ["Checkbox", "RadioButton", "LinearProgressIndicator", "CircularProgressIndicator", "HorizontalDivider"]
+COMPONENTS = BUTTON_COMPONENTS + CONTROL_COMPONENTS
 QF = {c: f"Qf{c}" for c in COMPONENTS}
 
 
@@ -24,24 +29,38 @@ def fail(msg: str) -> None:
     sys.exit(1)
 
 
-if not WRAPPER.exists():
-    fail(f"缺少 {WRAPPER}")
+for wrapper_path in WRAPPERS:
+    if not wrapper_path.exists():
+        fail(f"缺少 {wrapper_path}")
 
-wrapper = WRAPPER.read_text(encoding="utf-8")
-for comp in COMPONENTS:
-    if f"fun {QF[comp]}(" not in wrapper:
+button_wrapper = BUTTON_WRAPPER.read_text(encoding="utf-8")
+for comp in BUTTON_COMPONENTS:
+    if f"fun {QF[comp]}(" not in button_wrapper:
         fail(f"QfButtons.kt 缺少 {QF[comp]} 包装")
-if "object QfButtonDefaults" not in wrapper:
+if "object QfButtonDefaults" not in button_wrapper:
     fail("QfButtons.kt 缺少 QfButtonDefaults")
 for style in ["NATIVE", "GOOGLE", "GLASS", "IOS", "VOYAGE"]:
-    if f"ThemeStyle.{style}" not in wrapper:
+    if f"ThemeStyle.{style}" not in button_wrapper:
         fail(f"QfButtonDefaults 缺少 {style} 分支")
 for token in ["QfShape.small", "QfShape.capsule", "QfShape.extraSmall"]:
-    if token not in wrapper:
+    if token not in button_wrapper:
         fail(f"QfButtonDefaults 缺少 {token}")
 
+control_wrapper = CONTROL_WRAPPER.read_text(encoding="utf-8")
+for comp in CONTROL_COMPONENTS:
+    if f"fun {QF[comp]}(" not in control_wrapper:
+        fail(f"QfControls.kt 缺少 {QF[comp]} 包装")
+if "object QfControlDefaults" not in control_wrapper:
+    fail("QfControls.kt 缺少 QfControlDefaults")
+for style in ["NATIVE", "GOOGLE", "GLASS", "IOS", "VOYAGE"]:
+    if f"ThemeStyle.{style}" not in control_wrapper:
+        fail(f"QfControlDefaults 缺少 {style} 分支")
+for token in ["QfShape.capsule", "QfShape.extraSmall"]:
+    if token not in control_wrapper:
+        fail(f"QfControlDefaults 缺少 {token}")
+
 raw_pattern = re.compile(
-    r"^import androidx\.compose\.material3\.(Button|OutlinedButton|TextButton|FilterChip|FilledTonalButton)\s*$",
+    r"^import androidx\.compose\.material3\.(" + "|".join(COMPONENTS) + r")\s*$",
     re.M,
 )
 raw_hits = []
@@ -51,7 +70,7 @@ files_with_calls = {c: 0 for c in COMPONENTS}
 alias_counts = {c: 0 for c in COMPONENTS}
 
 for path in sorted(ROOT.rglob("*.kt")):
-    if path == WRAPPER:
+    if path in WRAPPERS:
         continue
     text = path.read_text(encoding="utf-8")
     lines = text.splitlines()
@@ -100,8 +119,8 @@ if alias_bad_place:
         print(f"  {path}:{line} {comp}")
     fail("存在位于代码之后的 alias 导入")
 
-print("通过：Qf 按钮/筛选片包装已定义，五套主题形状分支齐全（含 Google）。")
-print("通过：屏幕层不再直接导入 Material3 Button/OutlinedButton/TextButton/FilterChip/FilledTonalButton。")
+print("通过：Qf 按钮/筛选片包装与 Qf 表单/进度/分隔线包装已定义，五套主题分支齐全（含 Google）。")
+print("通过：屏幕层不再直接导入 Material3 已覆盖组件：" + "/".join(COMPONENTS) + "。")
 print(
     "统计："
     + "，".join(

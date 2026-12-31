@@ -5,16 +5,66 @@ import android.net.Uri
 import org.json.JSONArray
 import org.json.JSONObject
 
+data class CinemaCmsEpisode(
+    val index: Int,
+    val title: String,
+    val url: String,
+)
+
+data class CinemaCmsLine(
+    val name: String,
+    val episodes: List<CinemaCmsEpisode> = emptyList(),
+)
+
 data class CinemaFilm(
     val id: String,
     val identifier: String,
     val title: String,
     val description: String = "",
     val year: String = "",
+    /** 暖纸 详情元信息：地区 / 类型 / 导演 / 主演 / 评分 / 更新状态 / 更新时间。 */
+    val area: String = "",
+    val category: String = "",
+    val director: String = "",
+    val actor: String = "",
+    val score: String = "",
+    val remarks: String = "",
+    val updatedAt: String = "",
+    /** 回查 CMS 详情（ac=videolist&ids=）所需的来源标识与 vod_id。 */
+    val cmsSourceId: String = "",
+    val cmsVodId: String = "",
     val poster: String = "",
     val licenseUrl: String = "",
     val provider: String = "Internet Archive",
-)
+    /** `archive` for the public-domain library, `cms` for 暖纸 / user CMS interfaces. */
+    val sourceKind: String = "archive",
+    /** Direct playable URLs for CMS entries; first is primary, rest are backup lines. */
+    val playUrls: List<String> = emptyList(),
+    /** Full CMS line/episode tree (up to 6 lines, 500 episodes per line) for the cinema selector. */
+    val cmsLines: List<CinemaCmsLine> = emptyList(),
+) {
+    val isCmsSource: Boolean get() = sourceKind == "cms"
+
+    /**
+     * Lines shown by the cinema UI. When a CMS entry has no tree (old favorites or compact
+     * search results), each flat [playUrls] entry is exposed as its own single-episode line.
+     */
+    val cmsDisplayLines: List<CinemaCmsLine>
+        get() {
+            if (!isCmsSource) return emptyList()
+            val tree = cmsLines.filter { it.episodes.isNotEmpty() }
+            if (tree.isNotEmpty()) return tree
+            return playUrls.mapIndexed { index, url ->
+                CinemaCmsLine(
+                    name = "线路 ${index + 1}",
+                    episodes = listOf(CinemaCmsEpisode(index = 1, title = "正片", url = url)),
+                )
+            }
+        }
+
+    val cmsLineCount: Int get() = cmsDisplayLines.size
+    val cmsEpisodeCount: Int get() = cmsDisplayLines.maxOfOrNull { it.episodes.size } ?: 0
+}
 
 data class CinemaPlayback(
     val film: CinemaFilm,
@@ -72,9 +122,27 @@ class CinemaFavoriteStore(context: Context) {
                         title = title.take(180),
                         description = item.optString("description").take(1400),
                         year = item.optString("year").take(4),
+                        area = item.optString("area").take(24),
+                        category = item.optString("category").take(30),
+                        director = item.optString("director").take(80),
+                        actor = item.optString("actor").take(120),
+                        score = item.optString("score").take(6),
+                        remarks = item.optString("remarks").take(40),
+                        updatedAt = item.optString("updatedAt").take(32),
+                        cmsSourceId = item.optString("cmsSourceId").take(80),
+                        cmsVodId = item.optString("cmsVodId").take(64),
                         poster = item.optString("poster").take(2048),
                         licenseUrl = item.optString("licenseUrl").take(2048),
                         provider = item.optString("provider", "Internet Archive"),
+                        sourceKind = item.optString("sourceKind", "archive").take(16),
+                        playUrls = buildList {
+                            val urls = item.optJSONArray("playUrls") ?: JSONArray()
+                            for (index in 0 until minOf(urls.length(), 12)) {
+                                val url = urls.optString(index).trim()
+                                if (url.startsWith("http://") || url.startsWith("https://")) add(url.take(2048))
+                            }
+                        },
+                        cmsLines = readCmsLines(item),
                     )
                 )
             }
@@ -102,18 +170,81 @@ class CinemaFavoriteStore(context: Context) {
                     .put("title", film.title)
                     .put("description", film.description)
                     .put("year", film.year)
+                    .put("area", film.area)
+                    .put("category", film.category)
+                    .put("director", film.director)
+                    .put("actor", film.actor)
+                    .put("score", film.score)
+                    .put("remarks", film.remarks)
+                    .put("updatedAt", film.updatedAt)
+                    .put("cmsSourceId", film.cmsSourceId)
+                    .put("cmsVodId", film.cmsVodId)
                     .put("poster", film.poster)
                     .put("licenseUrl", film.licenseUrl)
                     .put("provider", film.provider)
+                    .put("sourceKind", film.sourceKind)
+                    .put("playUrls", JSONArray(film.playUrls.take(12)))
+                    .put("cmsLines", cmsLinesJson(film.cmsLines))
             )
         }
         prefs.edit().putString(KEY_FILMS, array.toString()).apply()
     }
 
-    private companion object {
+    private fun readCmsLines(item: JSONObject): List<CinemaCmsLine> {
+        val lines = item.optJSONArray("cmsLines") ?: return emptyList()
+        return buildList {
+            for (lineIndex in 0 until minOf(lines.length(), MAX_CMS_LINES)) {
+                val line = lines.optJSONObject(lineIndex) ?: continue
+                val rawEpisodes = line.optJSONArray("episodes") ?: continue
+                val episodes = buildList {
+                    for (episodeIndex in 0 until minOf(rawEpisodes.length(), MAX_CMS_EPISODES)) {
+                        val episode = rawEpisodes.optJSONObject(episodeIndex) ?: continue
+                        val url = episode.optString("url").trim()
+                        if (!(url.startsWith("http://") || url.startsWith("https://"))) continue
+                        add(
+                            CinemaCmsEpisode(
+                                index = episode.optInt("index", episodeIndex + 1).coerceAtLeast(1),
+                                title = episode.optString("title").trim().take(80).ifBlank { "第${episodeIndex + 1}集" },
+                                url = url.take(2048),
+                            )
+                        )
+                    }
+                }
+                if (episodes.isNotEmpty()) {
+                    add(
+                        CinemaCmsLine(
+                            name = line.optString("name").trim().take(24).ifBlank { "线路 ${lineIndex + 1}" },
+                            episodes = episodes,
+                        )
+                    )
+                }
+            }
+        }.take(MAX_CMS_LINES)
+    }
+
+    private fun cmsLinesJson(lines: List<CinemaCmsLine>): JSONArray {
+        val array = JSONArray()
+        lines.take(MAX_CMS_LINES).forEach { line ->
+            val episodes = JSONArray()
+            line.episodes.take(MAX_CMS_EPISODES).forEach { episode ->
+                episodes.put(
+                    JSONObject()
+                        .put("index", episode.index.coerceAtLeast(1))
+                        .put("title", episode.title.take(80))
+                        .put("url", episode.url.take(2048))
+                )
+            }
+            array.put(JSONObject().put("name", line.name.take(24)).put("episodes", episodes))
+        }
+        return array
+    }
+
+    companion object {
         const val PREFS = "qf_online_cinema_v1"
         const val KEY_FILMS = "film_favorites"
         const val MAX = 200
+        const val MAX_CMS_LINES = 12
+        const val MAX_CMS_EPISODES = 500
     }
 }
 

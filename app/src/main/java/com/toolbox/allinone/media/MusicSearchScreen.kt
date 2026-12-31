@@ -4,6 +4,9 @@
  * (https://github.com/youshen2/MeloX), Features/Search/SearchDiscoveryView.swift.
  */
 package com.toolbox.allinone.media
+
+import com.toolbox.allinone.ui.QfTypedRoute
+import com.toolbox.allinone.ui.navigateTyped
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -36,16 +39,18 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.CircularProgressIndicator
+import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import com.toolbox.allinone.ui.theme.QfFilterChip as FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.basic.MochiTextField
+import ui.feice.mochi.material3.MochiMaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
@@ -67,6 +72,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
@@ -80,9 +86,18 @@ import java.util.concurrent.atomic.AtomicLong
  * 在线音乐独立搜索页：搜索历史 + 热搜 + 实时联想（输入自动匹配歌名） + 搜索结果列表。
  * 从发现页搜索栏点击进入（输入框已改为入口，不再在发现页内直接搜索）。
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun MusicSearchScreen(
+    navController: NavController,
+    initialKeyword: String,
+    appContainer: AppContainer,
+) {
+    MochiMaterialTheme(useMochiControls = true) { MusicSearchScreenContent(navController, initialKeyword, appContainer) }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun MusicSearchScreenContent(
     navController: NavController,
     initialKeyword: String,
     appContainer: AppContainer,
@@ -103,6 +118,9 @@ fun MusicSearchScreen(
     var hotWords by remember { mutableStateOf<List<String>>(emptyList()) }
     var message by remember { mutableStateOf<String?>(null) }
     var platform by remember { mutableStateOf(MusicSourceStore.searchPlatform(context)) }
+    // R107：本机曲库快照与当前关键词的「资料库中」命中；仅首次搜索时扫描一次。
+    var localLibrary by remember { mutableStateOf<List<LibrarySong>?>(null) }
+    var localResults by remember { mutableStateOf<List<MusicSearchLocalHit>>(emptyList()) }
     val focusRequester = remember { FocusRequester() }
     // 搜索请求代际：慢响应不得覆盖用户后发起的新搜索。
     val searchGeneration = remember { AtomicLong(0L) }
@@ -138,6 +156,28 @@ fun MusicSearchScreen(
         }
         if (suggestionGeneration.get() == requestId && query.trim() == requestedQuery && !searched) {
             suggestions = hits
+        }
+    }
+
+    // R107：搜索完成后同时匹配本机曲库（资料库中）；曲库只在首次需要时扫描一次。
+    LaunchedEffect(searched, query, searchType) {
+        if (searched && searchType == MusicSearchType.SONG && query.isNotBlank()) {
+            val library = localLibrary ?: runCatching { scanAudioLibrary(context) }
+                .getOrNull().orEmpty().also { localLibrary = it }
+            localResults = MusicSearchRules.filterLocal(
+                songs = library.map { song ->
+                    MusicSearchLocalHit(
+                        uri = song.uri.toString(),
+                        title = song.title,
+                        artist = song.artist,
+                        album = song.album,
+                        durationMs = song.durationMs,
+                    )
+                },
+                keyword = query,
+            )
+        } else {
+            localResults = emptyList()
         }
     }
 
@@ -238,6 +278,15 @@ fun MusicSearchScreen(
         }
     }
 
+    // R107：相关搜索只来自与当前词互相包含的历史/热搜，不额外联网。
+    val relatedQueries = remember(query, searched, history, hotWords) {
+        if (searched && query.isNotBlank()) {
+            MusicSearchRules.relatedQueries(query, history, hotWords)
+        } else {
+            emptyList()
+        }
+    }
+
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         // 顶部：返回 + 搜索框（自动聚焦）
         Row(
@@ -245,9 +294,9 @@ fun MusicSearchScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = { navController.popBackStack() }) {
-                Icon(Icons.Default.ArrowBack, "返回")
+                Icon(Icons.Default.ArrowBack, MusicSearchText.CLOSE)
             }
-            OutlinedTextField(
+            MochiTextField(
                 value = query,
                 onValueChange = { q ->
                     if (q != query) {
@@ -263,13 +312,15 @@ fun MusicSearchScreen(
                         message = null
                     }
                 },
-                placeholder = { Text("搜索歌曲、歌手", style = MaterialTheme.typography.bodySmall) },
+                modifier = Modifier.weight(1f).focusRequester(focusRequester),
+                placeholder = MusicSearchText.PLACEHOLDER,
                 singleLine = true,
-                leadingIcon = { Icon(Icons.Default.Search, null) },
-                trailingIcon = if (query.isNotBlank()) {
+                clearButton = false,
+                leading = { Icon(Icons.Default.Search, MusicSearchText.OPEN) },
+                trailing = if (query.isNotBlank()) {
                     {
                         Icon(
-                            Icons.Default.Clear, "清除",
+                            Icons.Default.Clear, MusicSearchText.CLEAR,
                             modifier = Modifier.clickable {
                                 searchGeneration.incrementAndGet()
                                 suggestionGeneration.incrementAndGet()
@@ -287,8 +338,15 @@ fun MusicSearchScreen(
                 } else null,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { doSearch() }),
-                modifier = Modifier.weight(1f).focusRequester(focusRequester),
-                shape = RoundedCornerShape(16.dp),
+            )
+        }
+
+        if (query.isBlank()) {
+            Text(
+                MusicSearchText.HINT,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 2.dp),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
 
@@ -298,18 +356,38 @@ fun MusicSearchScreen(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            // R107：快捷切换聚合搜索（全部平台）；结果为空时还提供一键重搜。
+            MochiChip(
+                label = MusicSearchText.ALL_SOURCES,
+                selected = platform == MusicSourceStore.SearchPlatform.AGGREGATE,
+                onClick = {
+                    if (platform != MusicSourceStore.SearchPlatform.AGGREGATE) {
+                        platform = MusicSourceStore.SearchPlatform.AGGREGATE
+                        MusicSourceStore.setSearchPlatform(context, platform)
+                        searchGeneration.incrementAndGet()
+                        suggestionGeneration.incrementAndGet()
+                        searching = false
+                        refreshing = false
+                        results = emptyList()
+                        catalogResults = emptyList()
+                        suggestions = emptyList()
+                        message = null
+                        if (query.isNotBlank() && searched) {
+                            doSearch(query)
+                        } else {
+                            message = "已切换到全部平台，请重新搜索"
+                        }
+                    }
+                },
+                modifier = Modifier.height(32.dp),
+            )
             var platformMenu by remember { mutableStateOf(false) }
             Box {
-                Surface(
+                MusicPlatformSwitchButton(
+                    platform = platform,
                     onClick = { platformMenu = true },
-                    shape = RoundedCornerShape(16.dp),
-                    color = Color.Transparent,
-                ) {
-                    Row(Modifier.height(40.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(platform.title, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
-                        Icon(Icons.Default.ArrowDropDown, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
-                    }
-                }
+                    compact = true,
+                )
                 DropdownMenu(expanded = platformMenu, onDismissRequest = { platformMenu = false }) {
                     MusicSourceStore.SearchPlatform.entries.forEach { p ->
                         DropdownMenuItem(
@@ -343,7 +421,8 @@ fun MusicSearchScreen(
                 }
             }
             MusicSearchType.values().forEach { type ->
-                FilterChip(
+                MochiChip(
+                    label = type.title,
                     selected = searchType == type,
                     onClick = {
                     if (searchType != type) {
@@ -356,7 +435,6 @@ fun MusicSearchScreen(
                     }
                     searchType = type
                 },
-                    label = { Text(type.title) },
                     modifier = Modifier.height(32.dp),
                 )
             }
@@ -413,49 +491,96 @@ fun MusicSearchScreen(
                     if (searching) {
                         item { Box(Modifier.fillMaxWidth().padding(vertical = 30.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
                     } else {
-                        message?.let { msg ->
-                            item { Text(msg, modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) }
-                        }
-                        if (searchType == MusicSearchType.SONG && results.isNotEmpty()) {
+                        val hasOnlineResults =
+                            (searchType == MusicSearchType.SONG && results.isNotEmpty()) ||
+                                (searchType != MusicSearchType.SONG && catalogResults.isNotEmpty())
+                        if (query.isNotBlank()) {
                             item {
-                                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Text("单曲结果（${results.size}）", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                    Spacer(Modifier.weight(1f))
-                                    TextButton(onClick = { playSong(results[0], results) }) { Text("播放全部") }
-                                }
-                            }
-                            itemsIndexed(results, key = { i, result -> "song_res_${i}_${result.id}" }) { _, result ->
-                                SearchResultRow(
-                                    song = result,
-                                    sub = listOf(result.artist, result.album).filter { it.isNotBlank() }.distinct().joinToString(" · "),
-                                    onClick = { playSong(result, results) },
+                                Text(
+                                    MusicSearchRules.forQuery(query),
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                        } else if (searchType != MusicSearchType.SONG && catalogResults.isNotEmpty()) {
+                        }
+                        // R107：资料库中——本机 MediaStore 曲库命中，仅本地过滤，不联网。
+                        if (searchType == MusicSearchType.SONG && localResults.isNotEmpty()) {
                             item {
-                                Text("${searchType.title}结果（${catalogResults.size}）", modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Text(
+                                    MusicSearchRules.localSectionTitle(localResults.size),
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                )
                             }
-                            itemsIndexed(catalogResults, key = { i, item -> "catalog_res_${item.type.name}_${i}_${item.id}" }) { _, item ->
-                                Row(
-                                    Modifier.fillMaxWidth().clickable {
-                                        when (item.type) {
-                                            MusicSearchType.ALBUM -> navController.navigate("music_album/${item.id}") { launchSingleTop = true }
-                                            MusicSearchType.ARTIST -> navController.navigate("music_artist/${item.id}") { launchSingleTop = true }
-                                            MusicSearchType.PLAYLIST -> navController.navigate("online_playlist/${item.id}") { launchSingleTop = true }
-                                            MusicSearchType.SONG -> Unit
-                                        }
-                                    }.padding(horizontal = 16.dp, vertical = 9.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    SongCoverImage(coverUrl = item.coverUrl, size = 48.dp)
-                                    Column(Modifier.weight(1f).padding(start = 12.dp, end = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                        Text(item.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        val detail = listOf(item.subtitle, item.detail).filter { it.isNotBlank() }.distinct().joinToString(" · ")
-                                        if (detail.isNotBlank()) Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                    }
-                                    Text(item.type.title, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                            itemsIndexed(localResults, key = { i, hit -> "local_res_${hit.uri}_$i" }) { _, hit ->
+                                LocalSearchResultRow(hit) {
+                                    navController.navigate(MediaPlayerRoute.create(Uri.parse(hit.uri))) { launchSingleTop = true }
                                 }
                             }
+                        }
+                        if (!hasOnlineResults) {
+                            item {
+                                SearchEmptyBlock(
+                                    detail = message,
+                                    offerAllSources = MusicSearchRules.shouldOfferAllSources(platform),
+                                    onSearchAllSources = {
+                                        platform = MusicSourceStore.SearchPlatform.AGGREGATE
+                                        MusicSourceStore.setSearchPlatform(context, platform)
+                                        doSearch(query)
+                                    },
+                                )
+                            }
+                        } else {
+                            message?.let { msg ->
+                                item { Text(msg, modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) }
+                            }
+                            if (searchType == MusicSearchType.SONG && results.isNotEmpty()) {
+                                item {
+                                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Text("单曲结果（${results.size}）", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                        Spacer(Modifier.weight(1f))
+                                        TextButton(onClick = { playSong(results[0], results) }) { Text("播放全部") }
+                                    }
+                                }
+                                itemsIndexed(results, key = { i, result -> "song_res_${i}_${result.id}" }) { _, result ->
+                                    SearchResultRow(
+                                        song = result,
+                                        sub = listOf(result.artist, result.album).filter { it.isNotBlank() }.distinct().joinToString(" · "),
+                                        onClick = { playSong(result, results) },
+                                    )
+                                }
+                            } else if (searchType != MusicSearchType.SONG && catalogResults.isNotEmpty()) {
+                                item {
+                                    Text("${searchType.title}结果（${catalogResults.size}）", modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                }
+                                itemsIndexed(catalogResults, key = { i, item -> "catalog_res_${item.type.name}_${i}_${item.id}" }) { _, item ->
+                                    Row(
+                                        Modifier.fillMaxWidth().clickable {
+                                            when (item.type) {
+                                                MusicSearchType.ALBUM -> navController.navigateTyped(QfTypedRoute.MusicAlbum(item.id.toString())) { launchSingleTop = true }
+                                                MusicSearchType.ARTIST -> navController.navigateTyped(QfTypedRoute.MusicArtist(item.id.toString())) { launchSingleTop = true }
+                                                MusicSearchType.PLAYLIST -> navController.navigateTyped(QfTypedRoute.OnlinePlaylist(item.id.toString())) { launchSingleTop = true }
+                                                MusicSearchType.SONG -> Unit
+                                            }
+                                        }.padding(horizontal = 16.dp, vertical = 9.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        SongCoverImage(coverUrl = item.coverUrl, size = 48.dp)
+                                        Column(Modifier.weight(1f).padding(start = 12.dp, end = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                            Text(item.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            val detail = listOf(item.subtitle, item.detail).filter { it.isNotBlank() }.distinct().joinToString(" · ")
+                                            if (detail.isNotBlank()) Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        }
+                                        Text(item.type.title, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                    }
+                                }
+                            }
+                        }
+                        // R107：相关搜索——点击直接复用当前搜索流程。
+                        if (relatedQueries.isNotEmpty()) {
+                            item { SearchRelatedBlock(relatedQueries) { kw -> doSearch(kw) } }
                         }
                     }
                 }
@@ -479,11 +604,16 @@ fun MusicSearchScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(kw, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Icon(
-                                    Icons.Default.Delete, "删除历史",
-                                    modifier = Modifier.size(16.dp).clickable { MusicSearchHistory.remove(context, kw); history = MusicSearchHistory.load(context) },
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                                )
+                                IconButton(
+                                    onClick = { MusicSearchHistory.remove(context, kw); history = MusicSearchHistory.load(context) },
+                                    modifier = Modifier.size(40.dp),
+                                ) {
+                                    Icon(
+                                        Icons.Default.Delete, "删除历史",
+                                        modifier = Modifier.size(18.dp),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                    )
+                                }
                             }
                         }
                         item { Spacer(Modifier.height(10.dp)) }
@@ -511,6 +641,116 @@ fun MusicSearchScreen(
                 }
             }
         }
+        }
+    }
+}
+
+/** R107：本机曲库命中行（直接以本地 Uri 进入播放页）。 */
+@Composable
+private fun LocalSearchResultRow(hit: MusicSearchLocalHit, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier.size(42.dp).clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.Default.MusicNote,
+                contentDescription = MusicSearchText.LOCAL,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+        Spacer(Modifier.width(11.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(hit.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val sub = listOf(hit.artist, hit.album).filter { it.isNotBlank() }.distinct().joinToString(" · ")
+            if (sub.isNotBlank()) {
+                Text(
+                    sub,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Text(
+            formatSearchDuration(hit.durationMs),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** R107：在线搜索无结果时的空态：标题 + 平台说明 + 「全部平台」重搜入口。 */
+@Composable
+private fun SearchEmptyBlock(
+    detail: String?,
+    offerAllSources: Boolean,
+    onSearchAllSources: () -> Unit,
+) {
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(MusicSearchText.NONE, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        if (!detail.isNullOrBlank()) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                detail,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (offerAllSources) {
+            Spacer(Modifier.height(12.dp))
+            Text(
+                MusicSearchText.TRY_ALL,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            TextButton(onClick = onSearchAllSources) { Text(MusicSearchText.ALL_SOURCES) }
+        }
+    }
+}
+
+/** R107：相关搜索词片，点击后直接重新搜索。 */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SearchRelatedBlock(queries: List<String>, onPick: (String) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp)) {
+        Text(
+            MusicSearchText.SUGGEST,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+        )
+        FlowRow(
+            Modifier.padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            queries.forEach { kw ->
+                Surface(
+                    onClick = { onPick(kw) },
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                ) {
+                    Text(
+                        kw,
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                }
+            }
         }
     }
 }
@@ -560,17 +800,17 @@ private fun SearchResultRow(
         }
         Spacer(Modifier.width(4.dp))
         if (song.resultType == MusicSearchType.SONG) {
-            Icon(
-                if (favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                if (favorite) "取消收藏" else "收藏",
-                tint = if (favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .size(34.dp)
-                    .clickable {
-                        favorite = MusicFavorites.toggle(context, song)
-                    }
-                    .padding(7.dp),
-            )
+            IconButton(
+                onClick = { favorite = MusicFavorites.toggle(context, song) },
+                modifier = Modifier.size(40.dp),
+            ) {
+                Icon(
+                    if (favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                    if (favorite) "取消收藏" else "收藏",
+                    tint = if (favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
             Text(
                 formatSearchDuration(song.durationMs),
                 style = MaterialTheme.typography.labelSmall,

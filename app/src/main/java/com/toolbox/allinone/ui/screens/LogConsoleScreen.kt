@@ -47,13 +47,17 @@ import com.toolbox.allinone.core.log.LogcatBridge
 import com.toolbox.allinone.core.log.LogExporter
 import com.toolbox.allinone.core.log.LogGuard
 import com.toolbox.allinone.core.log.QfLog
+import com.toolbox.allinone.feel.HoldToConfirmButton
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import androidx.compose.runtime.snapshotFlow
 import com.toolbox.allinone.ui.theme.QfButton as Button
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
-import com.toolbox.allinone.ui.theme.QfFilterChip as FilterChip
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.basic.MochiTextField
+
+
 
 /**
  * 应用内 catlog：控制台（本进程 logcat）/ 应用日志 / 崩溃快照 / 设备信息。
@@ -146,11 +150,11 @@ fun LogConsoleScreen(onBack: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     listOf(LogLevel.V, LogLevel.D, LogLevel.I, LogLevel.W, LogLevel.E).forEach { lv ->
-                        FilterChip(
+                        MochiChip(
+                            label = lv.letter,
                             selected = minLevel == lv,
                             onClick = { minLevel = lv },
-                            label = { Text(lv.letter, fontSize = 11.sp, fontFamily = FontFamily.Monospace) },
-                            modifier = Modifier.height(30.dp)
+                            modifier = Modifier.height(30.dp),
                         )
                     }
                     Spacer(Modifier.weight(1f))
@@ -165,13 +169,13 @@ fun LogConsoleScreen(onBack: () -> Unit) {
                 }
 
                 if (searching) {
-                    OutlinedTextField(
+                    MochiTextField(
                         value = query,
                         onValueChange = { query = it },
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                        placeholder = "过滤 tag / 内容",
                         singleLine = true,
-                        placeholder = { Text("过滤 tag / 内容", fontSize = 13.sp) },
-                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp, fontFamily = FontFamily.Monospace)
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp, fontFamily = FontFamily.Monospace),
                     )
                 }
             }
@@ -201,14 +205,18 @@ fun LogConsoleScreen(onBack: () -> Unit) {
             title = { Text("清空日志") },
             text = { Text("将清空内存缓冲、落盘的运行日志与 logcat 缓冲（崩溃快照保留）。") },
             confirmButton = {
-                TextButton(onClick = {
-                    QfLog.clearAll()
-                    LogcatBridge.clear()
-                    appTick = System.nanoTime()
-                    catTick = System.nanoTime()
-                    showClear = false
-                    status = "已清空"
-                }) { Text("清空") }
+                HoldToConfirmButton(
+                    label = "按住清空",
+                    modifier = Modifier.fillMaxWidth(),
+                    onConfirm = {
+                        QfLog.clearAll()
+                        LogcatBridge.clear()
+                        appTick = System.nanoTime()
+                        catTick = System.nanoTime()
+                        showClear = false
+                        status = "已清空"
+                    },
+                )
             },
             dismissButton = { TextButton(onClick = { showClear = false }) { Text("取消") } }
         )

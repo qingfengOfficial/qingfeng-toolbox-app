@@ -17,7 +17,7 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.security.MessageDigest
 
-/** Private partial files plus atomic publication into Downloads/清风快传. */
+/** Private partial files plus atomic publication into Download/清风工具箱/files/清风快传. */
 internal class DirectStore(private val context: Context) {
     private val root: File = File(context.cacheDir, "qf_direct")
 
@@ -66,7 +66,7 @@ internal class DirectStore(private val context: Context) {
     }
 
     /**
-     * Verify the complete file, then publish it to Downloads/清风快传. The partial file is
+     * Verify the complete file, then publish it to Download/清风工具箱/files/清风快传. The partial file is
      * removed only after MediaStore accepted the bytes.
      */
     fun publish(
@@ -88,7 +88,7 @@ internal class DirectStore(private val context: Context) {
         }
         val relative = buildString {
             append(Environment.DIRECTORY_DOWNLOADS)
-            append("/清风快传")
+            append("/清风工具箱/files/清风快传")
             DirectProtocol.safeFolder(folder)?.let { append('/').append(it) }
         }
         val displayName = uniqueName(relative, DirectProtocol.safeFileName(fileName))

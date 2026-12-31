@@ -14,7 +14,11 @@ object MusicPlaybackPreferences {
     const val JS = "JS"
     const val QQ = "QQ"
     const val KUWO = "酷我"
+    const val KUGOU = "酷狗"
     const val NETEASE = "网易云"
+    const val MIGU = "咪咕"
+    /** 播放页可选音源（与取链链路支持范围一致；自动=多平台择优，其余=严格按所选平台）。 */
+    val SELECTABLE_SOURCES = listOf(AUTO, JS, QQ, KUWO, KUGOU, NETEASE, MIGU)
     const val ULTRA_SAVER = "极省"
     const val STANDARD = "标准"
     const val HIGH = "高品"
@@ -89,5 +93,35 @@ object MusicPlaybackPreferences {
         br >= 192_000 -> HIGH
         br >= 128_000 -> STANDARD
         else -> ULTRA_SAVER
+    }
+
+    /** 把偏好名称/取链码率标签/平台 level 统一成用户可读的音质名。 */
+    fun qualityDisplayName(value: String): String = when (value.trim().lowercase()) {
+        AUTO, "" -> "自动"
+        "flac", "lossless", LOSSLESS -> "无损 FLAC"
+        "320k", "exhigh", EXTREME -> "极高 320k"
+        "192k", "higher", HIGH -> "高品 192k"
+        "128k", "standard", STANDARD -> "标准 128k"
+        "96k", "96", ULTRA_SAVER -> "极省 96k"
+        else -> value
+    }
+
+    /** 是否发生降档（实际码率档低于用户所选）；用于明确提示“所选音质当前音源不提供”。 */
+    fun isQualityDowngraded(requestedName: String, actualQuality: String): Boolean {
+        val requested = brFor(requestedName)
+        val actual = brFor(actualQuality)
+        return actual < requested
+    }
+
+    /** 音源偏好的用户可读名称。取链结果里的具体平台仍用 MusicPlaybackResolver.platformLabel。 */
+    fun sourceDisplayName(source: String): String = when (source) {
+        AUTO -> "自动音源"
+        JS -> "JS 音源"
+        QQ -> "QQ 音乐"
+        KUWO -> "酷我音乐"
+        KUGOU -> "酷狗音乐"
+        NETEASE -> "网易云音乐"
+        MIGU -> "咪咕音乐"
+        else -> source.ifBlank { "在线音源" }
     }
 }

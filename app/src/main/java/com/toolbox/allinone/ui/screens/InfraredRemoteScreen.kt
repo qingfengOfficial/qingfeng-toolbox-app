@@ -33,10 +33,16 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.toolbox.allinone.ui.theme.QfButton as Button
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
-import com.toolbox.allinone.ui.theme.QfFilterChip as FilterChip
 import com.toolbox.allinone.ui.theme.QfFilledTonalButton as FilledTonalButton
 import com.toolbox.allinone.ui.theme.QfSwitch as Switch
 import com.toolbox.allinone.ui.theme.QfSlider as Slider
+import com.toolbox.allinone.ui.theme.QfSwitch
+import com.toolbox.allinone.ui.theme.QfSlider
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.basic.MochiTextField
+import com.toolbox.allinone.ui.theme.QfHorizontalDivider as HorizontalDivider
+
+
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -146,14 +152,15 @@ fun InfraredRemoteScreen(navController: NavController) {
             }
         } else {
             Column(Modifier.fillMaxSize().padding(padding)) {
-                OutlinedTextField(
+                MochiTextField(
                     value = search,
                     onValueChange = { search = it },
                     modifier = Modifier.fillMaxWidth().padding(12.dp),
+                    placeholder = "搜索本地遥控器 / 品牌 / 类型",
                     singleLine = true,
-                    label = { Text("搜索本地遥控器 / 品牌 / 类型") },
-                    leadingIcon = { Icon(Icons.Default.Search, null) },
-                    trailingIcon = { if (search.isNotEmpty()) IconButton({ search = "" }) { Icon(Icons.Default.Clear, null) } }
+                    leading = { Icon(Icons.Default.Search, null) },
+                    trailing = { if (search.isNotEmpty()) IconButton({ search = "" }) { Icon(Icons.Default.Clear, null) } },
+                    clearButton = false,
                 )
                 if (selected == null) {
                     val visibleControllers = controllers.filter {
@@ -172,7 +179,11 @@ fun InfraredRemoteScreen(navController: NavController) {
                         item {
                             Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                                 listOf("全部", "电视", "空调", "风扇", "投影仪", "灯具").forEach { type ->
-                                    FilterChip(selected = selectedType == type, onClick = { selectedType = type }, label = { Text(type) })
+                                    MochiChip(
+                                        label = type,
+                                        selected = selectedType == type,
+                                        onClick = { selectedType = type },
+                                    )
                                 }
                             }
                         }
@@ -182,14 +193,15 @@ fun InfraredRemoteScreen(navController: NavController) {
                                 Text("模板只预填真实码库搜索条件，不伪造红外码。", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                                     IrBrandTemplates.all.forEach { template ->
-                                        AssistChip(
+                                        MochiChip(
+                                            label = template.brand,
+                                            selected = false,
                                             onClick = {
                                                 onlineBrand = template.searchHint
                                                 onlineCategory = template.categories.firstOrNull() ?: "TV"
                                                 showOnline = true
                                             },
-                                            label = { Text(template.brand) },
-                                            leadingIcon = { Icon(Icons.Default.Tune, null, Modifier.size(16.dp)) }
+                                            leadingIcon = { Icon(Icons.Default.Tune, null, Modifier.size(16.dp)) },
                                         )
                                     }
                                 }
@@ -280,9 +292,21 @@ fun InfraredRemoteScreen(navController: NavController) {
                         }
                         item {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                AssistChip(onClick = { importLauncher.launch(arrayOf("*/*")) }, label = { Text("导入 .ir") }, leadingIcon = { Icon(Icons.Default.FileDownload, null) })
-                                AssistChip(onClick = { showOnline = true }, label = { Text("在线码库") }, leadingIcon = { Icon(Icons.Default.CloudDownload, null) })
-                                AssistChip(
+                                MochiChip(
+                                    label = "导入 .ir",
+                                    selected = false,
+                                    onClick = { importLauncher.launch(arrayOf("*/*")) },
+                                    leadingIcon = { Icon(Icons.Default.FileDownload, null) },
+                                )
+                                MochiChip(
+                                    label = "在线码库",
+                                    selected = false,
+                                    onClick = { showOnline = true },
+                                    leadingIcon = { Icon(Icons.Default.CloudDownload, null) },
+                                )
+                                MochiChip(
+                                    label = "宏场景",
+                                    selected = false,
                                     onClick = {
                                         if (!macroRunning) {
                                             macroRunning = true
@@ -290,7 +314,6 @@ fun InfraredRemoteScreen(navController: NavController) {
                                             macroRunning = false
                                         }
                                     },
-                                    label = { Text("宏场景") }
                                 )
                             }
                         }
@@ -335,8 +358,20 @@ fun InfraredRemoteScreen(navController: NavController) {
                             ) { Text(category) }
                         }
                     }
-                    OutlinedTextField(onlineBrand, { onlineBrand = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("品牌，例如 Xiaomi / Samsung") })
-                    OutlinedTextField(onlineModel, { onlineModel = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("型号关键词（可选）") })
+                    MochiTextField(
+                        value = onlineBrand,
+                        onValueChange = { onlineBrand = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = "品牌，例如 Xiaomi / Samsung",
+                        singleLine = true,
+                    )
+                    MochiTextField(
+                        value = onlineModel,
+                        onValueChange = { onlineModel = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = "型号关键词（可选）",
+                        singleLine = true,
+                    )
                     Button(
                         onClick = {
                             onlineLoading = true
@@ -386,14 +421,14 @@ fun InfraredRemoteScreen(navController: NavController) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text("发射震动反馈", Modifier.weight(1f))
-                        Switch(checked = vibration, onCheckedChange = { vibration = it; prefs.edit().putBoolean("ir_vibration", it).apply() })
+                        QfSwitch(checked = vibration, onCheckedChange = { vibration = it; prefs.edit().putBoolean("ir_vibration", it).apply() })
                     }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text("红外码日志", Modifier.weight(1f))
-                        Switch(checked = logEnabled, onCheckedChange = { logEnabled = it; prefs.edit().putBoolean("ir_log_enabled", it).apply() })
+                        QfSwitch(checked = logEnabled, onCheckedChange = { logEnabled = it; prefs.edit().putBoolean("ir_log_enabled", it).apply() })
                     }
                     Text("长按连发间隔：${repeatDelay}ms")
-                    Slider(value = repeatDelay.toFloat(), onValueChange = { repeatDelay = it.toLong(); prefs.edit().putInt("ir_repeat_delay", repeatDelay.toInt()).apply() }, valueRange = 60f..500f)
+                    QfSlider(value = repeatDelay.toFloat(), onValueChange = { repeatDelay = it.toLong(); prefs.edit().putInt("ir_repeat_delay", repeatDelay.toInt()).apply() }, valueRange = 60f..500f)
                     Text("在线码库缓存：${service.onlineSource.lastUpdate().takeIf { it > 0 }?.let { "已使用过在线更新" } ?: "尚未更新"}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text("学习接收由设备硬件决定；Android 标准 API 不保证提供通用红外接收接口。", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     TextButton(onClick = { scope.launch { service.clearHistory(); status = "已清除红外发射日志" } }) { Text("清除红外日志") }

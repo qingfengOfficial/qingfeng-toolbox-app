@@ -186,7 +186,7 @@ fun QfAnimatedProgress(
     modifier: Modifier = Modifier
 ) {
     if (!LocalMotionEnabled.current) {
-        androidx.compose.material3.LinearProgressIndicator(progress = { safeProgress(progress) }, modifier = modifier)
+        com.toolbox.allinone.ui.theme.QfLinearProgressIndicator(progress = { safeProgress(progress) }, modifier = modifier)
         return
     }
     val value by animateFloatAsState(
@@ -194,7 +194,7 @@ fun QfAnimatedProgress(
         animationSpec = tween(520, easing = FastOutSlowInEasing),
         label = "qfProgress"
     )
-    androidx.compose.material3.LinearProgressIndicator(
+    com.toolbox.allinone.ui.theme.QfLinearProgressIndicator(
         progress = { value },
         modifier = modifier
     )

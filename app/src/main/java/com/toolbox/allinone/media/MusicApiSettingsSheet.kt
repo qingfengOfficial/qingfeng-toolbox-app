@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,13 +25,12 @@ import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Refresh
 import com.toolbox.allinone.ui.theme.QfButton as Button
-import androidx.compose.material3.CircularProgressIndicator
+import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
@@ -46,6 +46,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import ui.feice.mochi.basic.MochiTextField
+
 
 /** 音源 API 设置面板：音乐源模式选择（网易云直连 / 自定义代理）+ 预设地址 + 导入 + 测试 */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -141,6 +143,7 @@ fun MusicApiSettingsSheet(
             Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
+                .imePadding()
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 40.dp)
         ) {
@@ -260,13 +263,12 @@ fun MusicApiSettingsSheet(
                 Spacer(Modifier.height(18.dp))
                 Text("自定义地址", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
+                MochiTextField(
                     value = input,
                     onValueChange = { input = it; testResult = null },
-                    label = { Text("API 地址") },
-                    placeholder = { Text("https://your-api.example.com") },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = "https://your-api.example.com",
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
                 )
 
                 Spacer(Modifier.height(12.dp))
@@ -307,7 +309,7 @@ fun MusicApiSettingsSheet(
                 }
 
                 Spacer(Modifier.height(16.dp))
-                // 【省流量】清除音频磁盘缓存入口：显示当前占用 + 一键清理（缓存上限 512MB，LRU 自动淘汰）
+                // 【省流量】清除音频磁盘缓存入口：显示当前占用 + 一键清理（R93 起上限可在「缓存设置」动态调整，默认 512MB）
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth()

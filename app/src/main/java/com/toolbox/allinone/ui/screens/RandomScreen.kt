@@ -2,8 +2,10 @@ package com.toolbox.allinone.ui.screens
 import com.toolbox.allinone.ui.theme.QfTopAppBar
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -12,20 +14,29 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.github.f4b6a3.ulid.UlidCreator
+import com.github.f4b6a3.uuid.UuidCreator
 import java.security.SecureRandom
 import kotlin.math.roundToInt
 import com.toolbox.allinone.ui.theme.QfButton as Button
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
-import com.toolbox.allinone.ui.theme.QfFilterChip as FilterChip
 import com.toolbox.allinone.ui.theme.QfSwitch as Switch
 import com.toolbox.allinone.ui.theme.QfSlider as Slider
+import com.toolbox.allinone.ui.theme.QfSwitch
+import com.toolbox.allinone.ui.theme.QfSlider
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.basic.MochiTextField
+
+
 
 private const val DRAW_LOTS_DEFAULT = "火锅\n烧烤\n日料\n家常菜\n轻食\n随便"
 
@@ -33,7 +44,7 @@ private const val DRAW_LOTS_DEFAULT = "火锅\n烧烤\n日料\n家常菜\n轻食
 @Composable
 fun RandomScreen(navController: NavController) {
     var tab by remember { mutableIntStateOf(0) }
-    val tabs = listOf("随机数", "骰子", "硬币", "抽签")
+    val tabs = listOf("随机数", "骰子", "硬币", "抽签", "标识符")
 
     Scaffold(
         topBar = {
@@ -69,7 +80,8 @@ fun RandomScreen(navController: NavController) {
                     0 -> RandomNumberSection()
                     1 -> DiceSection()
                     2 -> CoinSection()
-                    else -> DrawLotsSection()
+                    3 -> DrawLotsSection()
+                    else -> IdentifierSection()
                 }
             }
         }
@@ -116,23 +128,23 @@ private fun RandomNumberSection() {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("随机整数", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
+                MochiTextField(
                     value = min,
                     onValueChange = { min = it.filter { c -> c.isDigit() || c == '-' } },
-                    label = { Text("最小值") },
+                    modifier = Modifier.weight(1f),
+                    placeholder = "最小值",
                     singleLine = true,
-                    modifier = Modifier.weight(1f)
                 )
-                OutlinedTextField(
+                MochiTextField(
                     value = max,
                     onValueChange = { max = it.filter { c -> c.isDigit() || c == '-' } },
-                    label = { Text("最大值") },
+                    modifier = Modifier.weight(1f),
+                    placeholder = "最大值",
                     singleLine = true,
-                    modifier = Modifier.weight(1f)
                 )
             }
             Text("抽取数量：${count.toInt()}", style = MaterialTheme.typography.bodySmall)
-            Slider(
+            QfSlider(
                 value = count,
                 onValueChange = { count = it },
                 valueRange = 1f..10f,
@@ -143,7 +155,7 @@ private fun RandomNumberSection() {
                     Text("不重复抽取", style = MaterialTheme.typography.bodyMedium)
                     Text("多个结果之间不出现相同数字", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Switch(checked = unique, onCheckedChange = { unique = it })
+                QfSwitch(checked = unique, onCheckedChange = { unique = it })
             }
             if (error.isNotBlank()) {
                 Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -219,7 +231,7 @@ private fun DiceSection() {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("骰子", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text("骰子数量：${diceCount.toInt()}", style = MaterialTheme.typography.bodySmall)
-            Slider(
+            QfSlider(
                 value = diceCount,
                 onValueChange = { diceCount = it },
                 valueRange = 1f..6f,
@@ -228,10 +240,10 @@ private fun DiceSection() {
             Text("面数", style = MaterialTheme.typography.bodySmall)
             Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 sidesOptions.forEach { option ->
-                    FilterChip(
+                    MochiChip(
+                        label = "D$option",
                         selected = sides == option,
                         onClick = { sides = option },
-                        label = { Text("D$option") }
                     )
                 }
             }
@@ -306,7 +318,7 @@ private fun CoinSection() {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("抛硬币", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text("一次抛 ${flipCount.toInt()} 枚", style = MaterialTheme.typography.bodySmall)
-            Slider(
+            QfSlider(
                 value = flipCount,
                 onValueChange = { flipCount = it },
                 valueRange = 1f..20f,
@@ -387,16 +399,16 @@ private fun DrawLotsSection() {
     ElevatedCard(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("抽签 / 决策", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            OutlinedTextField(
+            MochiTextField(
                 value = raw,
                 onValueChange = { raw = it },
-                label = { Text("候选内容，一行一个") },
                 modifier = Modifier.fillMaxWidth(),
-                minLines = 4,
-                maxLines = 8
+                placeholder = "候选内容，一行一个",
+                singleLine = false,
+                maxLines = 8,
             )
             Text("抽取数量：${drawCount.toInt()}", style = MaterialTheme.typography.bodySmall)
-            Slider(
+            QfSlider(
                 value = drawCount,
                 onValueChange = { drawCount = it },
                 valueRange = 1f..5f,
@@ -404,7 +416,7 @@ private fun DrawLotsSection() {
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("不重复抽取", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                Switch(checked = noRepeat, onCheckedChange = { noRepeat = it })
+                QfSwitch(checked = noRepeat, onCheckedChange = { noRepeat = it })
             }
             if (error.isNotBlank()) {
                 Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -469,6 +481,97 @@ private fun DrawLotsSection() {
 
     if (history.isNotEmpty()) {
         HistoryBlock(title = "抽签记录", values = history) { history = emptyList() }
+    }
+}
+
+@Composable
+private fun IdentifierSection() {
+    val kinds = listOf(
+        Triple("UUID v4", "随机型标识符，适合通用唯一编号", 0),
+        Triple("UUID v7", "按毫秒时间排序，适合数据库主键与日志", 1),
+        Triple("ULID", "26 位 Crockford Base32，时间有序且可读", 2),
+    )
+    var kind by remember { mutableIntStateOf(0) }
+    var count by remember { mutableFloatStateOf(5f) }
+    var results by remember { mutableStateOf<List<String>>(emptyList()) }
+    val clipboard = LocalClipboardManager.current
+
+    fun generate() {
+        val amount = count.toInt()
+        results = when (kind) {
+            0 -> List(amount) { UuidCreator.getRandomBased().toString() }
+            1 -> List(amount) { UuidCreator.getTimeOrderedEpoch().toString() }
+            else -> List(amount) { UlidCreator.getMonotonicUlid().toString() }
+        }
+    }
+
+    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("唯一标识符生成", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(
+                "一次生成多个 UUID 或 ULID，全部在本机安全随机源生成。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                kinds.forEach { (name, _, value) ->
+                    MochiChip(
+                        label = name,
+                        selected = kind == value,
+                        onClick = { kind = value },
+                    )
+                }
+            }
+            Text(kinds[kind].second, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("生成数量：${count.toInt()}", style = MaterialTheme.typography.bodySmall)
+            QfSlider(
+                value = count,
+                onValueChange = { count = it },
+                valueRange = 1f..20f,
+                steps = 18
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { generate() }, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Default.Fingerprint, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("生成标识符")
+                }
+                if (results.isNotEmpty()) {
+                    OutlinedButton(
+                        onClick = {
+                            clipboard.setText(AnnotatedString(results.joinToString("\n")))
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Default.ContentCopy, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("复制全部")
+                    }
+                }
+            }
+        }
+    }
+
+    if (results.isNotEmpty()) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(22.dp),
+            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.42f)
+        ) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("生成结果", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                SelectionContainer {
+                    Text(
+                        results.joinToString("\n"),
+                        fontFamily = FontFamily.Monospace,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
+        }
     }
 }
 

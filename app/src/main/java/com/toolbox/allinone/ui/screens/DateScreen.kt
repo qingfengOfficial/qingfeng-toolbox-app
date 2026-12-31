@@ -28,6 +28,10 @@ import kotlin.math.abs
 import com.toolbox.allinone.ui.theme.QfButton as Button
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
 import com.toolbox.allinone.ui.theme.QfSwitch as Switch
+import com.toolbox.allinone.ui.theme.QfSwitch
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.basic.MochiTextField
+import ui.feice.mochi.material3.MochiMaterialTheme
 
 private val qfDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
 private val qfChineseWeekdays = arrayOf("周一", "周二", "周三", "周四", "周五", "周六", "周日")
@@ -45,6 +49,8 @@ fun DateScreen(navController: NavController) {
     var tab by remember { mutableIntStateOf(0) }
     val tabs = listOf("日期间隔", "日期加减", "年龄生日", "工作日", "日期信息")
 
+    // R134：日期计算页接入组件库主题桥，快捷芯片与日期输入统一改用组件库。
+    MochiMaterialTheme(useMochiControls = true) {
     Scaffold(
         topBar = {
             QfTopAppBar(
@@ -75,6 +81,7 @@ fun DateScreen(navController: NavController) {
                 else -> DateInfoSection()
             }
         }
+    }
     }
 }
 
@@ -125,10 +132,10 @@ private fun DateDiffSection() {
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AssistChip(onClick = { startStr = qfDateText(LocalDate.now().minusDays(30)) }, label = { Text("近 30 天") })
-                AssistChip(onClick = { startStr = qfDateText(LocalDate.now().withDayOfMonth(1)) }, label = { Text("本月 1 日") })
-                AssistChip(onClick = { endStr = qfDateText(LocalDate.now()) }, label = { Text("今天") })
-                AssistChip(onClick = { startStr = ""; endStr = ""; result = null; error = "" }, label = { Text("清空") })
+                MochiChip(label = "近 30 天", selected = false, onClick = { startStr = qfDateText(LocalDate.now().minusDays(30)) })
+                MochiChip(label = "本月 1 日", selected = false, onClick = { startStr = qfDateText(LocalDate.now().withDayOfMonth(1)) })
+                MochiChip(label = "今天", selected = false, onClick = { endStr = qfDateText(LocalDate.now()) })
+                MochiChip(label = "清空", selected = false, onClick = { startStr = ""; endStr = ""; result = null; error = "" })
             }
         }
         item {
@@ -262,10 +269,10 @@ private fun DateAddSection() {
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AssistChip(onClick = { years = "0"; months = "0"; weeks = "0"; days = "30" }, label = { Text("+30 天") })
-                AssistChip(onClick = { years = "0"; months = "1"; weeks = "0"; days = "0" }, label = { Text("+1 月") })
-                AssistChip(onClick = { years = "1"; months = "0"; weeks = "0"; days = "0" }, label = { Text("+1 年") })
-                AssistChip(onClick = { baseStr = qfDateText(LocalDate.now()) }, label = { Text("今天") })
+                MochiChip(label = "+30 天", selected = false, onClick = { years = "0"; months = "0"; weeks = "0"; days = "30" })
+                MochiChip(label = "+1 月", selected = false, onClick = { years = "0"; months = "1"; weeks = "0"; days = "0" })
+                MochiChip(label = "+1 年", selected = false, onClick = { years = "1"; months = "0"; weeks = "0"; days = "0" })
+                MochiChip(label = "今天", selected = false, onClick = { baseStr = qfDateText(LocalDate.now()) })
             }
         }
         item {
@@ -459,7 +466,7 @@ private fun WorkdaySection() {
                     Text("包含结束日期", style = MaterialTheme.typography.bodyMedium)
                     Text("关闭后按 [起始, 结束) 计算", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Switch(checked = includeEnd, onCheckedChange = { includeEnd = it })
+                QfSwitch(checked = includeEnd, onCheckedChange = { includeEnd = it })
             }
         }
         item {
@@ -490,11 +497,11 @@ private fun WorkdaySection() {
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AssistChip(onClick = { startStr = qfDateText(LocalDate.now().withDayOfMonth(1)); endStr = qfDateText(LocalDate.now()) }, label = { Text("本月至今") })
-                AssistChip(onClick = {
+                MochiChip(label = "本月至今", selected = false, onClick = { startStr = qfDateText(LocalDate.now().withDayOfMonth(1)); endStr = qfDateText(LocalDate.now()) })
+                MochiChip(label = "未来 30 天", selected = false, onClick = {
                     startStr = qfDateText(LocalDate.now())
                     endStr = qfDateText(LocalDate.now().plusDays(30))
-                }, label = { Text("未来 30 天") })
+                })
             }
         }
     }
@@ -613,23 +620,22 @@ private data class DateInfo(
 
 @Composable
 private fun DateInput(label: String, value: String, onChange: (String) -> Unit) {
-    OutlinedTextField(
+    MochiTextField(
         value = value,
         onValueChange = onChange,
-        label = { Text(label) },
-        placeholder = { Text("yyyy-MM-dd") },
+        placeholder = label,
         singleLine = true,
-        leadingIcon = { Icon(Icons.Default.DateRange, null) },
+        leading = { Icon(Icons.Default.DateRange, null) },
         modifier = Modifier.fillMaxWidth()
     )
 }
 
 @Composable
 private fun NumberField(label: String, value: String, modifier: Modifier, onChange: (String) -> Unit) {
-    OutlinedTextField(
+    MochiTextField(
         value = value,
         onValueChange = { onChange(it.filter(Char::isDigit)) },
-        label = { Text(label) },
+        placeholder = label,
         singleLine = true,
         modifier = modifier
     )

@@ -20,7 +20,7 @@ def check(name: str, condition: bool) -> None:
 
 check("VideoCenterScreen has exactly one strict URL validator", len(re.findall(r"(?:private|internal) fun isHttpUrl\s*\(", VIDEO)) == 1)
 check("Video APIs do not automatically follow HTTP redirects", "instanceFollowRedirects = true" not in VIDEO and VIDEO.count("instanceFollowRedirects = false") >= 4)
-check("Video endpoint URL userInfo is rejected", 'encodedAuthority.orEmpty().contains(\'@\')' in VIDEO)
+check("Video endpoint URL userInfo is rejected", "if (authority.isBlank() || authority.contains('@')) return false" in VIDEO)
 check("OVP URL export uses allow-listed query parameters", "safeQueryKeys" in VIDEO and "if (key in safeQueryKeys)" in VIDEO)
 check("OVP export downgrades credential-bearing POST templates", "sanitizeVideoPostBodyTemplate(source.postBodyTemplate)" in VIDEO_STORE and "credentialQuery" in VIDEO and "bearerLiteral" in VIDEO)
 check("Public HTTP is rejected for video source URLs", 'if (scheme != "http") return false' in VIDEO and "return isLocalNetworkHost(host)" in VIDEO)
@@ -28,7 +28,7 @@ check("Credentials are only attached to matching video origin", "sameVideoOrigin
 check("Private IPv6 HTTP check parses literal IPv6 addresses", "java.net.Inet6Address" in VIDEO and "host.contains(':')" in VIDEO)
 check("Local media library is separate from recent list and capped", 'LOCAL_LIBRARY = "video_local_library"' in VIDEO_STORE and ".take(500)" in VIDEO_STORE and "fun localLibrary(context: Context)" in VIDEO_STORE)
 check("Local playback progress is synchronized back to the durable local library", 'if (updated.local && updated.url.startsWith("content:"))' in VIDEO_STORE and 'saved.copy(\n                            positionMs = updated.positionMs,\n                            durationMs = updated.durationMs,' in VIDEO_STORE and 'writeLocalLibrary(' in VIDEO_STORE[VIDEO_STORE.index('fun updateProgress(context: Context, entry: VideoEntry)'):VIDEO_STORE.index('fun favorites(context: Context)')])
-check("Playback queue is captured independently", "var playbackQueue by remember" in VIDEO and "val candidateQueue = when (selectedTab)" in VIDEO)
+check("Playback queue is captured independently", "var playbackQueue by remember" in VIDEO and "val candidateQueue = queueOverride ?: when (selectedTab)" in VIDEO)
 check("Local TXT/Markdown uses incremental chunks", "readTextChunk(context, uri" in LOADER and "INITIAL_TEXT_CHUNK_CHARS" in LOADER)
 check("Fixed full-render 600k cutoff is removed", "MAX_RENDER_CHARS" not in READER and ".take(MAX_RENDER_CHARS)" not in READER)
 check("Reader provides incremental loading and warns search scope is partial", "loadMoreLocalText" in READER and "仅搜索已载入正文" in READER)

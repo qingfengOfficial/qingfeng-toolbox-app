@@ -144,17 +144,26 @@ internal fun appleCmsEntry(item: JSONObject, source: VideoApiSource, index: Int)
         ?: firstAppleCmsPlayUrl(item.optString("vod_url"))
         ?: return null
     val cover = resolveCmsAsset(source.endpoint, item.optString("vod_pic"))
-    val rawDescription = item.optString("vod_content")
+    val year = item.optString("vod_year").trim().take(12).takeUnless { it == "0" }.orEmpty()
+    val area = cleanCmsField(item.optString("vod_area"), 24)
+    val remarks = cleanCmsField(item.optString("vod_remarks"), 40)
+    val category = cleanCmsField(item.optString("type_name"), 30)
+    val actor = cleanCmsField(item.optString("vod_actor"), 120)
+    val director = cleanCmsField(item.optString("vod_director"), 80)
+    val rawScore = item.optString("vod_douban_score").ifBlank { item.optString("vod_score") }.trim()
+    val score = rawScore.takeIf { it.isNotBlank() && it != "0" && it != "0.0" && it != "0.00" && it.length <= 6 }
+        ?.takeIf { value -> value.any { it.isDigit() } }
+        .orEmpty()
+    val updatedAt = cleanCmsField(item.optString("vod_time"), 32)
+    // 视频 CMSSource 同款兜底：vod_content 为空时读取 vod_blurb。
+    val rawSynopsis = item.optString("vod_content").ifBlank { item.optString("vod_blurb") }
         .replace(Regex("<[^>]+>"), " ")
         .replace("&nbsp;", " ")
         .replace("&amp;", "&")
         .trim()
         .replace(Regex("\\s+"), " ")
-    val year = item.optString("vod_year").trim().take(12)
-    val area = item.optString("vod_area").trim().take(24)
-    val remarks = item.optString("vod_remarks").trim().take(40)
     val meta = listOf(year, area, remarks).filter { it.isNotBlank() }.joinToString(" · ")
-    val description = listOf(meta, rawDescription).filter { it.isNotBlank() }.joinToString("\n").take(900)
+    val description = listOf(meta, rawSynopsis).filter { it.isNotBlank() }.joinToString("\n").take(900)
     val vodId = item.optString("vod_id").trim().take(64).ifBlank { index.toString() }
     return VideoEntry(
         id = "${source.id}:cms:$vodId:$playUrl",
@@ -171,7 +180,48 @@ internal fun appleCmsEntry(item: JSONObject, source: VideoApiSource, index: Int)
         year = year,
         area = area,
         remarks = remarks,
+        category = category,
+        actor = actor,
+        director = director,
+        score = score,
+        updatedAt = updatedAt,
+        cmsVodId = vodId,
     )
+}
+
+/** 清理 CMS 文本字段里的 HTML 标签、实体与多余空白。 */
+internal fun cleanCmsField(raw: String, limit: Int = 80): String {
+    if (raw.isBlank()) return ""
+    return raw.replace(Regex("<[^>]+>"), " ")
+        .replace("&nbsp;", " ")
+        .replace("&amp;", "&")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace(Regex("\\s+"), " ")
+        .trim()
+        .take(limit)
+}
+
+/**
+ * 参考 视频 CMSSource.detail：用 `ac=videolist&ids=<vod_id>` 请求单条详情，
+ * 补全搜索列表里可能缺失的完整线路、简介、主演/导演/评分等字段。
+ */
+internal fun fetchAppleCmsDetail(source: VideoApiSource, vodId: String): VideoEntry? {
+    val id = vodId.trim()
+    if (id.isBlank() || !isHttpUrl(source.endpoint)) return null
+    val raw = requestAppleCmsText(source, "ac=videolist&ids=" + URLEncoder.encode(id, "UTF-8"))
+    val root = parseJsonObjectOrArray(raw)
+    val array = when (root) {
+        is JSONArray -> root
+        is JSONObject -> root.optJSONArray("list") ?: root.optJSONArray("data") ?: JSONArray()
+        else -> JSONArray()
+    }
+    val objects = (0 until minOf(array.length(), 20)).mapNotNull { array.optJSONObject(it) }
+    // 视频 CMSSource.detail：优先在 list 中匹配 vod_id，找不到才退回第一条。
+    val item = objects.firstOrNull { it.optString("vod_id").trim() == id } ?: objects.firstOrNull() ?: return null
+    return appleCmsEntry(item, source, 0)
 }
 
 internal fun parseAppleCmsCategories(raw: String): List<CmsCategory> {

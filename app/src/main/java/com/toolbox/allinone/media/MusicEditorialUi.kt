@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -41,7 +42,7 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Voyage 音乐编辑化组件（R232）：
+ * 暖纸音乐编辑化组件（R232）：
  * - 每日推荐：日期 + 推荐理由 + 可横滑的今日歌曲；
  * - 排行榜：大封面 + 更新时间 + 曲目/播放量，不再只显示一个 72dp 小图；
  * - 歌单/榜单详情：封面 hero + 作者/标签/简介/播放/收藏/评论/更新时间。
@@ -82,48 +83,51 @@ fun MusicDailyShelf(
 ) {
     if (daily.songs.isEmpty()) return
     val dark = LocalThemeDark.current
-    Column(modifier.fillMaxWidth().padding(top = 16.dp, bottom = 2.dp)) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    "每日推荐",
-                    color = MusicVoyage.ink(dark),
-                    fontFamily = MusicVoyage.DisplayFamily,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    daily.dateLabel.ifBlank { "今天" } + " · 按你的口味挑选",
-                    color = MusicVoyage.muted(dark),
-                    fontSize = 10.sp,
-                )
-            }
-            Text(
-                "${daily.songs.size} 首",
-                color = MusicVoyage.accent(dark),
-                fontSize = 10.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
-        Spacer(Modifier.height(10.dp))
+    val voyage = MusicThemeState.isVoyage()
+    val ink = musicUiInk(dark)
+    val muted = musicUiMuted(dark)
+    val accent = musicUiAccent(dark)
+    val display = musicUiDisplayFamily()
+    Column(modifier.fillMaxWidth().padding(bottom = 2.dp)) {
+        MusicVoyageSectionHeader(
+            kicker = "DAILY NOTES",
+            title = "每日推荐",
+            subtitle = daily.dateLabel.ifBlank { "今天" } + " · 按你的口味挑选",
+            trailing = "${daily.songs.size} 首",
+        )
         Surface(
             onClick = onPlayAll,
             shape = RoundedCornerShape(22.dp),
-            color = MusicVoyage.card(dark),
-            border = BorderStroke(1.dp, MusicVoyage.line(dark)),
+            color = musicUiCard(dark, if (dark) 0.92f else 0.84f),
+            border = BorderStroke(1.dp, musicUiLine(dark)),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         ) {
             Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                SongCoverImage(coverUrl = daily.songs.first().coverUrl, size = 82.dp)
+                Box {
+                    if (voyage) {
+                        MusicVoyageCoverArt(
+                            seed = "daily:${daily.dateLabel}:${daily.songs.first().title}",
+                            title = daily.songs.first().title,
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .offset(x = 4.dp, y = 4.dp)
+                                .size(82.dp),
+                            corner = 14.dp,
+                        )
+                    }
+                    SongCoverImage(
+                        coverUrl = daily.songs.first().coverUrl,
+                        size = 82.dp,
+                        title = daily.songs.first().title,
+                        artist = daily.songs.first().artist,
+                    )
+                }
                 Spacer(Modifier.width(13.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
                         "今天为你挑了 ${daily.songs.size} 首",
-                        color = MusicVoyage.ink(dark),
-                        fontFamily = MusicVoyage.DisplayFamily,
+                        color = ink,
+                        fontFamily = display,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 2,
@@ -133,7 +137,7 @@ fun MusicDailyShelf(
                     val reason = daily.reasons[daily.songs.first().id].orEmpty()
                     Text(
                         reason.ifBlank { "从熟悉的声音开始，慢慢听点新的" },
-                        color = MusicVoyage.muted(dark),
+                        color = muted,
                         fontSize = 10.sp,
                         lineHeight = 14.sp,
                         maxLines = 2,
@@ -141,9 +145,9 @@ fun MusicDailyShelf(
                     )
                     Spacer(Modifier.height(8.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.PlayArrow, null, tint = MusicVoyage.accent(dark), modifier = Modifier.size(15.dp))
+                        Icon(Icons.Default.PlayArrow, null, tint = accent, modifier = Modifier.size(15.dp))
                         Spacer(Modifier.width(2.dp))
-                        Text("播放今日推荐", color = MusicVoyage.accent(dark), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text("播放今日推荐", color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -161,11 +165,11 @@ fun MusicDailyShelf(
                     modifier = Modifier.width(96.dp),
                 ) {
                     Column {
-                        SongCoverImage(coverUrl = song.coverUrl, size = 96.dp)
+                        SongCoverImage(coverUrl = song.coverUrl, size = 96.dp, title = song.title, artist = song.artist)
                         Spacer(Modifier.height(5.dp))
                         Text(
                             song.title,
-                            color = MusicVoyage.ink(dark),
+                            color = ink,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
@@ -173,7 +177,7 @@ fun MusicDailyShelf(
                         )
                         Text(
                             song.artist,
-                            color = MusicVoyage.muted(dark),
+                            color = muted,
                             fontSize = 9.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -194,30 +198,18 @@ fun MusicChartShelf(
 ) {
     if (charts.isEmpty()) return
     val dark = LocalThemeDark.current
-    Column(modifier.fillMaxWidth().padding(top = 16.dp, bottom = 2.dp)) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    "排行榜",
-                    color = MusicVoyage.ink(dark),
-                    fontFamily = MusicVoyage.DisplayFamily,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text("官方榜单 · 每个封面都来自接口", color = MusicVoyage.muted(dark), fontSize = 10.sp)
-            }
-            if (onOpenAll != null) {
-                Surface(onClick = onOpenAll, color = Color.Transparent) {
-                    Text("全部 ${charts.size} 个", color = MusicVoyage.accent(dark), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-                }
-            } else {
-                Text("${charts.size} 个", color = MusicVoyage.accent(dark), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-            }
-        }
-        Spacer(Modifier.height(10.dp))
+    val voyage = MusicThemeState.isVoyage()
+    val ink = musicUiInk(dark)
+    val muted = musicUiMuted(dark)
+    val display = musicUiDisplayFamily()
+    Column(modifier.fillMaxWidth().padding(bottom = 2.dp)) {
+        MusicVoyageSectionHeader(
+            kicker = "CHARTS",
+            title = "排行榜",
+            subtitle = "官方榜单 · 每个封面都来自接口",
+            trailing = if (onOpenAll != null) "全部 ${charts.size} 个" else "${charts.size} 个",
+            onTrailing = onOpenAll,
+        )
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -226,13 +218,13 @@ fun MusicChartShelf(
                 Surface(
                     onClick = { onOpen(chart) },
                     shape = RoundedCornerShape(18.dp),
-                    color = MusicVoyage.card(dark),
-                    border = BorderStroke(1.dp, MusicVoyage.line(dark)),
+                    color = musicUiCard(dark, if (dark) 0.92f else 0.84f),
+                    border = BorderStroke(1.dp, musicUiLine(dark)),
                     modifier = Modifier.width(152.dp),
                 ) {
                     Column {
                         Box {
-                            SongCoverImage(coverUrl = chart.coverUrl, size = 152.dp)
+                            SongCoverImage(coverUrl = chart.coverUrl, size = 152.dp, title = chart.name)
                             if (chart.type.isNotBlank()) {
                                 Text(
                                     "官方",
@@ -243,7 +235,7 @@ fun MusicChartShelf(
                                         .align(Alignment.TopStart)
                                         .padding(8.dp)
                                         .clip(RoundedCornerShape(50))
-                                        .background(MusicVoyage.ClayDeep.copy(alpha = 0.88f))
+                                        .background(if (voyage) MusicVoyage.ClayDeep.copy(alpha = 0.88f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.88f))
                                         .padding(horizontal = 7.dp, vertical = 3.dp),
                                 )
                             }
@@ -263,8 +255,8 @@ fun MusicChartShelf(
                         Column(Modifier.padding(horizontal = 10.dp, vertical = 9.dp)) {
                             Text(
                                 chart.name,
-                                color = MusicVoyage.ink(dark),
-                                fontFamily = MusicVoyage.DisplayFamily,
+                                color = ink,
+                                fontFamily = display,
                                 fontSize = 13.sp,
                                 lineHeight = 17.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -285,7 +277,7 @@ fun MusicChartShelf(
                                         append(updated)
                                     }
                                 }.ifBlank { "榜单" },
-                                color = MusicVoyage.muted(dark),
+                                color = muted,
                                 fontSize = 9.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,

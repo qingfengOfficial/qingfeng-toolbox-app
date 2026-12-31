@@ -2,6 +2,7 @@
 
 package com.toolbox.allinone.filetools
 
+import com.toolbox.allinone.ui.theme.QfWavyLoadingProgress
 import com.toolbox.allinone.ui.theme.QfPopupDefaults
 
 import android.content.Context
@@ -12,12 +13,15 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -26,21 +30,24 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.platform.LocalView
 import androidx.media3.ui.PlayerControlView
 import androidx.media3.ui.PlayerView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import coil.compose.AsyncImage
 import coil.compose.SubcomposeAsyncImage
 import coil.compose.SubcomposeAsyncImageContent
 import coil.request.ImageRequest
@@ -48,29 +55,40 @@ import com.toolbox.allinone.imageviewer.AppImageLoader
 import com.toolbox.allinone.imageviewer.ImageMeta
 import com.toolbox.allinone.imageviewer.ImageViewerRoute
 import com.toolbox.allinone.core.AppContainer
+import com.toolbox.allinone.core.UiState
 import com.toolbox.allinone.media.MediaPlayerRoute
 import com.toolbox.allinone.reader.ReaderBookmark
 import com.toolbox.allinone.reader.ReaderPreferences
 import com.toolbox.allinone.reader.ReaderTheme
-import com.toolbox.allinone.ui.theme.NativeSurfaceCard
 import com.toolbox.allinone.ui.theme.QfTopAppBar
-import com.toolbox.allinone.core.UiState
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.delay
-import androidx.compose.runtime.snapshotFlow
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
-import com.toolbox.allinone.ui.theme.QfFilterChip as FilterChip
 import com.toolbox.allinone.ui.theme.QfFilledTonalButton as FilledTonalButton
-import com.toolbox.allinone.ui.theme.QfSwitch as Switch
-import com.toolbox.allinone.ui.theme.QfSlider as Slider
+import com.toolbox.allinone.ui.theme.QfSwitch
+import com.toolbox.allinone.ui.theme.QfSlider
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.withContext
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.material3.MochiMaterialTheme
+import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
+import com.toolbox.allinone.ui.theme.QfHorizontalDivider as HorizontalDivider
 
 @Composable
 fun FilePreviewScreen(
+    navController: NavController,
+    uri: Uri,
+    forceReader: Boolean = false
+) {
+    MochiMaterialTheme(useMochiControls = true) { FilePreviewScreenContent(navController, uri, forceReader) }
+}
+
+@Composable
+private fun FilePreviewScreenContent(
     navController: NavController,
     uri: Uri,
     forceReader: Boolean = false
@@ -83,6 +101,7 @@ fun FilePreviewScreen(
     var checksum by remember(uri) { mutableStateOf<String?>(null) }
     var checksumLoading by remember(uri) { mutableStateOf(false) }
     var showInfo by remember { mutableStateOf(false) }
+    var showMainMenu by remember { mutableStateOf(false) }
     var savingCopy by remember { mutableStateOf(false) }
     var favorite by remember(uri) { mutableStateOf(FileViewerSupport.isFavorite(context, uri)) }
     var readerPreferences by remember(uri) { mutableStateOf(ReaderPreferences()) }
@@ -170,8 +189,32 @@ fun FilePreviewScreen(
     val body = currentBody
     val openError = currentError
     val spec = file?.let { FileViewerRegistry.spec(it) }
-    val readerCapable = file != null && spec?.mode in setOf(FileViewerMode.PDF, FileViewerMode.TEXT, FileViewerMode.OFFICE)
+    val mode = spec?.mode
+    val readerCapable = file != null && mode in setOf(FileViewerMode.PDF, FileViewerMode.TEXT, FileViewerMode.OFFICE)
     val readerMode = readerCapable
+    val hasCopy = mode == FileViewerMode.TEXT || mode == FileViewerMode.OFFICE || mode == FileViewerMode.BINARY
+    val hasConversion = file != null && FileCapabilities.conversionOptions(file).isNotEmpty()
+    val immersive = file != null && (
+        mode == FileViewerMode.IMAGE ||
+            (mode == FileViewerMode.MEDIA && file.kind == FileKind.VIDEO)
+        )
+    val subtitle = previewSubtitle(file, spec, body)
+
+    fun copyContent() {
+        val current = file ?: return
+        val copied = when (val result = body) {
+            is ParseResult.Text -> FileViewerSupport.copyText(context, current.name, result.text)
+            is ParseResult.Office -> FileViewerSupport.copyText(context, current.name, result.textPreview)
+            is ParseResult.Binary -> FileViewerSupport.copyText(context, current.name, result.hex)
+            else -> false
+        }
+        if (!copied) message = "当前文件没有可复制的内容"
+    }
+
+    fun openMenuAction(action: () -> Unit) {
+        showMainMenu = false
+        action()
+    }
 
     LaunchedEffect(uri, file?.name, readerMode) {
         if (readerMode && file != null) {
@@ -203,112 +246,157 @@ fun FilePreviewScreen(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = if (immersive) Color.Black else MaterialTheme.colorScheme.background,
         topBar = {
-            QfTopAppBar(
-                title = {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        Text(file?.name ?: "文件预览", maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(
-                            spec?.title ?: "正在读取文件",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                },
-                navigationIcon = { IconButton(onClick = navController::popBackStack) { Icon(Icons.Default.ArrowBack, "返回") } },
-                actions = {
-                    if (file != null) {
-                        if (readerMode) {
-                            IconButton(onClick = { showReaderBookmarks = true }) {
-                                Icon(Icons.Default.Bookmarks, "书签")
-                            }
-                            IconButton(onClick = { showReaderSettings = true }) {
-                                Icon(Icons.Default.Settings, "阅读设置")
-                            }
-                            val bookmarked = readerBookmarks.any { it.position == readerPosition }
-                            IconButton(onClick = {
-                                scope.launch {
-                                    container.readerPreferences.toggleBookmark(
-                                        uri.toString(),
-                                        readerPosition,
-                                        if (file.kind == FileKind.PDF) "第 ${readerPosition + 1} 页" else "位置 ${readerPosition}",
-                                    )
-                                    readerBookmarks = container.readerPreferences.bookmarks(uri.toString())
-                                }
-                            }) {
-                                Icon(if (bookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder, "书签当前阅读位置")
-                            }
-                        }
-                        IconButton(onClick = {
-                            favorite = FileViewerSupport.toggleFavorite(context, file.uri)
-                        }) {
-                            Icon(if (favorite) Icons.Default.Star else Icons.Default.StarBorder, "收藏")
-                        }
-                        IconButton(onClick = { FileViewerSupport.shareFile(context, file) }) {
-                            Icon(Icons.Default.Share, "分享")
-                        }
-                        IconButton(onClick = { showInfo = true }) {
-                            Icon(Icons.Default.Info, "文件信息")
-                        }
-                    }
-                }
-            )
-        }
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            item {
-                PreviewHeroCard(
-                    file = file,
+            if (file != null && immersive) {
+                ImmersiveViewerTopBar(
+                    title = file.name,
+                    subtitle = subtitle,
                     favorite = favorite,
-                    onFavorite = {
-                        if (file != null) favorite = FileViewerSupport.toggleFavorite(context, file.uri)
+                    onBack = { navController.popBackStack() },
+                    onFavorite = { favorite = FileViewerSupport.toggleFavorite(context, file.uri) },
+                    menuExpanded = showMainMenu,
+                    onDismissMenu = { showMainMenu = false },
+                    onOpenMenu = { showMainMenu = true },
+                ) {
+                    ViewerOverflowItems(
+                        file = file,
+                        mode = mode,
+                        showReaderEntry = false,
+                        hasCopy = hasCopy,
+                        hasConversion = hasConversion,
+                        onOpenImage = { openMenuAction { navController.navigate(ImageViewerRoute.create(file.uri)) } },
+                        onOpenPlayer = { openMenuAction { navController.navigate(MediaPlayerRoute.create(file.uri)) } },
+                        onOpenReader = { openMenuAction { navController.navigate(FileReaderRoute.create(file.uri)) } },
+                        onOpenApkAnalyzer = { openMenuAction { navController.navigate(ApkAnalyzerRoute.create(file.uri)) } },
+                        onShare = { openMenuAction { FileViewerSupport.shareFile(context, file) } },
+                        onSaveCopy = { openMenuAction { saveCopy.launch(FileViewerSupport.suggestName(file, file.extension.ifBlank { "copy" })) } },
+                        onConvert = { openMenuAction { converting = true } },
+                        onCopyContent = { openMenuAction { copyContent() } },
+                        onExternal = { openMenuAction { FileViewerSupport.openExternal(context, file.uri, file.mimeType) } },
+                        onInfo = { openMenuAction { showInfo = true } },
+                    )
+                }
+            } else {
+                QfTopAppBar(
+                    title = {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Text(file?.name ?: "文件预览", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                subtitle,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     },
-                    onExternal = { file?.let { FileViewerSupport.openExternal(context, it.uri, it.mimeType) } },
-                    onSaveCopy = { file?.let { saveCopy.launch(FileViewerSupport.suggestName(it, it.extension.ifBlank { "copy" })) } },
-                    onConvert = { converting = true },
-                    onOpenPlayer = { currentFile?.uri?.let { navController.navigate(MediaPlayerRoute.create(it)) } },
-                    onOpenReader = { currentFile?.uri?.let { navController.navigate(FileReaderRoute.create(it)) } },
-                    showReaderEntry = !forceReader,
-                    onCopy = {
-                        when (val result = body) {
-                            is ParseResult.Text -> FileViewerSupport.copyText(context, file?.name ?: "文本", result.text)
-                            is ParseResult.Office -> FileViewerSupport.copyText(context, file?.name ?: "文档", result.textPreview)
-                            is ParseResult.Binary -> FileViewerSupport.copyText(context, file?.name ?: "二进制", result.hex)
-                            else -> false
+                    navigationIcon = { IconButton(onClick = navController::popBackStack) { Icon(Icons.Default.ArrowBack, "返回") } },
+                    actions = {
+                        if (file != null) {
+                            if (readerMode) {
+                                IconButton(onClick = { showReaderBookmarks = true }) {
+                                    Icon(Icons.Default.Bookmarks, "书签")
+                                }
+                                IconButton(onClick = { showReaderSettings = true }) {
+                                    Icon(Icons.Default.Settings, "阅读设置")
+                                }
+                            }
+                            IconButton(onClick = { favorite = FileViewerSupport.toggleFavorite(context, file.uri) }) {
+                                Icon(if (favorite) Icons.Default.Star else Icons.Default.StarBorder, "收藏")
+                            }
+                            Box {
+                                IconButton(onClick = { showMainMenu = true }) {
+                                    Icon(Icons.Default.MoreVert, "更多操作")
+                                }
+                                DropdownMenu(expanded = showMainMenu, onDismissRequest = { showMainMenu = false }) {
+                                    ViewerOverflowItems(
+                                        file = file,
+                                        mode = mode,
+                                        showReaderEntry = !forceReader && (mode in setOf(FileViewerMode.PDF, FileViewerMode.TEXT, FileViewerMode.OFFICE) ||
+                                            (mode == FileViewerMode.ARCHIVE && file.extension.equals("cbz", true))),
+                                        hasCopy = hasCopy,
+                                        hasConversion = hasConversion,
+                                        onOpenImage = { openMenuAction { navController.navigate(ImageViewerRoute.create(file.uri)) } },
+                                        onOpenPlayer = { openMenuAction { navController.navigate(MediaPlayerRoute.create(file.uri)) } },
+                                        onOpenReader = { openMenuAction { navController.navigate(FileReaderRoute.create(file.uri)) } },
+                                        onOpenApkAnalyzer = { openMenuAction { navController.navigate(ApkAnalyzerRoute.create(file.uri)) } },
+                                        onShare = { openMenuAction { FileViewerSupport.shareFile(context, file) } },
+                                        onSaveCopy = { openMenuAction { saveCopy.launch(FileViewerSupport.suggestName(file, file.extension.ifBlank { "copy" })) } },
+                                        onConvert = { openMenuAction { converting = true } },
+                                        onCopyContent = { openMenuAction { copyContent() } },
+                                        onExternal = { openMenuAction { FileViewerSupport.openExternal(context, file.uri, file.mimeType) } },
+                                        onInfo = { openMenuAction { showInfo = true } },
+                                    )
+                                }
+                            }
                         }
                     }
                 )
             }
-            openError?.let { errorMessage -> item { ViewerError(errorMessage) } }
-            if (file != null && body != null) {
-                item {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("预览", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                        Text(spec?.actionLabel ?: "打开", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+        }
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            when {
+                file == null && openError == null -> {
+                    Column(
+                        Modifier.fillMaxSize().padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        QfWavyLoadingProgress(modifier = Modifier.width(180.dp).height(16.dp))
+                        Spacer(Modifier.height(12.dp))
+                        Text("正在读取文件…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                item {
-                    ViewerBody(
-                        context = context,
-                        file = file,
-                        parsed = body,
-                        readerPreferences = readerPreferences,
-                        requestedReaderPosition = requestedReaderPosition,
-                        onReaderPositionChanged = { readerPosition = it },
-                        onOpenImage = { navController.navigate(ImageViewerRoute.create(file.uri)) },
-                    )
+                openError != null -> {
+                    Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
+                        ViewerError(openError)
+                    }
                 }
-            } else if (file == null && openError == null) {
-                item {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                    Text("正在读取文件…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                file != null && body != null && spec != null -> {
+                    if (file.kind == FileKind.APK) {
+                        ApkViewerBody(
+                            file = file,
+                            onOpenAnalyzer = { navController.navigate(ApkAnalyzerRoute.create(file.uri)) },
+                            onExternal = { FileViewerSupport.openExternal(context, file.uri, file.mimeType) },
+                        )
+                    } else {
+                        when (spec.mode) {
+                            FileViewerMode.IMAGE -> ImageViewerBody(
+                                file = file,
+                                parsed = body as? ParseResult.Image,
+                                onOpenImage = { navController.navigate(ImageViewerRoute.create(file.uri)) },
+                            )
+                            FileViewerMode.PDF -> PdfViewer(
+                                context = context,
+                                uri = file.uri,
+                                pageCount = (body as? ParseResult.Pdf)?.pages ?: 0,
+                                preferences = readerPreferences,
+                                requestedPosition = requestedReaderPosition,
+                                onPositionChanged = { readerPosition = it },
+                            )
+                            FileViewerMode.MEDIA -> if (file.kind == FileKind.AUDIO) {
+                                AudioViewer(file = file, onOpenPlayer = { navController.navigate(MediaPlayerRoute.create(file.uri)) })
+                            } else {
+                                VideoViewer(file = file)
+                            }
+                            FileViewerMode.TEXT -> TextViewer(
+                                parsed = body as? ParseResult.Text,
+                                preferences = readerPreferences,
+                                requestedPosition = requestedReaderPosition,
+                                onPositionChanged = { readerPosition = it },
+                            )
+                            FileViewerMode.OFFICE -> OfficeViewer(
+                                parsed = body as? ParseResult.Office,
+                                preferences = readerPreferences,
+                                requestedPosition = requestedReaderPosition,
+                                onPositionChanged = { readerPosition = it },
+                            )
+                            FileViewerMode.ARCHIVE -> ArchiveViewer(parsed = body as? ParseResult.Archive)
+                            FileViewerMode.BINARY -> BinaryViewer(file = file, parsed = body as? ParseResult.Binary)
+                        }
+                    }
                 }
             }
         }
@@ -423,100 +511,63 @@ fun FilePreviewScreen(
     }
 }
 
-@Composable
-private fun PreviewHeroCard(
-    file: FileDescriptor?,
-    favorite: Boolean,
-    onFavorite: () -> Unit,
-    onExternal: () -> Unit,
-    onSaveCopy: () -> Unit,
-    onConvert: () -> Unit,
-    onOpenPlayer: () -> Unit,
-    onOpenReader: () -> Unit,
-    showReaderEntry: Boolean = true,
-    onCopy: () -> Unit
-) {
-    val mode = file?.let { FileViewerRegistry.spec(it).mode }
-    val icon = when (mode) {
-        FileViewerMode.IMAGE -> Icons.Default.Image
-        FileViewerMode.PDF -> Icons.Default.PictureAsPdf
-        FileViewerMode.MEDIA -> if (file?.kind == FileKind.AUDIO) Icons.Default.AudioFile else Icons.Default.PlayCircle
-        FileViewerMode.TEXT -> Icons.Default.TextSnippet
-        FileViewerMode.OFFICE -> Icons.Default.Description
-        FileViewerMode.ARCHIVE -> Icons.Default.FolderZip
-        FileViewerMode.BINARY, null -> Icons.Default.InsertDriveFile
+private fun previewSubtitle(file: FileDescriptor?, spec: FileViewerSpec?, body: ParseResult?): String {
+    if (file == null || spec == null) return spec?.title ?: "正在读取文件"
+    val size = FileViewerSupport.formatBytes(file.size)
+    if (file.kind == FileKind.APK) return "APK 安装包 · $size"
+    return when (val result = body) {
+        is ParseResult.Image -> "${spec.title} · ${result.width} × ${result.height} · $size"
+        is ParseResult.Pdf -> "${spec.title} · ${result.pages} 页 · $size"
+        is ParseResult.Media -> "${spec.title} · ${formatDuration(result.durationMs)} · $size"
+        is ParseResult.Text -> "${spec.title} · ${result.encoding} · $size"
+        is ParseResult.Office -> "${spec.title} · ${result.entryCount} 个资源 · $size"
+        is ParseResult.Archive -> "${spec.title} · ${result.entries.size} 个条目 · $size"
+        else -> "${spec.title} · ${file.extension.uppercase().ifBlank { file.kind.name }} · $size"
     }
-    NativeSurfaceCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    modifier = Modifier.size(58.dp),
-                    shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.primaryContainer
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(30.dp))
-                    }
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(file?.name ?: "正在读取", fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    if (file != null) {
-                        Text(
-                            "${file.extension.uppercase().ifBlank { file.kind.name }} · ${FileViewerSupport.formatBytes(file.size)}",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                }
+}
+
+@Composable
+private fun ImmersiveViewerTopBar(
+    title: String,
+    subtitle: String,
+    favorite: Boolean,
+    onBack: () -> Unit,
+    onFavorite: () -> Unit,
+    menuExpanded: Boolean,
+    onDismissMenu: () -> Unit,
+    onOpenMenu: () -> Unit,
+    menuContent: @Composable () -> Unit,
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(Color.Black.copy(alpha = 0.94f))
+            .statusBarsPadding(),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onBack, modifier = Modifier.size(46.dp)) {
+                Icon(Icons.Default.ArrowBack, "返回", tint = Color.White, modifier = Modifier.size(24.dp))
             }
-            if (file != null) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    when (mode) {
-                        FileViewerMode.MEDIA -> FilledTonalButton(onClick = onOpenPlayer, modifier = Modifier.weight(1f)) {
-                            Icon(if (file.kind == FileKind.AUDIO) Icons.Default.Headphones else Icons.Default.PlayArrow, null)
-                            Spacer(Modifier.width(6.dp))
-                            Text(if (file.kind == FileKind.AUDIO) "打开播放器" else "打开视频播放器")
-                        }
-                        FileViewerMode.PDF, FileViewerMode.TEXT, FileViewerMode.OFFICE, FileViewerMode.ARCHIVE -> if (
-                            showReaderEntry && (mode != FileViewerMode.ARCHIVE || file.extension.equals("cbz", true))
-                        ) {
-                            FilledTonalButton(onClick = onOpenReader, modifier = Modifier.weight(1f)) {
-                                Icon(Icons.Default.MenuBook, null)
-                                Spacer(Modifier.width(6.dp))
-                                Text("进入阅读器")
-                            }
-                        }
-                        else -> Unit
-                    }
-                    FilledTonalButton(onClick = onFavorite, modifier = Modifier.weight(1f)) {
-                        Icon(if (favorite) Icons.Default.Star else Icons.Default.StarBorder, null)
-                        Spacer(Modifier.width(6.dp))
-                        Text(if (favorite) "已收藏" else "收藏")
-                    }
-                    OutlinedButton(onClick = onExternal, modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Default.OpenInNew, null)
-                        Spacer(Modifier.width(6.dp))
-                        Text("系统打开")
-                    }
+            Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
+                Text(title, color = Color.White, fontWeight = FontWeight.Medium, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, color = Color.White.copy(alpha = 0.62f), fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            IconButton(onClick = onFavorite) {
+                Icon(
+                    if (favorite) Icons.Default.Star else Icons.Default.StarBorder,
+                    "收藏",
+                    tint = if (favorite) Color(0xFFFFC857) else Color.White,
+                )
+            }
+            Box {
+                IconButton(onClick = onOpenMenu) {
+                    Icon(Icons.Default.MoreVert, "更多操作", tint = Color.White)
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    val hasCopy = mode == FileViewerMode.TEXT || mode == FileViewerMode.OFFICE || mode == FileViewerMode.BINARY
-                    OutlinedButton(onClick = onCopy, modifier = Modifier.weight(1f), enabled = hasCopy) {
-                        Icon(Icons.Default.ContentCopy, null)
-                        Spacer(Modifier.width(6.dp))
-                        Text("复制内容")
-                    }
-                    OutlinedButton(onClick = onSaveCopy, modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Default.FileCopy, null)
-                        Spacer(Modifier.width(6.dp))
-                        Text("另存副本")
-                    }
-                    OutlinedButton(onClick = onConvert, modifier = Modifier.weight(1f), enabled = FileCapabilities.conversionOptions(file).isNotEmpty()) {
-                        Icon(Icons.Default.Transform, null)
-                        Spacer(Modifier.width(6.dp))
-                        Text("转换")
-                    }
+                DropdownMenu(expanded = menuExpanded, onDismissRequest = onDismissMenu) {
+                    menuContent()
                 }
             }
         }
@@ -524,103 +575,208 @@ private fun PreviewHeroCard(
 }
 
 @Composable
-private fun InfoLine(label: String, value: String) {
-    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(56.dp))
-        Text(value, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-    }
-}
-
-@Composable
-private fun ViewerBody(
-    context: Context,
+private fun ViewerOverflowItems(
     file: FileDescriptor,
-    parsed: ParseResult,
-    readerPreferences: ReaderPreferences,
-    requestedReaderPosition: Int?,
-    onReaderPositionChanged: (Int) -> Unit,
+    mode: FileViewerMode?,
+    showReaderEntry: Boolean,
+    hasCopy: Boolean,
+    hasConversion: Boolean,
     onOpenImage: () -> Unit,
+    onOpenPlayer: () -> Unit,
+    onOpenReader: () -> Unit,
+    onOpenApkAnalyzer: () -> Unit,
+    onShare: () -> Unit,
+    onSaveCopy: () -> Unit,
+    onConvert: () -> Unit,
+    onCopyContent: () -> Unit,
+    onExternal: () -> Unit,
+    onInfo: () -> Unit,
 ) {
-    when (FileViewerRegistry.spec(file).mode) {
-        FileViewerMode.IMAGE -> ImagePreviewCard(
-            uri = file.uri,
-            parseError = (parsed as? ParseResult.Error)?.message,
-            onOpen = onOpenImage,
+    if (mode == FileViewerMode.IMAGE) {
+        DropdownMenuItem(
+            text = { Text("全屏查看") },
+            leadingIcon = { Icon(Icons.Default.Fullscreen, null) },
+            onClick = onOpenImage,
         )
-        FileViewerMode.PDF -> PdfViewer(context, file.uri, (parsed as? ParseResult.Pdf)?.pages ?: 0, readerPreferences, requestedReaderPosition, onReaderPositionChanged)
-        FileViewerMode.MEDIA -> if (file.kind == FileKind.AUDIO) AudioViewer(file) else VideoViewer(file)
-        FileViewerMode.TEXT -> TextViewer(parsed as? ParseResult.Text, readerPreferences, requestedReaderPosition, onReaderPositionChanged)
-        FileViewerMode.OFFICE -> OfficeViewer(parsed as? ParseResult.Office, readerPreferences, requestedReaderPosition, onReaderPositionChanged)
-        FileViewerMode.ARCHIVE -> ArchiveViewer(parsed as? ParseResult.Archive)
-        FileViewerMode.BINARY -> BinaryViewer(parsed as? ParseResult.Binary)
     }
+    if (mode == FileViewerMode.MEDIA) {
+        DropdownMenuItem(
+            text = { Text("打开完整播放器") },
+            leadingIcon = { Icon(Icons.Default.Headphones, null) },
+            onClick = onOpenPlayer,
+        )
+    }
+    if (file.kind == FileKind.APK) {
+        DropdownMenuItem(
+            text = { Text("打开 APK 分析器") },
+            leadingIcon = { Icon(Icons.Default.Android, null) },
+            onClick = onOpenApkAnalyzer,
+        )
+    }
+    if (showReaderEntry) {
+        DropdownMenuItem(
+            text = { Text("进入阅读器") },
+            leadingIcon = { Icon(Icons.Default.MenuBook, null) },
+            onClick = onOpenReader,
+        )
+    }
+    if (mode == FileViewerMode.IMAGE || mode == FileViewerMode.MEDIA || file.kind == FileKind.APK || showReaderEntry) {
+        HorizontalDivider(Modifier.padding(vertical = 4.dp))
+    }
+    DropdownMenuItem(
+        text = { Text("分享") },
+        leadingIcon = { Icon(Icons.Default.Share, null) },
+        onClick = onShare,
+    )
+    DropdownMenuItem(
+        text = { Text("另存副本") },
+        leadingIcon = { Icon(Icons.Default.FileCopy, null) },
+        onClick = onSaveCopy,
+    )
+    DropdownMenuItem(
+        text = { Text(if (hasConversion) "转换格式" else "转换（当前格式暂不支持）") },
+        enabled = hasConversion,
+        leadingIcon = { Icon(Icons.Default.Transform, null) },
+        onClick = onConvert,
+    )
+    if (hasCopy) {
+        DropdownMenuItem(
+            text = { Text("复制内容") },
+            leadingIcon = { Icon(Icons.Default.ContentCopy, null) },
+            onClick = onCopyContent,
+        )
+    }
+    DropdownMenuItem(
+        text = { Text("系统打开") },
+        leadingIcon = { Icon(Icons.Default.OpenInNew, null) },
+        onClick = onExternal,
+    )
+    HorizontalDivider(Modifier.padding(vertical = 4.dp))
+    DropdownMenuItem(
+        text = { Text("文件信息") },
+        leadingIcon = { Icon(Icons.Default.Info, null) },
+        onClick = onInfo,
+    )
 }
 
-/**
- * 文件预览里的图片卡：只做缩略展示与入口，真正的缩放/翻页/存相册在全屏 [com.toolbox.allinone.imageviewer.ImageViewerScreen]。
- * 解析失败时直接展示原因，避免出现一块什么都没有的空白卡。
- */
 @Composable
-private fun ImagePreviewCard(
-    uri: Uri,
-    parseError: String?,
-    onOpen: () -> Unit,
+private fun ImageViewerBody(
+    file: FileDescriptor,
+    parsed: ParseResult.Image?,
+    onOpenImage: () -> Unit,
 ) {
     val context = LocalContext.current
     val loader = remember(context) { AppImageLoader.get(context) }
-    NativeSurfaceCard(Modifier.fillMaxWidth()) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(300.dp)
-                .background(Color.Black.copy(alpha = 0.92f))
-                .clickable(onClick = onOpen),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (parseError != null) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.Default.BrokenImage, null, tint = Color.White.copy(alpha = 0.7f), modifier = Modifier.size(44.dp))
-                    Text("无法读取这张图片", color = Color.White, fontWeight = FontWeight.SemiBold)
-                    Text(parseError, color = Color.White.copy(alpha = 0.66f), style = MaterialTheme.typography.bodySmall)
+    Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+        SubcomposeAsyncImage(
+            model = ImageRequest.Builder(context).data(file.uri).size(2400, 2400).crossfade(true).build(),
+            contentDescription = file.name,
+            imageLoader = loader,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.fillMaxSize().clickable(onClick = onOpenImage),
+            loading = {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(28.dp))
                 }
-            } else {
-                SubcomposeAsyncImage(
-                    model = ImageRequest.Builder(context).data(uri).size(1600, 1600).crossfade(true).build(),
-                    contentDescription = filePreviewDescription(uri),
-                    imageLoader = loader,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxSize(),
-                    loading = {
-                        CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(26.dp))
-                    },
-                    success = { SubcomposeAsyncImageContent(Modifier.fillMaxSize()) },
-                    error = {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Icon(Icons.Default.BrokenImage, null, tint = Color.White.copy(alpha = 0.7f), modifier = Modifier.size(40.dp))
-                            Text("无法解码，可能在设备上不受支持", color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall)
-                        }
-                    },
-                )
-            }
-            Surface(
-                modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp),
-                shape = MaterialTheme.shapes.large,
-                color = Color.Black.copy(alpha = 0.55f),
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Icon(Icons.Default.ZoomIn, null, tint = Color.White, modifier = Modifier.size(18.dp))
-                    Text("全屏查看", color = Color.White, style = MaterialTheme.typography.labelMedium)
+            },
+            success = { SubcomposeAsyncImageContent(Modifier.fillMaxSize()) },
+            error = {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Icons.Default.BrokenImage, null, tint = Color.White.copy(alpha = 0.72f), modifier = Modifier.size(46.dp))
+                        Text("无法解码这张图片", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Text("可以尝试用系统图片查看器打开", color = Color.White.copy(alpha = 0.62f), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            },
+        )
+        Column(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.82f))))
+                .padding(horizontal = 18.dp, vertical = 16.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        parsed?.let { "${it.width} × ${it.height}" } ?: file.name,
+                        color = Color.White,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        "${file.extension.uppercase().ifBlank { "IMAGE" }} · ${FileViewerSupport.formatBytes(file.size)} · 双指缩放 / 左右切换",
+                        color = Color.White.copy(alpha = 0.66f),
+                        fontSize = 11.5.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                FilledTonalButton(onClick = onOpenImage) {
+                    Icon(Icons.Default.Fullscreen, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(5.dp))
+                    Text("全屏查看")
                 }
             }
         }
     }
 }
 
-private fun filePreviewDescription(uri: Uri): String = "图片预览"
+@Composable
+private fun ApkViewerBody(
+    file: FileDescriptor,
+    onOpenAnalyzer: () -> Unit,
+    onExternal: () -> Unit,
+) {
+    Box(Modifier.fillMaxSize().padding(20.dp), contentAlignment = Alignment.Center) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 1.dp,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                Modifier.padding(horizontal = 22.dp, vertical = 26.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(
+                    Modifier.size(82.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xFF2E7D32)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Default.Android, null, tint = Color.White, modifier = Modifier.size(46.dp))
+                }
+                Text(file.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(
+                    "APK 安装包 · ${FileViewerSupport.formatBytes(file.size)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    "查看包名、版本、签名证书、权限、组件与 ZIP 结构，并可按条目提取文件。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    lineHeight = 18.sp,
+                )
+                Spacer(Modifier.height(4.dp))
+                FilledTonalButton(onClick = onOpenAnalyzer, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Default.Android, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("打开 APK 分析器")
+                }
+                OutlinedButton(onClick = onExternal, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Default.OpenInNew, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("交给系统打开")
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun PdfViewer(
@@ -635,30 +791,61 @@ private fun PdfViewer(
     val pageBitmap by produceState<Bitmap?>(initialValue = null, uri, pageIndex) {
         value = withContext(Dispatchers.IO) { renderPdfPage(context, uri, pageIndex) }
     }
-    NativeSurfaceCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            LaunchedEffect(pageIndex) { onPositionChanged(pageIndex) }
-            LaunchedEffect(requestedPosition) {
-                requestedPosition?.let { pageIndex = it.coerceIn(0, pageCount.coerceAtLeast(1) - 1) }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("PDF 阅读器", fontWeight = FontWeight.SemiBold)
-                    Text("第 ${pageIndex + 1} / ${pageCount.coerceAtLeast(1)} 页", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                IconButton(onClick = { if (pageIndex > 0) pageIndex-- }, enabled = pageIndex > 0) { Icon(Icons.Default.ChevronLeft, "上一页") }
-                IconButton(onClick = { if (pageIndex + 1 < pageCount) pageIndex++ }, enabled = pageIndex + 1 < pageCount) { Icon(Icons.Default.ChevronRight, "下一页") }
-            }
+    LaunchedEffect(pageIndex) { onPositionChanged(pageIndex) }
+    LaunchedEffect(requestedPosition) {
+        requestedPosition?.let { pageIndex = it.coerceIn(0, (pageCount.coerceAtLeast(1)) - 1) }
+    }
+    Column(
+        Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(Color(0xFF202124)),
+            contentAlignment = Alignment.Center,
+        ) {
             val renderedPage = pageBitmap
             if (renderedPage != null) {
                 Image(
                     renderedPage.asImageBitmap(),
                     "PDF 第 ${pageIndex + 1} 页",
-                    Modifier.fillMaxWidth().background(readerBackground(preferences)),
+                    Modifier.fillMaxSize().padding(6.dp),
+                    contentScale = ContentScale.Fit,
                 )
             } else {
-                Box(Modifier.fillMaxWidth().height(360.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+                CircularProgressIndicator(color = Color.White)
+            }
+        }
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 1.dp,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(onClick = { if (pageIndex > 0) pageIndex-- }, enabled = pageIndex > 0) {
+                    Icon(Icons.Default.ChevronLeft, "上一页")
+                }
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        "第 ${pageIndex + 1} / ${pageCount.coerceAtLeast(1)} 页",
+                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        if (preferences.theme == ReaderTheme.SYSTEM) "PDF 阅读器" else "阅读主题：${themeLabel(preferences.theme)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                IconButton(onClick = { if (pageIndex + 1 < pageCount) pageIndex++ }, enabled = pageIndex + 1 < pageCount) {
+                    Icon(Icons.Default.ChevronRight, "下一页")
                 }
             }
         }
@@ -683,33 +870,93 @@ private fun renderPdfPage(context: Context, uri: Uri, pageIndex: Int): Bitmap? =
 }.getOrNull()
 
 @Composable
-private fun AudioViewer(file: FileDescriptor) {
+private fun AudioViewer(
+    file: FileDescriptor,
+    onOpenPlayer: () -> Unit,
+) {
     val context = LocalContext.current
     val container = remember { AppContainer.from(context) }
     val state by container.media.state.collectAsStateWithLifecycle()
     LaunchedEffect(file.uri) {
         container.media.setMedia(file.uri.toString(), file.name, file.mimeType)
     }
-    NativeSurfaceCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(
-                Modifier.fillMaxWidth().height(150.dp).background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.extraLarge),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Default.MusicNote, null, modifier = Modifier.size(60.dp), tint = MaterialTheme.colorScheme.primary)
-            }
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 22.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(
+            Modifier
+                .size(188.dp)
+                .clip(CircleShape)
+                .background(
+                    Brush.radialGradient(
+                        listOf(
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.88f),
+                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                        )
+                    )
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.Default.MusicNote,
+                null,
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.size(86.dp),
+            )
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                file.name,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                "${file.extension.uppercase().ifBlank { "AUDIO" }} · ${FileViewerSupport.formatBytes(file.size)}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 1.dp,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
             AndroidView(
                 factory = { PlayerControlView(it) },
                 update = { it.player = container.media.player },
-                modifier = Modifier.fillMaxWidth().height(64.dp)
+                modifier = Modifier.fillMaxWidth().height(72.dp),
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("播放速度", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                listOf(0.75f, 1f, 1.25f, 1.5f, 2f).forEach { value ->
-                    FilterChip(selected = state.speed == value, onClick = { container.media.setSpeed(value) }, label = { Text(value.toString().removeSuffix(".0") + "×") })
-                }
+        }
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text("倍速", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            listOf(0.75f, 1f, 1.25f, 1.5f, 2f).forEach { value ->
+                MochiChip(
+                    label = value.toString().removeSuffix(".0") + "×",
+                    selected = state.speed == value,
+                    onClick = { container.media.setSpeed(value) },
+                )
             }
         }
+        Spacer(Modifier.height(2.dp))
+        OutlinedButton(onClick = onOpenPlayer, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Default.Headphones, null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text("打开完整播放器")
+        }
+        Spacer(Modifier.height(10.dp))
     }
 }
 
@@ -720,16 +967,20 @@ private fun VideoViewer(file: FileDescriptor) {
     LaunchedEffect(file.uri) {
         container.media.setMedia(file.uri.toString(), file.name, file.mimeType)
     }
-    NativeSurfaceCard(Modifier.fillMaxWidth()) {
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
         AndroidView(
-            factory = { PlayerView(it) },
+            factory = { ctx ->
+                PlayerView(ctx).apply {
+                    setBackgroundColor(AndroidColor.BLACK)
+                }
+            },
             update = { view ->
                 view.player = container.media.player
                 view.useController = true
                 view.controllerShowTimeoutMs = 3000
                 view.setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
             },
-            modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f)
+            modifier = Modifier.fillMaxSize(),
         )
     }
 }
@@ -744,31 +995,57 @@ private fun TextViewer(
     val text = parsed?.text.orEmpty()
     val scrollState = rememberScrollState()
     LaunchedEffect(scrollState) {
-        snapshotFlow { scrollState.value }
-            .collect { onPositionChanged(it) }
+        snapshotFlow { scrollState.value }.collect { onPositionChanged(it) }
     }
     LaunchedEffect(requestedPosition) {
         requestedPosition?.let { scrollState.scrollTo(it.coerceIn(0, maxOf(0, scrollState.maxValue))) }
     }
-    NativeSurfaceCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("文本阅读", fontWeight = FontWeight.SemiBold)
-                    Text("编码：${parsed?.encoding.orEmpty()}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = readerBackground(preferences),
+            tonalElevation = 1.dp,
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("文本阅读", fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "编码：${parsed?.encoding.orEmpty().ifBlank { "未知" }} · ${text.length} 字符",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                    ) {
+                        Text(
+                            if (parsed?.truncated == true) "已截取" else "完整",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                        )
+                    }
                 }
-                Text(if (parsed?.truncated == true) "已截取" else "完整", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-            }
-            if (text.isBlank()) {
-                EmptyContent("文件内容为空")
-            } else {
-                SelectionContainer {
-                    Text(
-                        text,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = preferences.fontSizeSp.sp, lineHeight = (preferences.fontSizeSp * preferences.lineSpacing).sp),
-                        color = readerTextColor(preferences),
-                        modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(scrollState).background(readerBackground(preferences))
-                    )
+                Spacer(Modifier.height(8.dp))
+                if (text.isBlank()) {
+                    EmptyContent("文件内容为空")
+                } else {
+                    Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(scrollState)) {
+                        SelectionContainer {
+                            Text(
+                                text,
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontSize = preferences.fontSizeSp.sp,
+                                    lineHeight = (preferences.fontSizeSp * preferences.lineSpacing).sp,
+                                ),
+                                color = readerTextColor(preferences),
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -790,22 +1067,41 @@ private fun OfficeViewer(
     LaunchedEffect(scrollState) {
         snapshotFlow { scrollState.value }.collect { onPositionChanged(it) }
     }
-    NativeSurfaceCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("${parsed?.packageType.orEmpty()} 文档预览", fontWeight = FontWeight.SemiBold)
-            Text("内部资源：${parsed?.entryCount ?: 0} 个", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (preview.isNotBlank()) {
-                SelectionContainer {
-                    Text(
-                        preview,
-                        color = readerTextColor(preferences),
-                        fontSize = preferences.fontSizeSp.sp,
-                        lineHeight = (preferences.fontSizeSp * preferences.lineSpacing).sp,
-                        modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(scrollState).background(readerBackground(preferences))
-                    )
+    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = readerBackground(preferences),
+            tonalElevation = 1.dp,
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("${parsed?.packageType.orEmpty().ifBlank { "Office" }} 文档", fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "内部资源：${parsed?.entryCount ?: 0} 个 · ${preview.length} 字符正文",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Icon(Icons.Default.Description, null, tint = MaterialTheme.colorScheme.primary)
                 }
-            } else {
-                EmptyContent("暂未解析出可显示的正文，可使用“系统打开”交给文档应用处理。")
+                Spacer(Modifier.height(8.dp))
+                if (preview.isNotBlank()) {
+                    Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(scrollState)) {
+                        SelectionContainer {
+                            Text(
+                                preview,
+                                color = readerTextColor(preferences),
+                                fontSize = preferences.fontSizeSp.sp,
+                                lineHeight = (preferences.fontSizeSp * preferences.lineSpacing).sp,
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                            )
+                        }
+                    }
+                } else {
+                    EmptyContent("暂未解析出可显示的正文，可从右上角菜单选择“系统打开”交给文档应用处理。")
+                }
             }
         }
     }
@@ -813,24 +1109,133 @@ private fun OfficeViewer(
 
 @Composable
 private fun ArchiveViewer(parsed: ParseResult.Archive?) {
-    val entries = parsed?.entries.orEmpty().take(120)
-    NativeSurfaceCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("归档内容 · ${entries.size} 个条目", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 4.dp))
-            entries.forEach { entry ->
-                ListItem(
-                    leadingContent = { Icon(if (entry.directory) Icons.Default.Folder else Icons.Default.InsertDriveFile, null) },
-                    headlineContent = { Text(entry.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    supportingContent = { Text(if (entry.directory) "目录" else FileViewerSupport.formatBytes(entry.size), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                )
+    val entries = parsed?.entries.orEmpty()
+    val folderCount = entries.count { it.directory }
+    val fileCount = entries.size - folderCount
+    val totalSize = entries.sumOf { if (it.directory) 0L else it.size }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        item {
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.58f),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF7B5448)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Default.FolderZip, null, tint = Color.White, modifier = Modifier.size(24.dp))
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("归档内容", fontWeight = FontWeight.Bold)
+                        Text(
+                            "$folderCount 个文件夹 · $fileCount 个文件 · ${FileViewerSupport.formatBytes(totalSize)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
-            if (parsed != null && parsed.entries.size > entries.size) {
-                Text("已显示前 ${entries.size} 个条目", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(8.dp))
+        }
+        if (entries.isEmpty()) {
+            item { EmptyContent("没有可显示的归档条目") }
+        } else {
+            items(entries) { entry ->
+                val visual = mtFileVisual(entry.name, entry.directory)
+                val shortName = entry.name.substringAfterLast('/').ifBlank { entry.name }
+                val ext = entry.name.substringAfterLast('.', "").uppercase()
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 1.dp,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier.size(38.dp).clip(RoundedCornerShape(9.dp)).background(visual.tile),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(visual.icon, null, tint = Color.White, modifier = Modifier.size(21.dp))
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(shortName, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                if (entry.directory) "文件夹" else listOf(ext.ifBlank { "文件" }, FileViewerSupport.formatBytes(entry.size)).joinToString(" · "),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
             }
         }
     }
 }
 
+@Composable
+private fun BinaryViewer(
+    file: FileDescriptor,
+    parsed: ParseResult.Binary?,
+) {
+    var tab by remember(file.uri) { mutableIntStateOf(0) }
+    val content = if (tab == 0) parsed?.hex.orEmpty() else parsed?.printable.orEmpty()
+    Column(
+        Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            MochiChip(label = "HEX 十六进制", selected = tab == 0, onClick = { tab = 0 })
+            MochiChip(label = "可打印字符", selected = tab == 1, onClick = { tab = 1 })
+        }
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 1.dp,
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+        ) {
+            Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp)) {
+                if (content.isBlank()) {
+                    Text("没有可预览的数据", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else {
+                    SelectionContainer {
+                        Text(
+                            content,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 12.sp,
+                            lineHeight = 18.sp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+            }
+        }
+        if (file.kind == FileKind.APK) {
+            Text(
+                "提示：APK 可在「工具 → APK 分析器」中查看清单、签名、权限与 ZIP 结构。",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun InfoLine(label: String, value: String) {
+    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(56.dp))
+        Text(value, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -850,16 +1255,19 @@ private fun ReaderSettingsSheet(
             Text("阅读设置", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("字号 ${preferences.fontSizeSp.toInt()}sp", style = MaterialTheme.typography.labelLarge)
-                Slider(value = preferences.fontSizeSp, onValueChange = { onChanged(preferences.copy(fontSizeSp = it)) }, valueRange = 12f..28f, steps = 7)
+                QfSlider(value = preferences.fontSizeSp, onValueChange = { onChanged(preferences.copy(fontSizeSp = it)) }, valueRange = 12f..28f, steps = 7)
             }
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("行间距 ${"%.2f".format(preferences.lineSpacing)}", style = MaterialTheme.typography.labelLarge)
-                Slider(value = preferences.lineSpacing, onValueChange = { onChanged(preferences.copy(lineSpacing = it)) }, valueRange = 1f..2.2f, steps = 5)
+                QfSlider(value = preferences.lineSpacing, onValueChange = { onChanged(preferences.copy(lineSpacing = it)) }, valueRange = 1f..2.2f, steps = 5)
             }
             Text("阅读主题", style = MaterialTheme.typography.labelLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 ReaderTheme.values().forEach { theme ->
-                    FilterChip(selected = preferences.theme == theme, onClick = { onChanged(preferences.copy(theme = theme)) }, label = { Text(themeLabel(theme)) })
+                    MochiChip(label = themeLabel(theme), selected = preferences.theme == theme, onClick = { onChanged(preferences.copy(theme = theme)) })
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -867,7 +1275,7 @@ private fun ReaderSettingsSheet(
                     Text("屏幕常亮")
                     Text("阅读时防止屏幕自动熄灭", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Switch(checked = preferences.keepScreenOn, onCheckedChange = { onChanged(preferences.copy(keepScreenOn = it)) })
+                QfSwitch(checked = preferences.keepScreenOn, onCheckedChange = { onChanged(preferences.copy(keepScreenOn = it)) })
             }
             Spacer(Modifier.height(16.dp))
         }
@@ -912,8 +1320,9 @@ private fun themeLabel(theme: ReaderTheme): String = when (theme) {
     ReaderTheme.OLED -> "纯黑"
 }
 
+@Composable
 private fun readerBackground(preferences: ReaderPreferences): Color = when (preferences.theme) {
-    ReaderTheme.SYSTEM -> Color.Transparent
+    ReaderTheme.SYSTEM -> MaterialTheme.colorScheme.surface
     ReaderTheme.PAPER -> Color(0xFFFFFBF2)
     ReaderTheme.SEPIA -> Color(0xFFEFE3C9)
     ReaderTheme.GREEN -> Color(0xFFDCE5D2)
@@ -929,19 +1338,6 @@ private fun readerTextColor(preferences: ReaderPreferences): Color = when (prefe
     ReaderTheme.GREEN -> Color(0xFF33402F)
     ReaderTheme.NIGHT -> Color(0xFFF0F2F5)
     ReaderTheme.OLED -> Color(0xFFF5F7FA)
-}
-
-@Composable
-private fun BinaryViewer(parsed: ParseResult.Binary?) {
-    NativeSurfaceCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("二进制预览", fontWeight = FontWeight.SemiBold)
-            Text("Hex", style = MaterialTheme.typography.labelLarge)
-            SelectionContainer { Text(parsed?.hex.orEmpty(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState())) }
-            Text("可打印字符", style = MaterialTheme.typography.labelLarge)
-            SelectionContainer { Text(parsed?.printable.orEmpty(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.heightIn(max = 140.dp).verticalScroll(rememberScrollState())) }
-        }
-    }
 }
 
 @Composable
@@ -965,9 +1361,12 @@ private fun ViewerError(message: String) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.ErrorOutline, null, tint = MaterialTheme.colorScheme.onErrorContainer)
-            Spacer(Modifier.width(8.dp))
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.ErrorOutline, null, tint = MaterialTheme.colorScheme.onErrorContainer)
+                Spacer(Modifier.width(8.dp))
+                Text("无法打开这个文件", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onErrorContainer)
+            }
             Text(message, color = MaterialTheme.colorScheme.onErrorContainer)
         }
     }

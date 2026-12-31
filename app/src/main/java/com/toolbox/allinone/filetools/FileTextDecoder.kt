@@ -1,5 +1,7 @@
 package com.toolbox.allinone.filetools
 
+import org.mozilla.universalchardet.UniversalDetector
+import java.io.ByteArrayInputStream
 import java.nio.ByteBuffer
 import java.nio.charset.Charset
 import java.nio.charset.CodingErrorAction
@@ -27,7 +29,9 @@ object FileTextDecoder {
         bom(data)?.let { return it }
         if (isValidUtf8(data)) return DecodedText(normalize(String(data, Charsets.UTF_8)), "UTF-8")
 
-        val candidates = fallbackCharsets.map { charset ->
+        val detected = detectCharset(data)
+        val pool = (listOfNotNull(detected) + fallbackCharsets).distinctBy { it.name() }
+        val candidates = pool.map { charset ->
             charset to score(String(data, charset))
         }.sortedByDescending { it.second }
         val best = candidates.firstOrNull()?.first ?: Charsets.UTF_8
@@ -43,6 +47,13 @@ object FileTextDecoder {
         data.size >= 2 && data[0] == 0xFE.toByte() && data[1] == 0xFF.toByte() ->
             DecodedText(normalize(String(data, 2, data.size - 2, Charsets.UTF_16BE)), "UTF-16 BE")
         else -> null
+    }
+
+    private fun detectCharset(data: ByteArray): Charset? {
+        val name = runCatching {
+            UniversalDetector.detectCharset(ByteArrayInputStream(data))
+        }.getOrNull() ?: return null
+        return runCatching { Charset.forName(name) }.getOrNull()
     }
 
     private fun isValidUtf8(data: ByteArray): Boolean = runCatching {

@@ -1,5 +1,8 @@
 package com.toolbox.allinone.media
 import com.toolbox.allinone.ui.theme.QfPopupDefaults
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.basic.MochiTextField
+import ui.feice.mochi.material3.MochiMaterialTheme
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -21,15 +24,20 @@ import com.toolbox.allinone.ui.theme.LocalThemeDark
 import com.toolbox.allinone.ui.theme.parseHexColor
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
-import com.toolbox.allinone.ui.theme.QfFilterChip as FilterChip
+import com.toolbox.allinone.ui.theme.QfHorizontalDivider as HorizontalDivider
 
 /**
  * 音乐模块主题切换面板：只影响音乐模块自身，绝不写全局主题 prefs。
- * 音乐风格（Voyage/原生/液态玻璃/iOS）写独立 MusicThemePrefs（music_theme），
+ * 音乐风格（暖纸/原生/液态玻璃/iOS）写独立 MusicThemePrefs（music_theme），
  * 不触碰 ThemeKeys.STYLE / NAV_STYLE —— 否则全局重组 + 主界面导航联动会干扰主界面。
  */
 @Composable
 fun MusicThemeSheet(onDismiss: () -> Unit) {
+    MochiMaterialTheme(useMochiControls = true) { MusicThemeSheetContent(onDismiss) }
+}
+
+@Composable
+private fun MusicThemeSheetContent(onDismiss: () -> Unit) {
     val context = LocalContext.current
     // 音乐主题独立存储（music_theme prefs），与全局主题隔离
     var musicStyle by remember { mutableStateOf(MusicThemeState.style) }
@@ -76,7 +84,7 @@ fun MusicThemeSheet(onDismiss: () -> Unit) {
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
+                    MochiTextField(
                         value = customHex,
                         onValueChange = {
                             customHex = it; colorSource = "custom"
@@ -87,11 +95,12 @@ fun MusicThemeSheet(onDismiss: () -> Unit) {
                             }
                         },
                         modifier = Modifier.weight(1f),
-                        label = { Text("自定义 HEX") },
+                        placeholder = "自定义 HEX",
                         singleLine = true,
-                        isError = parseHexColor(customHex) == null,
+                        error = if (parseHexColor(customHex) == null) "HEX 格式无效" else null,
                     )
-                    FilterChip(
+                    MochiChip(
+                        label = "系统动态",
                         selected = colorSource == "dynamic",
                         onClick = {
                             // 点选即生效
@@ -99,7 +108,6 @@ fun MusicThemeSheet(onDismiss: () -> Unit) {
                             MusicThemeState.setColor("dynamic", accent, customHex)
                             MusicThemePrefs.setColor(context, "dynamic", accent, customHex)
                         },
-                        label = { Text("系统动态") }
                     )
                 }
 
@@ -113,7 +121,8 @@ fun MusicThemeSheet(onDismiss: () -> Unit) {
                         "glass" to "液态玻璃",
                         "ios" to "iOS",
                     ).forEach { (id, label) ->
-                        FilterChip(
+                        MochiChip(
+                            label = label,
                             selected = musicStyle == id,
                             onClick = {
                                 // 点选即生效：直接写状态 + 持久化，不等"应用"按钮
@@ -121,13 +130,18 @@ fun MusicThemeSheet(onDismiss: () -> Unit) {
                                 MusicThemeState.set(id)
                                 MusicThemePrefs.setStyle(context, id)
                             },
-                            label = { Text(label, fontSize = 11.sp, maxLines = 1) },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
                         )
                     }
                 }
                 Text(
-                    "暖纸：米纸底、陶土红与衬线标题；切到该样式时固定使用暖色，不再套用上面的自定义配色。",
+                    when (musicStyle) {
+                        // R125：与全局主题说明一致——液态玻璃=中性玻璃浮层+实色分组卡+28dp 连续圆角
+                        "glass" -> "浮层毛玻璃 · 实色分组卡 · 28dp 连续圆角"
+                        // R125：iOS=分组列表+系统色板+26dp 连续圆角
+                        "ios" -> "分组列表 · 系统色板 · 26dp 连续圆角"
+                        else -> "暖纸：米纸底、陶土红与衬线标题；切到该样式时固定使用暖色，不再套用上面的自定义配色。"
+                    },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

@@ -62,7 +62,22 @@ class LanShareService(private val context: Context) {
         val success: Boolean,
         val message: String,
         val traceId: String = "",
+        /** 接收文件落盘后的 MediaStore URI；仅接收成功项可能非空。 */
+        val savedUri: String = "",
+        /** 发送源文件的 URI；用于历史记录再次发送，仅发送项可能非空。 */
+        val sourceUri: String = "",
+        val mimeType: String = "",
+        /** received / sent */
+        val direction: String = DIRECTION_RECEIVED,
+        val peerName: String = "",
+        val relativeFolder: String = "",
+        val timestamp: Long = 0L,
     )
+
+    companion object {
+        const val DIRECTION_RECEIVED = "received"
+        const val DIRECTION_SENT = "sent"
+    }
 
     data class IncomingFile(
         val id: String,
@@ -190,9 +205,28 @@ class LanShareService(private val context: Context) {
                 onReceiveProgress?.invoke("", fileName, written, total)
             }
 
-            override fun onFileReceived(fileName: String, bytes: Long, savedUri: String) {
+            override fun onFileReceived(
+                fileName: String,
+                bytes: Long,
+                savedUri: String,
+                mimeType: String,
+                senderName: String,
+                relativeFolder: String,
+            ) {
                 onReceivedCallback?.invoke(
-                    TransferResult(fileName, bytes, true, "已接收并校验：$savedUri", UUID.randomUUID().toString().take(12)),
+                    TransferResult(
+                        name = fileName,
+                        bytes = bytes,
+                        success = true,
+                        message = "已接收并通过 SHA-256 校验",
+                        traceId = UUID.randomUUID().toString().take(12),
+                        savedUri = savedUri,
+                        mimeType = mimeType,
+                        direction = DIRECTION_RECEIVED,
+                        peerName = senderName,
+                        relativeFolder = relativeFolder,
+                        timestamp = System.currentTimeMillis(),
+                    ),
                 )
             }
 
@@ -352,10 +386,52 @@ class LanShareService(private val context: Context) {
             onProgress = { index, percent, _ -> onProgress(index, percent) },
         )
         if (directClient === client) directClient = null
+        val now = System.currentTimeMillis()
         if (outcome.success) {
-            files.map { TransferResult(it.name, it.size, true, outcome.message, UUID.randomUUID().toString().take(12)) }
+            files.map { file ->
+                TransferResult(
+                    name = file.name,
+                    bytes = file.size.coerceAtLeast(0),
+                    success = true,
+                    message = outcome.message,
+                    traceId = UUID.randomUUID().toString().take(12),
+                    sourceUri = file.uri?.toString().orEmpty(),
+                    mimeType = file.mimeType,
+                    direction = DIRECTION_SENT,
+                    peerName = peer.name,
+                    relativeFolder = file.relativePath,
+                    timestamp = now,
+                )
+            }
+        } else if (files.isEmpty()) {
+            listOf(
+                TransferResult(
+                    name = "发送任务",
+                    bytes = 0L,
+                    success = false,
+                    message = outcome.message,
+                    traceId = UUID.randomUUID().toString().take(12),
+                    direction = DIRECTION_SENT,
+                    peerName = peer.name,
+                    timestamp = now,
+                ),
+            )
         } else {
-            listOf(TransferResult(files.firstOrNull()?.name ?: "发送任务", 0, false, outcome.message, UUID.randomUUID().toString().take(12)))
+            files.map { file ->
+                TransferResult(
+                    name = file.name,
+                    bytes = file.size.coerceAtLeast(0),
+                    success = false,
+                    message = outcome.message,
+                    traceId = UUID.randomUUID().toString().take(12),
+                    sourceUri = file.uri?.toString().orEmpty(),
+                    mimeType = file.mimeType,
+                    direction = DIRECTION_SENT,
+                    peerName = peer.name,
+                    relativeFolder = file.relativePath,
+                    timestamp = now,
+                )
+            }
         }
     }
 

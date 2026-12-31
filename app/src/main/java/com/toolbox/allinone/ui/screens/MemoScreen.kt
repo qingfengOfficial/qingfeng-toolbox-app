@@ -18,6 +18,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import io.iamjosephmj.flinger.behaviours.FlingPresets
+import com.mikepenz.markdown.m3.Markdown
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.CircleShape
@@ -57,7 +59,12 @@ import org.commonmark.parser.Parser
 import org.commonmark.renderer.html.HtmlRenderer
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
 import com.toolbox.allinone.ui.theme.QfFilterChip as FilterChip
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.basic.MochiTextField
+import ui.feice.mochi.material3.MochiMaterialTheme
 import com.toolbox.allinone.ui.theme.QfSwitch as Switch
+import com.toolbox.allinone.ui.theme.QfSwitch
+import com.toolbox.allinone.ui.theme.QfCheckbox as Checkbox
 
 // ===== 数据模型 =====
 data class MemoItem(
@@ -100,14 +107,22 @@ fun MemoScreen(navController: NavController) {
             MemoItem(title = "读书心得", content = "记录本周读书收获", category = "学习", color = 5)
         ))
     }
+    val memoPrefs = remember { context.getSharedPreferences("toolbox_prefs", Context.MODE_PRIVATE) }
     var memos by remember { mutableStateOf(defaultMemos) }
     var storageReady by remember { mutableStateOf(false) }
     var memoError by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
         runCatching {
             val loaded = normalizeMemoIds(repository.loadActive())
-            if (loaded.isNotEmpty()) repository.saveAll(loaded)
-            memos = if (loaded.isEmpty()) defaultMemos else loaded
+            if (loaded.isNotEmpty()) {
+                repository.saveAll(loaded)
+                memos = loaded
+            } else {
+                // 首次安装才展示示例备忘；从设置里清空后即使数据库为空也不再自动补回示例。
+                val alreadySeeded = memoPrefs.getBoolean("memo_seeded", false)
+                memos = if (alreadySeeded) emptyList() else defaultMemos
+                if (!alreadySeeded) memoPrefs.edit().putBoolean("memo_seeded", true).apply()
+            }
             storageReady = true
             memoError = null
             com.toolbox.allinone.core.AppLogger.i(context, "Memo", "room load count=${memos.size}")
@@ -173,15 +188,18 @@ fun MemoScreen(navController: NavController) {
         }
     }
 
+    // R134：备忘页接入组件库主题桥，搜索框与分类芯片统一改用组件库。
+    MochiMaterialTheme(useMochiControls = true) {
     Scaffold(
         topBar = {
             QfTopAppBar(
                 title = { if (showSearch) {
-                    OutlinedTextField(
+                    MochiTextField(
                         value = searchQuery, onValueChange = { searchQuery = it },
-                        placeholder = { Text("搜索备忘...") },
+                        placeholder = "搜索备忘...",
                         singleLine = true, modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Color.Transparent, unfocusedBorderColor = Color.Transparent)
+                        clearButton = true,
+                        leading = { Icon(Icons.Default.Search, null, Modifier.size(18.dp)) },
                     )
                 } else {
                     Text("备忘录")
@@ -238,10 +256,10 @@ fun MemoScreen(navController: NavController) {
             ) {
                 items(memoCategories) { cat ->
                     val count = if (cat == "全部") memos.size else memos.count { it.category == cat }
-                    FilterChip(
+                    MochiChip(
+                        label = "$cat $count",
                         selected = selectedCategory == cat,
                         onClick = { selectedCategory = cat },
-                        label = { Text("$cat $count", maxLines = 1) }
                     )
                 }
             }
@@ -275,7 +293,8 @@ fun MemoScreen(navController: NavController) {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(5.dp),
-                    contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp)
+                    contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp),
+                    flingBehavior = FlingPresets.smooth(),
                 ) {
                     items(filtered, key = { it.id }) { memo ->
                         MemoCard(
@@ -308,6 +327,7 @@ fun MemoScreen(navController: NavController) {
                 }
             }
         }
+    }
     }
 }
 
@@ -388,16 +408,16 @@ fun MemoCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(timeText, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.weight(1f))
-                IconButton(onClick = onPin, modifier = Modifier.size(28.dp)) {
-                    Icon(if (memo.pinned) Icons.Default.PushPin else Icons.Default.PushPin, null,
-                        modifier = Modifier.size(14.dp),
+                IconButton(onClick = onPin, modifier = Modifier.size(40.dp)) {
+                    Icon(if (memo.pinned) Icons.Default.PushPin else Icons.Default.PushPin, "置顶",
+                        modifier = Modifier.size(16.dp),
                         tint = if (memo.pinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                IconButton(onClick = onShare, modifier = Modifier.size(28.dp)) {
-                    Icon(Icons.Default.Share, "分享", modifier = Modifier.size(14.dp))
+                IconButton(onClick = onShare, modifier = Modifier.size(40.dp)) {
+                    Icon(Icons.Default.Share, "分享", modifier = Modifier.size(16.dp))
                 }
-                IconButton(onClick = onDelete, modifier = Modifier.size(28.dp)) {
-                    Icon(Icons.Default.Delete, null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.error)
+                IconButton(onClick = onDelete, modifier = Modifier.size(40.dp)) {
+                    Icon(Icons.Default.Delete, "删除", modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.error)
                 }
             }
         }
@@ -474,28 +494,30 @@ fun MemoEditor(initial: MemoItem?, onDismiss: () -> Unit, onSave: (MemoItem) -> 
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                FilterChip(
+                MochiChip(
+                    label = "纯文本",
                     selected = !isChecklist && !isMarkdown,
                     onClick = { isChecklist = false; isMarkdown = false; markdownPreview = false },
-                    label = { Text("纯文本") }
                 )
-                FilterChip(
+                MochiChip(
+                    label = "Markdown",
                     selected = !isChecklist && isMarkdown,
                     onClick = { isChecklist = false; isMarkdown = true; markdownPreview = false },
-                    label = { Text("Markdown") }
                 )
-                FilterChip(
+                MochiChip(
+                    label = "清单",
                     selected = isChecklist,
                     onClick = { isChecklist = true; isMarkdown = false; markdownPreview = false },
-                    label = { Text("清单") }
                 )
             }
 
-            OutlinedTextField(
-                value = title, onValueChange = { title = it },
-                placeholder = { Text("标题（可选）") },
-                modifier = Modifier.fillMaxWidth(), singleLine = true,
-                textStyle = MaterialTheme.typography.titleMedium
+            MochiTextField(
+                value = title,
+                onValueChange = { title = it },
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = "标题（可选）",
+                singleLine = true,
+                textStyle = MaterialTheme.typography.titleMedium,
             )
 
             if (isChecklist) {
@@ -505,15 +527,16 @@ fun MemoEditor(initial: MemoItem?, onDismiss: () -> Unit, onSave: (MemoItem) -> 
                         Checkbox(checked = item.checked, onCheckedChange = {
                             checklist = checklist.mapIndexed { i, c -> if (i == idx) c.copy(checked = !c.checked) else c }
                         })
-                        OutlinedTextField(
+                        MochiTextField(
                             value = item.text,
                             onValueChange = { checklist = checklist.mapIndexed { i, c -> if (i == idx) c.copy(text = it) else c } },
-                            placeholder = { Text("待办项...") },
-                            modifier = Modifier.weight(1f), singleLine = true,
-                            textStyle = MaterialTheme.typography.bodyMedium
+                            modifier = Modifier.weight(1f),
+                            placeholder = "待办项...",
+                            singleLine = true,
+                            textStyle = MaterialTheme.typography.bodyMedium,
                         )
-                        IconButton(onClick = { checklist = checklist.filterIndexed { i, _ -> i != idx } }, modifier = Modifier.size(32.dp)) {
-                            Icon(Icons.Default.Close, null, modifier = Modifier.size(16.dp))
+                        IconButton(onClick = { checklist = checklist.filterIndexed { i, _ -> i != idx } }, modifier = Modifier.size(40.dp)) {
+                            Icon(Icons.Default.Close, "移除待办项", modifier = Modifier.size(18.dp))
                         }
                     }
                 }
@@ -521,18 +544,22 @@ fun MemoEditor(initial: MemoItem?, onDismiss: () -> Unit, onSave: (MemoItem) -> 
                     Icon(Icons.Default.Add, null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp)); Text("添加项")
                 }
-                OutlinedTextField(
-                    value = content, onValueChange = { content = it },
-                    placeholder = { Text("备注（可选）") },
-                    modifier = Modifier.fillMaxWidth(), minLines = 2
+                MochiTextField(
+                    value = content,
+                    onValueChange = { content = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = "备注（可选）",
+                    singleLine = false,
                 )
             } else if (isMarkdown && markdownPreview) {
                 MarkdownPreview(content = content, modifier = Modifier.fillMaxWidth().weight(1f))
             } else {
-                OutlinedTextField(
-                    value = content, onValueChange = { content = it },
-                    placeholder = { Text(if (isMarkdown) "支持 # 标题、- 列表、**加粗**、```代码块```…" else "输入内容...") },
-                    modifier = Modifier.fillMaxWidth().weight(1f), minLines = 6
+                MochiTextField(
+                    value = content,
+                    onValueChange = { content = it },
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    placeholder = if (isMarkdown) "支持 # 标题、- 列表、**加粗**、```代码块```…" else "输入内容...",
+                    singleLine = false,
                 )
             }
 
@@ -558,7 +585,7 @@ fun MemoEditor(initial: MemoItem?, onDismiss: () -> Unit, onSave: (MemoItem) -> 
                 Text("分类：", style = MaterialTheme.typography.labelLarge)
                 Spacer(Modifier.width(8.dp))
                 Box {
-                    FilterChip(selected = true, onClick = { showCategoryMenu = true }, label = { Text(category) }, trailingIcon = { Icon(Icons.Default.ArrowDropDown, null) })
+                    MochiChip(label = category, selected = true, onClick = { showCategoryMenu = true })
                     DropdownMenu(expanded = showCategoryMenu, onDismissRequest = { showCategoryMenu = false }) {
                         memoCategories.filter { it != "全部" }.forEach { cat ->
                             DropdownMenuItem(text = { Text(cat) }, onClick = { category = cat; showCategoryMenu = false })
@@ -567,17 +594,17 @@ fun MemoEditor(initial: MemoItem?, onDismiss: () -> Unit, onSave: (MemoItem) -> 
                 }
                 Spacer(Modifier.weight(1f))
                 if (!isChecklist) {
-                    FilterChip(
+                    MochiChip(
+                        label = "Markdown",
                         selected = isMarkdown,
                         onClick = { isMarkdown = !isMarkdown; markdownPreview = false },
-                        label = { Text("Markdown") },
-                        leadingIcon = { Icon(Icons.Default.Code, null, modifier = Modifier.size(16.dp)) }
+                        leadingIcon = { Icon(Icons.Default.Code, null, modifier = Modifier.size(16.dp)) },
                     )
                     Spacer(Modifier.width(8.dp))
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("清单模式", style = MaterialTheme.typography.bodySmall)
-                    Switch(checked = isChecklist, onCheckedChange = {
+                    QfSwitch(checked = isChecklist, onCheckedChange = {
                         isChecklist = it
                         if (it && checklist.isEmpty()) checklist = listOf(CheckItem(""))
                     })
@@ -585,43 +612,46 @@ fun MemoEditor(initial: MemoItem?, onDismiss: () -> Unit, onSave: (MemoItem) -> 
             }
             if (!isChecklist && isMarkdown) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AssistChip(onClick = { content += "\n# " }, label = { Text("标题") })
-                    AssistChip(onClick = { content += "\n- " }, label = { Text("列表") })
-                    AssistChip(onClick = { content += " **加粗** " }, label = { Text("加粗") })
-                    AssistChip(onClick = { imagePicker.launch(arrayOf("image/*")) }, label = { Text("插图") })
+                    MochiChip(
+                        label = "标题",
+                        selected = false,
+                        onClick = { content += "\n# " },
+                    )
+                    MochiChip(
+                        label = "列表",
+                        selected = false,
+                        onClick = { content += "\n- " },
+                    )
+                    MochiChip(
+                        label = "加粗",
+                        selected = false,
+                        onClick = { content += " **加粗** " },
+                    )
+                    MochiChip(
+                        label = "插图",
+                        selected = false,
+                        onClick = { imagePicker.launch(arrayOf("image/*")) },
+                    )
                 }
             }
         }
     }
 }
 
+/**
+ * R75 #32：预览由 commonmark + AndroidView TextView 换成
+ * multiplatform-markdown-renderer-m3 的原生 Compose Markdown 渲染（标题/列表/表格/代码块/引用/复选框等），
+ * 跟随应用 M3 主题色与字体，不再经过 HTML 中转。
+ */
 @Composable
 private fun MarkdownPreview(content: String, modifier: Modifier = Modifier) {
-    val parser = remember { Parser.builder().build() }
-    val renderer = remember { HtmlRenderer.builder().build() }
-    AndroidView(
+    Markdown(
+        content = content,
         modifier = modifier
+            .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .padding(14.dp),
-        factory = { ctx ->
-            TextView(ctx).apply {
-                val night = (ctx.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
-                setTextColor(if (night) android.graphics.Color.rgb(235, 235, 245) else android.graphics.Color.rgb(20, 22, 26))
-                textSize = 16f
-                setPadding(6, 4, 6, 4)
-                movementMethod = android.text.method.LinkMovementMethod.getInstance()
-            }
-        },
-        update = { view ->
-            val html = renderer.render(parser.parse(content))
-            view.text = HtmlCompat.fromHtml(
-                html,
-                HtmlCompat.FROM_HTML_MODE_LEGACY,
-                LocalMemoImageGetter(view.context),
-                null
-            )
-        }
     )
 }
 

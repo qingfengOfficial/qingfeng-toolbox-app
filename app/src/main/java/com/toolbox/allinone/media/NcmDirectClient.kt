@@ -23,6 +23,13 @@ object NcmDirectClient {
     private const val UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
     private const val COOKIE = "os=pc; appver=2.9.7"
 
+    /** 已登录账号 Cookie 只用于 music.163.com 原生接口；游客参数保留但让账号键覆盖同名键。 */
+    private fun cookieHeader(accountCookie: String?): String {
+        val account = accountCookie?.trim().orEmpty()
+        if (account.isBlank()) return COOKIE
+        return "$COOKIE; $account"
+    }
+
     /** 兼容 br/bri/privilege.maxbr 三套字段；没有码率时返回 0，UI 不显示音质角标。 */
     private fun JSONObject.musicBr(): Int = optInt(
         "br",
@@ -68,10 +75,16 @@ object NcmDirectClient {
         postForm(path, NcmCrypto.weapiParams(payload), timeoutMs)
 
     /** POST linuxapi（表单 eparams） */
-    fun postLinuxapi(method: String, url: String, params: Map<String, Any?>, timeoutMs: Int = 15_000): JSONObject =
-        postForm("/api/linux/forward", NcmCrypto.linuxapiParams(method, url, params), timeoutMs)
+    fun postLinuxapi(
+        method: String,
+        url: String,
+        params: Map<String, Any?>,
+        timeoutMs: Int = 15_000,
+        accountCookie: String? = null,
+    ): JSONObject =
+        postForm("/api/linux/forward", NcmCrypto.linuxapiParams(method, url, params), timeoutMs, accountCookie)
 
-    private fun postForm(path: String, form: Map<String, String>, timeoutMs: Int): JSONObject {
+    private fun postForm(path: String, form: Map<String, String>, timeoutMs: Int, accountCookie: String? = null): JSONObject {
         val sb = StringBuilder()
         form.forEach { (k, v) -> sb.append(k).append('=').append(java.net.URLEncoder.encode(v, "UTF-8")).append('&') }
         val conn = URL(BASE + path).openConnection() as HttpURLConnection
@@ -83,7 +96,7 @@ object NcmDirectClient {
         conn.setRequestProperty("Referer", "https://music.163.com/")
         conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
         conn.setRequestProperty("Accept", "application/json, text/plain, */*")
-        conn.setRequestProperty("Cookie", COOKIE)
+        conn.setRequestProperty("Cookie", cookieHeader(accountCookie))
         conn.setRequestProperty("os", "pc")
         try {
             conn.outputStream.use { it.write(sb.toString().trimEnd('&').toByteArray(Charsets.UTF_8)) }
@@ -104,7 +117,7 @@ object NcmDirectClient {
     // search/get/web / song/lyric / playlist/detail 均返回完整 JSON。weapi/linuxapi 在沙箱被风控空 body。
 
     /** GET 请求返回 JSONObject；失败抛异常。注意：不调 disconnect() 以复用 keep-alive 连接（大幅提速）。 */
-    private fun get(path: String, params: Map<String, Any?>, timeoutMs: Int = 8_000): JSONObject {
+    private fun get(path: String, params: Map<String, Any?>, timeoutMs: Int = 8_000, accountCookie: String? = null): JSONObject {
         val sb = StringBuilder(BASE + path)
         if (params.isNotEmpty()) {
             sb.append('?')
@@ -119,7 +132,7 @@ object NcmDirectClient {
         conn.readTimeout = timeoutMs
         conn.setRequestProperty("User-Agent", UA)
         conn.setRequestProperty("Referer", "https://music.163.com/")
-        conn.setRequestProperty("Cookie", COOKIE)
+        conn.setRequestProperty("Cookie", cookieHeader(accountCookie))
         conn.setRequestProperty("Connection", "keep-alive")
         return try {
             if (conn.responseCode in 200..299) {
@@ -171,11 +184,17 @@ object NcmDirectClient {
         else -> "standard"
     }
 
+    /** 只接受完整版 URL：网易云对 VIP/非会员返回 freeTrialInfo != null 的 30 秒试听链接，直接判废。 */
     private fun firstSongUrl(json: JSONObject?): String? {
         val data = json?.optJSONArray("data") ?: return null
-        if (data.length() == 0) return null
-        return data.optJSONObject(0)?.optString("url")
-            ?.takeIf { it.isNotBlank() && it != "null" }
+        for (i in 0 until data.length()) {
+            val song = data.optJSONObject(i) ?: continue
+            val trial = song.opt("freeTrialInfo")
+            if (trial != null && trial != JSONObject.NULL) continue
+            val url = song.optString("url")
+            if (url.isNotBlank() && url != "null") return url
+        }
+        return null
     }
 
     /**
@@ -183,7 +202,7 @@ object NcmDirectClient {
      * 老 /api/song/enhance/player/url 兜底。
      * 版权不在网易云的曲目返回 url=null/code:-110，属正常。
      */
-    suspend fun songUrlGet(songId: Long, br: Int = 320000): String? =
+    suspend fun songUrlGet(songId: Long, br: Int = 320000, accountCookie: String? = null): String? =
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             runCatching {
                 for (tryBr in listOf(br, 320000, 128000)) {
@@ -193,8 +212,9 @@ object NcmDirectClient {
                             mapOf(
                                 "ids" to "[$songId]",
                                 "level" to ncmLevel(tryBr),
-                                "encodeType" to "mp3",
+                                "encodeType" to if (tryBr >= 900_000) "flac" else "mp3",
                             ),
+                            accountCookie = accountCookie,
                         )
                     }.getOrNull()
                     firstSongUrl(modern)?.let { return@withContext it }
@@ -203,6 +223,7 @@ object NcmDirectClient {
                         get(
                             "/api/song/enhance/player/url",
                             mapOf("id" to songId, "ids" to "[$songId]", "br" to tryBr),
+                            accountCookie = accountCookie,
                         )
                     }.getOrNull()
                     firstSongUrl(legacy)?.let { return@withContext it }
@@ -210,6 +231,19 @@ object NcmDirectClient {
                 null
             }.getOrNull()
         }
+
+    /**
+     * 播放取链（账号优先）：已登录网易云时先携带账号 Cookie 请求 v1/linuxapi，
+     * 会员账号可解锁对应会员曲目与高音质；账号链路无结果再回退游客接口。
+     */
+    suspend fun songUrlAccountOrGuest(songId: Long, br: Int = 320000, accountCookie: String? = null): String? {
+        if (!accountCookie.isNullOrBlank()) {
+            songUrlGet(songId, br, accountCookie)?.let { return it }
+            songUrl(songId, br, accountCookie)?.let { return it }
+        }
+        songUrlGet(songId, br)?.let { return it }
+        return songUrl(songId, br)
+    }
 
     /** 歌词（老版 GET /api/song/lyric），完整保留 YRC/翻译字段。 */
     suspend fun lyricGetDetailed(songId: Long): MusicLyricPayload =
@@ -383,7 +417,7 @@ object NcmDirectClient {
         }
 
     /** 播放 URL（linuxapi，v3 增强路径；br 由 level 映射，取 320k 需会员时回退更低） */
-    suspend fun songUrl(songId: Long, br: Int = 320000): String? =
+    suspend fun songUrl(songId: Long, br: Int = 320000, accountCookie: String? = null): String? =
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             runCatching {
                 for (tryBr in listOf(br, 128000)) {
@@ -391,12 +425,9 @@ object NcmDirectClient {
                         "POST",
                         "https://music.163.com/api/v3/song/enhance/player/url",
                         mapOf("ids" to "[$songId]", "br" to tryBr, "csrf_token" to ""),
+                        accountCookie = accountCookie,
                     )
-                    val data = json.optJSONArray("data")
-                    if (data != null && data.length() > 0) {
-                        val url = data.optJSONObject(0)?.optString("url")
-                        if (!url.isNullOrBlank() && url != "null") return@withContext url
-                    }
+                    firstSongUrl(json)?.let { return@withContext it }
                 }
                 null
             }.getOrNull()

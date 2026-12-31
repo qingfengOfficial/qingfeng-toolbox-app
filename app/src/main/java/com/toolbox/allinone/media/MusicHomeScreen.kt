@@ -1,5 +1,8 @@
 package com.toolbox.allinone.media
 
+import com.toolbox.allinone.ui.QfTypedRoute
+import com.toolbox.allinone.ui.navigateTyped
+
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -68,9 +71,14 @@ fun MusicHomeScreen(
     // 之前 SideEffect 强制跟全局 LocalThemeStyle 会把音乐页导航覆盖成全局样式
     // （全局 native → 音乐导航变白色通栏 NavigationBar，即"白色图块"的根源）。
     val context = LocalContext.current
+    // R109：没有可用音源时，进入音乐模块弹一次「云端获取音源」提醒（「稍后」后 3 天内不再自动弹）。
+    var showSourcePrompt by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         // 音乐页进入即后台预热当前 LX 脚本，首播无需等待 QuickJS 初始化。
         LxRuntime.warmup(context)
+        if (MusicSourceStore.activeSources(context).isEmpty() && !MusicSourcePromptPrefs.isSnoozed(context)) {
+            showSourcePrompt = true
+        }
     }
     // 用 rememberSaveable：navigate 进播放器/详情页时 MusicHomeScreen 离开组合，返回时能恢复原 tab（不再跳回发现）
     var selectedTabName by rememberSaveable { mutableStateOf(MusicNavTab.DISCOVER.name) }
@@ -82,15 +90,33 @@ fun MusicHomeScreen(
     val selectedTab = MusicNavTab.valueOf(selectedTabName)
     val mediaState by container.media.state.collectAsStateWithLifecycle()
     val hasMiniPlayer = mediaState.uri != null
+    // R82：音乐模块内的悬浮球。收起后隐藏底部迷你条，改为右下角可拖动圆球；点击展开紧凑控制面板。
+    var musicFloatingBall by rememberSaveable { mutableStateOf(false) }
+    var musicFloatingExpanded by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(hasMiniPlayer) {
+        if (!hasMiniPlayer) {
+            musicFloatingBall = false
+            musicFloatingExpanded = false
+        }
+    }
+    val requestNext: () -> Unit = {
+        if (!MusicOnlineQueueCoordinator.requestNext(context, container.media)) {
+            container.media.skipToNext()
+        }
+    }
 
     fun switchTab(tab: MusicNavTab) {
         if (tab.name == selectedTabName) return
         selectedTabName = tab.name
     }
 
-    // 返回键行为：一次返回直接退出音乐模块（不再劫持去切 tab，避免按多次才退出）
+    // 返回键行为：悬浮球展开时先收回控制面板，悬浮球模式下先恢复迷你条，其余情况退出音乐模块。
     BackHandler(enabled = true) {
-        navController.popBackStack()
+        when {
+            musicFloatingBall && musicFloatingExpanded -> musicFloatingExpanded = false
+            musicFloatingBall -> musicFloatingBall = false
+            else -> navController.popBackStack()
+        }
     }
 
     val ambientPalette = remember(mediaState.uri?.toString(), mediaState.coverUrl, MusicThemeState.style) {
@@ -108,6 +134,9 @@ fun MusicHomeScreen(
     }
 
     CompositionLocalProvider(LocalMusicBackdrop provides backdrop) {
+    // R62：主屏动效开关提到外层，迷你播放器入场/退场也遵循「减少动态效果」。
+    val homeMotionEnabled = LocalMotionEnabled.current
+    val homeMotionScale = LocalMotionScale.current.coerceIn(0.7f, 1.35f)
     // A 方案：音乐模块独立配色——用音乐自己的 ColorScheme 包裹全部音乐内容，
     // 让所有 colorScheme.primary/tertiary/... 跟随音乐配色，而不是全局主题
     val musicDark = LocalThemeDark.current
@@ -173,6 +202,7 @@ fun MusicHomeScreen(
                                     container = container,
                                     onOpenEcosystem = { showEcosystem = true },
                                     onOpenFavorites = { switchTab(MusicNavTab.CLOUD) },
+                                    onOpenLocal = { switchTab(MusicNavTab.LOCAL) },
                                 )
                             }
                         }
@@ -190,21 +220,31 @@ fun MusicHomeScreen(
                     MusicTopBar(
                         tab = selectedTab,
                         onOpenEcosystem = { showEcosystem = true },
+                        onOpenRecognize = {
+                            navController.navigateTyped(QfTypedRoute.MusicRecognize) { launchSingleTop = true }
+                        },
+                        playing = mediaState.isPlaying,
                     )
                 }
 
                 // Mini Player：始终位于音乐导航胶囊上方，不遮挡列表最后一项。bottom=96dp 保证与底部导航胶囊有明确空隙
                 AnimatedVisibility(
-                    visible = hasMiniPlayer,
+                    visible = hasMiniPlayer && !musicFloatingBall,
                     modifier = Modifier.align(Alignment.BottomCenter),
-                    enter = slideInVertically(
-                        initialOffsetY = { it / 2 },
-                        animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing)
-                    ) + fadeIn(animationSpec = tween(320)),
-                    exit = slideOutVertically(
-                        targetOffsetY = { it / 2 },
-                        animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing)
-                    ) + fadeOut(animationSpec = tween(240)),
+                    enter = if (homeMotionEnabled) {
+                        val enterMs = (320 * homeMotionScale).toInt().coerceAtLeast(120)
+                        slideInVertically(
+                            initialOffsetY = { it / 2 },
+                            animationSpec = tween(durationMillis = enterMs, easing = FastOutSlowInEasing)
+                        ) + fadeIn(animationSpec = tween(enterMs))
+                    } else EnterTransition.None,
+                    exit = if (homeMotionEnabled) {
+                        val exitMs = (240 * homeMotionScale).toInt().coerceAtLeast(100)
+                        slideOutVertically(
+                            targetOffsetY = { it / 2 },
+                            animationSpec = tween(durationMillis = exitMs, easing = FastOutSlowInEasing)
+                        ) + fadeOut(animationSpec = tween(exitMs))
+                    } else ExitTransition.None,
                 ) {
                     Box(
                         modifier = Modifier
@@ -218,15 +258,50 @@ fun MusicHomeScreen(
                             navController = navController,
                             visible = true,
                             onToggle = { container.media.toggle() },
-                            onNext = {
-                                if (!MusicOnlineQueueCoordinator.requestNext(context, container.media)) {
-                                    container.media.skipToNext()
-                                }
-                            },
+                            onNext = requestNext,
                             onPrevious = { container.media.skipToPrevious() },
                             onClose = { container.media.stop() },
+                            onCollapseToBall = {
+                                musicFloatingExpanded = false
+                                musicFloatingBall = true
+                            },
                         )
                     }
+                }
+
+                // R82 音乐悬浮球：底部迷你条收起后显示；点击圆形球展开控制面板。
+                AnimatedVisibility(
+                    visible = hasMiniPlayer && musicFloatingBall,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .navigationBarsPadding()
+                        .padding(end = 16.dp, bottom = 100.dp),
+                    enter = if (homeMotionEnabled) {
+                        val enterMs = (240 * homeMotionScale).toInt().coerceAtLeast(100)
+                        (fadeIn(tween(enterMs)) + scaleIn(initialScale = 0.84f, animationSpec = tween(enterMs)))
+                    } else EnterTransition.None,
+                    exit = if (homeMotionEnabled) {
+                        val exitMs = (160 * homeMotionScale).toInt().coerceAtLeast(80)
+                        (fadeOut(tween(exitMs)) + scaleOut(targetScale = 0.84f, animationSpec = tween(exitMs)))
+                    } else ExitTransition.None,
+                ) {
+                    MusicFloatingBall(
+                        state = mediaState,
+                        expanded = musicFloatingExpanded,
+                        onExpandedChange = { musicFloatingExpanded = it },
+                        onToggle = { container.media.toggle() },
+                        onNext = requestNext,
+                        onOpen = {
+                            mediaState.uri?.let { uri ->
+                                navController.navigate(MediaPlayerRoute.create(uri)) { launchSingleTop = true }
+                            }
+                        },
+                        onClose = {
+                            container.media.stop()
+                            musicFloatingBall = false
+                            musicFloatingExpanded = false
+                        },
+                    )
                 }
 
                 // 底部悬浮 5-tab 导航（覆盖在内容之上，居中；原生风格通栏贴近底部，无 16dp 空隙）
@@ -251,6 +326,13 @@ fun MusicHomeScreen(
         MusicEcosystemSheet(
             onDismiss = { showEcosystem = false },
             onSourcesChanged = {},
+        )
+    }
+
+    if (showSourcePrompt) {
+        MusicSourcePromptDialog(
+            onDismiss = { showSourcePrompt = false },
+            onImported = { showSourcePrompt = false },
         )
     }
 }

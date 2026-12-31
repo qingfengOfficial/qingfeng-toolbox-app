@@ -1,0 +1,16 @@
+Zha Jin Hua (炸金花)
+
+The playing cards, card backs, poker chips, animal avatars and sound effects
+in assets/zhajinhua/ come from the following packs by Kenney Vleugels
+(www.kenney.nl), released under Creative Commons Zero (CC0 1.0 Universal,
+http://creativecommons.org/publicdomain/zero/1.0/):
+
+  Boardgame Pack v2      https://kenney.nl/assets/boardgame-pack
+  Animal Pack Redux      https://kenney.nl/assets/animal-pack-redux
+  Casino Audio 1.1       https://kenney.nl/assets/casino-audio
+  Interface Sounds 1.0   https://kenney.nl/assets/interface-sounds
+  Music Jingles          https://kenney.nl/assets/music-jingles
+
+The card and chip vector sheets were rendered and packed into a libGDX
+texture atlas by ops/tools/data/zhajinhua/pack_assets.py; the sounds are
+copied unchanged.

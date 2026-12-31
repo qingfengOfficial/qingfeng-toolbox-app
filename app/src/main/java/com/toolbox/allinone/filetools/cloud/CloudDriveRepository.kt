@@ -383,7 +383,7 @@ class CloudDriveRepository(context: Context) {
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, safeRemoteName(outputName).ifBlank { "download.bin" })
             put(MediaStore.MediaColumns.MIME_TYPE, outputMime)
-            put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/清风工具箱")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/清风工具箱/files")
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
         val outputUri = app.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)

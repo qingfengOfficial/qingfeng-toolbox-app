@@ -182,7 +182,7 @@ private fun HistoryAnnouncementCard(
                 Icon(if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = if (expanded) "收起公告" else "展开公告", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (expanded) {
-                androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                com.toolbox.allinone.ui.theme.QfHorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 Text(announcement.body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

@@ -2,6 +2,9 @@ package com.toolbox.allinone.health
 
 import android.content.Context
 import androidx.work.Constraints
+import com.toolbox.allinone.core.storage.safeBoolean
+import com.toolbox.allinone.core.storage.safeInt
+import com.toolbox.allinone.core.storage.safeString
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
@@ -37,15 +40,15 @@ object WaterIntakeStore {
     fun load(context: Context): WaterIntakeState {
         val p = prefs(context)
         val date = today()
-        val storedDate = p.getString(KEY_DATE, "").orEmpty()
-        val cups = if (storedDate == date) p.getInt(KEY_CUPS, 0) else 0
+        val storedDate = p.safeString(KEY_DATE, "").orEmpty()
+        val cups = if (storedDate == date) p.safeInt(KEY_CUPS, 0) else 0
         if (storedDate != date) {
             p.edit().putString(KEY_DATE, date).putInt(KEY_CUPS, 0).apply()
         }
         return WaterIntakeState(
             cups = cups.coerceAtLeast(0),
-            goal = p.getInt(KEY_GOAL, 8).coerceIn(1, 20),
-            reminderEnabled = p.getBoolean(KEY_REMINDER, false),
+            goal = p.safeInt(KEY_GOAL, 8).coerceIn(1, 20),
+            reminderEnabled = p.safeBoolean(KEY_REMINDER, false),
         )
     }
 

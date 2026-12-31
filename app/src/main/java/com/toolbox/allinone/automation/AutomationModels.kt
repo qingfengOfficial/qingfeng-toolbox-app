@@ -33,7 +33,7 @@ object AutomationRoutes {
         "home", "weather", "clock", "calendar", "tools", "statistics", "favorites",
         "tool_calc", "tool_converter", "tool_currency", "tool_text", "tool_memo",
         "tool_qrcode", "tool_random", "tool_password", "compass", "tool_level",
-        "tool_flash", "tool_magnifier", "tool_infrared", "tool_color", "tool_icons",
+        "tool_flash", "tool_magnifier", "tool_infrared",
         "tool_device", "tool_speed", "tool_health", "tool_index", "file_tools",
         "file_share", "file_cleaner", "file_insights", "conversion_tasks", "theme_studio",
         "notification_center", "permission_center", "system_logs", "automation",

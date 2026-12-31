@@ -5,6 +5,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,15 +33,25 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.toolbox.allinone.ui.theme.LocalHapticEnabled
+import com.toolbox.allinone.ui.theme.LocalGlassScheme
 import com.toolbox.allinone.ui.theme.LocalQfHazeState
 import com.toolbox.allinone.ui.theme.LocalThemeDark
-import dev.chrisbanes.haze.hazeChild
+import com.toolbox.allinone.ui.theme.QfGlassGrade
+import com.toolbox.allinone.ui.theme.qfGlassSchemeSpec
+import com.toolbox.allinone.ui.theme.qfGlassSpec
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.hazeEffect
+import kotlin.math.abs
 
 /** Module-owned tab model: visual structure is shared, colors always come from the active feature theme. */
 data class FeatureLiquidGlassNavItem(
@@ -66,6 +77,47 @@ fun FeatureLiquidGlassCapsuleNav(
     val dark = LocalThemeDark.current
     val scheme = MaterialTheme.colorScheme
     val hazeState = LocalQfHazeState.current
+    val navSpec = qfGlassSpec(QfGlassGrade.REGULAR)
+    val schemeSpec = qfGlassSchemeSpec(LocalGlassScheme.current, dark)
+    val haptics = LocalHapticFeedback.current
+    val hapticEnabled = LocalHapticEnabled.current
+    // 功能页胶囊导航栏区域左右滑动切换相邻栏目（阅读/视频共用）。
+    val swipeModifier = Modifier.pointerInput(items, selectedKey) {
+        val threshold = 40.dp.toPx()
+        var totalDrag = 0f
+        var switched = false
+        detectHorizontalDragGestures(
+            onDragStart = {
+                totalDrag = 0f
+                switched = false
+            },
+            onDragCancel = {
+                totalDrag = 0f
+                switched = false
+            },
+            onDragEnd = {
+                totalDrag = 0f
+                switched = false
+            },
+            onHorizontalDrag = { _, dragAmount ->
+                if (!switched) {
+                    totalDrag += dragAmount
+                    if (abs(totalDrag) >= threshold) {
+                        switched = true
+                        val currentIndex = items.indexOfFirst { it.key == selectedKey }
+                        val step = if (totalDrag < 0f) 1 else -1
+                        val target = if (currentIndex >= 0) items.getOrNull(currentIndex + step) else null
+                        if (target != null) {
+                            if (hapticEnabled) {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            }
+                            onSelect(target.key)
+                        }
+                    }
+                }
+            },
+        )
+    }
     val screenWidth = LocalConfiguration.current.screenWidthDp
     val capsuleWidth = (screenWidth - 28).coerceIn(260, 420).dp
     val capsuleHeight = 64.dp
@@ -78,27 +130,32 @@ fun FeatureLiquidGlassCapsuleNav(
         label = "featureLiquidGlassNavOffset",
     )
 
+    // 玻璃壳底色混入当前主题主色（随主题色变化），而不是固定中性灰白。
+    // 透明度跟随当前玻璃子方案（清透/雾面/液态/深雾）与玻璃强度，避免所有方案都固定在 ~52% 遮盖。
+    val shellTint = if (dark) 0.22f else 0.12f
+    val alphaScale = (navSpec.surfaceAlpha / 0.52f).coerceIn(0.55f, 1.80f)
+    fun shellAlpha(base: Float): Float = (base * alphaScale).coerceIn(0.16f, 0.95f)
     val glassBrush = if (dark) {
         Brush.verticalGradient(
             listOf(
-                scheme.surface.copy(alpha = 0.90f),
-                scheme.surfaceVariant.copy(alpha = 0.78f),
-                scheme.background.copy(alpha = 0.91f),
+                featureGlassTint(scheme.surface, scheme.primary, shellTint).copy(alpha = shellAlpha(0.54f)),
+                featureGlassTint(scheme.surfaceVariant, scheme.primary, shellTint * 0.85f).copy(alpha = shellAlpha(0.42f)),
+                featureGlassTint(scheme.surface, scheme.primary, shellTint).copy(alpha = shellAlpha(0.50f)),
             ),
         )
     } else {
         Brush.verticalGradient(
             listOf(
-                Color.White.copy(alpha = 0.88f),
-                scheme.surface.copy(alpha = 0.78f),
-                scheme.surfaceVariant.copy(alpha = 0.70f),
+                featureGlassTint(Color.White, scheme.primary, shellTint).copy(alpha = shellAlpha(0.52f)),
+                featureGlassTint(scheme.surface, scheme.primary, shellTint).copy(alpha = shellAlpha(0.40f)),
+                featureGlassTint(scheme.surfaceVariant, scheme.primary, shellTint * 0.85f).copy(alpha = shellAlpha(0.34f)),
             ),
         )
     }
     val outlineBrush = Brush.verticalGradient(
         listOf(
             Color.White.copy(alpha = if (dark) 0.24f else 0.78f),
-            scheme.outlineVariant.copy(alpha = if (dark) 0.48f else 0.42f),
+            featureGlassTint(scheme.outlineVariant, scheme.primary, if (dark) 0.55f else 0.40f).copy(alpha = if (dark) 0.56f else 0.50f),
             Color.White.copy(alpha = if (dark) 0.08f else 0.48f),
         ),
     )
@@ -121,9 +178,22 @@ fun FeatureLiquidGlassCapsuleNav(
                 spotColor = Color.Black.copy(alpha = if (dark) 0.32f else 0.17f),
             )
             .clip(shape)
-            .then(if (hazeState != null) Modifier.hazeChild(state = hazeState, shape = shape) else Modifier)
+            .then(
+                if (hazeState != null) {
+                    Modifier.hazeEffect(
+                        state = hazeState,
+                        style = HazeStyle(
+                            backgroundColor = Color.Transparent,
+                            tints = emptyList(),
+                            blurRadius = navSpec.blurRadius,
+                            noiseFactor = schemeSpec.noiseFactor,
+                        ),
+                    )
+                } else Modifier
+            )
             .background(glassBrush)
-            .border(1.dp, outlineBrush, shape),
+            .border(1.dp, outlineBrush, shape)
+            .then(swipeModifier),
     ) {
         // Soft refraction highlight. It is clipped to the capsule so no square plate
         // can appear around the floating bar on light or dark themes.
@@ -134,7 +204,7 @@ fun FeatureLiquidGlassCapsuleNav(
                     Brush.linearGradient(
                         listOf(
                             Color.White.copy(alpha = if (dark) 0.12f else 0.52f),
-                            scheme.primary.copy(alpha = if (dark) 0.08f else 0.035f),
+                            scheme.primary.copy(alpha = if (dark) 0.16f else 0.09f),
                             Color.Transparent,
                         ),
                     ),
@@ -192,4 +262,14 @@ fun FeatureLiquidGlassCapsuleNav(
             }
         }
     }
+}
+
+private fun featureGlassTint(base: Color, tint: Color, fraction: Float): Color {
+    val f = fraction.coerceIn(0f, 1f)
+    return Color(
+        red = base.red + (tint.red - base.red) * f,
+        green = base.green + (tint.green - base.green) * f,
+        blue = base.blue + (tint.blue - base.blue) * f,
+        alpha = 1f,
+    )
 }

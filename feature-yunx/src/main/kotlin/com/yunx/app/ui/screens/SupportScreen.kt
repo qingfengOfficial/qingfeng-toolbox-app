@@ -18,6 +18,8 @@
 
 package com.yunx.app.ui.screens
 
+import com.yunx.app.util.StorageDirs
+
 import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
@@ -780,13 +782,13 @@ private fun saveQrToGallery(context: Context, @DrawableRes drawableRes: Int, fil
     val fileName = "yunx_wechat_qr_${fileTag}_${System.currentTimeMillis()}.jpg"
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
         val values = ContentValues().apply {
-            put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
-            put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
-            put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Qingfeng")
-            put(MediaStore.Images.Media.IS_PENDING, 1)
+            put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+            put(MediaStore.Downloads.MIME_TYPE, "image/jpeg")
+            put(MediaStore.Downloads.RELATIVE_PATH, StorageDirs.photosRelativePath())
+            put(MediaStore.Downloads.IS_PENDING, 1)
         }
         val uri = context.contentResolver.insert(
-            MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+            MediaStore.Downloads.EXTERNAL_CONTENT_URI,
             values
         ) ?: return@runCatching false
         context.contentResolver.openOutputStream(uri)?.use { out ->
@@ -794,14 +796,17 @@ private fun saveQrToGallery(context: Context, @DrawableRes drawableRes: Int, fil
         } ?: return@runCatching false
         context.contentResolver.update(
             uri,
-            ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) },
+            ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) },
             null,
             null
         )
         true
     } else {
-        // Android 10 以下：写入公共 Pictures 目录（需 WRITE_EXTERNAL_STORAGE 权限）
-        val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
+        // Android 10 以下：写入 Download/清风工具箱/photos（需 WRITE_EXTERNAL_STORAGE 权限）
+        val dir = File(
+            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+            "${StorageDirs.ROOT_DIR}/${StorageDirs.PHOTOS_SUBDIR}"
+        )
         if (!dir.exists()) dir.mkdirs()
         val file = File(dir, fileName)
         FileOutputStream(file).use { out ->

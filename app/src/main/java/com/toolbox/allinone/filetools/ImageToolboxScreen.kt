@@ -1,8 +1,11 @@
 package com.toolbox.allinone.filetools
 
+import com.toolbox.allinone.ui.theme.QfTopAppBarBack
+import com.toolbox.allinone.ui.theme.QfWavyLoadingProgress
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,21 +34,21 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.RotateRight
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.Tune
 import com.toolbox.allinone.ui.theme.QfButton as Button
-import androidx.compose.material3.CircularProgressIndicator
+import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import com.toolbox.allinone.ui.theme.QfFilterChip as FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import com.toolbox.allinone.ui.theme.QfLinearProgressIndicator as LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import com.toolbox.allinone.ui.theme.QfSlider as Slider
 import androidx.compose.material3.Surface
@@ -77,13 +80,20 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import com.toolbox.allinone.ui.theme.FeatureHero
-import com.toolbox.allinone.ui.theme.NativeSurfaceCard
 import com.toolbox.allinone.ui.theme.QfCapabilityPanel
 import com.toolbox.allinone.ui.theme.QfSectionHeader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
+import com.toolbox.allinone.ui.theme.QfSwitch
+import com.toolbox.allinone.ui.theme.QfSlider
+import ui.feice.mochi.list.MochiListCard
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.basic.MochiTextField
+
+
+
 
 private enum class ImageMode(
     val label: String,
@@ -100,7 +110,7 @@ private enum class ImageMode(
     FILTER("滤镜", "GPU 滤镜预览与输出，原图不动", Icons.Default.AutoAwesome),
     OCR("OCR 取字", "离线识别中英文，结果可复制", Icons.Default.TextFields),
     EXIF("EXIF 编辑", "写入拍摄时间、厂商、型号、GPS 等字段", Icons.Default.Edit),
-    INFO("图片信息", "查看尺寸、文件大小与 EXIF 拍摄参数", Icons.Default.PhotoLibrary),
+    INFO("图片信息", "查看尺寸、文件大小、EXIF 与扩展元数据", Icons.Default.PhotoLibrary),
 }
 
 private data class CropPreset(
@@ -431,18 +441,10 @@ fun ImageToolboxScreen(navController: NavController) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text("图片工具箱", fontWeight = FontWeight.Bold)
-                        Text("裁剪 · 旋转 · 缩放 · 拼图 · 长图 · 水印", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "返回")
-                    }
-                }
+            QfTopAppBarBack(
+                onBack = { navController.popBackStack() },
+                title = "图片工具箱",
+                subtitle = "裁剪 · 旋转 · 缩放 · 拼图 · 长图 · 水印"
             )
         }
     ) { padding ->
@@ -454,14 +456,14 @@ fun ImageToolboxScreen(navController: NavController) {
             item {
                 FeatureHero(
                     title = "把图片处理留在本机",
-                    subtitle = "裁剪、拼图、长图、水印、滤镜、OCR 与 EXIF 都在本机完成；不上传、不覆盖原图。",
+                    subtitle = "裁剪、拼图、长图、水印、滤镜、OCR、EXIF 与扩展元数据都在本机完成；不上传、不覆盖原图。",
                     icon = Icons.Default.PhotoLibrary,
                     eyebrow = "图片工具",
                 )
             }
             item {
                 QfCapabilityPanel(
-                    listOf("按比例裁剪", "证件照人脸对齐", "旋转/镜像", "百分比缩放", "拼图/长图", "文字水印", "GPU 滤镜", "离线 OCR", "EXIF 编辑"),
+                    listOf("按比例裁剪", "证件照人脸对齐", "旋转/镜像", "百分比缩放", "拼图/长图", "文字水印", "GPU 滤镜", "离线 OCR", "EXIF 编辑", "扩展元数据"),
                     status = "纯本地处理",
                 )
             }
@@ -472,10 +474,10 @@ fun ImageToolboxScreen(navController: NavController) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     ImageMode.values().forEach { item ->
-                        FilterChip(
+                        MochiChip(
+                            label = item.label,
                             selected = mode == item,
                             onClick = { modeName = item.name },
-                            label = { Text(item.label) },
                             leadingIcon = { Icon(item.icon, contentDescription = null, modifier = Modifier.size(18.dp)) },
                         )
                     }
@@ -483,7 +485,7 @@ fun ImageToolboxScreen(navController: NavController) {
             }
             item { Text(mode.hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             item {
-                NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                MochiListCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.PhotoLibrary, null, tint = MaterialTheme.colorScheme.primary)
@@ -570,7 +572,7 @@ fun ImageToolboxScreen(navController: NavController) {
             }
             item { QfSectionHeader("参数", "只显示当前模式需要的参数") }
             item {
-                NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                MochiListCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         when (mode) {
                             ImageMode.CROP -> CropSettings(
@@ -695,7 +697,7 @@ fun ImageToolboxScreen(navController: NavController) {
                                 details = details,
                             )
                             ImageMode.INFO -> Text(
-                                "图片信息为只读；完整尺寸、文件与 EXIF 字段在下方单独展示。",
+                                "图片信息为只读；完整尺寸、文件、EXIF 与扩展元数据字段在下方单独展示。",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -713,12 +715,12 @@ fun ImageToolboxScreen(navController: NavController) {
                 }
             }
             if (mode == ImageMode.INFO) {
-                item { QfSectionHeader("图片信息", "只读：尺寸、文件与 EXIF 拍摄参数") }
+                item { QfSectionHeader("图片信息", "只读：尺寸、文件、EXIF 与扩展元数据") }
                 item {
-                    NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                    MochiListCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             if (images.isEmpty()) {
-                                Text("先选择一张图片，再查看尺寸与 EXIF。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("先选择一张图片，再查看尺寸、EXIF 与扩展元数据。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             } else if (detailsLoading) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -731,22 +733,22 @@ fun ImageToolboxScreen(navController: NavController) {
                             status?.let {
                                 Text(it, style = MaterialTheme.typography.bodySmall, color = if (it.startsWith("读取图片信息失败")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
                             }
-                            Text("EXIF 由拍摄设备写入，缺失时显示“—”；GPS 只在文件本身含定位时显示。", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("EXIF 与扩展元数据由拍摄设备或编辑软件写入，缺失时显示“—”；GPS 只在文件本身含定位时显示。", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
             } else if (mode != ImageMode.OCR) {
             item { QfSectionHeader("输出", "先选格式；系统文件选择器决定保存位置") }
             item {
-                NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                MochiListCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (mode != ImageMode.EXIF) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
                                 ImageToolbox.Format.values().forEach { item ->
-                                    FilterChip(
+                                    MochiChip(
+                                        label = item.label,
                                         selected = format == item,
                                         onClick = { formatName = item.name },
-                                        label = { Text(item.label) },
                                     )
                                 }
                             }
@@ -773,7 +775,7 @@ fun ImageToolboxScreen(navController: NavController) {
                                 Spacer(Modifier.width(8.dp))
                                 Text("${quality.roundToInt()}%", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                             }
-                            Slider(value = quality, onValueChange = { quality = it }, valueRange = 20f..100f)
+                            QfSlider(value = quality, onValueChange = { quality = it }, valueRange = 20f..100f)
                         }
                         Button(
                             onClick = { outputPicker.launch(suggestedName(mode, effectiveFormat)) },
@@ -786,7 +788,7 @@ fun ImageToolboxScreen(navController: NavController) {
                             }
                             Text(if (busy) "处理中…" else "选择保存位置并处理")
                         }
-                        if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        if (busy) QfWavyLoadingProgress(modifier = Modifier.fillMaxWidth().height(16.dp))
                         status?.let {
                             Text(
                                 it,
@@ -804,7 +806,7 @@ fun ImageToolboxScreen(navController: NavController) {
             }
             }
             item {
-                NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                MochiListCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Text("处理边界", fontWeight = FontWeight.SemiBold)
                         Text("· 裁剪为居中窗口，可左右/上下微调；证件照只裁尺寸，不换背景、不修脸。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -835,18 +837,18 @@ private fun CropSettings(
     Text("裁剪比例", fontWeight = FontWeight.SemiBold)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
         cropPresets.forEachIndexed { index, preset ->
-            FilterChip(
+            MochiChip(
+                label = preset.label,
                 selected = selected == preset,
                 onClick = { onPreset(index) },
-                label = { Text(preset.label) },
             )
         }
     }
     if (selected.aspectWidth > 0) {
         Text("左右位置 ${(offsetX * 100).roundToInt()}%", style = MaterialTheme.typography.labelMedium)
-        Slider(value = offsetX, onValueChange = onOffsetX, valueRange = -1f..1f)
+        QfSlider(value = offsetX, onValueChange = onOffsetX, valueRange = -1f..1f)
         Text("上下位置 ${(offsetY * 100).roundToInt()}%", style = MaterialTheme.typography.labelMedium)
-        Slider(value = offsetY, onValueChange = onOffsetY, valueRange = -1f..1f)
+        QfSlider(value = offsetY, onValueChange = onOffsetY, valueRange = -1f..1f)
         if (selected.targetWidth != null) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.weight(1f)) {
@@ -857,7 +859,7 @@ private fun CropSettings(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Switch(checked = faceAlign, onCheckedChange = onFaceAlign)
+                QfSwitch(checked = faceAlign, onCheckedChange = onFaceAlign)
             }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.weight(1f)) {
@@ -868,7 +870,7 @@ private fun CropSettings(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Switch(checked = idPhotoSheet, onCheckedChange = onIdPhotoSheet)
+                QfSwitch(checked = idPhotoSheet, onCheckedChange = onIdPhotoSheet)
             }
             Text(
                 if (idPhotoSheet) {
@@ -896,10 +898,10 @@ private fun RotateSettings(
     Text("旋转角度", fontWeight = FontWeight.SemiBold)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
         listOf(0, 90, 180, 270).forEach { angle ->
-            FilterChip(
+            MochiChip(
+                label = if (angle == 0) "不旋转" else "$angle°",
                 selected = rotation == angle,
                 onClick = { onRotation(angle) },
-                label = { Text(if (angle == 0) "不旋转" else "$angle°") },
             )
         }
     }
@@ -908,7 +910,7 @@ private fun RotateSettings(
             Text("水平镜像", style = MaterialTheme.typography.labelMedium)
             Text("适合翻转自拍或扫描件", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(checked = flipHorizontal, onCheckedChange = onFlip)
+        QfSwitch(checked = flipHorizontal, onCheckedChange = onFlip)
     }
 }
 
@@ -918,7 +920,7 @@ private fun ResizeSettings(percent: Float, onPercent: (Float) -> Unit) {
         Text("缩放比例", fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
         Text("${percent.roundToInt()}%", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
     }
-    Slider(value = percent, onValueChange = onPercent, valueRange = 10f..200f)
+    QfSlider(value = percent, onValueChange = onPercent, valueRange = 10f..200f)
     Text(
         "10%–200%；超过 100% 只是放大，不会增加细节。宽高比保持不变。",
         style = MaterialTheme.typography.bodySmall,
@@ -936,10 +938,10 @@ private fun CollageSettings(
     Text("排列方式", fontWeight = FontWeight.SemiBold)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
         ImageToolbox.Layout.values().forEach { item ->
-            FilterChip(
+            MochiChip(
+                label = item.label,
                 selected = layout == item,
                 onClick = { onLayout(item) },
-                label = { Text(item.label) },
             )
         }
     }
@@ -948,7 +950,7 @@ private fun CollageSettings(
         Spacer(Modifier.width(8.dp))
         Text("${gapDp.roundToInt()} dp", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
     }
-    Slider(value = gapDp, onValueChange = onGap, valueRange = 0f..32f)
+    QfSlider(value = gapDp, onValueChange = onGap, valueRange = 0f..32f)
     Text("白底、等大单元格；每张图按比例完整放入，不裁掉主体。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
@@ -962,10 +964,10 @@ private fun LongImageSettings(
     Text("拼接方向", fontWeight = FontWeight.SemiBold)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(ImageToolbox.LongLayout.VERTICAL, ImageToolbox.LongLayout.HORIZONTAL).forEach { item ->
-            FilterChip(
+            MochiChip(
+                label = if (item == ImageToolbox.LongLayout.VERTICAL) "纵向长图" else "横向长图",
                 selected = layoutName == item.name,
                 onClick = { onLayout(item.name) },
-                label = { Text(if (item == ImageToolbox.LongLayout.VERTICAL) "纵向长图" else "横向长图") },
             )
         }
     }
@@ -974,7 +976,7 @@ private fun LongImageSettings(
         Spacer(Modifier.width(8.dp))
         Text("${gapDp.roundToInt()} dp", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
     }
-    Slider(value = gapDp, onValueChange = onGap, valueRange = 0f..24f)
+    QfSlider(value = gapDp, onValueChange = onGap, valueRange = 0f..24f)
     Text(
         "纵向以最宽图为基准统一宽度，横向以最高图为基准统一高度；按顺序排列，白底补边，不裁主体。",
         style = MaterialTheme.typography.bodySmall,
@@ -1000,12 +1002,12 @@ private fun WatermarkSettings(
     onTile: (Boolean) -> Unit,
 ) {
     Text("水印文字", fontWeight = FontWeight.SemiBold)
-    OutlinedTextField(
+    MochiTextField(
         value = text,
         onValueChange = { onText(it.take(40)) },
         modifier = Modifier.fillMaxWidth(),
+        placeholder = "输入最多 40 个字",
         singleLine = true,
-        placeholder = { Text("输入最多 40 个字") },
     )
     Text("位置", style = MaterialTheme.typography.labelMedium)
     val positions = listOf(
@@ -1017,10 +1019,10 @@ private fun WatermarkSettings(
         positions.chunked(3).forEach { rowItems ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                 rowItems.forEach { (key, label) ->
-                    FilterChip(
+                    MochiChip(
+                        label = label,
                         selected = position == key,
                         onClick = { onPosition(key) },
-                        label = { Text(label, style = MaterialTheme.typography.labelSmall) },
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -1030,10 +1032,10 @@ private fun WatermarkSettings(
     Text("颜色", style = MaterialTheme.typography.labelMedium)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf("WHITE" to "白色", "BLACK" to "黑色", "RED" to "红色").forEach { (key, label) ->
-            FilterChip(
+            MochiChip(
+                label = label,
                 selected = colorName == key,
                 onClick = { onColor(key) },
-                label = { Text(label) },
             )
         }
     }
@@ -1042,20 +1044,20 @@ private fun WatermarkSettings(
         Spacer(Modifier.width(8.dp))
         Text("${opacity.roundToInt()}%", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
     }
-    Slider(value = opacity, onValueChange = onOpacity, valueRange = 5f..100f)
+    QfSlider(value = opacity, onValueChange = onOpacity, valueRange = 5f..100f)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("字号", style = MaterialTheme.typography.labelMedium)
         Spacer(Modifier.width(8.dp))
         Text("${size.roundToInt()}% 短边", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
     }
-    Slider(value = size, onValueChange = onSize, valueRange = 2f..12f)
+    QfSlider(value = size, onValueChange = onSize, valueRange = 2f..12f)
     Text("旋转角度", style = MaterialTheme.typography.labelMedium)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
         listOf(0f, 15f, 30f, 45f, -30f).forEach { angle ->
-            FilterChip(
+            MochiChip(
+                label = if (angle == 0f) "不旋转" else "${angle.roundToInt()}°",
                 selected = rotation == angle,
                 onClick = { onRotation(angle) },
-                label = { Text(if (angle == 0f) "不旋转" else "${angle.roundToInt()}°") },
             )
         }
     }
@@ -1064,7 +1066,7 @@ private fun WatermarkSettings(
             Text("平铺水印", style = MaterialTheme.typography.labelMedium)
             Text("铺满整张图片；适合预览图与批量样片", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(checked = tile, onCheckedChange = onTile)
+        QfSwitch(checked = tile, onCheckedChange = onTile)
     }
     if (text.isBlank()) {
         Text("文字为空时无法生成，请先输入水印内容。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
@@ -1081,10 +1083,10 @@ private fun FilterSettings(
         ImageFilterEngine.Preset.values().toList().chunked(3).forEach { rowItems ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                 rowItems.forEach { preset ->
-                    FilterChip(
+                    MochiChip(
+                        label = preset.label,
                         selected = selected == preset,
                         onClick = { onSelected(preset) },
-                        label = { Text(preset.label, style = MaterialTheme.typography.labelSmall) },
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -1113,10 +1115,10 @@ private fun OcrSettings(
     Text("识别语言", fontWeight = FontWeight.SemiBold)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
         ImageOcrEngine.Language.values().forEach { item ->
-            FilterChip(
+            MochiChip(
+                label = item.label,
                 selected = language == item,
                 onClick = { onLanguage(item) },
-                label = { Text(item.label) },
             )
         }
     }
@@ -1194,63 +1196,57 @@ private fun ExifSettings(
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    OutlinedTextField(
+    MochiTextField(
         value = dateTime,
         onValueChange = { onDateTime(it.take(19)) },
         modifier = Modifier.fillMaxWidth(),
+        placeholder = "yyyy:MM:dd HH:mm:ss",
         singleLine = true,
-        label = { Text("拍摄时间") },
-        placeholder = { Text("yyyy:MM:dd HH:mm:ss") },
     )
-    OutlinedTextField(
+    MochiTextField(
         value = make,
         onValueChange = { onMake(it.take(64)) },
         modifier = Modifier.fillMaxWidth(),
+        placeholder = "例如 Xiaomi",
         singleLine = true,
-        label = { Text("厂商 Make") },
-        placeholder = { Text("例如 Xiaomi") },
     )
-    OutlinedTextField(
+    MochiTextField(
         value = model,
         onValueChange = { onModel(it.take(64)) },
         modifier = Modifier.fillMaxWidth(),
+        placeholder = "例如 23127PN0CC",
         singleLine = true,
-        label = { Text("型号 Model") },
-        placeholder = { Text("例如 23127PN0CC") },
     )
-    OutlinedTextField(
+    MochiTextField(
         value = software,
         onValueChange = { onSoftware(it.take(64)) },
         modifier = Modifier.fillMaxWidth(),
+        placeholder = "软件 Software",
         singleLine = true,
-        label = { Text("软件 Software") },
     )
-    OutlinedTextField(
+    MochiTextField(
         value = description,
         onValueChange = { onDescription(it.take(200)) },
         modifier = Modifier.fillMaxWidth(),
-        minLines = 2,
+        placeholder = "可选，最多 200 字",
+        singleLine = false,
         maxLines = 4,
-        label = { Text("图片描述") },
-        placeholder = { Text("可选，最多 200 字") },
     )
     Text("GPS 坐标（可选，必须成对）", style = MaterialTheme.typography.labelMedium)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        OutlinedTextField(
+        MochiTextField(
             value = latitude,
             onValueChange = { onLatitude(it.take(20)) },
             modifier = Modifier.weight(1f),
+            placeholder = "25.845",
             singleLine = true,
-            label = { Text("纬度") },
-            placeholder = { Text("25.845") },
         )
-        OutlinedTextField(
+        MochiTextField(
             value = longitude,
             onValueChange = { onLongitude(it.take(20)) },
             modifier = Modifier.weight(1f),
+            placeholder = "114.935",
             singleLine = true,
-            label = { Text("经度") },
-            placeholder = { Text("114.935") },
         )
     }
     details?.let {
@@ -1300,6 +1296,72 @@ private fun InfoSettings(details: ImageToolbox.Details?, loading: Boolean) {
     DetailRow("白平衡", details.whiteBalance.ifBlank { "—" })
     DetailRow("软件", details.software.ifBlank { "—" })
     DetailRow("GPS", details.gps.ifBlank { "—" })
+    val meta = details.metadata
+    DetailRow(
+        "扩展元数据",
+        if (meta == null) "未检测到或格式不受支持" else "${meta.totalTags} 项 · ${meta.directoryCount} 个目录",
+    )
+    if (meta != null) {
+        if (meta.format.isNotBlank() && meta.format != "未知") DetailRow("检测格式", meta.format)
+        if (meta.colorSpace.isNotBlank()) DetailRow("色彩空间", meta.colorSpace)
+        if (meta.iccDescription.isNotBlank()) DetailRow("ICC 配置", meta.iccDescription)
+        val sources = buildList {
+            if (meta.hasXmp) add("XMP")
+            if (meta.hasIptc) add("IPTC")
+            if (meta.hasIcc) add("ICC")
+            if (isEmpty()) add("EXIF / 文件结构")
+        }.joinToString(" · ")
+        DetailRow("元数据来源", sources)
+        if (meta.items.isNotEmpty()) {
+            var expanded by remember { mutableStateOf(false) }
+            Row(
+                modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    if (expanded) "收起元数据明细" else "展开元数据明细（${meta.items.size} 项）",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(
+                    if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    contentDescription = if (expanded) "收起元数据明细" else "展开元数据明细",
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
+            if (expanded) {
+                SelectionContainer {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 6.dp)) {
+                        meta.items.forEach { item -> MetadataTagRow(item) }
+                    }
+                }
+                if (meta.truncated) {
+                    Text(
+                        "仅展示前 ${meta.items.size} 项，共 ${meta.totalTags} 项。",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MetadataTagRow(item: ImageMetadataItem) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            "${item.directory} · ${item.tagName}",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Text(
+            item.value,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 @Composable

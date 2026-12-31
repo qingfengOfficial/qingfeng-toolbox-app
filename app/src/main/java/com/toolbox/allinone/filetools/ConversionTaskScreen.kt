@@ -1,5 +1,8 @@
 package com.toolbox.allinone.filetools
 
+import androidx.compose.foundation.layout.height
+import com.toolbox.allinone.ui.theme.QfWavyLoadingProgress
+import com.toolbox.allinone.ui.theme.QfWavyProgress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.LazyColumn
@@ -15,7 +18,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import com.toolbox.allinone.ui.theme.QfLinearProgressIndicator as LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -108,11 +111,11 @@ fun ConversionTaskScreen(navController: NavController) {
                             if (task.status == "RUNNING") {
                                 // Media conversions report processed media time; keep the bar
                                 // indeterminate rather than presenting a fabricated percentage.
-                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                                QfWavyLoadingProgress(modifier = Modifier.fillMaxWidth().height(16.dp))
                             } else {
-                                LinearProgressIndicator(
+                                QfWavyProgress(
                                     progress = { com.toolbox.allinone.ui.animation.safeProgress(task.progress / 100f) },
-                                    modifier = Modifier.fillMaxWidth()
+                                    modifier = Modifier.fillMaxWidth().height(16.dp)
                                 )
                             }
                             Text(

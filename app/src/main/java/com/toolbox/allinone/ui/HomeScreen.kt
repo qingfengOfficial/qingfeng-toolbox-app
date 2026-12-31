@@ -77,6 +77,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
+import androidx.compose.runtime.CompositionLocalProvider
+import ui.feice.mochi.basic.MochiButtonColors
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.basic.MochiLabeledIconButton
+import ui.feice.mochi.basic.MochiTextField
+import ui.feice.mochi.material3.MochiMaterialTheme
+import ui.feice.mochi.theme.LocalContentColor as MochiLocalContentColor
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -97,6 +105,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.graphicsLayer
@@ -112,8 +121,12 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.navigation.NavController
+import androidx.navigation.NavHostController
 import com.toolbox.allinone.core.AppVersion
+import com.toolbox.allinone.core.storage.safeBoolean
+import com.toolbox.allinone.core.storage.safeInt
+import com.toolbox.allinone.core.storage.safeString
+import com.toolbox.allinone.core.storage.safeStringSet
 import com.toolbox.allinone.health.WaterIntakeStore
 import com.toolbox.allinone.reader.ReaderReadingStatsStore
 import com.toolbox.allinone.ui.animation.AnimatedItemVisibility
@@ -124,6 +137,8 @@ import com.toolbox.allinone.ui.theme.LocalMotionEnabled
 import com.toolbox.allinone.ui.theme.LocalThemeDark
 import com.toolbox.allinone.ui.theme.LocalThemeStyle
 import com.toolbox.allinone.ui.theme.QfVoyagePalette
+import com.toolbox.allinone.ui.theme.QfContinuousShape
+import com.toolbox.allinone.ui.theme.QfShapes26
 import com.toolbox.allinone.ui.theme.ThemeStyle
 import com.toolbox.allinone.ui.theme.ToolboxTheme
 import com.toolbox.allinone.ui.theme.QfSectionHeader
@@ -140,17 +155,6 @@ import java.util.Locale
 
 private const val PREFS = "toolbox_prefs"
 private const val FAVORITES_KEY = "favorite_tools"
-
-/** 高质量工具按 route 选，避免工具改名后首页静默丢卡。 */
-private val QUALITY_TOOL_ROUTES = listOf(
-    QfRoutes.TOOL_HUB_READING,
-    "tool_music",
-    QfRoutes.VIDEO_TOOLKIT,
-    QfRoutes.VIDEO_CENTER,
-    "file_tools",
-    QfRoutes.TOOL_HUB_TIME,
-    QfRoutes.TOOL_HUB_DEVICE,
-)
 
 /**
  * iOS 首页只使用 Apple 系统色，不再混入清风品牌色或随机分类色。
@@ -193,10 +197,10 @@ private fun homeToolAccent(category: String): Color {
 private data class HomeThemeVisual(
     val style: ThemeStyle,
     val dark: Boolean,
-    val largeShape: RoundedCornerShape,
-    val cardShape: RoundedCornerShape,
-    val controlShape: RoundedCornerShape,
-    val chipShape: RoundedCornerShape,
+    val largeShape: Shape,
+    val cardShape: Shape,
+    val controlShape: Shape,
+    val chipShape: Shape,
     val surface: Color,
     val border: BorderStroke?,
     val elevation: Dp,
@@ -215,50 +219,56 @@ private fun homeThemeVisual(): HomeThemeVisual {
     return HomeThemeVisual(
         style = style,
         dark = dark,
+        // R125 参考规范：iOS = 分组列表语言（26dp 分组卡 / 28dp 大卡 / 14dp 控件，G2 连续圆角）；
+        // 液态玻璃 = 中性浮层玻璃 + 实色分组正文（28dp 连续圆角）；其它三套主题保持原形状。
         largeShape = when {
-            glass -> RoundedCornerShape(26.dp)
+            glass -> QfShapes26.card
             google -> RoundedCornerShape(20.dp)
-            ios -> RoundedCornerShape(16.dp)
+            ios -> QfShapes26.card
             voyage -> RoundedCornerShape(16.dp)
             else -> RoundedCornerShape(24.dp)
         },
         cardShape = when {
-            glass -> RoundedCornerShape(20.dp)
+            glass -> QfShapes26.card
             google -> RoundedCornerShape(16.dp)
-            ios -> RoundedCornerShape(12.dp)
+            ios -> QfShapes26.section
             voyage -> RoundedCornerShape(12.dp)
             else -> RoundedCornerShape(20.dp)
         },
         controlShape = when {
-            glass -> RoundedCornerShape(14.dp)
+            glass -> QfContinuousShape(14.dp)
             google -> RoundedCornerShape(12.dp)
-            ios -> RoundedCornerShape(10.dp)
+            ios -> QfContinuousShape(14.dp)
             voyage -> RoundedCornerShape(9.dp)
             else -> RoundedCornerShape(13.dp)
         },
         chipShape = when {
-            glass -> RoundedCornerShape(14.dp)
+            glass -> QfShapes26.capsule
             google -> RoundedCornerShape(99.dp)
-            ios -> RoundedCornerShape(9.dp)
+            ios -> QfContinuousShape(14.dp)
             voyage -> RoundedCornerShape(9.dp)
             else -> RoundedCornerShape(99.dp)
         },
         surface = when {
-            glass -> colors.surface.copy(alpha = if (dark) 0.70f else 0.74f)
+            // 正文卡片一律实色分组表面：玻璃只给浮层，不再给首页卡片套半透明。
+            glass -> colors.surface
             google -> colors.surface
             ios -> colors.surface
             voyage -> QfVoyagePalette.card(dark)
             else -> colors.surface
         },
         border = when {
-            glass -> BorderStroke(1.dp, Color.White.copy(alpha = if (dark) 0.20f else 0.52f))
+            // 正文卡片无装饰描边（透明 BorderStroke 兼容既有调用方）。
+            glass -> null
             google -> BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.36f))
-            ios -> BorderStroke(0.5.dp, colors.outlineVariant.copy(alpha = 0.78f))
+            ios -> null
             voyage -> BorderStroke(1.dp, QfVoyagePalette.line(dark))
             else -> BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.42f))
         },
         elevation = when {
-            glass -> 10.dp
+            // 液态玻璃不再用 elevation 阴影：半透明 Surface + 阴影在 Compose 1.11
+            // 会把内容区再绘一层底色，出现生硬的内嵌亮块；改用描边+高光表达层次。
+            glass -> 0.dp
             google -> 1.dp
             ios -> 0.dp
             voyage -> 0.dp
@@ -272,23 +282,22 @@ private fun homeThemeVisual(): HomeThemeVisual {
 }
 
 @Composable
-fun HomeScreen(navController: NavController) {
+fun HomeScreen(navController: NavHostController) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
     val scope = rememberCoroutineScope()
     var query by rememberSaveable { mutableStateOf("") }
-    var selectedCategory by rememberSaveable { mutableStateOf("全部") }
-    var favorites by remember { mutableStateOf(prefs.getStringSet(FAVORITES_KEY, emptySet())?.toSet() ?: emptySet()) }
+    var favorites by remember { mutableStateOf(prefs.safeStringSet(FAVORITES_KEY, emptySet()).toSet()) }
     var showAnnouncement by remember {
         // 版本升级时展示一次；即使只追加公告、不修改应用版本号，也展示未读的最新公告一次。
         val latestNoticeId = AppVersion.ANNOUNCEMENTS.firstOrNull()?.id
         mutableStateOf(
-            prefs.getInt(AppVersion.PREF_LAST_SEEN_ANNOUNCEMENT_CODE, 0) < AppVersion.CODE ||
-                (latestNoticeId != null && !prefs.getBoolean(latestNoticeId, false))
+            prefs.safeInt(AppVersion.PREF_LAST_SEEN_ANNOUNCEMENT_CODE, 0) < AppVersion.CODE ||
+                (latestNoticeId != null && !prefs.safeBoolean(latestNoticeId, false))
         )
     }
     var recentRevision by remember { mutableIntStateOf(0) }
-    var dailySteps by remember { mutableIntStateOf(prefs.getInt("step_count", 0)) }
+    var dailySteps by remember { mutableIntStateOf(prefs.safeInt("step_count", 0)) }
     var waterCups by remember { mutableIntStateOf(0) }
     var waterGoal by remember { mutableIntStateOf(8) }
     var readingMinutes by remember { mutableIntStateOf(0) }
@@ -298,8 +307,8 @@ fun HomeScreen(navController: NavController) {
     val homeListState = rememberLazyListState()
     LaunchedEffect(scrollToRecent, query) {
         if (scrollToRecent && query.isBlank()) {
-            // 首页前三项固定为概览、今日状态、搜索；第 4 项是“最近使用”标题。
-            homeListState.animateScrollToItem(3)
+            // 首页固定为概览、今日状态、搜索、快捷入口标题，第 5 项是「快捷入口 + 最近使用」。
+            homeListState.animateScrollToItem(4)
             scrollToRecent = false
         }
     }
@@ -317,7 +326,7 @@ fun HomeScreen(navController: NavController) {
     LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             recentRevision++
-            dailySteps = prefs.getInt("step_count", 0)
+            dailySteps = prefs.safeInt("step_count", 0)
             val water = WaterIntakeStore.load(context)
             waterCups = water.cups
             waterGoal = water.goal
@@ -325,48 +334,30 @@ fun HomeScreen(navController: NavController) {
         }
     }
 
-    // 首页只铺一级入口：生活工具的五个子页收进聚合卡，避免同一大类在网格里重复占五格。
-    // 顺序与隐藏状态由「工具管理」决定，新工具自动排在末尾。
+    // 首页只保留「搜索 → 快捷入口 → 全部工具入口」，全部工具网格统一收进「全部工具」根页签。
+    // 同一批功能不再在首页同时以「最近使用 / 快捷入口 / 高质量工具 / 全部工具」重复铺四遍。
     val homeTools = remember(layoutRevision) { ToolLayoutStore.visible(context) }
-    val categories = remember(layoutRevision) { listOf("全部", "收藏") + homeTools.map { it.category }.distinct() }
-    val categoryCounts = remember(favorites, layoutRevision) {
-        val counts = mutableMapOf<String, Int>()
-        counts["全部"] = homeTools.size
-        counts["收藏"] = homeTools.count { favorites.contains(it.route) }
-        homeTools.groupBy { it.category }.forEach { (category, list) -> counts[category] = list.size }
-        counts
-    }
-    val filtered = remember(query, favorites, selectedCategory, layoutRevision) {
+    val filtered = remember(query, layoutRevision) {
         val q = query.trim()
-        // 空查询时只铺一级入口；一旦开始搜索，连聚合卡里的二级页也一起命中，避免搜不到。
-        val base = if (q.isBlank()) homeTools else toolItems
-        var items = base.filter {
-            it.name.contains(q, true) || it.description.contains(q, true) || it.category.contains(q, true)
+        if (q.isBlank()) emptyList()
+        else toolItems.filter {
+            // 搜索覆盖全部真实功能（含归并入口里的二级工具），隐藏/合并不能让功能搜不到。
+            it.name.contains(q, true) || it.description.contains(q, true) ||
+                it.category.contains(q, true) || it.capabilities.any { cap -> cap.contains(q, true) }
         }
-        items = when (selectedCategory) {
-            "全部" -> items
-            "收藏" -> items.filter { favorites.contains(it.route) }
-            else -> items.filter { it.category == selectedCategory }
-        }
-        // 顺序完全跟「工具管理」走；收藏只用于「收藏」分类和星标，不再打乱用户排好的位置。
-        items
     }
     val recentItems = remember(recentRevision, layoutRevision) { recentToolRoutes(context) }
         // 用全量 toolItems 解析：合并入口下的二级页（时钟、小说阅读…）也要能在「最近使用」里回到原页。
         .mapNotNull { route -> toolItems.firstOrNull { it.route == route } }
         .take(8)
-    // 首页不再只铺一层同质小卡：把完成度最高、最常用的几项单独抬成「高质量工具」。
-    val qualityTools = remember(layoutRevision) {
-        QUALITY_TOOL_ROUTES.mapNotNull { route -> homeTools.firstOrNull { it.route == route } }
-    }
 
     fun openTool(tool: ToolItem) {
         recordToolUsage(context, tool.route)
         recentRevision++
         when (tool.route) {
-            "tool_music" -> navController.navigate(QfRoutes.MUSIC_LIBRARY) { launchSingleTop = true }
-            "tool_reader" -> navController.navigate(QfRoutes.READER_HUB) { launchSingleTop = true }
-            "tool_video" -> navController.navigate(QfRoutes.VIDEO_CENTER) { launchSingleTop = true }
+            "tool_music" -> navController.navigateTyped(QfTypedRoute.MusicLibrary) { launchSingleTop = true }
+            "tool_reader" -> navController.navigateTyped(QfTypedRoute.ReaderHub) { launchSingleTop = true }
+            "tool_video" -> navController.navigateTyped(QfTypedRoute.VideoCenter) { launchSingleTop = true }
             else -> navController.navigate(tool.route) { launchSingleTop = true }
         }
     }
@@ -390,10 +381,12 @@ fun HomeScreen(navController: NavController) {
     val openGlobalSearch: () -> Unit = {
         navController.currentBackStackEntry?.savedStateHandle
             ?.set("global_search_initial_query", "")
-        navController.navigate(Screen.GlobalSearch.route) { launchSingleTop = true }
+        navController.navigateTyped(QfTypedRoute.GlobalSearch) { launchSingleTop = true }
     }
 
     Box(Modifier.fillMaxSize()) {
+        // R130：首页整体接入组件库主题桥，搜索、分类芯片与操作栏使用官方组件。
+        MochiMaterialTheme(useMochiControls = true) {
         LazyColumn(
             state = homeListState,
             modifier = Modifier.fillMaxSize().statusBarsPadding(),
@@ -405,12 +398,18 @@ fun HomeScreen(navController: NavController) {
                     toolCount = homeTools.size,
                     favoriteCount = favorites.size,
                     recentCount = recentItems.size,
-                    onAllTools = { query = ""; selectedCategory = "全部" },
-                    onFavorites = { query = ""; selectedCategory = "收藏" },
-                    onRecent = { query = ""; selectedCategory = "全部"; scrollToRecent = true },
-                    onWeather = { navController.navigate(Screen.Weather.route) { launchSingleTop = true } },
+                    onAllTools = {
+                        query = ""
+                        navigateToRootTab(navController, QfTypedRoute.Tools.route)
+                    },
+                    onFavorites = {
+                        query = ""
+                        navController.navigateTyped(QfTypedRoute.Favorites) { launchSingleTop = true }
+                    },
+                    onRecent = { query = ""; scrollToRecent = true },
+                    onWeather = { navController.navigateTyped(QfTypedRoute.Weather) { launchSingleTop = true } },
                     onAnnouncement = { showAnnouncement = true },
-                    onSettings = { navController.navigate(Screen.Settings.route) }
+                    onSettings = { navController.navigateTyped(QfTypedRoute.Settings) }
                 )
             }
             item {
@@ -419,9 +418,9 @@ fun HomeScreen(navController: NavController) {
                     waterCups = waterCups,
                     waterGoal = waterGoal,
                     readingMinutes = readingMinutes,
-                    onSteps = { navController.navigate(QfRoutes.TOOL_HEALTH) { launchSingleTop = true } },
-                    onWater = { navController.navigate(QfRoutes.TOOL_HEALTH) { launchSingleTop = true } },
-                    onReading = { navController.navigate(QfRoutes.READER_HUB) { launchSingleTop = true } },
+                    onSteps = { navController.navigateTyped(QfTypedRoute.ToolHealth) { launchSingleTop = true } },
+                    onWater = { navController.navigateTyped(QfTypedRoute.ToolHealth) { launchSingleTop = true } },
+                    onReading = { navController.navigateTyped(QfTypedRoute.ReaderHub) { launchSingleTop = true } },
                 )
             }
             item {
@@ -433,68 +432,31 @@ fun HomeScreen(navController: NavController) {
                         onSearchAll = openGlobalSearch,
                     )
                 } else {
-                    TextField(
+                    MochiTextField(
                         value = query,
                         onValueChange = { query = it },
                         modifier = Modifier.fillMaxWidth(),
+                        placeholder = "搜索工具、功能或分类",
                         singleLine = true,
-                        shape = searchShape,
-                        placeholder = { Text("搜索工具、功能或分类") },
-                        leadingIcon = { Icon(Icons.Default.Search, null, modifier = Modifier.size(20.dp)) },
-                        trailingIcon = {
-                            if (query.isNotBlank()) {
-                                IconButton(onClick = { query = "" }) { Icon(Icons.Default.SearchOff, "清除") }
-                            } else {
-                                IconButton(onClick = openGlobalSearch) {
-                                    Icon(Icons.Default.ManageSearch, "搜索全部内容")
-                                }
+                        clearButton = true,
+                        leading = { Icon(Icons.Default.Search, null, modifier = Modifier.size(20.dp)) },
+                        trailing = {
+                            IconButton(onClick = openGlobalSearch) {
+                                Icon(Icons.Default.ManageSearch, "搜索全部内容")
                             }
                         },
-                        colors = TextFieldDefaults.colors(
-                            focusedContainerColor = homeVisual.surface,
-                            unfocusedContainerColor = homeVisual.surface,
-                            focusedIndicatorColor = Color.Transparent,
-                            unfocusedIndicatorColor = Color.Transparent,
-                            disabledIndicatorColor = Color.Transparent
-                        )
                     )
                 }
             }
             if (query.isBlank()) {
                 item {
-                    HomeSectionLabel(
-                        "最近使用",
-                        if (recentItems.isEmpty()) "打开工具后会自动记录" else "继续上一次的工作"
-                    )
-                }
-                item {
-                    if (recentItems.isEmpty()) {
-                        RecentEmptyCard(
-                            onBrowse = {
-                                navController.navigate(Screen.Tools.route) { launchSingleTop = true }
-                            }
-                        )
-                    } else {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            recentItems.forEach { tool ->
-                                RecentCard(tool) { openTool(tool) }
-                            }
-                        }
-                    }
-                }
-            }
-            if (quickTools.isNotEmpty()) {
-                item {
                     QfSectionHeader(
                         title = "快捷入口",
-                        subtitle = "不用搜索，直接进",
+                        subtitle = "常驻常用功能；最近使用也合并在这一区",
                         action = {
                             TextButton(
                                 onClick = {
-                                    navController.navigate(QfRoutes.QUICK_TOOLS) { launchSingleTop = true }
+                                    navController.navigateTyped(QfTypedRoute.QuickTools) { launchSingleTop = true }
                                 },
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                             ) { Text("编辑", style = MaterialTheme.typography.labelMedium) }
@@ -503,131 +465,156 @@ fun HomeScreen(navController: NavController) {
                 }
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        quickTools.chunked(4).forEach { row ->
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                row.forEach { tool ->
-                                    QuickEntryCell(tool, Modifier.weight(1f)) { openTool(tool) }
+                        if (quickTools.isEmpty()) {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = homeVisual.cardShape,
+                                color = homeVisual.surface,
+                                border = homeVisual.border,
+                            ) {
+                                Row(
+                                    Modifier.fillMaxWidth().padding(16.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        "还没有快捷入口",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    TextButton(onClick = {
+                                        navController.navigateTyped(QfTypedRoute.QuickTools) { launchSingleTop = true }
+                                    }) { Text("去设置") }
                                 }
-                                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+                            }
+                        } else {
+                            quickTools.chunked(4).forEach { row ->
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    row.forEach { tool ->
+                                        QuickEntryCell(tool, Modifier.weight(1f)) { openTool(tool) }
+                                    }
+                                    repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+                                }
                             }
                         }
-                    }
-                }
-            }
-            if (query.isBlank() && selectedCategory == "全部" && qualityTools.isNotEmpty()) {
-                item {
-                    HomeSectionLabel("高质量工具", "精选 ${qualityTools.size} 项 · 完成度更高，直接进")
-                }
-                item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        qualityTools.forEach { tool ->
-                            QualityToolCard(tool) { openTool(tool) }
-                        }
-                    }
-                }
-            }
-            item {
-                HomeSectionLabel(
-                    if (query.isBlank() && selectedCategory == "全部") "全部工具" else "筛选结果",
-                    if (query.isBlank() && selectedCategory == "全部") "共 ${homeTools.size} 项 · 支持 Android 10 及以上"
-                    else "筛出 ${filtered.size} 项 · 共 ${homeTools.size} 项"
-                )
-            }
-            item {
-                val iosChips = LocalThemeStyle.current == ThemeStyle.IOS
-                if (iosChips) {
-                    // iOS 分段控件：一条灰色轨道 + 白色选中滑块，而不是一排独立胶囊。
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.86f),
-                        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(3.dp),
-                            horizontalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            categories.forEach { category ->
-                                CategoryChip(
-                                    label = category,
-                                    count = categoryCounts[category] ?: 0,
-                                    selected = category == selectedCategory,
-                                    onClick = { selectedCategory = category }
-                                )
-                            }
-                        }
-                    }
-                } else {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        categories.forEach { category ->
-                            CategoryChip(
-                                label = category,
-                                count = categoryCounts[category] ?: 0,
-                                selected = category == selectedCategory,
-                                onClick = { selectedCategory = category }
+                        if (recentItems.isNotEmpty()) {
+                            Text(
+                                "最近使用",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(top = 2.dp),
                             )
+                            Row(
+                                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                recentItems.forEach { tool ->
+                                    MochiChip(
+                                        label = tool.name,
+                                        selected = false,
+                                        onClick = { openTool(tool) },
+                                        leadingIcon = {
+                                            Icon(tool.icon, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        },
+                                    )
+                                }
+                            }
                         }
                     }
                 }
-            }
-            if (filtered.isEmpty()) {
                 item {
                     Surface(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().qfClickable {
+                            navigateToRootTab(navController, QfTypedRoute.Tools.route)
+                        },
                         shape = homeVisual.cardShape,
                         color = homeVisual.surface,
-                        border = homeVisual.border
+                        border = homeVisual.border,
+                        shadowElevation = homeVisual.elevation,
                     ) {
-                        Column(
-                            Modifier.fillMaxWidth().padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            Icon(Icons.Default.SearchOff, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text("没有找到匹配的功能", fontWeight = FontWeight.SemiBold)
-                            Text(
-                                "换个关键词，或切回「全部」分类看看",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                if (query.isNotBlank()) {
-                                    TextButton(onClick = { query = "" }) { Text("清除搜索") }
-                                }
-                                if (selectedCategory != "全部") {
-                                    TextButton(onClick = { selectedCategory = "全部" }) { Text("切回全部") }
+                            Surface(shape = homeVisual.controlShape, color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)) {
+                                Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        Icons.Default.FolderOpen,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(20.dp),
+                                    )
                                 }
                             }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text("全部工具", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    "共 ${homeTools.size} 项 · 按分类浏览与搜索都在这里",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Icon(
+                                Icons.Default.KeyboardArrowRight,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
                 }
             } else {
-                itemsIndexed(filtered.chunked(2), key = { _, row -> row.first().route }) { index, row ->
-                    AnimatedItemVisibility(index) {
-                        Row(
-                            Modifier.fillMaxWidth().animateItem(
-                                fadeInSpec = tween(240, easing = FastOutSlowInEasing),
-                                fadeOutSpec = tween(130, easing = FastOutSlowInEasing),
-                                placementSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                            ),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                item {
+                    HomeSectionLabel(
+                        "搜索结果",
+                        if (filtered.isEmpty()) "没有匹配「${query.trim()}」的功能" else "找到 ${filtered.size} 项 · 点击直接打开",
+                    )
+                }
+                if (filtered.isEmpty()) {
+                    item {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = homeVisual.cardShape,
+                            color = homeVisual.surface,
+                            border = homeVisual.border
                         ) {
-                            row.forEach { tool ->
-                                ToolGridCard(
-                                    tool = tool,
-                                    favorite = favorites.contains(tool.route),
-                                    modifier = Modifier.weight(1f),
-                                    onClick = { openTool(tool) },
-                                    onToggleFavorite = { toggleFavorite(tool) }
+                            Column(
+                                Modifier.fillMaxWidth().padding(24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(Icons.Default.SearchOff, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("没有找到匹配的功能", fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    "换个关键词，或去「全部工具」按分类查找",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
+                                TextButton(onClick = { query = "" }) { Text("清除搜索") }
                             }
-                            if (row.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+                } else {
+                    itemsIndexed(filtered.chunked(2), key = { _, row -> row.first().route }) { index, row ->
+                        AnimatedItemVisibility(index) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                row.forEach { tool ->
+                                    ToolGridCard(
+                                        tool = tool,
+                                        favorite = favorites.contains(tool.route),
+                                        modifier = Modifier.weight(1f),
+                                        onClick = { openTool(tool) },
+                                        onToggleFavorite = { toggleFavorite(tool) }
+                                    )
+                                }
+                                if (row.size == 1) Spacer(Modifier.weight(1f))
+                            }
                         }
                     }
                 }
@@ -640,6 +627,7 @@ fun HomeScreen(navController: NavController) {
                     modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
                 )
             }
+        }
         }
     }
 
@@ -706,7 +694,7 @@ private fun IosHomeSearchBar(
                         }
                         if (query.isNotEmpty()) {
                             Box(
-                                Modifier.size(32.dp).clip(CircleShape).qfClickable(onClear),
+                                Modifier.size(40.dp).clip(CircleShape).qfClickable(onClear),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Box(
@@ -859,70 +847,46 @@ private fun IosHomeOverview(
         if (temp != Int.MIN_VALUE) append(" · ").append(temp).append("°")
     }
     Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    greeting,
-                    fontSize = 34.sp,
-                    lineHeight = 40.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = (-0.7).sp,
-                    color = colors.onSurface,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    detail,
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp,
-                    color = colors.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Spacer(Modifier.width(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    modifier = Modifier.qfClickable(onWeather),
-                    shape = RoundedCornerShape(50),
-                    color = colors.surfaceVariant.copy(alpha = 0.78f),
-                ) {
-                    Row(
-                        Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Icon(Icons.Default.Cloud, contentDescription = "天气", modifier = Modifier.size(15.dp), tint = colors.primary)
-                        Text(
-                            if (temp == Int.MIN_VALUE) "天气" else "${temp}°",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.primary,
-                        )
-                    }
-                }
-                IconButton(onClick = onAnnouncement, modifier = Modifier.size(40.dp)) {
-                    Icon(
-                        Icons.Default.Campaign,
-                        contentDescription = "公告",
-                        tint = colors.primary,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-                IconButton(onClick = onSettings, modifier = Modifier.size(40.dp)) {
-                    Icon(
-                        Icons.Default.Settings,
-                        contentDescription = "设置",
-                        tint = colors.primary,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-            }
+        Column(Modifier.fillMaxWidth()) {
+            Text(
+                greeting,
+                fontSize = 34.sp,
+                lineHeight = 40.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.7).sp,
+                color = colors.onSurface,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                detail,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                color = colors.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
+        HomeActionDock(
+            weatherText = when {
+                temp != Int.MIN_VALUE -> "天气 $temp°"
+                city.isNotBlank() -> "天气 · $city"
+                else -> "天气"
+            },
+            onWeather = onWeather,
+            onAnnouncement = onAnnouncement,
+            onSettings = onSettings,
+            containerColor = colors.surface,
+            contentColor = colors.onSurface,
+            accentColor = colors.primary,
+            border = null,
+        )
+        Spacer(Modifier.height(12.dp))
         Surface(
-            shape = RoundedCornerShape(12.dp),
+            // iOS 分组列表卡：26dp G2 连续圆角、实色白卡、无描边无阴影。
+            shape = QfShapes26.section,
             color = colors.surface,
-            border = BorderStroke(0.5.dp, colors.outlineVariant.copy(alpha = 0.9f)),
+            border = null,
         ) {
             Row(
                 Modifier.fillMaxWidth().height(86.dp),
@@ -987,8 +951,8 @@ private fun HomeOverviewCard(
         else -> "晚上好"
     }
     val dateText = remember(nowMillis) { SimpleDateFormat("M月d日 EEEE", Locale.CHINA).format(Date(nowMillis)) }
-    val city = prefs.getString("city_name", "") ?: ""
-    val temp = prefs.getInt("current_temp", Int.MIN_VALUE)
+    val city = prefs.safeString("city_name", "") ?: ""
+    val temp = prefs.safeInt("current_temp", Int.MIN_VALUE)
 
     val style = LocalThemeStyle.current
     val dark = LocalThemeDark.current
@@ -1026,11 +990,11 @@ private fun HomeOverviewCard(
     val start = MaterialTheme.colorScheme.primary
     val end = qfMix(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary, 0.42f)
     val heroBrush = when {
+        // 玻璃主题的 Hero 也是正文卡片：实色分组表面，不做半透明主色渐变。
         glass -> Brush.linearGradient(
             listOf(
-                MaterialTheme.colorScheme.surface.copy(alpha = if (dark) 0.56f else 0.80f),
-                MaterialTheme.colorScheme.primary.copy(alpha = if (dark) 0.22f else 0.15f),
-                MaterialTheme.colorScheme.surface.copy(alpha = if (dark) 0.42f else 0.64f),
+                MaterialTheme.colorScheme.surface,
+                MaterialTheme.colorScheme.surface,
             )
         )
         google -> Brush.linearGradient(
@@ -1060,7 +1024,7 @@ private fun HomeOverviewCard(
     val heroMuted = if (voyage) QfVoyagePalette.muted(dark) else heroContent.copy(alpha = 0.82f)
     val heroKickerColor = if (voyage) QfVoyagePalette.accent(dark) else heroMuted
     val heroChipBackground = when {
-        glass -> Color.White.copy(alpha = if (dark) 0.16f else 0.48f)
+        glass -> MaterialTheme.colorScheme.secondaryContainer
         google -> MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
         ios -> MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
         voyage -> QfVoyagePalette.accent(dark).copy(alpha = 0.12f)
@@ -1068,14 +1032,14 @@ private fun HomeOverviewCard(
     }
     val heroChipContent = if (voyage) QfVoyagePalette.accent(dark) else heroContent
     val heroBorder = when {
-        glass -> BorderStroke(1.dp, Color.White.copy(alpha = if (dark) 0.18f else 0.58f))
+        glass -> null
         google -> BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
         ios -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
         voyage -> BorderStroke(1.dp, QfVoyagePalette.line(dark))
         else -> null
     }
     val heroElevation = when {
-        glass -> 18.dp
+        glass -> 0.dp
         google -> 2.dp
         ios -> 6.dp
         voyage -> 2.dp
@@ -1099,8 +1063,9 @@ private fun HomeOverviewCard(
                         listOf(
                             Color.White.copy(
                                 alpha = when {
-                                    glass -> if (dark) 0.14f else 0.28f
-                                    ios -> 0.12f
+                                    // 玻璃正文卡片不加装饰高光渐变；iOS 分支在上方已提前返回。
+                                    glass -> 0f
+                                    ios -> 0f
                                     voyage -> if (dark) 0.05f else 0.28f
                                     else -> 0.16f
                                 }
@@ -1110,16 +1075,6 @@ private fun HomeOverviewCard(
                     )
                 )
         )
-        if (glass) {
-            // 斜向棱镜高光：让玻璃卡的面不是均质半透明。
-            Box(
-                Modifier.matchParentSize().background(
-                    Brush.linearGradient(
-                        listOf(Color.White.copy(alpha = 0.10f), Color.Transparent, Color.White.copy(alpha = 0.04f))
-                    )
-                )
-            )
-        }
         if (voyage) {
             // 暖纸：右上一团极淡陶土光，像纸张边缘被台灯照亮。
             Box(
@@ -1132,55 +1087,39 @@ private fun HomeOverviewCard(
             )
         }
         Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp)) {
-            Row(verticalAlignment = Alignment.Top) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(
-                        "清风工具箱 · 本地优先",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = heroKickerColor
-                    )
-                    Text(
-                        greeting,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = heroContent
-                    )
-                    Text(
-                        dateText,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = heroMuted
-                    )
-                }
-                Surface(
-                    modifier = Modifier.qfClickable(onWeather),
-                    shape = CircleShape,
-                    color = heroChipBackground
-                ) {
-                    Row(
-                        Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Icon(Icons.Default.Cloud, null, Modifier.size(14.dp), tint = heroChipContent)
-                        Text(
-                            when {
-                                temp != Int.MIN_VALUE -> "$temp°"
-                                city.isNotBlank() -> city
-                                else -> "天气"
-                            },
-                            style = MaterialTheme.typography.labelMedium,
-                            color = heroChipContent,
-                            maxLines = 1
-                        )
-                    }
-                }
-                IconButton(onClick = onAnnouncement, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Default.Campaign, "公告", Modifier.size(19.dp), tint = heroContent.copy(alpha = 0.9f))
-                }
-                IconButton(onClick = onSettings, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Default.Settings, "设置", Modifier.size(19.dp), tint = heroContent.copy(alpha = 0.9f))
-                }
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    "清风工具箱 · 本地优先",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = heroKickerColor
+                )
+                Text(
+                    greeting,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = heroContent
+                )
+                Text(
+                    dateText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = heroMuted
+                )
             }
+            Spacer(Modifier.height(12.dp))
+            HomeActionDock(
+                weatherText = when {
+                    temp != Int.MIN_VALUE -> "天气 $temp°"
+                    city.isNotBlank() -> "天气 · $city"
+                    else -> "天气"
+                },
+                onWeather = onWeather,
+                onAnnouncement = onAnnouncement,
+                onSettings = onSettings,
+                containerColor = heroChipBackground,
+                contentColor = heroContent.copy(alpha = 0.94f),
+                accentColor = heroChipContent,
+                border = null,
+            )
             Spacer(Modifier.height(14.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 HeroStat("全部工具", toolCount.toString(), Modifier.weight(1f), onAllTools, heroContent)
@@ -1190,6 +1129,90 @@ private fun HomeOverviewCard(
                 HeroStat("最近使用", recentCount.toString(), Modifier.weight(1f), onRecent, heroContent)
             }
         }
+    }
+}
+
+/**
+ * R62：首页顶部功能区（设置栏）。
+ * 之前天气只是小胶囊、公告和设置是 40/48dp 无文字图标，用户不容易发现。
+ * 现在三项合并为同一栏带文字的胶囊动作坞：天气（含温度）/ 公告 / 设置，统一 42dp 点击高度、
+ * 按压弹性反馈，每个入口都有图标 + 文字标签。
+ */
+@Composable
+private fun HomeActionDock(
+    weatherText: String,
+    onWeather: () -> Unit,
+    onAnnouncement: () -> Unit,
+    onSettings: () -> Unit,
+    containerColor: Color,
+    contentColor: Color,
+    accentColor: Color,
+    border: BorderStroke?,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        HomeDockAction(
+            icon = Icons.Default.Cloud,
+            label = weatherText,
+            onClick = onWeather,
+            containerColor = containerColor,
+            contentColor = accentColor,
+            border = border,
+            modifier = Modifier.weight(1.35f),
+        )
+        HomeDockAction(
+            icon = Icons.Default.Campaign,
+            label = "公告",
+            onClick = onAnnouncement,
+            containerColor = containerColor,
+            contentColor = contentColor,
+            border = border,
+            modifier = Modifier.weight(1f),
+        )
+        HomeDockAction(
+            icon = Icons.Default.Settings,
+            label = "设置",
+            onClick = onSettings,
+            containerColor = containerColor,
+            contentColor = contentColor,
+            border = border,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun HomeDockAction(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    containerColor: Color,
+    contentColor: Color,
+    border: BorderStroke?,
+    modifier: Modifier = Modifier,
+) {
+    // R130：首页操作栏改用组件库带标签图标按钮，整格可点、按下回弹、标签读屏合一。
+    CompositionLocalProvider(MochiLocalContentColor provides contentColor) {
+        MochiLabeledIconButton(
+            onClick = onClick,
+            label = label,
+            modifier = modifier,
+            style = MochiButtonStyle.Tonal,
+            colors = MochiButtonColors(
+                container = containerColor,
+                content = contentColor,
+                outline = Color.Transparent,
+                pressedContainer = contentColor.copy(alpha = 0.12f),
+                glow = contentColor.copy(alpha = 0.22f),
+                disabledContainer = containerColor,
+                disabledContent = contentColor.copy(alpha = 0.38f),
+            ),
+            size = 38.dp,
+            icon = { Icon(icon, contentDescription = null, modifier = Modifier.size(17.dp), tint = contentColor) },
+        )
     }
 }
 
@@ -1283,8 +1306,9 @@ private fun QualityToolCard(tool: ToolItem, onClick: () -> Unit) {
     val actionColor = if (ios) MaterialTheme.colorScheme.primary else accent
     val shape = visual.largeShape
     val fill = when (visual.style) {
+        // 玻璃与 iOS 的正文卡片都走实色分组表面（不用主色/半透明渐变）。
         ThemeStyle.GLASS -> Brush.linearGradient(
-            listOf(accent.copy(alpha = 0.20f), visual.surface, visual.surface.copy(alpha = 0.78f))
+            listOf(visual.surface, visual.surface)
         )
         ThemeStyle.IOS -> Brush.linearGradient(
             listOf(visual.surface, visual.surface)
@@ -1299,9 +1323,9 @@ private fun QualityToolCard(tool: ToolItem, onClick: () -> Unit) {
             listOf(accent.copy(alpha = 0.26f), MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.surface)
         )
     }
-    val border = when (visual.style) {
-        ThemeStyle.GLASS -> BorderStroke(1.dp, Color.White.copy(alpha = 0.44f))
-        ThemeStyle.IOS -> BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.9f))
+    val border: BorderStroke? = when (visual.style) {
+        // 参考规范：正文卡片无装饰描边。
+        ThemeStyle.GLASS, ThemeStyle.IOS -> null
         ThemeStyle.GOOGLE -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.32f))
         ThemeStyle.VOYAGE -> BorderStroke(1.dp, QfVoyagePalette.line(visual.dark))
         else -> BorderStroke(1.dp, accent.copy(alpha = 0.28f))
@@ -1336,8 +1360,8 @@ private fun QualityToolCard(tool: ToolItem, onClick: () -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Surface(
                         shape = visual.controlShape,
-                        color = if (ios) accent else accent.copy(alpha = if (visual.style == ThemeStyle.GLASS) 0.20f else 0.16f),
-                        border = if (visual.style == ThemeStyle.GLASS) BorderStroke(1.dp, Color.White.copy(alpha = 0.34f)) else null,
+                        color = if (ios) accent else accent.copy(alpha = 0.18f),
+                        border = null,
                     ) {
                         Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
                             Icon(
@@ -1523,15 +1547,12 @@ private fun QuickEntryCell(tool: ToolItem, modifier: Modifier, onClick: () -> Un
                 visual.style == ThemeStyle.GOOGLE -> MaterialTheme.colorScheme.surfaceContainerHigh
                 else -> accent.copy(alpha = 0.13f)
             },
-            border = if (ios) null else BorderStroke(
-                1.dp,
-                when {
-                    visual.style == ThemeStyle.GLASS -> Color.White.copy(alpha = 0.34f)
-                    visual.style == ThemeStyle.GOOGLE -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f)
-                    else -> accent.copy(alpha = 0.20f)
-                }
-            ),
-            shadowElevation = if (visual.style == ThemeStyle.GLASS) 4.dp else 0.dp,
+            border = when {
+                ios || visual.style == ThemeStyle.GLASS -> null
+                visual.style == ThemeStyle.GOOGLE -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f))
+                else -> BorderStroke(1.dp, accent.copy(alpha = 0.20f))
+            },
+            shadowElevation = 0.dp,
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
@@ -1553,99 +1574,12 @@ private fun QuickEntryCell(tool: ToolItem, modifier: Modifier, onClick: () -> Un
 
 @Composable
 private fun CategoryChip(label: String, count: Int, selected: Boolean, onClick: () -> Unit) {
-    val motionEnabled = LocalMotionEnabled.current
-    val visual = homeThemeVisual()
-    val selectedBackground = when (visual.style) {
-        ThemeStyle.GLASS -> MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
-        ThemeStyle.GOOGLE -> MaterialTheme.colorScheme.primary
-        // iOS 分段控件：选中项是白底滑块，不是蓝色实心胶囊。
-        ThemeStyle.IOS -> MaterialTheme.colorScheme.surface
-        ThemeStyle.VOYAGE -> visual.accent.copy(alpha = 0.14f)
-        else -> MaterialTheme.colorScheme.primary
-    }
-    val unselectedBackground = when (visual.style) {
-        ThemeStyle.GLASS -> MaterialTheme.colorScheme.surface.copy(alpha = 0.42f)
-        ThemeStyle.GOOGLE -> MaterialTheme.colorScheme.surfaceContainerHigh
-        ThemeStyle.IOS -> Color.Transparent
-        ThemeStyle.VOYAGE -> QfVoyagePalette.raised(visual.dark)
-        else -> MaterialTheme.colorScheme.surface
-    }
-    val selectedContent = when (visual.style) {
-        ThemeStyle.GLASS -> MaterialTheme.colorScheme.primary
-        ThemeStyle.GOOGLE -> MaterialTheme.colorScheme.onPrimary
-        // iOS 分段控件靠白色滑块和字重区分选中，文字保持系统标签色。
-        ThemeStyle.IOS -> MaterialTheme.colorScheme.onSurface
-        ThemeStyle.VOYAGE -> if (visual.dark) QfVoyagePalette.ClayLight else QfVoyagePalette.ClayDeep
-        else -> MaterialTheme.colorScheme.onPrimary
-    }
-    val unselectedContent = if (visual.style == ThemeStyle.VOYAGE) {
-        QfVoyagePalette.muted(visual.dark)
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    val selectedBorder = when (visual.style) {
-        ThemeStyle.GLASS -> Color.White.copy(alpha = 0.58f)
-        ThemeStyle.GOOGLE -> MaterialTheme.colorScheme.primary
-        ThemeStyle.IOS -> Color.Transparent
-        ThemeStyle.VOYAGE -> visual.accent.copy(alpha = 0.46f)
-        else -> MaterialTheme.colorScheme.primary
-    }
-    val unselectedBorder = when (visual.style) {
-        ThemeStyle.GLASS -> Color.White.copy(alpha = 0.30f)
-        ThemeStyle.GOOGLE -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
-        ThemeStyle.IOS -> Color.Transparent
-        ThemeStyle.VOYAGE -> QfVoyagePalette.line(visual.dark)
-        else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-    }
-    val backgroundColor by animateColorAsState(
-        targetValue = if (selected) selectedBackground else unselectedBackground,
-        animationSpec = if (motionEnabled) tween(220, easing = FastOutSlowInEasing) else tween(0),
-        label = "categoryChipBg",
+    // R130：分类筛选芯片改用组件库 MochiChip（选中缩放、按压反馈与主题色由组件库统一）。
+    MochiChip(
+        label = if (count > 0) "$label $count" else label,
+        selected = selected,
+        onClick = onClick,
     )
-    val contentColor by animateColorAsState(
-        targetValue = if (selected) selectedContent else unselectedContent,
-        animationSpec = if (motionEnabled) tween(220, easing = FastOutSlowInEasing) else tween(0),
-        label = "categoryChipContent",
-    )
-    val borderColor by animateColorAsState(
-        targetValue = if (selected) selectedBorder else unselectedBorder,
-        animationSpec = if (motionEnabled) tween(220, easing = FastOutSlowInEasing) else tween(0),
-        label = "categoryChipBorder",
-    )
-    val chipScale by animateFloatAsState(
-        targetValue = if (selected && motionEnabled) 1.015f else 1f,
-        animationSpec = tween(220, easing = FastOutSlowInEasing),
-        label = "categoryChipScale",
-    )
-    Surface(
-        modifier = Modifier.graphicsLayer { scaleX = chipScale; scaleY = chipScale }.qfClickable(onClick),
-        shape = visual.chipShape,
-        color = backgroundColor,
-        border = BorderStroke(1.dp, borderColor),
-        shadowElevation = if (visual.style == ThemeStyle.IOS && selected) 1.dp else 0.dp,
-    ) {
-        Row(
-            Modifier.padding(
-                horizontal = if (visual.style == ThemeStyle.IOS) 12.dp else 13.dp,
-                vertical = if (visual.style == ThemeStyle.IOS) 6.dp else 7.dp,
-            ),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
-            Text(
-                label,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                color = contentColor,
-                maxLines = 1
-            )
-            Text(
-                count.toString(),
-                style = MaterialTheme.typography.labelSmall,
-                color = contentColor.copy(alpha = 0.7f)
-            )
-        }
-    }
 }
 
 @Composable
@@ -1680,9 +1614,9 @@ private fun ToolGridCard(
                     }
                 }
                 Spacer(Modifier.weight(1f))
-                // 收藏是高频小动作，图标仍 17dp，点击区放大到 44dp，接近最小触控规范。
+                // 收藏是高频小动作，图标仍 17dp，点击区放大到 48dp 符合最小触控规范。
                 Box(
-                    Modifier.size(44.dp).qfClickable(onToggleFavorite),
+                    Modifier.size(48.dp).qfClickable(onToggleFavorite),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -1809,10 +1743,31 @@ internal fun IosHomeEmptyPreview() {
     }
 }
 
+
+@Preview(name = "首页 液态玻璃 · 完整首页", widthDp = 390, heightDp = 1000, showBackground = true)
+@Composable
+internal fun GlassHomeFullPreview() {
+    ToolboxTheme(darkTheme = false, dynamicColor = false, styleOverride = ThemeStyle.GLASS) {
+        HomeFullPreviewContent()
+    }
+}
+
+@Preview(name = "首页 液态玻璃 · 深色", widthDp = 390, heightDp = 1000, showBackground = true)
+@Composable
+internal fun GlassHomeDarkPreview() {
+    ToolboxTheme(darkTheme = true, dynamicColor = false, styleOverride = ThemeStyle.GLASS) {
+        HomeFullPreviewContent()
+    }
+}
+
 @Composable
 private fun HomeFullPreviewContent(showRecent: Boolean = true) {
         var previewQuery by remember { mutableStateOf("") }
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        val glassBackdrop = LocalThemeStyle.current == ThemeStyle.GLASS
+        Surface(
+            Modifier.fillMaxSize(),
+            color = if (glassBackdrop) Color.Transparent else MaterialTheme.colorScheme.background
+        ) {
             Box(Modifier.fillMaxSize()) {
                 Column(
                     modifier = Modifier
@@ -1922,12 +1877,12 @@ private fun HomeFullPreviewContent(showRecent: Boolean = true) {
                         )
                         QualityToolCard(
                             ToolItem(
-                                name = "设备与应用",
-                                icon = Icons.Default.PhoneAndroid,
-                                route = QfRoutes.TOOL_HUB_DEVICE,
-                                description = "硬件信息、应用库与提包",
-                                category = "系统",
-                                badge = "合并"
+                                name = "生活工具",
+                                icon = Icons.Default.AutoGraph,
+                                route = QfRoutes.LIFE_TOOLS,
+                                description = "日常记录、计算与便民工具",
+                                category = "生活",
+                                badge = "常用"
                             ),
                             onClick = {}
                         )

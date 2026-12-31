@@ -1,0 +1,10 @@
+开源计算器参考项目（小数阶乘 Gamma 近似）来源说明
+
+上游仓库：https://github.com/Darkempire78/OpenCalc
+固定提交：0584d61189e916a62a3b402223b35e1d7a3093db
+上游许可：GNU General Public License v3.0（全文见同目录 GPL-3.0.txt）
+参考文件：app/src/main/java/com/darkempire78/opencalculator/calculator/Calculator.kt（factorial / gammaLanczos）
+移植范围：仅将 Lanczos Gamma 近似与小/大数阶乘边界思路改写为 Kotlin Double 版本，落在
+  app/src/main/java/com/toolbox/allinone/ui/screens/calculator/CalculatorViewModel.kt 的 factorial/gammaLanczos。
+修改披露：用 Double 替代 BigDecimal，阶乘上限限制为 170，供科学计算器 `x!` 使用；未复制界面或资源文件。
+组合分发说明：本项目整体以 AGPL-3.0 发布，与 GPL-3.0 代码组合分发；上游版权归原作者所有。

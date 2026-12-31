@@ -4,8 +4,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg_qf_surface"
-    android:padding="16dp"
-    android:clipToPadding="false">
+    android:padding="12dp"
+    android:clipToPadding="true">
 
     <TextView
             android:id="@+id/widget_accent_strip"
@@ -50,7 +50,7 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:textColor="@color/widget_text_primary"
-                    android:textSize="14sp"
+                    android:textSize="14dp"
                     android:textStyle="bold" />
                 <TextView
                     android:id="@+id/widget_header_trailing"
@@ -60,7 +60,7 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:textColor="@color/widget_text_accent"
-                    android:textSize="10sp" />
+                    android:textSize="10dp" />
             </LinearLayout>
         </LinearLayout>
 
@@ -78,7 +78,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textColor="@color/widget_text_primary"
-                android:textSize="34sp"
+                android:textSize="34dp"
                 android:textStyle="bold" />
             <TextView
                 android:id="@+id/widget_primary_side"
@@ -89,7 +89,7 @@
                 android:ellipsize="end"
                 android:maxLines="2"
                 android:textColor="@color/widget_text_secondary"
-                android:textSize="11sp" />
+                android:textSize="11dp" />
         </LinearLayout>
         <TextView
             android:id="@+id/widget_secondary"
@@ -100,7 +100,7 @@
             android:ellipsize="end"
             android:maxLines="2"
             android:textColor="@color/widget_text_secondary"
-            android:textSize="11sp" />
+            android:textSize="11dp" />
         <TextView
             android:id="@+id/widget_meta"
             android:layout_width="match_parent"
@@ -110,7 +110,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:textColor="@color/widget_text_secondary"
-            android:textSize="9sp" />
+            android:textSize="9dp" />
         <LinearLayout
             android:id="@+id/widget_progress_container"
             android:layout_width="match_parent"
@@ -161,7 +161,7 @@
             android:paddingEnd="10dp"
             android:paddingBottom="5dp"
             android:textColor="@color/widget_text_accent"
-            android:textSize="10sp" />
+            android:textSize="10dp" />
 
     </LinearLayout>
 </FrameLayout>

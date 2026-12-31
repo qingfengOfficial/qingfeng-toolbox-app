@@ -6,10 +6,11 @@ data class CalculatorState(
     val lastResult: String? = null,
     val history: List<CalculationRecord> = emptyList(),
     val scientific: Boolean = false,
-    val degrees: Boolean = true
+    val degrees: Boolean = true,
+    val memory: Double? = null,
 )
 
 data class CalculationRecord(
     val expression: String,
-    val result: String
+    val result: String,
 )

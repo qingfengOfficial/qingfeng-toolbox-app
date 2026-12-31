@@ -18,7 +18,7 @@ import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Close
 import com.toolbox.allinone.ui.theme.QfButton as Button
-import androidx.compose.material3.CircularProgressIndicator
+import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -41,7 +41,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.documentfile.provider.DocumentFile
-import com.toolbox.allinone.ui.theme.NativeSurfaceCard
+import ui.feice.mochi.list.MochiListCard
+import ui.feice.mochi.material3.MochiMaterialTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -63,9 +64,14 @@ private const val MAX_SCANNED_FILES = 5_000
 private const val MAX_HASHED_FILE_BYTES = 128L * 1024 * 1024
 private const val MAX_TOTAL_HASH_BYTES = 512L * 1024 * 1024
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FileInsightsScreen(navController: NavController) {
+    MochiMaterialTheme(useMochiControls = true) { FileInsightsScreenContent(navController) }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FileInsightsScreenContent(navController: NavController) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var scanning by remember { mutableStateOf(false) }
@@ -130,7 +136,7 @@ fun FileInsightsScreen(navController: NavController) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                MochiListCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.Analytics, null, tint = MaterialTheme.colorScheme.primary)
@@ -152,7 +158,7 @@ fun FileInsightsScreen(navController: NavController) {
             if (largest.isNotEmpty()) {
                 item { Text("最大文件", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
                 items(largest, key = { it.uri.toString() }) { file ->
-                    NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                    MochiListCard(Modifier.fillMaxWidth()) {
                         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(file.name, maxLines = 2)
@@ -171,7 +177,7 @@ fun FileInsightsScreen(navController: NavController) {
             if (duplicateGroups.isNotEmpty()) {
                 item { Text("重复文件", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
                 items(duplicateGroups, key = { group -> group.joinToString { it.uri.toString() } }) { group ->
-                    NativeSurfaceCard(Modifier.fillMaxWidth()) {
+                    MochiListCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Text("重复 ${group.size} 个 · ${formatBytes(group.first().size)}", fontWeight = FontWeight.SemiBold)
                             group.take(4).forEach { Text(it.name, style = MaterialTheme.typography.bodySmall, maxLines = 1) }

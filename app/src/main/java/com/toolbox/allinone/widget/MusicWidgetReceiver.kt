@@ -37,16 +37,19 @@ class MusicWidgetReceiver : QfAppWidgetProvider() {
         val artist = state.artist.ifBlank { "清风音乐" }
         val isPlaying = state.isPlaying
 
-        val options = AppWidgetManager.getInstance(context).getAppWidgetOptions(appWidgetId)
-        val widthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
-        val heightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
+        val (widthDp, heightDp) = WidgetRenderEngine.widgetBounds(context, appWidgetId)
         val musicLayout = WidgetRenderEngine.musicLayoutForDimensions(widthDp, heightDp)
         val views = RemoteViews(context.packageName, musicLayout)
         WidgetRenderEngine.theme(views, theme, context, "music", appWidgetId)
         WidgetRenderEngine.header(views, "音乐控制", R.drawable.ic_widget_music, if (isPlaying) "播放中" else "已暂停")
-        // 标题（primary 用 18sp，主曲目）与副标题（歌手）
+        // 标题（小尺寸用 14dp，大尺寸用 18dp；固定 dp 避免系统大字体把卡片撑爆）
         views.setTextViewText(R.id.widget_primary, title)
-        views.setTextViewTextSize(R.id.widget_primary, 0, if (style == "compact") 16f else 18f)
+        val primaryDp = if (musicLayout == R.layout.widget_music_small) {
+            if (style == "compact") 13f else 14f
+        } else {
+            if (style == "compact") 16f else 18f
+        }
+        views.setTextViewTextSize(R.id.widget_primary, android.util.TypedValue.COMPLEX_UNIT_DIP, primaryDp)
         views.setTextViewText(R.id.widget_secondary, artist)
         views.setImageViewResource(R.id.widget_music_cover, R.drawable.ic_widget_music)
         state.let { playback ->

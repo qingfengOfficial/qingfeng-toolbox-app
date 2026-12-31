@@ -75,25 +75,42 @@ val LocalQfShapeScale = staticCompositionLocalOf {
 /** Shared popup container rules: dialogs and bottom sheets use the same theme-aware corner radius. */
 object QfPopupDefaults {
     val dialogShape: Shape @Composable get() = when (LocalThemeStyle.current) {
-        // iOS alert 是 14dp 小圆角，不是 Material 的 28dp 大圆角。
-        ThemeStyle.IOS -> RoundedCornerShape(14.dp)
+        // R125 参考规范：iOS 26 弹窗/警告框 28dp、底部面板顶部 32dp 连续圆角；
+        // 液态玻璃弹窗与面板同样走连续圆角（弹窗用 Thick 玻璃）。
+        ThemeStyle.IOS, ThemeStyle.GLASS -> QfShapes26.dialog
         else -> RoundedCornerShape(LocalQfPopupCorner.current)
     }
     val sheetShape: Shape @Composable get() = when (LocalThemeStyle.current) {
-        ThemeStyle.IOS -> RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
+        ThemeStyle.IOS, ThemeStyle.GLASS -> QfShapes26.panelTop
         else -> RoundedCornerShape(
             topStart = LocalQfPopupCorner.current,
             topEnd = LocalQfPopupCorner.current
         )
     }
+
+    /** 侧滑面板（音乐队列等）：只圆屏幕内侧的左两角，iOS/玻璃用 28dp 面板圆角。 */
+    val sideSheetShape: Shape @Composable get() = when (LocalThemeStyle.current) {
+        ThemeStyle.IOS, ThemeStyle.GLASS -> RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp)
+        else -> RoundedCornerShape(
+            topStart = LocalQfPopupCorner.current,
+            bottomStart = LocalQfPopupCorner.current
+        )
+    }
+}
+
+/** iOS / 玻璃主题用自写 G2 连续圆角；原生 / Google / 暖纸保持原 Material 圆角不动。 */
+@Composable
+private fun qfShapeFor(dp: Dp): Shape = when (LocalThemeStyle.current) {
+    ThemeStyle.IOS, ThemeStyle.GLASS -> QfContinuousShape(dp)
+    else -> RoundedCornerShape(dp)
 }
 
 object QfShape {
-    val extraSmall: Shape @Composable get() = RoundedCornerShape(LocalQfShapeScale.current.extraSmall)
-    val small: Shape @Composable get() = RoundedCornerShape(LocalQfShapeScale.current.small)
-    val medium: Shape @Composable get() = RoundedCornerShape(LocalQfShapeScale.current.medium)
-    val large: Shape @Composable get() = RoundedCornerShape(LocalQfShapeScale.current.large)
-    val xLarge: Shape @Composable get() = RoundedCornerShape(LocalQfShapeScale.current.extraLarge)
+    val extraSmall: Shape @Composable get() = qfShapeFor(LocalQfShapeScale.current.extraSmall)
+    val small: Shape @Composable get() = qfShapeFor(LocalQfShapeScale.current.small)
+    val medium: Shape @Composable get() = qfShapeFor(LocalQfShapeScale.current.medium)
+    val large: Shape @Composable get() = qfShapeFor(LocalQfShapeScale.current.large)
+    val xLarge: Shape @Composable get() = qfShapeFor(LocalQfShapeScale.current.extraLarge)
     val capsule: Shape @Composable get() = RoundedCornerShape(LocalQfShapeScale.current.capsule)
 }
 
@@ -101,33 +118,37 @@ object QfShape {
  * Card language that is intentionally more than color:
  * - GLASS: translucent surface + white rim + deep shadow + large radius
  * - IOS: grouped flat surface + hairline + small shadow + medium radius
- * - VOYAGE: paper card + clay rule + no shadow + tight radius
+ * - 参考实现: paper card + clay rule + no shadow + tight radius
  * - NATIVE: solid surface + quiet outline + low shadow
  */
 object QfCardDefaults {
     val shape: Shape @Composable get() = when (LocalThemeStyle.current) {
-        // iOS 的 grouped inset card 是 10–12dp 小圆角白卡，不是 Material 的大圆角。
-        ThemeStyle.IOS -> RoundedCornerShape(12.dp)
+        // R125：iOS 分组列表卡片 26dp 连续圆角；液态玻璃主题正文卡片改为实色分组卡（28dp）。
+        ThemeStyle.IOS -> QfShapes26.section
+        ThemeStyle.GLASS -> QfShapes26.card
         else -> QfShape.large
     }
 
     val surfaceAlpha: Float @Composable get() = when (LocalThemeStyle.current) {
-        ThemeStyle.GLASS -> if (LocalThemeDark.current) 0.94f else 0.92f
+        // 液态玻璃：正文卡片也走方案化半透明毛玻璃。
+        ThemeStyle.GLASS -> qfGlassSpec(QfGlassGrade.REGULAR).surfaceAlpha
         ThemeStyle.VOYAGE -> 0.985f
         ThemeStyle.GOOGLE -> 1f
         else -> 1f
     }
 
+    /** 正文卡片无装饰描边；透明描边保留字段以兼容既有调用方。 */
     val border: BorderStroke @Composable get() = when (LocalThemeStyle.current) {
-        ThemeStyle.GLASS -> BorderStroke(1.dp, Color.White.copy(alpha = 0.56f))
-        ThemeStyle.IOS -> BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f))
+        ThemeStyle.GLASS -> BorderStroke(0.75.dp, Color.White.copy(alpha = qfGlassSpec(QfGlassGrade.REGULAR).hairlineAlpha))
+        ThemeStyle.IOS -> BorderStroke(0.5.dp, Color.Transparent)
         ThemeStyle.VOYAGE -> BorderStroke(1.dp, QfVoyagePalette.line(LocalThemeDark.current).copy(alpha = 0.92f))
         ThemeStyle.GOOGLE -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f))
         ThemeStyle.NATIVE -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f))
     }
 
     val shadow: Dp @Composable get() = when (LocalThemeStyle.current) {
-        ThemeStyle.GLASS -> 10.dp
+        // 正文卡片与列表行无阴影；阴影只给浮层（栏、弹窗、开关拇指）。
+        ThemeStyle.GLASS -> 0.dp
         ThemeStyle.IOS -> 0.dp
         ThemeStyle.VOYAGE -> 0.dp
         ThemeStyle.GOOGLE -> 0.dp
@@ -135,8 +156,8 @@ object QfCardDefaults {
     }
 
     val tintAlpha: Float @Composable get() = when (LocalThemeStyle.current) {
-        ThemeStyle.GLASS -> 0.085f
-        ThemeStyle.IOS -> 0.018f
+        ThemeStyle.GLASS -> 0f
+        ThemeStyle.IOS -> 0f
         ThemeStyle.VOYAGE -> 0.028f
         ThemeStyle.GOOGLE -> 0f
         ThemeStyle.NATIVE -> 0.035f
@@ -158,28 +179,29 @@ data class QfStylePreview(
 @Composable
 fun qfStylePreview(style: String): QfStylePreview {
     val dark = LocalThemeDark.current
+    val glassSpec = qfGlassSpec(QfGlassGrade.REGULAR)
+    val glassScheme = LocalGlassScheme.current
+    val glassSchemeSpec = qfGlassSchemeSpec(glassScheme, dark)
     return when (style) {
         "glass" -> QfStylePreview(
-            backdrop = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
-            surface = MaterialTheme.colorScheme.surface.copy(alpha = 0.84f),
-            border = Color.White.copy(alpha = 0.72f),
-            shape = RoundedCornerShape(26.dp),
-            // 玻璃卡是半透明表面，不能再叠阴影：阴影会从半透明底色里透出来，
-            // 整张卡会发灰。玻璃的层次交给白边和内层样片。
+            backdrop = Color(if (dark) glassSchemeSpec.canvasDark else glassSchemeSpec.canvasLight),
+            surface = qfGlassBaseColor(dark).copy(alpha = glassSpec.surfaceAlpha),
+            border = Color.White.copy(alpha = glassSpec.hairlineAlpha),
+            shape = QfShapes26.card,
             shadow = 0.dp,
             accent = MaterialTheme.colorScheme.primary,
             fontFamily = FontFamily.SansSerif,
-            shapeLabel = "半透明 · 26dp 大圆角",
+            shapeLabel = "全局毛玻璃 · ${glassScheme.label} · 28dp",
         )
         "ios" -> QfStylePreview(
             backdrop = if (dark) Color(0xFF000000) else Color(0xFFF2F2F7),
             surface = if (dark) Color(0xFF1C1C1E) else Color.White,
-            border = if (dark) Color(0xFF38383A) else Color(0xFFD1D1D6),
-            shape = RoundedCornerShape(12.dp),
+            border = Color.Transparent,
+            shape = QfShapes26.section,
             shadow = 0.dp,
-            accent = Color(0xFF0A84FF),
+            accent = if (dark) Color(0xFF0091FF) else Color(0xFF0088FF),
             fontFamily = FontFamily.SansSerif,
-            shapeLabel = "分组白卡 · 12dp 小圆角",
+            shapeLabel = "分组卡片 · 26dp 连续圆角",
         )
         "voyage" -> QfStylePreview(
             backdrop = QfVoyagePalette.paper(dark),
@@ -231,19 +253,35 @@ fun QfSurface(
 ) {
     val motionEnabled = com.toolbox.allinone.ui.theme.LocalMotionEnabled.current
     val motion = qfMotionLanguage()
+    val feel = com.toolbox.allinone.feel.rememberFeelConfig()
     val density = LocalDensity.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val liftPx = with(density) { motion.pressLift.toPx() }
+    // R126：按压改 mochi PressDown / PressRelease 弹簧（0.96 缩放仍由 FeelSpec 统一），
+    // 关闭动效时缩放与抬升都直接 snap 到静止值，避免隐藏动画仍在逐帧驱动。
+    val pressSpec: androidx.compose.animation.core.FiniteAnimationSpec<Float> = if (motionEnabled) {
+        QfMochiMotion.spec(
+            if (pressed) QfSpringToken.PressDown else QfSpringToken.PressRelease,
+            LocalMotionScale.current,
+        )
+    } else {
+        snap()
+    }
     val scale by animateFloatAsState(
-        targetValue = if (motionEnabled && pressed) motion.pressScale else 1f,
-        animationSpec = if (motionEnabled) motion.pressSpec() else snap(),
+        targetValue = if (motionEnabled && pressed) feel.pressScale() else 1f,
+        animationSpec = pressSpec,
         label = "qfSurfaceScale"
     )
     val lift by animateFloatAsState(
         targetValue = if (motionEnabled && pressed) -liftPx else 0f,
-        animationSpec = if (motionEnabled) motion.pressSpec() else snap(),
+        animationSpec = pressSpec,
         label = "qfSurfaceLift"
+    )
+    val pressOverlay by animateFloatAsState(
+        targetValue = if (motionEnabled && pressed) 1f else 0f,
+        animationSpec = if (motionEnabled) androidx.compose.animation.core.tween(120) else snap(),
+        label = "qfSurfacePressOverlay"
     )
     val clickable = if (onClick != null) {
         Modifier
@@ -255,29 +293,78 @@ fun QfSurface(
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
     } else Modifier
     val tintAlpha = QfCardDefaults.tintAlpha
-    androidx.compose.material3.Surface(
-        modifier = modifier.then(clickable),
-        shape = QfCardDefaults.shape,
-        color = MaterialTheme.colorScheme.surface.copy(alpha = QfCardDefaults.surfaceAlpha),
-        border = QfCardDefaults.border,
-        tonalElevation = 0.dp,
-        shadowElevation = QfCardDefaults.shadow
-    ) {
-        Box(Modifier.fillMaxWidth()) {
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .background(
-                        Brush.linearGradient(
-                            listOf(
-                                MaterialTheme.colorScheme.primary.copy(alpha = tintAlpha),
-                                Color.Transparent,
-                                MaterialTheme.colorScheme.tertiary.copy(alpha = tintAlpha * 0.55f)
+    val sheenAlpha = when (LocalThemeStyle.current) {
+        // R125：iOS 与玻璃的正文卡片都是实色分组表面，不加装饰性高光渐变。
+        ThemeStyle.GLASS, ThemeStyle.IOS, ThemeStyle.VOYAGE -> 0f
+        else -> if (LocalThemeDark.current) 0.04f else 0.16f
+    }
+    if (LocalThemeStyle.current == ThemeStyle.GLASS) {
+        // 液态玻璃：正文卡片全部走 Haze 方案化毛玻璃（真模糊 + 染色 + 高光 + 细描边）。
+        QfHazeGlassSurface(
+            modifier = modifier.then(clickable),
+            shape = QfCardDefaults.shape,
+        ) {
+            Box(Modifier.fillMaxWidth()) {
+                if (onClick != null && pressOverlay > 0.01f) {
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .background(
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.055f * pressOverlay)
+                            )
+                    )
+                }
+                Box(content = content)
+            }
+        }
+    } else {
+        androidx.compose.material3.Surface(
+            modifier = modifier.then(clickable),
+            shape = QfCardDefaults.shape,
+            color = MaterialTheme.colorScheme.surface.copy(alpha = QfCardDefaults.surfaceAlpha),
+            border = QfCardDefaults.border,
+            tonalElevation = 0.dp,
+            shadowElevation = QfCardDefaults.shadow
+        ) {
+            Box(Modifier.fillMaxWidth()) {
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .background(
+                            Brush.linearGradient(
+                                listOf(
+                                    MaterialTheme.colorScheme.primary.copy(alpha = tintAlpha),
+                                    Color.Transparent,
+                                    MaterialTheme.colorScheme.tertiary.copy(alpha = tintAlpha * 0.55f)
+                                )
                             )
                         )
+                )
+                // 顶部柔光：让卡片从“平涂色块”变成有光照方向的轻量分层，不改变任何前景对比度。
+                if (sheenAlpha > 0.01f) {
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    colors = listOf(Color.White.copy(alpha = sheenAlpha), Color.Transparent),
+                                    startY = 0f,
+                                    endY = 120f
+                                )
+                            )
                     )
-            )
-            Box(content = content)
+                }
+                if (onClick != null && pressOverlay > 0.01f) {
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .background(
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.055f * pressOverlay)
+                            )
+                    )
+                }
+                Box(content = content)
+            }
         }
     }
 }

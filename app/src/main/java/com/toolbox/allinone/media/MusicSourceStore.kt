@@ -245,25 +245,36 @@ object MusicSourceStore {
      * archive paths to disk (Zip Slip is therefore avoided).
      */
     /**
-     * 安装内置「墨澜聚合音源 2.3.0」（MIT，白姬9527）。
-     * 只作为普通 LX 脚本导入，走现有 QuickJS 执行，不绕过音源脚本审计；
-     * 固定 id 保证重复点击只更新脚本，不会堆出多份。
+     * 安装「云端音源」脚本（R109）：脚本字节来自远端下载，不随包内置。
+     * 与手动导入走同一条路径：固定 id upsert → 设为当前主源 → 清掉该源引擎缓存。
+     * 元信息以云端清单为准（上游脚本注释里的版本常滞后或带后缀，直接用会让「可更新」判断失真）。
      */
-    fun installBundledMolan(context: Context): Result<LxJsSource> = runCatching {
-        val text = context.assets.open("lx_sources/molan_2.3.0.js")
-            .use { readBounded(it, MAX_LX_SCRIPT_BYTES).toString(Charsets.UTF_8) }
-        val parsed = parseLxJs(text, "asset://lx_sources/molan_2.3.0.js")
-            ?: error("内置音源脚本格式异常")
+    fun installRemoteScript(
+        context: Context,
+        text: String,
+        sourceId: String,
+        displayName: String,
+        version: String,
+        author: String,
+        originUrl: String,
+    ): Result<LxJsSource> = runCatching {
+        if (text.isBlank()) error("音源脚本内容为空")
+        if (text.toByteArray(Charsets.UTF_8).size > MAX_LX_SCRIPT_BYTES) {
+            error("脚本超过 ${MAX_LX_SCRIPT_BYTES / 1024 / 1024} MB 上限，已拒绝")
+        }
+        val parsed = parseLxJs(text, originUrl) ?: error("音源脚本格式异常")
         val source = parsed.copy(
-            id = "lx_bundled_molan",
-            name = "墨澜聚合音源",
-            version = "2.3.0",
-            author = "白姬9527",
-            tag = "内置",
+            id = sourceId,
+            name = displayName,
+            version = version,
+            author = author,
+            tag = "云端",
             enabled = true,
         )
         upsertLxSource(context, source)
         setActiveLxSource(context, source.id)
+        // 脚本内容变化后清掉该源的引擎缓存，避免继续用旧脚本取链。
+        LxRuntime.closeEngine(source.id)
         source
     }
 
@@ -355,11 +366,72 @@ object MusicSourceStore {
         return java.net.URL("https://raw.githubusercontent.com/$owner/$repository/$branch/$filePath")
     }
 
+    /**
+     * R121：把 URL 里夹着的非 ASCII 字符（中文文件名）转成百分号编码。
+     *
+     * 背景：清单里墨澜两条的路径是 `墨澜音乐源v2.4.0.js`，中文没有编码。`java.net.URL` 不会替你编码，
+     * `HttpURLConnection` 会把字符按平台默认编码直接写进请求行，GitHub raw 收到原始 UTF-8 字节就回 **400**，
+     * 实测（`curl` 未编码同样 400，编码后 200 / 126,684B）。用户看到的是「服务器返回 400」，
+     * 而 400 在 [fetchUrlText] 的错误映射里只能落到「请求失败」，最容易被误判成源坏了。
+     *
+     * 三条约束：
+     * 1. 纯 ASCII 的 URL 原样返回——绝大多数地址不走这段，零风险、零开销；
+     * 2. 已经是 `%XX` 的序列原样保留，绝不二次编码成 `%25XX`（否则 jsDelivr 的 `@main`、编码过的中文路径全废）；
+     * 3. 只编码 path / query / fragment，`scheme://authority` 段原样——主机名里不会有中文，不该被动。
+     */
+    fun encodeUrlForRequest(raw: String): String {
+        val text = raw.trim()
+        if (text.all { it.code in 0x21..0x7E }) return text
+        val schemeEnd = text.indexOf("://")
+        val head = if (schemeEnd > 0) text.substring(0, schemeEnd + 3) else ""
+        val rest = if (schemeEnd > 0) text.substring(schemeEnd + 3) else text
+        val slash = rest.indexOf('/')
+        val authority = if (slash >= 0) rest.substring(0, slash) else rest
+        val tail = if (slash >= 0) rest.substring(slash) else ""
+        val hash = tail.indexOf('#')
+        val main = if (hash >= 0) tail.substring(0, hash) else tail
+        val fragment = if (hash >= 0) tail.substring(hash) else ""
+        val q = main.indexOf('?')
+        val path = if (q >= 0) main.substring(0, q) else main
+        val query = if (q >= 0) main.substring(q) else ""
+        return head + encodeUrlPart(authority) + encodeUrlPart(path) + encodeUrlPart(query) + encodeUrlPart(fragment)
+    }
+
+    /** 按码点编码（代理对不会被拆成两个乱码字节）；保留已有 %XX 与可见 ASCII 分隔符。 */
+    private fun encodeUrlPart(part: String): String {
+        if (part.all { it.code in 0x21..0x7E }) return part
+        val out = StringBuilder(part.length + 16)
+        var i = 0
+        while (i < part.length) {
+            val c = part[i]
+            if (c == '%' && i + 2 < part.length && isHexDigit(part[i + 1]) && isHexDigit(part[i + 2])) {
+                out.append(part, i, i + 3)
+                i += 3
+                continue
+            }
+            if (c.code in 0x21..0x7E) {
+                out.append(c)
+                i++
+                continue
+            }
+            val codePoint = part.codePointAt(i)
+            val chars = Character.charCount(codePoint)
+            for (b in String(Character.toChars(codePoint)).toByteArray(Charsets.UTF_8)) {
+                out.append('%').append("%02X".format(b))
+            }
+            i += chars
+        }
+        return out.toString()
+    }
+
+    private fun isHexDigit(c: Char): Boolean =
+        c in '0'..'9' || c in 'a'..'f' || c in 'A'..'F'
+
     /** 拉取 URL 文本；强制 HTTP(S)、超时与大小上限，避免无限读取。 */
     suspend fun fetchUrlText(url: String): UrlFetchResult = withContext(Dispatchers.IO) {
         var connection: java.net.HttpURLConnection? = null
         try {
-            val inputUrl = java.net.URL(url.trim())
+            val inputUrl = java.net.URL(encodeUrlForRequest(url))
             if (inputUrl.protocol !in setOf("https", "http")) return@withContext UrlFetchResult(error = "仅支持 HTTP/HTTPS 音源链接")
             // GitHub 文件页是 HTML，不是脚本；把标准 /blob/ 文件地址转换为 raw 内容地址。
             val parsed = normalizeLxScriptUrl(inputUrl)

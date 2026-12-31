@@ -41,7 +41,7 @@
 | Android Gradle Plugin | 8.13.2（`build.gradle.kts`） |
 | Kotlin Android / Compose 插件 | 2.4.21（`build.gradle.kts`） |
 | Gradle Wrapper 分发 | 9.0.0（`gradle/wrapper/gradle-wrapper.properties`） |
-| Compose BOM | 2026.06.01（`app/build.gradle.kts`） |
+| Compose BOM | 2026.06.01（`app/build.gradle.kts`；2026.12.00 需 AGP 9.1 + compileSdk 37，当前工具链暂不兼容） |
 | 应用版本 | 2.3 / 5 |
 | Room 主应用数据库 | version 8，schema 导出到 `app/schemas/` |
 | YunX 数据库 | 独立 `AppDatabase`，version 24 |

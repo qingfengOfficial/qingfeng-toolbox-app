@@ -273,8 +273,6 @@ object WidgetDataSource {
             "tool_flash" to "手电筒",
             "tool_magnifier" to "放大镜",
             "tool_infrared" to "红外遥控",
-            "tool_color" to "颜色工具",
-            "tool_icons" to "图标库",
             "tool_device" to "设备信息",
             "tool_speed" to "网速测试",
             "tool_health" to "健康工具",

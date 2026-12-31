@@ -35,6 +35,7 @@ object MusicQueuePrefetcher {
         // 新播放请求一律终止上一轮补链，避免旧列表与新列表交叉追加。
         activeJob?.cancel()
         activeJob = null
+        MusicQueueFillStatus.reset()
 
         if (songs.isEmpty() || !MusicNetworkPolicy.canUseOnline(context)) return
         val currentIndex = songs.indexOfFirst { it.id == currentSongId }.takeIf { it >= 0 } ?: 0
@@ -61,12 +62,19 @@ object MusicQueuePrefetcher {
         // 第一批严格只解析“下一首”，避免下一首与下下首竞争同一个取链闸门。
         // 下一首进入队列后，后续歌曲再以小批量后台补链。
         val limited = ordered.take(maxPrefetch)
+        val capacity = MusicQueueRules.appendCapacity(media.state.value.queue.size, MusicQueueLimitStore.load(context))
+        if (capacity == 0) return
+        val planned = if (capacity == null) limited else limited.take(capacity)
+        if (planned.isEmpty()) return
         val batches = buildList {
-            add(listOf(limited.first()))
-            addAll(limited.drop(1).chunked(if (MusicNetworkPolicy.mode(context) == MusicNetworkPolicy.SAVER) 1 else 2))
+            add(listOf(planned.first()))
+            addAll(planned.drop(1).chunked(if (MusicNetworkPolicy.mode(context) == MusicNetworkPolicy.SAVER) 1 else 2))
         }
         val job = scope.launch {
+            var attemptedAny = false
+            var resolvedAny = false
             for ((batchIndex, batch) in batches.withIndex()) {
+                attemptedAny = true
                 val resolved = coroutineScope {
                     batch.map { song ->
                         async {
@@ -74,6 +82,7 @@ object MusicQueuePrefetcher {
                             val effectiveQuality = MusicPlaybackPreferences.effectiveQualityName(context, qualityName)
                             val br = MusicPlaybackPreferences.brFor(effectiveQuality)
                             val sourcePreference = MusicPlaybackPreferences.sourceName(context)
+                            MusicApiClient.rememberOnlineSong(context, song)
                             val cached = MusicUrlCache.get(context, song.id, br, sourcePreference)
                             val resolved = if (cached != null) {
                                 MusicApiClient.UrlResolution(cached.url, cached.source, cached.quality)
@@ -97,18 +106,25 @@ object MusicQueuePrefetcher {
                                 album = song.album,
                                 playbackSource = resolved.source,
                                 playbackQuality = resolved.quality,
+                                onlineSongId = song.id,
                             )
                         }
                     }.awaitAll().filterNotNull()
                 }
 
+                if (resolved.isNotEmpty()) resolvedAny = true
                 if (resolved.isNotEmpty()) {
                     withContext(Dispatchers.Main.immediate) {
                         val current = media.state.value
                         val samePlayback = stillSamePlayback()
                         if (samePlayback) {
                             val existingUris = current.queue.mapTo(hashSetOf()) { it.uri }
-                            val unique = resolved.filter { it.uri !in existingUris }
+                            val uniqueAll = resolved.filter { it.uri !in existingUris }
+                            val batchCapacity = MusicQueueRules.appendCapacity(
+                                current.queue.size,
+                                MusicQueueLimitStore.load(context),
+                            )
+                            val unique = if (batchCapacity == null) uniqueAll else uniqueAll.take(batchCapacity)
                             if (unique.isNotEmpty()) media.appendQueue(unique)
                         }
                     }
@@ -119,6 +135,8 @@ object MusicQueuePrefetcher {
                 val stillCurrent = withContext(Dispatchers.Main.immediate) { stillSamePlayback() }
                 if (!stillCurrent) break
             }
+            val stillCurrent = withContext(Dispatchers.Main.immediate) { stillSamePlayback() }
+            if (stillCurrent) MusicQueueFillStatus.finish(attemptedAny, resolvedAny)
         }
         activeJob = job
     }

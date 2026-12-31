@@ -46,7 +46,7 @@ object ChartExporter {
         val values = ContentValues().apply {
             put(MediaStore.Downloads.DISPLAY_NAME, if (displayName.endsWith(".png", true)) displayName else "$displayName.png")
             put(MediaStore.Downloads.MIME_TYPE, "image/png")
-            put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/清风工具箱")
+            put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/清风工具箱/photos")
             put(MediaStore.Downloads.IS_PENDING, 1)
         }
         val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)

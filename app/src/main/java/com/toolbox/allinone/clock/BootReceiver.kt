@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import com.toolbox.allinone.core.AppLogger
 import com.toolbox.allinone.data.repository.AlarmRepository
+import com.toolbox.allinone.media.MusicReminderStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -25,6 +26,7 @@ class BootReceiver : BroadcastReceiver() {
         scope.launch {
             try {
                 AlarmScheduler.rescheduleAll(context, AlarmRepository(context).load())
+                MusicReminderStore.rescheduleAfterBoot(context)
                 AppLogger.i(context, "Alarm", "alarms rescheduled after ${intent.action}")
             } catch (e: Exception) {
                 AppLogger.e(context, "Alarm", "boot reschedule failed", e)
