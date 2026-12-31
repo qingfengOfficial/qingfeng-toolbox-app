@@ -23,6 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Refresh
 import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -288,62 +289,68 @@ fun WeatherMapCardV3(
     }
     val activeProvince = selectedProvince ?: currentProvince
 
-    WeatherSectionV3("天气地图", "真实地图 · 全国 34 省市 · ${layer.label}（${layer.unit}）· 点击全屏可缩放", modifier, iconKind = "map") {
+    val fullMapAction: (@Composable () -> Unit)? = if (onOpenFullMap != null) {
+        {
+            val enabled = geometry != null
+            Surface(
+                onClick = { onOpenFullMap?.invoke() },
+                enabled = enabled,
+                shape = RoundedCornerShape(50),
+                color = Color.White.copy(alpha = if (enabled) 0.14f else 0.06f),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = if (enabled) 0.24f else 0.10f)),
+                modifier = Modifier.height(40.dp),
+            ) {
+                Row(
+                    Modifier.padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    Icon(
+                        Icons.Default.Map,
+                        contentDescription = null,
+                        tint = Color.White.copy(alpha = if (enabled) 0.92f else 0.45f),
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        "全屏地图",
+                        color = Color.White.copy(alpha = if (enabled) 0.95f else 0.5f),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+        }
+    } else null
+
+    WeatherSectionV3("天气地图", "全国 34 省市 · ${layer.label}（${layer.unit}）", modifier, iconKind = "map", trailing = fullMapAction) {
         Column(
             Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Row(
-                    Modifier.weight(1f).horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    MapLayer.values().forEach { item ->
-                        val selected = item == layer
-                        Box(
-                            Modifier
-                                .clip(RoundedCornerShape(50))
-                                .background(if (selected) Color.White else Color.White.copy(alpha = 0.09f))
-                                .border(1.dp, if (selected) Color.White.copy(alpha = .55f) else Color.White.copy(alpha = 0.10f), RoundedCornerShape(50))
-                                .clickable { layer = item }
-                                .padding(horizontal = 13.dp, vertical = 5.dp),
-                        ) {
-                            Text(
-                                item.label,
-                                color = if (selected) Color(0xFF0E2537) else Color.White.copy(alpha = 0.88f),
-                                fontSize = 12.sp,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            )
-                        }
-                    }
-                }
-                if (onOpenFullMap != null) {
-                    Surface(
-                        onClick = onOpenFullMap,
-                        enabled = geometry != null,
-                        shape = RoundedCornerShape(50),
-                        color = Color.White.copy(alpha = 0.12f),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
-                        modifier = Modifier.padding(start = 6.dp),
+            // 图层切换独占整行横向滚动，不再和全屏/刷新按钮挤在同一行。
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                MapLayer.values().forEach { item ->
+                    val selected = item == layer
+                    Box(
+                        Modifier
+                            .height(36.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(if (selected) Color.White else Color.White.copy(alpha = 0.09f))
+                            .border(1.dp, if (selected) Color.White.copy(alpha = .55f) else Color.White.copy(alpha = 0.10f), RoundedCornerShape(50))
+                            .clickable { layer = item },
+                        contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            "全屏地图",
-                            color = Color.White,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            item.label,
+                            color = if (selected) Color(0xFF0E2537) else Color.White.copy(alpha = 0.88f),
+                            fontSize = 12.sp,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            modifier = Modifier.padding(horizontal = 14.dp),
                         )
-                    }
-                }
-                IconButton(
-                    onClick = { refreshTick++ },
-                    enabled = !loading,
-                    modifier = Modifier.padding(start = 4.dp).size(32.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.08f)),
-                ) {
-                    if (loading) {
-                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = Color.White.copy(alpha = 0.8f))
-                    } else {
-                        Icon(Icons.Default.Refresh, contentDescription = "刷新全国天气", tint = Color.White.copy(alpha = 0.82f), modifier = Modifier.size(18.dp))
                     }
                 }
             }
@@ -425,21 +432,104 @@ fun WeatherMapCardV3(
                 val pointByProvince = remember(data) { data.points.associateBy { it.province } }
                 val activePoint = data.points.firstOrNull { it.province == activeProvince }
 
-                WeatherRealTileMap(
-                    points = data.points,
-                    layer = layer,
-                    selectedProvince = activeProvince,
-                    activePoint = activePoint,
-                    currentCity = currentCity,
-                    onSelectProvince = { selectedProvince = it },
-                    onMapTap = onOpenFullMap,
-                    interactive = false,
-                    modifier = Modifier
+                // 小卡片恢复旧版设计：省份分级填色中国地图 + 省界 + 南海诸岛插图，点击省份看天气，不塞瓦片地图。
+                val mapShape = RoundedCornerShape(20.dp)
+                Box(
+                    Modifier
                         .fillMaxWidth()
                         .aspectRatio(2290f / 1683f)
-                        .clip(RoundedCornerShape(20.dp))
-                        .border(1.dp, Color.White.copy(alpha = .12f), RoundedCornerShape(20.dp)),
-                )
+                        .clip(mapShape)
+                        .background(Color(0xFF081B2B))
+                        .border(1.dp, Color.White.copy(alpha = .12f), mapShape)
+                        .pointerInput(geometry) {
+                            detectTapGestures { tap ->
+                                val fit = fitMap(size.width.toFloat(), size.height.toFloat(), geometry.width, geometry.height)
+                                val mapPt = fit.toMap(tap)
+                                geometry.provinceAt(mapPt.x, mapPt.y)?.let { onSelectProvince(it.name) }
+                            }
+                        },
+                ) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        drawRect(
+                            Brush.radialGradient(
+                                listOf(Color(0xFF2E86B8).copy(alpha = .24f), Color.Transparent),
+                                center = Offset(size.width * .62f, size.height * .42f),
+                                radius = size.width * .58f,
+                            )
+                        )
+                        val fit = fitMap(size.width, size.height, geometry.width, geometry.height)
+                        val pxScale = fit.scale.coerceAtLeast(0.01f)
+                        val selectedStroke = 2.2.dp.toPx() / pxScale
+                        val normalStroke = 1.0.dp.toPx() / pxScale
+                        withTransform({
+                            translate(fit.dx, fit.dy)
+                            scale(fit.scale, fit.scale, Offset.Zero)
+                        }) {
+                            geometry.provinces.forEach { province ->
+                                val point = pointByProvince[province.name]
+                                val value = point?.let { layerValue(it, layer) }
+                                val selected = province.name == activeProvince
+                                val fill = if (value == null) {
+                                    Color.White.copy(alpha = if (selected) .16f else .07f)
+                                } else {
+                                    layerColor(value, layer).copy(alpha = if (selected) .96f else .78f)
+                                }
+                                drawPath(province.path, fill)
+                                drawPath(
+                                    province.path,
+                                    if (selected) Color.White.copy(alpha = .95f) else Color.White.copy(alpha = .34f),
+                                    style = Stroke(width = if (selected) selectedStroke else normalStroke),
+                                )
+                            }
+                            geometry.inset?.let { inset ->
+                                val frame = inset.frame
+                                if (frame.size >= 4 && frame[2] > 0f && frame[3] > 0f) {
+                                    drawRect(
+                                        Color.White.copy(alpha = .035f),
+                                        topLeft = Offset(frame[0], frame[1]),
+                                        size = Size(frame[2], frame[3]),
+                                    )
+                                    drawRect(
+                                        Color.White.copy(alpha = .28f),
+                                        topLeft = Offset(frame[0], frame[1]),
+                                        size = Size(frame[2], frame[3]),
+                                        style = Stroke(width = normalStroke),
+                                    )
+                                    drawPath(inset.islands, Color.White.copy(alpha = .62f))
+                                    inset.dots.forEach { dot ->
+                                        drawCircle(
+                                            Color.White.copy(alpha = .72f),
+                                            radius = 1.3.dp.toPx() / pxScale,
+                                            center = dot,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        // 当前城市图钉（黄色）。
+                        if (currentCity.lat.isFinite() && currentCity.lon.isFinite() && currentCity.lat != 0.0 && currentCity.lon != 0.0) {
+                            val pos = fit.toPx(ChinaMapLoader.project(currentCity.lat, currentCity.lon))
+                            drawCircle(Color(0xFFFFD54F).copy(alpha = .26f), radius = 8.dp.toPx(), center = pos)
+                            drawCircle(Color(0xFFFFD54F), radius = 3.4.dp.toPx(), center = pos, style = Stroke(width = 1.6.dp.toPx()))
+                            drawCircle(Color(0xFFFFD54F), radius = 1.4.dp.toPx(), center = pos)
+                        }
+                        // 当前选中省份的标注点（白圈）。
+                        val activeShape = geometry.provinces.firstOrNull { it.name == activeProvince }
+                        if (activeShape != null) {
+                            val pos = fit.toPx(activeShape.label)
+                            val dotColor = layerColor(activePoint?.let { layerValue(it, layer) }, layer)
+                            drawCircle(Color(0xFF061522).copy(alpha = .55f), radius = 5.6.dp.toPx(), center = pos)
+                            drawCircle(dotColor, radius = 4.2.dp.toPx(), center = pos)
+                            drawCircle(Color.White, radius = 4.2.dp.toPx(), center = pos, style = Stroke(width = 1.8.dp.toPx()))
+                        }
+                    }
+                    Text(
+                        "南海诸岛",
+                        color = Color.White.copy(alpha = .62f),
+                        fontSize = 8.sp,
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 5.dp),
+                    )
+                }
                 // 选中省份详情条
                 if (activePoint != null) {
                     Row(
@@ -516,18 +606,41 @@ fun WeatherMapCardV3(
             val cacheTag = if (snapshot?.fromCache == true) " · 缓存" else ""
             val loadingTag = if (loading && snapshot != null) " · 刷新中…" else ""
             val errorTag = if (error.isNotBlank() && snapshot != null) " · 刷新失败：$error" else if (error.isNotBlank()) " · $error" else ""
-            Text(
-                if (snapshot == null) {
-                    "真实地图 · 全国 34 省市实时天气 · 点击地图或刷新按钮加载" +
-                        if (loading) "中…" else if (error.isNotBlank()) " · $error" else ""
-                } else {
-                    "全国 34 省市 · 更新 $updatedText$cacheTag$loadingTag$errorTag"
-                },
-                color = Color.White.copy(alpha = if (error.isNotBlank()) 0.72f else 0.48f),
-                fontSize = 9.sp,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    if (snapshot == null) {
+                        "全国 34 省市实时地图 · 点击地图或刷新按钮加载" +
+                            if (loading) "中…" else if (error.isNotBlank()) " · $error" else ""
+                    } else {
+                        "全国 34 省市 · 更新 $updatedText$cacheTag$loadingTag$errorTag"
+                    },
+                    color = Color.White.copy(alpha = if (error.isNotBlank()) 0.72f else 0.48f),
+                    fontSize = 9.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Surface(
+                    onClick = { refreshTick++ },
+                    enabled = !loading,
+                    shape = CircleShape,
+                    color = Color.White.copy(alpha = .08f),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = .12f)),
+                    modifier = Modifier.size(36.dp),
+                ) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        if (loading) {
+                            CircularProgressIndicator(Modifier.size(15.dp), strokeWidth = 2.dp, color = Color.White.copy(alpha = .8f))
+                        } else {
+                            Icon(Icons.Default.Refresh, contentDescription = "刷新全国天气", tint = Color.White.copy(alpha = .82f), modifier = Modifier.size(17.dp))
+                        }
+                    }
+                }
+            }
         }
     }
 }

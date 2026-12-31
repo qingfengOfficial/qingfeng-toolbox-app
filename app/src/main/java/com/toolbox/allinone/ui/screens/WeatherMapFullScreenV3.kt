@@ -1,6 +1,7 @@
 package com.toolbox.allinone.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,8 +18,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -26,10 +29,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Refresh
 import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
 import androidx.compose.runtime.Composable
@@ -63,6 +68,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.toolbox.allinone.weather.CityInfo
 import com.toolbox.allinone.weather.ChinaMapLoader
 import com.toolbox.allinone.weather.WeatherMapPoint
@@ -148,20 +155,34 @@ fun WeatherMapFullScreenV3(
         ?: provinceNames.firstOrNull() ?: "北京"
     val activePoint = pointByProvince[activeProvince]
 
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+            dismissOnBackPress = true,
+            dismissOnClickOutside = false,
+        ),
+    ) {
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color(0xFF071A2B), Color(0xFF0A2438), Color(0xFF06121E))
+                    )
+                ),
+        ) {
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(Color(0xFF071A2B), Color(0xFF0A2438), Color(0xFF06121E))
-                )
-            )
+            .systemBarsPadding()
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             IconButton(
                 onClick = onDismiss,
-                modifier = Modifier.size(38.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.09f)),
+                modifier = Modifier.size(40.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.09f)),
             ) {
                 Icon(Icons.Default.KeyboardArrowLeft, contentDescription = "关闭全屏地图", tint = Color.White)
             }
@@ -181,14 +202,22 @@ fun WeatherMapFullScreenV3(
                 )
             }
             if (zoom > 1.05f) {
-                TextButton(onClick = { zoom = 1f; pan = Offset.Zero }) {
-                    Text("复位", color = Color(0xFF81D4FA), fontSize = 12.sp)
+                Surface(
+                    onClick = { zoom = 1f; pan = Offset.Zero },
+                    shape = RoundedCornerShape(50),
+                    color = Color(0xFF256A8F).copy(alpha = 0.88f),
+                    modifier = Modifier.height(36.dp),
+                ) {
+                    Box(Modifier.padding(horizontal = 11.dp), contentAlignment = Alignment.Center) {
+                        Text("复位", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
                 }
+                Spacer(Modifier.width(6.dp))
             }
             IconButton(
                 onClick = { refreshTick++ },
                 enabled = !loading,
-                modifier = Modifier.size(36.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.09f)),
+                modifier = Modifier.size(40.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.09f)),
             ) {
                 if (loading) {
                     CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = Color.White)
@@ -209,6 +238,7 @@ fun WeatherMapFullScreenV3(
                 val selected = item == layer
                 Box(
                     Modifier
+                        .height(36.dp)
                         .clip(RoundedCornerShape(50))
                         .background(if (selected) Color.White else Color.White.copy(alpha = 0.09f))
                         .border(
@@ -216,14 +246,15 @@ fun WeatherMapFullScreenV3(
                             if (selected) Color.White.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.12f),
                             RoundedCornerShape(50),
                         )
-                        .clickable { layer = item }
-                        .padding(horizontal = 13.dp, vertical = 6.dp),
+                        .clickable { layer = item },
+                    contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         item.label,
                         color = if (selected) Color(0xFF0E2537) else Color.White.copy(alpha = 0.86f),
                         fontSize = 12.sp,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        modifier = Modifier.padding(horizontal = 14.dp),
                     )
                 }
             }
@@ -235,7 +266,7 @@ fun WeatherMapFullScreenV3(
         Box(
             Modifier
                 .fillMaxWidth()
-                .weight(0.56f)
+                .weight(1f)
                 .clip(mapShape)
                 .background(
                     Brush.verticalGradient(
@@ -307,17 +338,19 @@ fun WeatherMapFullScreenV3(
                 val selected = name == activeProvince
                 Box(
                     Modifier
+                        .height(34.dp)
                         .clip(RoundedCornerShape(50))
                         .background(if (selected) Color(0xFF256A8F) else Color.White.copy(alpha = 0.07f))
                         .border(1.dp, Color.White.copy(alpha = if (selected) 0.5f else 0.10f), RoundedCornerShape(50))
-                        .clickable { selectedProvince = name }
-                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                        .clickable { selectedProvince = name },
+                    contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         name,
                         color = if (selected) Color.White else Color.White.copy(alpha = 0.72f),
                         fontSize = 11.sp,
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                        modifier = Modifier.padding(horizontal = 11.dp),
                     )
                 }
             }
@@ -328,7 +361,7 @@ fun WeatherMapFullScreenV3(
         Column(
             Modifier
                 .fillMaxWidth()
-                .weight(0.44f)
+                .heightIn(max = 230.dp)
                 .clip(RoundedCornerShape(18.dp))
                 .background(Color.White.copy(alpha = 0.06f))
                 .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(18.dp))
@@ -438,42 +471,78 @@ fun WeatherMapFullScreenV3(
                         }
                     }
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(onClick = {
-                        val target = currentCity.province.ifBlank { currentCity.name }
-                        if (target in provinceNames) selectedProvince = target
-                        val shape = geometry?.provinces?.firstOrNull { it.name == selectedProvince }
-                        val cw = boxSize.width.toFloat()
-                        val ch = boxSize.height.toFloat()
-                        if (geometry != null && shape != null && cw > 0f && ch > 0f) {
-                            val fit = fitMap(cw, ch, geometry.width, geometry.height)
-                            val base = if (currentCity.lat.isFinite() && currentCity.lon.isFinite() &&
-                                currentCity.lat in 0.0..60.0 && currentCity.lon in 70.0..140.0
-                            ) {
-                                fit.toPx(ChinaMapLoader.project(currentCity.lat, currentCity.lon))
-                            } else {
-                                fit.toPx(shape.label)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Surface(
+                        onClick = {
+                            val target = currentCity.province.ifBlank { currentCity.name }
+                            if (target in provinceNames) selectedProvince = target
+                            val shape = geometry?.provinces?.firstOrNull { it.name == selectedProvince }
+                            val cw = boxSize.width.toFloat()
+                            val ch = boxSize.height.toFloat()
+                            if (geometry != null && shape != null && cw > 0f && ch > 0f) {
+                                val fit = fitMap(cw, ch, geometry.width, geometry.height)
+                                val base = if (currentCity.lat.isFinite() && currentCity.lon.isFinite() &&
+                                    currentCity.lat in 0.0..60.0 && currentCity.lon in 70.0..140.0
+                                ) {
+                                    fit.toPx(ChinaMapLoader.project(currentCity.lat, currentCity.lon))
+                                } else {
+                                    fit.toPx(shape.label)
+                                }
+                                val targetZoom = 2.4f
+                                zoom = targetZoom
+                                pan = clampMapPan(
+                                    Offset(-(base.x - cw / 2f) * targetZoom, -(base.y - ch / 2f) * targetZoom),
+                                    Size(cw, ch),
+                                    targetZoom,
+                                )
                             }
-                            val targetZoom = 2.4f
-                            zoom = targetZoom
-                            pan = clampMapPan(
-                                Offset(-(base.x - cw / 2f) * targetZoom, -(base.y - ch / 2f) * targetZoom),
-                                Size(cw, ch),
-                                targetZoom,
+                        },
+                        shape = RoundedCornerShape(50),
+                        color = Color.White.copy(alpha = 0.09f),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+                        modifier = Modifier.weight(1f).height(40.dp),
+                    ) {
+                        Row(
+                            Modifier.fillMaxSize(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Default.MyLocation, contentDescription = null, tint = Color(0xFFFFD54F), modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(5.dp))
+                            Text("定位当前城市", color = Color(0xFFFFD54F), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        }
+                    }
+                    Surface(
+                        onClick = {
+                            scope.launch {
+                                WeatherMapService.cityInfoFor(context, activePoint.province)?.let(onPickCity)
+                            }
+                        },
+                        shape = RoundedCornerShape(50),
+                        color = Color(0xFF256A8F),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.20f)),
+                        modifier = Modifier.weight(1f).height(40.dp),
+                    ) {
+                        Row(
+                            Modifier.fillMaxSize(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                "查看 ${activePoint.city} 天气 →",
+                                color = Color.White,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 8.dp),
                             )
                         }
-                    }) {
-                        Text("定位当前城市", color = Color(0xFFFFD54F), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                    TextButton(onClick = {
-                        scope.launch {
-                            WeatherMapService.cityInfoFor(context, activePoint.province)?.let(onPickCity)
-                        }
-                    }) {
-                        Text("查看 ${activePoint.city} 天气 →", color = Color(0xFF81D4FA), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
+        }
+    }
         }
     }
 }

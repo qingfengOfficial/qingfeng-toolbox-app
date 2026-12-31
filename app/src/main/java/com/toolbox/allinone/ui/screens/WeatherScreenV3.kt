@@ -2702,6 +2702,7 @@ internal fun WeatherSectionV3(
     subtitle: String,
     modifier: Modifier = Modifier,
     iconKind: String? = null,
+    trailing: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
     val accent = metricAccent(iconKind ?: "default")
@@ -2719,6 +2720,10 @@ internal fun WeatherSectionV3(
                     Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.height(2.dp))
                     Text(subtitle, color = Color.White.copy(.55f), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if (trailing != null) {
+                    Spacer(Modifier.width(8.dp))
+                    trailing()
                 }
             }
             content()

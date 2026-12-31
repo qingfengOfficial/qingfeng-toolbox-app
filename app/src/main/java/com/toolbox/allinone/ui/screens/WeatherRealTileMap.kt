@@ -439,8 +439,8 @@ internal fun WeatherRealTileMap(
 
         if (interactive) {
             Row(
-                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.align(Alignment.TopEnd).padding(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 TileIconButton(Icons.Default.Add, "放大") {
                     val c = Offset(boxSize.width / 2f, boxSize.height / 2f)
@@ -477,14 +477,14 @@ internal fun WeatherRealTileMap(
 private fun TileIconButton(icon: androidx.compose.ui.graphics.vector.ImageVector, contentDescription: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .size(30.dp)
+            .size(40.dp)
             .clip(CircleShape)
             .background(Color(0xFF081C2B).copy(alpha = 0.78f))
             .border(1.dp, Color.White.copy(alpha = 0.26f), CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = contentDescription, tint = Color.White, modifier = Modifier.size(17.dp))
+        Icon(icon, contentDescription = contentDescription, tint = Color.White, modifier = Modifier.size(20.dp))
     }
 }
 
