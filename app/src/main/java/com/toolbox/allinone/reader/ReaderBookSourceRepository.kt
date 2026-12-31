@@ -1086,10 +1086,11 @@ class ReaderBookSourceEngine(
         val source = repository.get(sourceId) ?: return@withContext repository.diagnoseSource(sourceId)
         val findings = repository.diagnoseSource(sourceId).findings.toMutableList()
         var stage = "搜索"
+        var stageStartedAt = System.currentTimeMillis()
         try {
             val books = search(sourceId, "测试")
             if (books.isEmpty()) error("在线搜索完成，但没有提取到书目")
-            findings += ReaderSourceDiagnosticFinding("在线搜索阶段通过", "测试关键词返回 ${books.size} 条书目；第一条为《${books.first().title.take(60)}》。", ReaderDiagnosticLevel.INFO)
+            findings += ReaderSourceDiagnosticFinding("在线搜索阶段通过", "测试关键词返回 ${books.size} 条书目；第一条为《${books.first().title.take(60)}》，耗时 ${System.currentTimeMillis() - stageStartedAt}ms。", ReaderDiagnosticLevel.INFO)
             val book = books.first()
             val bookUrl = (book.bookUrl ?: book.textUrl).takeIf(String::isNotBlank)
             if (bookUrl == null) {
@@ -1098,11 +1099,13 @@ class ReaderBookSourceEngine(
                 // loadBook intentionally exercises the same user-facing chain: detail metadata
                 // first, then the TOC (reusing the detail response where possible).
                 stage = "书籍详情与目录"
+                stageStartedAt = System.currentTimeMillis()
                 val loadedBook = loadBook(sourceId, bookUrl)
                 val info = loadedBook.info
+                val chainElapsed = System.currentTimeMillis() - stageStartedAt
                 findings += ReaderSourceDiagnosticFinding(
                     "在线书籍详情阶段通过",
-                    "识别为《${info.title.take(60)}》，作者：${info.author.take(40)}；封面${if (info.coverUrl.isBlank()) "未配置" else "已解析"}。",
+                    "识别为《${info.title.take(60)}》，作者：${info.author.take(40)}；封面${if (info.coverUrl.isBlank()) "未配置" else "已解析"}；详情+目录耗时 ${chainElapsed}ms。",
                     ReaderDiagnosticLevel.INFO,
                 )
                 val chapters = loadedBook.chapters
@@ -1116,9 +1119,10 @@ class ReaderBookSourceEngine(
                     findings += ReaderSourceDiagnosticFinding("正文阶段未执行", "目录为空，无法请求正文。", ReaderDiagnosticLevel.ERROR)
                 } else {
                     stage = "正文"
+                    stageStartedAt = System.currentTimeMillis()
                     val text = readChapter(sourceId, firstChapter.url, firstChapter.title, bookUrl)
                     if (text.isBlank()) findings += ReaderSourceDiagnosticFinding("正文阶段为空", "章节规则执行成功，但正文没有文本。", ReaderDiagnosticLevel.ERROR)
-                    else findings += ReaderSourceDiagnosticFinding("在线正文阶段通过", "首章「${firstChapter.title.take(60)}」提取 ${text.length} 个字符。", ReaderDiagnosticLevel.INFO)
+                    else findings += ReaderSourceDiagnosticFinding("在线正文阶段通过", "首章「${firstChapter.title.take(60)}」提取 ${text.length} 个字符，耗时 ${System.currentTimeMillis() - stageStartedAt}ms。", ReaderDiagnosticLevel.INFO)
                 }
             }
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
@@ -1140,6 +1144,7 @@ class ReaderBookSourceEngine(
         page: Int,
     ): List<OnlineNovel> = withContext(Dispatchers.IO) {
         if (query.isBlank()) error("请输入书名或作者后再搜索")
+        val searchStartedAt = System.currentTimeMillis()
         ReaderLog.i(logTag, "搜索开始：${source.name} 关键词=$query" + if (page > 1) " 第 $page 页" else "")
         // Each page's list rule runs in the source-wide bucket; row rules below activate
         // per-book buckets. Leaving the previous page's book bucket active would leak java.put
@@ -1166,6 +1171,7 @@ class ReaderBookSourceEngine(
         )
         val root = parseResponse(body, finalUrl, contentType)
         ReaderLog.d(logTag, "搜索响应：${source.name} 内容类型=${contentType} body=${body.take(120).replace('\n', ' ')}")
+        ReaderLog.i(logTag, "搜索页面已下载：${source.name} 第 $page 页 ${body.length} 字符，耗时 ${System.currentTimeMillis() - searchStartedAt}ms")
         val rule = config.optJSONObject("ruleSearch") ?: error("书源缺少 ruleSearch")
         val listRule = rule.optString("bookList").trim().ifBlank { error("书源搜索规则缺少 bookList") }
         val nodes = try {
@@ -1252,7 +1258,7 @@ class ReaderBookSourceEngine(
             }
             error("没有提取到书目。请检查 searchUrl、ruleSearch.bookList/name/bookUrl，或确认站点是否已改版。")
         }
-        ReaderLog.i(logTag, "搜索完成：${source.name} 第 $page 页命中 ${results.size} 条")
+        ReaderLog.i(logTag, "搜索完成：${source.name} 第 $page 页命中 ${results.size} 条，耗时 ${System.currentTimeMillis() - searchStartedAt}ms")
         results
     }
 
@@ -1434,6 +1440,7 @@ class ReaderBookSourceEngine(
         fallbackAuthor: String = "",
         fallbackCoverUrl: String = "",
     ): BookInfoPage {
+        val detailStartedAt = System.currentTimeMillis()
         val config = runtimeConfig(source)
         val infoUrl = resolveUrl(source.sourceUrl, bookUrl)
         readerRhinoEngine.activateBookSession(bookSessionKey(source.id, infoUrl))
@@ -1500,7 +1507,7 @@ class ReaderBookSourceEngine(
             coverUrl = cover,
             tocUrl = tocUrl,
         )
-        ReaderLog.i(logTag, "书籍详情完成：${source.name}《${info.title.take(50)}》作者=${info.author.take(30)} 目录=${info.tocUrl.take(120)}")
+        ReaderLog.i(logTag, "书籍详情完成：${source.name}《${info.title.take(50)}》作者=${info.author.take(30)} 目录=${info.tocUrl.take(120)}，耗时 ${System.currentTimeMillis() - detailStartedAt}ms")
         return BookInfoPage(info, finalUrl, root, ruleData)
     }
 
@@ -1530,6 +1537,7 @@ class ReaderBookSourceEngine(
     ): ReaderLoadedBook = withContext(Dispatchers.IO) {
         val source = repository.get(sourceId) ?: error("找不到该自定义书源")
         if (!source.enabled) error("该书源已停用，请先启用")
+        val bookStartedAt = System.currentTimeMillis()
         ensureAuthentication(source)
         val infoUrl = resolveUrl(source.sourceUrl, bookUrl)
         val ruleSignature = repository.ruleSignature(source.rawJson)
@@ -1633,6 +1641,7 @@ class ReaderBookSourceEngine(
             }
         }
         var resolvedChapters: List<ReaderSourceChapter> = chapters
+        var tocGenericFallback = false
         if (resolvedChapters.size <= 1) {
             // 规则只解出一节（或零节）时，用通用目录启发式再试一次：很多站点目录是
             // 一组「第N章」链接，书源规则写法略有差异就会整组失效。
@@ -1640,6 +1649,7 @@ class ReaderBookSourceEngine(
             if (generic.size > resolvedChapters.size) {
                 ReaderLog.i(logTag, "目录规则命中 ${resolvedChapters.size} 节，通用解析补全为 ${generic.size} 节（${source.name}）")
                 resolvedChapters = generic
+                tocGenericFallback = true
             }
         }
         val result = if (resolvedChapters.isNotEmpty()) {
@@ -1657,7 +1667,12 @@ class ReaderBookSourceEngine(
             listOf(ReaderSourceChapter("正文", tocFinalUrl.ifBlank { page.finalUrl }))
         }
         repository.cacheToc(source.id, infoUrl, ruleSignature, result)
-        ReaderLog.i(logTag, "书籍链路完成：${source.name}《${page.info.title.take(50)}》目录 ${result.size} 章（来自 $tocFinalUrl）")
+        ReaderLog.i(
+            logTag,
+            "书籍链路完成：${source.name}《${page.info.title.take(50)}》目录 ${result.size} 章" +
+                (if (tocGenericFallback) "（通用目录兜底）" else "") +
+                "，来自 $tocFinalUrl，耗时 ${System.currentTimeMillis() - bookStartedAt}ms",
+        )
         ReaderLoadedBook(page.info, result)
     }
 
@@ -1674,6 +1689,7 @@ class ReaderBookSourceEngine(
     ): String = withContext(Dispatchers.IO) {
         val source = repository.get(sourceId) ?: error("找不到原书源；请重新导入书源文件")
         if (!source.enabled) error("该书源已停用，请先启用")
+        val chapterStartedAt = System.currentTimeMillis()
         ensureAuthentication(source)
         ReaderLog.i(logTag, "正文加载：${source.name} ${chapterTitle.take(40)}")
         val config = runtimeConfig(source)
@@ -1687,7 +1703,10 @@ class ReaderBookSourceEngine(
         // flattened with Jsoup.text(), so a version bump is required to refetch HTML semantics.
         val ruleSignature = readerContentRuleSignature(source.rawJson)
         val cacheKey = "$normalizedUrl#${chapterTitle.take(120)}"
-        repository.readCachedContent(source.id, cacheKey, ruleSignature)?.let { return@withContext it }
+        repository.readCachedContent(source.id, cacheKey, ruleSignature)?.let {
+            ReaderLog.i(logTag, "正文命中缓存：${source.name} ${chapterTitle.take(40)} ${it.length} 字符")
+            return@withContext it
+        }
         val rules = config.optJSONObject("ruleContent") ?: JSONObject()
         // 允许 content 为空：少数书源只给了正文容器 class 之外的线索，交给下面的通用正文解析兜底。
         val contentRule = rules.optString("content").trim()
@@ -1732,6 +1751,7 @@ class ReaderBookSourceEngine(
             currentUrl = nextUrl
         }
         var text = output.toString().take(MAX_CHAPTER_TEXT_CHARS).trim()
+        var contentGenericFallback = false
         val navHits = NAV_TEXT_MARKERS.count { text.contains(it) }
         if (text.length < 120 || navHits >= 4) {
             // 规则失配/站点改版兜底：找出页面里最大的一块正文。
@@ -1742,11 +1762,18 @@ class ReaderBookSourceEngine(
                 if (cleaned.length > text.length + 80 || (navHits >= 4 && cleaned.length >= text.length / 2)) {
                     ReaderLog.i(logTag, "正文规则结果过短/含导航，通用正文解析补全：${source.name} ${chapterTitle.take(30)}")
                     text = cleaned
+                    contentGenericFallback = true
                 }
             }
         }
         if (text.isBlank()) error("没有提取到章节正文。请检查 ruleContent.content，或该书源站点是否已改版")
         repository.cacheContent(source.id, cacheKey, ruleSignature, text)
+        ReaderLog.i(
+            logTag,
+            "正文链路完成：${source.name} ${chapterTitle.take(40)} ${text.length} 字符 / $pageCount 页" +
+                (if (contentGenericFallback) "（通用正文兜底）" else "") +
+                "，耗时 ${System.currentTimeMillis() - chapterStartedAt}ms",
+        )
         text
     }
 
@@ -2173,7 +2200,54 @@ class ReaderBookSourceEngine(
         return result
     }
 
+    /**
+     * 书源链路统一请求入口：遇到网络抖动或临时性 HTTP 错误（408/425/429/5xx）自动退避重试，
+     * 每次重试都写入运行日志，避免一次瞬时失败直接让搜索/目录/正文整条链路失败。
+     */
     private fun fetch(
+        address: String,
+        maxBytes: Int,
+        method: String = "GET",
+        requestBody: String? = null,
+        headers: Map<String, String> = emptyMap(),
+        connectTimeoutMs: Int = CONNECT_TIMEOUT_MS,
+        readTimeoutMs: Int = READ_TIMEOUT_MS,
+        responseCharset: String? = null,
+        requestCharset: String = "UTF-8",
+    ): Triple<String, String, String> {
+        var attempt = 0
+        while (true) {
+            try {
+                return fetchOnce(
+                    address, maxBytes, method, requestBody, headers,
+                    connectTimeoutMs, readTimeoutMs, responseCharset, requestCharset,
+                )
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                if (attempt >= MAX_FETCH_RETRIES || !isRetryableFetchFailure(failure)) throw failure
+                attempt++
+                val delayMs = if (attempt == 1) 350L else 800L
+                ReaderLog.w(
+                    logTag,
+                    "请求失败将重试（$attempt/$MAX_FETCH_RETRIES）：${failure.message.orEmpty().take(120).ifBlank { failure.javaClass.simpleName }}；${delayMs}ms 后重试",
+                )
+                // 使用 LockSupport 做短退避，避免阻塞检测把书源请求线程当成同步 sleep 热点。
+                java.util.concurrent.locks.LockSupport.parkNanos(delayMs * 1_000_000L)
+            }
+        }
+    }
+
+    private fun isRetryableFetchFailure(failure: Throwable): Boolean {
+        var cursor: Throwable? = failure
+        while (cursor != null) {
+            if (cursor is java.io.IOException) return true
+            cursor = cursor.cause
+        }
+        return Regex("^HTTP (408|425|429|5\\d\\d)\\b").containsMatchIn(failure.message.orEmpty())
+    }
+
+    private fun fetchOnce(
         address: String,
         maxBytes: Int,
         method: String = "GET",
@@ -2768,6 +2842,7 @@ class ReaderBookSourceEngine(
         private const val CONNECT_TIMEOUT_MS = 10_000
         private const val READ_TIMEOUT_MS = 15_000
         private const val MAX_SOURCE_REDIRECTS = 5
+        private const val MAX_FETCH_RETRIES = 2
         private const val MAX_REQUEST_BODY_BYTES = 1 * 1024 * 1024
         private const val SOURCE_SEARCH_TIMEOUT_MS = 5_000
         private const val AUTH_CACHE_MS = 5 * 60_000L

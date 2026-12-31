@@ -1027,7 +1027,6 @@ private fun ReaderHubScreenContent(navController: NavController) {
                                 onlineQuery = ""
                                 selectedTabName = ReaderHubTab.ONLINE.name
                             },
-                            onOpenLog = { showReaderLog = true },
                             onImportFile = { sourceImportLauncher.launch(arrayOf("application/json", "text/*", "application/octet-stream")) },
                             onPaste = { showPasteSourceDialog = true },
                             onImportUrl = { showUrlSourceDialog = true },
@@ -1054,7 +1053,7 @@ private fun ReaderHubScreenContent(navController: NavController) {
                                 refreshSources()
                             },
                         )
-                        ReaderHubTab.SETTINGS -> ReaderHubSettingsPage(context)
+                        ReaderHubTab.SETTINGS -> ReaderHubSettingsPage(context, onOpenLog = { showReaderLog = true })
                     }
                 }
             }
@@ -2948,7 +2947,6 @@ private fun BookSourceManagementPage(
     onEditRules: (ReaderBookSource) -> Unit,
     onDelete: (ReaderBookSource) -> Unit,
     onDiscover: (ReaderBookSource) -> Unit,
-    onOpenLog: () -> Unit,
 ) {
     var diagnostic by remember { mutableStateOf<ReaderSourceDiagnostics?>(null) }
     var diagnosingSourceId by remember { mutableStateOf<String?>(null) }
@@ -2998,9 +2996,6 @@ OutlinedButton(onClick = onImportUrl, modifier = Modifier.fillMaxWidth(), shape 
                             }
                             OutlinedButton(onClick = onImportCloud, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp)) {
                                 Icon(Icons.Default.CloudDownload, null, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(7.dp)); Text("云端书源库")
-                            }
-                            OutlinedButton(onClick = onOpenLog, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp)) {
-                                Icon(Icons.Default.BugReport, null, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(7.dp)); Text("运行日志")
                             }
                 }
             }
@@ -3752,9 +3747,11 @@ private fun ReaderBookInfoPage(
 }
 
 @Composable
-private fun ReaderHubSettingsPage(context: android.content.Context) {
+private fun ReaderHubSettingsPage(context: android.content.Context, onOpenLog: () -> Unit = {}) {
     val store = remember(context) { ReaderDefaultPreferencesStore(context) }
     var defaults by remember { mutableStateOf(store.load()) }
+    var logEnabled by remember { mutableStateOf(ReaderLog.isEnabled()) }
+    var logSummary by remember { mutableStateOf(ReaderLog.summary()) }
     fun update(next: ReaderPreferences) {
         defaults = next
         store.save(next)
@@ -3895,6 +3892,41 @@ private fun ReaderHubSettingsPage(context: android.content.Context) {
                     Text("在线内容来源", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(6.dp))
                     Text("在线书库包含中文维基文库与 Gutendex 提供的 Project Gutenberg 公共领域目录。只接入可公开访问的目录，不内置盗版站点或不明书源。作品版权期限、再利用许可可能因国家/地区不同而不同，请查看来源页面并遵守当地规定。", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        item {
+            Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Icons.Default.BugReport, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(21.dp))
+                        Text("阅读日志", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    }
+                    Text("记录书源搜索、详情、目录、正文、导入与脚本执行链路，并可导出为文本文件。日志只保存在本机应用私有目录（最多 ${ReaderLog.MAX_ENTRIES} 条 / 约 512 KB）。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("记录运行日志", fontWeight = FontWeight.Medium)
+                            Text(if (logEnabled) logSummary else "已关闭：不再记录新日志，已有日志仍保留", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        QfSwitch(checked = logEnabled, onCheckedChange = {
+                            logEnabled = it
+                            ReaderLog.setEnabled(it)
+                        })
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        Button(onClick = onOpenLog, modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) {
+                            Icon(Icons.Default.BugReport, null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(5.dp))
+                            Text("查看运行日志", maxLines = 1)
+                        }
+                        OutlinedButton(onClick = {
+                            ReaderLog.clear()
+                            logSummary = ReaderLog.summary()
+                        }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) {
+                            Text("清空日志", maxLines = 1)
+                        }
+                    }
+                    Text("关闭开关只停止记录新日志；「清空日志」会同时删除内存缓冲与持久化日志文件。", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }

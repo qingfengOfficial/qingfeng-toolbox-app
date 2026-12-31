@@ -304,6 +304,8 @@ internal data class VideoImportPayload(
     val posterDensity: String = "标准",
     val pythonScript: String? = null,
     val pythonFileName: String = "",
+    /** python / list / ovp：决定预览文案与导入提示。 */
+    val importKind: String = "ovp",
 )
 
 internal data class VideoApiSource(
@@ -385,6 +387,8 @@ fun VideoCenterScreen(navController: NavController) {
     var sourceToEdit by remember { mutableStateOf<VideoApiSource?>(null) }
     var showSourceEditor by remember { mutableStateOf(false) }
     var showBulkImport by remember { mutableStateOf(false) }
+    var bulkInitialText by remember { mutableStateOf("") }
+    var showSourceImporter by remember { mutableStateOf(false) }
     var directUrl by rememberSaveable { mutableStateOf("") }
     var directTitle by rememberSaveable { mutableStateOf("") }
     var query by rememberSaveable { mutableStateOf("") }
@@ -1226,7 +1230,7 @@ fun VideoCenterScreen(navController: NavController) {
                     pendingImport = payload
                     showImportPreview = true
                     statusIsError = false
-                    statusMessage = "已读取配置包，请先检查导入预览。"
+                    statusMessage = "已读取本地视频源，请先检查导入预览。"
                 }.onFailure { error ->
                     statusIsError = true
                     statusMessage = "导入文件无法解析：${error.message ?: "格式不正确"}"
@@ -1240,7 +1244,15 @@ fun VideoCenterScreen(navController: NavController) {
         val payload = pendingImport!!
         AlertDialog(
             onDismissRequest = { showImportPreview = false; pendingImport = null },
-            title = { Text("导入配置预览") },
+            title = {
+                Text(
+                    when {
+                        payload.pythonScript != null -> "导入 Python 影视源预览"
+                        payload.importKind == "list" -> "导入视频源预览"
+                        else -> "导入配置预览"
+                    }
+                )
+            },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(payload.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -1254,6 +1266,15 @@ fun VideoCenterScreen(navController: NavController) {
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                         )
+                    } else if (payload.importKind == "list") {
+                        Text(
+                            "将导入 ${payload.sources.size} 个视频接口（JSON / CMS）：${payload.sources.take(6).joinToString("、") { it.name.take(24) }}${if (payload.sources.size > 6) " 等" else ""}。",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        val hosts = payload.sources.mapNotNull { runCatching { Uri.parse(it.endpoint).host?.lowercase() }.getOrNull() }.distinct()
+                        Text("目标主机：${hosts.take(12).joinToString("、").ifBlank { "无有效网络目标" }}${if (hosts.size > 12) " 等 ${hosts.size} 个主机" else ""}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (payload.sources.any { it.endpoint.startsWith("http://", true) }) Text("注意：清单含未加密的 HTTP 目标。请只对可信的本机或家庭网络地址继续。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                        Text("只保存声明式接口映射，不会执行配置内的脚本或请求头；请求头需要重新录入。导入后可在「已保存的接口」中测试可用性或删除。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     } else {
                         Text("将合并 ${payload.sources.size} 个 JSON 目录源、${payload.servers.size} 个媒体服务器配置，并设置海报密度为「${payload.posterDensity}」。", style = MaterialTheme.typography.bodyMedium)
                         val targetUrls = payload.sources.map { it.endpoint } + payload.servers.map { it.baseUrl }
@@ -1331,10 +1352,16 @@ fun VideoCenterScreen(navController: NavController) {
                         posterDensity = importPayload.posterDensity
                         VideoCenterStore.setPosterDensity(context, posterDensity)
                         statusIsError = false
-                        statusMessage = "已导入配置：新增 $addedSources 个、更新 $updatedSources 个目录源（本机用户接口 ${mergedUser.size}/30）" +
-                            (if (skippedSources > 0) "，$skippedSources 个因超过 30 个上限未加入" else "") +
-                            "；服务器 ${mergedServers.size} 个、海报密度已应用。服务器密钥需重新配置。" +
-                            (if (skippedServers > 0) "（${skippedServers} 个服务器超过 20 个上限未加入）" else "")
+                        statusMessage = if (importPayload.importKind == "list") {
+                            "已导入视频源：新增 $addedSources 个、更新 $updatedSources 个（本机用户接口 ${mergedUser.size}/30）" +
+                                (if (skippedSources > 0) "，$skippedSources 个因超过 30 个上限未加入" else "") +
+                                "；可在「已保存的接口」中测试或删除。"
+                        } else {
+                            "已导入配置：新增 $addedSources 个、更新 $updatedSources 个目录源（本机用户接口 ${mergedUser.size}/30）" +
+                                (if (skippedSources > 0) "，$skippedSources 个因超过 30 个上限未加入" else "") +
+                                "；服务器 ${mergedServers.size} 个、海报密度已应用。服务器密钥需重新配置。" +
+                                (if (skippedServers > 0) "（${skippedServers} 个服务器超过 20 个上限未加入）" else "")
+                        }
                     }
                     if (pyScript == null) {
                         showImportPreview = false
@@ -1533,14 +1560,43 @@ fun VideoCenterScreen(navController: NavController) {
         }
     }
 
+    if (showSourceImporter) {
+        MaterialTheme(colorScheme = videoColorScheme(cinemaDark)) {
+            VideoSourceImportSheet(
+                onDismiss = { showSourceImporter = false },
+                onImportPython = { name, text ->
+                    showSourceImporter = false
+                    pendingImport = VideoImportPayload(
+                        name = name,
+                        sources = emptyList(),
+                        pythonScript = text,
+                        pythonFileName = name,
+                        importKind = "python",
+                    )
+                    showImportPreview = true
+                },
+                onImportBulkText = { text ->
+                    showSourceImporter = false
+                    bulkInitialText = text
+                    showBulkImport = true
+                },
+                onPickLocalFile = {
+                    showSourceImporter = false
+                    importOvpLauncher.launch(arrayOf("*/*"))
+                },
+            )
+        }
+    }
+
     if (showBulkImport) {
         MaterialTheme(colorScheme = videoColorScheme(cinemaDark)) {
             val cloudSources = sources.filter { VideoCloudSources.isCloudSource(it) }
             val userSources = sources.filterNot { VideoCloudSources.isCloudSource(it) }
             VideoApiBulkImportDialog(
+                initialRaw = bulkInitialText,
                 existingEndpoints = sources.map { it.endpoint }.toSet(),
                 maxNew = (30 - userSources.size).coerceAtLeast(0),
-                onDismiss = { showBulkImport = false },
+                onDismiss = { showBulkImport = false; bulkInitialText = "" },
                 onImportPython = { name, text ->
                     showBulkImport = false
                     pendingImport = VideoImportPayload(
@@ -1548,6 +1604,7 @@ fun VideoCenterScreen(navController: NavController) {
                         sources = emptyList(),
                         pythonScript = text,
                         pythonFileName = name,
+                        importKind = "python",
                     )
                     showImportPreview = true
                 },
@@ -1561,6 +1618,7 @@ fun VideoCenterScreen(navController: NavController) {
                     imported.forEach { source -> sourceStatuses = VideoCenterStore.removeSourceStatus(context, source.id) }
                     if (selectedSourceId.isBlank()) selectedSourceId = mergedUser.firstOrNull()?.id ?: merged.firstOrNull()?.id.orEmpty()
                     showBulkImport = false
+                    bulkInitialText = ""
                     statusIsError = false
                     statusMessage = "已批量导入 ${imported.size} 个视频接口（本机共 ${mergedUser.size} 个用户接口）；可在首页查看类型、地址与测试状态。"
                 },
@@ -1861,8 +1919,8 @@ fun VideoCenterScreen(navController: NavController) {
                                 testingSourceId = testingSourceId,
                                 onManage = { selectedTab = VideoTab.SOURCES },
                                 onAdd = { sourceToEdit = null; showSourceEditor = true },
-                                onImport = { importOvpLauncher.launch(arrayOf("application/zip", "application/octet-stream")) },
-                                onBulkImport = { showBulkImport = true },
+                                onImport = { importOvpLauncher.launch(arrayOf("*/*")) },
+                                onBulkImport = { showSourceImporter = true },
                                 onUse = ::useSource,
                                 onTest = { testInterface(it, false) },
                                 onInfo = { sourceInfoToShow = it },
@@ -2517,15 +2575,15 @@ fun VideoCenterScreen(navController: NavController) {
                         item {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                                 OutlinedButton(
-                                    onClick = { showBulkImport = true },
+                                    onClick = { showSourceImporter = true },
                                     modifier = Modifier.weight(1f),
                                     shape = RoundedCornerShape(13.dp),
-                                ) { Icon(Icons.Default.AddLink, null, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(5.dp)); Text("批量导入接口") }
+                                ) { Icon(Icons.Default.AddLink, null, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(5.dp)); Text("在线 / 粘贴导入", maxLines = 1) }
                                 OutlinedButton(
-                                    onClick = { importOvpLauncher.launch(arrayOf("application/zip", "application/octet-stream", "application/json", "*/*")) },
+                                    onClick = { importOvpLauncher.launch(arrayOf("*/*")) },
                                     modifier = Modifier.weight(1f),
                                     shape = RoundedCornerShape(13.dp),
-                                ) { Icon(Icons.Default.Restore, null, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(5.dp)); Text("本地导入") }
+                                ) { Icon(Icons.Default.Restore, null, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(5.dp)); Text("本地导入", maxLines = 1) }
                             }
                         }
                         videoCloudSourcesItems(
@@ -5166,6 +5224,7 @@ private fun readVideoImportPayload(context: Context, bytes: ByteArray, fallbackN
             posterDensity = "标准",
             pythonScript = text,
             pythonFileName = fallbackName,
+            importKind = "python",
         )
     }
     val first = jsonText.firstOrNull { !it.isWhitespace() }
@@ -5192,7 +5251,10 @@ private fun readVideoImportPayload(context: Context, bytes: ByteArray, fallbackN
         }
         require(sources.isNotEmpty() || servers.isNotEmpty()) { "JSON 中没有有效的目录源或媒体服务器配置" }
         val layoutDensity = normalizePosterDensity(root.optJSONObject("layout")?.optString("posterDensity", "标准") ?: "标准")
-        return VideoImportPayload(root.optString("name", fallbackName), sources, servers, layoutDensity)
+        return VideoImportPayload(
+            root.optString("name", fallbackName), sources, servers, layoutDensity,
+            importKind = if (servers.isEmpty()) "list" else "ovp",
+        )
     }
 
     if (!isZip) {
@@ -5203,7 +5265,7 @@ private fun readVideoImportPayload(context: Context, bytes: ByteArray, fallbackN
                 .map { it.copy(endpoint = sanitizeVideoUrl(it.endpoint), headersJson = "{}") }
                 .filter { it.endpoint.isNotBlank() }
             if (sources.isNotEmpty()) {
-                return VideoImportPayload(fallbackName, sources, emptyList(), "标准")
+                return VideoImportPayload(fallbackName, sources, emptyList(), "标准", importKind = "list")
             }
         }
         val hint = bulk.invalid.firstOrNull()?.takeIf { it.isNotBlank() }

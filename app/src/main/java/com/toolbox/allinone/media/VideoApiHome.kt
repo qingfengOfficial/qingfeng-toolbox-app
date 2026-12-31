@@ -97,16 +97,16 @@ internal fun VideoApiHomeCard(
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("添加后可在这里看到接口地址、类型和最近测试状态。", style = MaterialTheme.typography.bodyMedium)
                         Text("支持普通 JSON 目录、CMS V10，以及静态 HTML/CSS 规则源（不执行网页脚本）。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("批量导入中可一键填入 内置视频接口模板清单，确认授权后再导入。", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("导入视频源支持在线地址、本地 .py / .json / .zip 文件与直接粘贴，和音乐音源导入一致；内置接口模板可在导入面板中一键填入。", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     Button(onClick = onAdd, modifier = Modifier.weight(1f).height(44.dp), shape = RoundedCornerShape(13.dp)) {
                         Icon(Icons.Default.Add, null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(5.dp)); Text("添加接口")
                     }
-                    OutlinedButton(onClick = onBulkImport, modifier = Modifier.weight(1f).height(44.dp), shape = RoundedCornerShape(13.dp)) { Text("批量导入") }
+                    OutlinedButton(onClick = onBulkImport, modifier = Modifier.weight(1f).height(44.dp), shape = RoundedCornerShape(13.dp)) { Text("导入视频源") }
                 }
-                TextButton(onClick = onImport, modifier = Modifier.fillMaxWidth()) { Text("导入 .ovp 配置包") }
+                TextButton(onClick = onImport, modifier = Modifier.fillMaxWidth()) { Text("本地文件导入（.py / .json / .zip）") }
             } else {
                 sources.take(3).forEach { source ->
                     val status = statuses.firstOrNull { it.sourceId == source.id }
@@ -150,7 +150,7 @@ internal fun VideoApiHomeCard(
                 if (sources.size > 3) Text("另有 ${sources.size - 3} 个接口，在「接口管理」中查看。", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("状态仅保存在本机；接口内容由你自行确认授权。", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                    TextButton(onClick = onBulkImport, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 3.dp)) { Text("批量") }
+                    TextButton(onClick = onBulkImport, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 3.dp)) { Text("导入") }
                     TextButton(onClick = onAdd, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 3.dp)) { Text("添加") }
                 }
             }

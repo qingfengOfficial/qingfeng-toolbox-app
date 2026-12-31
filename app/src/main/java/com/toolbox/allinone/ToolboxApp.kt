@@ -57,6 +57,7 @@ class ToolboxApp : Application() {
         }
         step("MusicThemeState.init") { com.toolbox.allinone.media.MusicThemeState.init(this) }
         step("MusicLog.init") { com.toolbox.allinone.media.MusicLog.init(applicationContext) }
+        step("ReaderLog.init") { com.toolbox.allinone.reader.ReaderLog.init(applicationContext) }
         step("MusicLyricsCache.init") {
             com.toolbox.allinone.media.MusicLyricsCache.init(applicationContext)
         }

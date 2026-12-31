@@ -41,7 +41,9 @@ import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
+import org.json.JSONTokener
 import ui.feice.mochi.basic.MochiTextField
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -50,6 +52,9 @@ import java.util.Locale
 /** 云端书源服务（Yiove 公开书源库，非官方接口，仅作为用户主动导入的候选来源）。 */
 internal const val READER_CLOUD_BOOK_SOURCE_API = "https://shuyuan-api.yiove.com"
 internal const val READER_CLOUD_BOOK_SOURCE_PAGE_SIZE = 20
+
+/** 单次「一键导入全部」最多抓取的书源条数（按当前筛选最新排序），避免云端全库数万条拖垮本机。 */
+internal const val READER_CLOUD_BOOK_SOURCE_BATCH_MAX = 100
 
 data class ReaderCloudBookSourceItem(
     val id: String,
@@ -99,12 +104,14 @@ internal fun ReaderCloudBookSourceDialog(
     var loadError by remember { mutableStateOf<String?>(null) }
     var actionError by remember { mutableStateOf<String?>(null) }
     var importingId by remember { mutableStateOf<String?>(null) }
+    // 非空表示正在批量读取：first=已处理条数，second=本批总条数
+    var batchProgress by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var requestSeq by remember { mutableStateOf(0) }
     var lastRequestKeyword by remember { mutableStateOf("") }
     var lastRequestPage by remember { mutableStateOf(1) }
 
     fun load(targetPage: Int, keyword: String) {
-        if (loading) return
+        if (loading || batchProgress != null) return
         loading = true
         loadError = null
         actionError = null
@@ -138,7 +145,7 @@ internal fun ReaderCloudBookSourceDialog(
     }
 
     fun importItem(item: ReaderCloudBookSourceItem) {
-        if (importingId != null) return
+        if (importingId != null || batchProgress != null) return
         importingId = item.id
         actionError = null
         scope.launch {
@@ -162,10 +169,84 @@ internal fun ReaderCloudBookSourceDialog(
         }
     }
 
+    fun importAll() {
+        if (loading || importingId != null || batchProgress != null) return
+        actionError = null
+        val keyword = activeKeyword
+        scope.launch {
+            try {
+                batchProgress = 0 to 0
+                val first = withContext(Dispatchers.IO) {
+                    repository.cloudBookSources(keyword, 1, READER_CLOUD_BOOK_SOURCE_PAGE_SIZE)
+                }
+                if (first.items.isEmpty()) {
+                    actionError = "当前筛选没有可导入的云端书源"
+                    return@launch
+                }
+                val target = minOf(first.total.coerceAtLeast(first.items.size), READER_CLOUD_BOOK_SOURCE_BATCH_MAX)
+                val pagesNeeded = ((target + READER_CLOUD_BOOK_SOURCE_PAGE_SIZE - 1) / READER_CLOUD_BOOK_SOURCE_PAGE_SIZE)
+                    .coerceIn(1, first.pages.coerceAtLeast(1))
+                val collected = LinkedHashMap<String, ReaderCloudBookSourceItem>()
+                for (p in 1..pagesNeeded) {
+                    val pageData = if (p == 1) first else withContext(Dispatchers.IO) {
+                        repository.cloudBookSources(keyword, p, READER_CLOUD_BOOK_SOURCE_PAGE_SIZE)
+                    }
+                    for (item in pageData.items) {
+                        if (collected.size >= target) break
+                        collected.putIfAbsent(item.id, item)
+                    }
+                    if (collected.size >= target) break
+                }
+                val items = collected.values.toList()
+                if (items.isEmpty()) {
+                    actionError = "当前筛选没有可导入的云端书源"
+                    return@launch
+                }
+                batchProgress = 0 to items.size
+                val combined = JSONArray()
+                var failed = 0
+                val failedNames = mutableListOf<String>()
+                items.forEachIndexed { index, item ->
+                    try {
+                        val raw = withContext(Dispatchers.IO) { repository.cloudBookSourceImportText(item.id) }
+                        when (val parsed = JSONTokener(raw).nextValue()) {
+                            is JSONArray -> for (i in 0 until parsed.length()) combined.put(parsed.opt(i))
+                            is JSONObject -> combined.put(parsed)
+                            else -> throw IllegalStateException("返回内容不是 JSON 书源")
+                        }
+                    } catch (failure: Exception) {
+                        failed++
+                        if (failedNames.size < 3) failedNames += item.name.take(24)
+                    }
+                    batchProgress = index + 1 to items.size
+                }
+                if (combined.length() == 0) {
+                    actionError = "一键导入失败：没有取到可用书源" + if (failed > 0) "（失败 $failed 条）" else ""
+                    return@launch
+                }
+                val text = combined.toString()
+                val preview = withContext(Dispatchers.IO) { repository.previewImportText(text) }
+                if (preview.validSources.isEmpty()) {
+                    actionError = preview.messages.firstOrNull()?.take(160) ?: "没有识别到可导入的书源规则"
+                    return@launch
+                }
+                if (first.total > items.size) {
+                    // 记录一次可见提示：预览弹窗会显示实际条数，这里仅用于关闭前日志与可追溯性。
+                    ReaderLog.i("ReaderCloud", "一键导入当前筛选：云端共 ${first.total} 条，本批读取最新 ${items.size} 条（上限 $READER_CLOUD_BOOK_SOURCE_BATCH_MAX），失败 $failed 条")
+                }
+                onPreviewReady(text, preview)
+            } catch (failure: Exception) {
+                actionError = "一键导入失败：${failure.message.orEmpty().take(140).ifBlank { "网络异常" }}"
+            } finally {
+                batchProgress = null
+            }
+        }
+    }
+
     LaunchedEffect(Unit) { load(1, "") }
 
     AlertDialog(
-        onDismissRequest = { if (importingId == null) onDismiss() },
+        onDismissRequest = { if (importingId == null && batchProgress == null) onDismiss() },
         title = {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("云端书源", fontWeight = FontWeight.Bold)
@@ -182,7 +263,7 @@ internal fun ReaderCloudBookSourceDialog(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    "搜索公开书源库并选择要导入的书源。列表只读取元信息，不会自动导入或执行书源脚本；点击「导入」后会进入现有书源预览，由你确认后再保存。",
+                    "搜索公开书源库并选择要导入的书源。列表只读取元信息，不会自动导入或执行书源脚本；点击「导入」后会进入现有书源预览，由你确认后再保存。「一键导入全部书源」会抓取当前筛选下最新 $READER_CLOUD_BOOK_SOURCE_BATCH_MAX 条并合并到同一预览中统一确认（云端全库数万条，避免一次导入过多导致卡顿）。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -200,7 +281,7 @@ internal fun ReaderCloudBookSourceDialog(
                     )
                     Button(
                         onClick = { load(1, query) },
-                        enabled = !loading && importingId == null,
+                        enabled = !loading && importingId == null && batchProgress == null,
                         shape = RoundedCornerShape(12.dp),
                     ) { Text("搜索") }
                 }
@@ -218,7 +299,7 @@ internal fun ReaderCloudBookSourceDialog(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
-                        TextButton(enabled = !loading && importingId == null, onClick = {
+                        TextButton(enabled = !loading && importingId == null && batchProgress == null, onClick = {
                             query = ""
                             load(1, "")
                         }) { Text("清除") }
@@ -282,12 +363,32 @@ internal fun ReaderCloudBookSourceDialog(
                                     ReaderCloudBookSourceRow(
                                         item = item,
                                         importing = importingId == item.id,
-                                        enabled = importingId == null && !loading,
+                                        enabled = importingId == null && !loading && batchProgress == null,
                                         onImport = { importItem(item) },
                                     )
                                 }
                             }
                         }
+                    }
+                }
+                val currentBatch = batchProgress
+                val canBatch = !loading && importingId == null && currentBatch == null && data != null && data.items.isNotEmpty()
+                OutlinedButton(
+                    onClick = { importAll() },
+                    enabled = canBatch,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                ) {
+                    if (currentBatch != null) {
+                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            if (currentBatch.second > 0) "正在读取书源 ${currentBatch.first}/${currentBatch.second}…"
+                            else "正在读取云端列表…",
+                            maxLines = 1,
+                        )
+                    } else {
+                        Text("一键导入全部书源（最多 $READER_CLOUD_BOOK_SOURCE_BATCH_MAX 条）", maxLines = 1)
                     }
                 }
                 if (data != null) {
@@ -303,11 +404,11 @@ internal fun ReaderCloudBookSourceDialog(
                             modifier = Modifier.weight(1f),
                         )
                         TextButton(
-                            enabled = !loading && importingId == null && data.page > 1,
+                            enabled = !loading && importingId == null && batchProgress == null && data.page > 1,
                             onClick = { load(data.page - 1, activeKeyword) },
                         ) { Text("上一页") }
                         TextButton(
-                            enabled = !loading && importingId == null && data.pages > 0 && data.page < data.pages,
+                            enabled = !loading && importingId == null && batchProgress == null && data.pages > 0 && data.page < data.pages,
                             onClick = { load(data.page + 1, activeKeyword) },
                         ) { Text("下一页") }
                     }
@@ -320,7 +421,7 @@ internal fun ReaderCloudBookSourceDialog(
             }
         },
         confirmButton = {
-            TextButton(enabled = importingId == null, onClick = onDismiss) { Text("关闭") }
+            TextButton(enabled = importingId == null && batchProgress == null, onClick = onDismiss) { Text("关闭") }
         },
     )
 }

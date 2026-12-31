@@ -279,12 +279,13 @@ private fun normalizeBulkKind(rawKind: String, endpoint: String): String {
 internal fun VideoApiBulkImportDialog(
     existingEndpoints: Set<String>,
     maxNew: Int = 30,
+    initialRaw: String = "",
     onDismiss: () -> Unit,
     onImport: (List<VideoApiSource>) -> Unit,
     onImportPython: ((String, String) -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    var raw by remember { mutableStateOf("") }
+    var raw by remember(initialRaw) { mutableStateOf(initialRaw) }
     var allowInsecureHttp by remember { mutableStateOf(false) }
     var expanded by remember { mutableStateOf(false) }
     var fileMessage by remember { mutableStateOf<String?>(null) }
@@ -346,7 +347,7 @@ internal fun VideoApiBulkImportDialog(
     val shownSources = if (expanded) result.sources else result.sources.take(5)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("批量导入视频接口") },
+        title = { Text(if (initialRaw.isNotBlank()) "导入视频接口预览" else "导入视频接口") },
         text = {
             Column(
                 Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
