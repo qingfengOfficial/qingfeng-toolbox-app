@@ -2,6 +2,7 @@ package com.toolbox.allinone.ui.theme
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -57,11 +58,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.hazeEffect
+import kotlin.math.sqrt
 
 /**
  * 液态玻璃消息按钮（单层玻璃胶囊）。
  *
- * 参考设计：33px 背板模糊 + 高光边 + 按压果冻回弹 + 指针镜面高光。
+ * 参考 FeelCurve 效果 liquid-glass-button（https://feelcurve.com/effects/liquid-glass-button）：
+ * blur 0..36 / tint 0.04..0.32 / bounce 0..1；松手阻尼按官方映射 `36 - 22 * bounce`
+ * （bounce 0.9 → 16.2，bounce 0.6 → 22.8）换算到 Compose spring。
+ * 默认保留本项目参考稿的 blur 33dp / tint 0.13 / bounce 0.9；官方预设可用
+ * `blur = 10.dp` + `tint/bounce = 0.09/0.2`（subtle）、`0.13/0.6`（default）、`0.19/0.9`（bold）。
+ * 33px 背板模糊 + 高光边 + 按压果冻回弹 + 指针镜面高光。
  * Compose 侧用 Haze 承担真实 backdrop blur；着色、顶部光泽与 1px 高光边画在同一个玻璃面层里，
  * 下方不垫底托/第二层玻璃。按压只改整颗胶囊的 transform，不改 width/height。
  */
@@ -73,12 +80,17 @@ fun QfLiquidGlassMessageButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     blur: Dp = 33.dp,
+    tint: Float = 0.13f,
+    bounce: Float = 0.9f,
     highlight: Boolean = true,
     icon: (@Composable () -> Unit)? = null,
 ) {
     val motionEnabled = LocalMotionEnabled.current
     val dark = LocalThemeDark.current
-    val tint = Color.White
+    val glassColor = Color.White
+    val tintAlpha = tint.coerceIn(0.04f, 0.32f)
+    val bounceValue = bounce.coerceIn(0f, 1f)
+    val releaseSpring = remember(bounceValue) { liquidGlassReleaseSpring(bounceValue) }
     val shape = RoundedCornerShape(34.dp)
     val hazeState = LocalQfHazeState.current
     val density = LocalDensity.current
@@ -118,7 +130,7 @@ fun QfLiquidGlassMessageButton(
         label = "liquidGlassHighlight",
     )
 
-    LaunchedEffect(pressed, motionEnabled) {
+    LaunchedEffect(pressed, motionEnabled, bounceValue) {
         if (!motionEnabled) {
             press.snapTo(0f)
         } else if (pressed) {
@@ -204,7 +216,7 @@ fun QfLiquidGlassMessageButton(
             )
             .then(
                 if (focused) {
-                    Modifier.border(2.dp, tint.copy(alpha = 0.92f), shape)
+                    Modifier.border(2.dp, glassColor.copy(alpha = 0.92f), shape)
                 } else {
                     Modifier
                 }
@@ -243,9 +255,9 @@ fun QfLiquidGlassMessageButton(
                         drawRoundRect(
                             brush = Brush.linearGradient(
                                 colors = listOf(
-                                    tint.copy(alpha = 0.13f),
-                                    tint.copy(alpha = 0.059f),
-                                    tint.copy(alpha = 0.098f),
+                                    glassColor.copy(alpha = tintAlpha),
+                                    glassColor.copy(alpha = tintAlpha * TINT_MID_RATIO),
+                                    glassColor.copy(alpha = tintAlpha * TINT_END_RATIO),
                                 ),
                                 start = Offset(size.width * 0.08f, 0f),
                                 end = Offset(size.width * 0.92f, size.height),
@@ -256,8 +268,8 @@ fun QfLiquidGlassMessageButton(
                         drawRoundRect(
                             brush = Brush.verticalGradient(
                                 colors = listOf(
-                                    tint.copy(alpha = 0.30f * 0.75f),
-                                    tint.copy(alpha = 0.06f * 0.75f),
+                                    glassColor.copy(alpha = 0.30f * 0.75f),
+                                    glassColor.copy(alpha = 0.06f * 0.75f),
                                     Color.Transparent,
                                 ),
                                 startY = 0f,
@@ -269,7 +281,7 @@ fun QfLiquidGlassMessageButton(
                             brush = Brush.linearGradient(
                                 colors = listOf(
                                     Color.Transparent,
-                                    tint.copy(alpha = 0.14f * 0.75f),
+                                    glassColor.copy(alpha = 0.14f * 0.75f),
                                     Color.Transparent,
                                 ),
                                 start = Offset(size.width * 0.26f, size.height),
@@ -280,7 +292,7 @@ fun QfLiquidGlassMessageButton(
                         // 内侧柔光 22px。
                         drawRoundRect(
                             brush = Brush.radialGradient(
-                                colors = listOf(tint.copy(alpha = 0.06f), Color.Transparent),
+                                colors = listOf(glassColor.copy(alpha = 0.06f), Color.Transparent),
                                 center = Offset(size.width * 0.5f, size.height * 0.5f),
                                 radius = size.maxDimension * 0.55f,
                             ),
@@ -288,14 +300,14 @@ fun QfLiquidGlassMessageButton(
                         )
                         // 顶部 1px 高光与底部 1px 反光。
                         drawLine(
-                            color = tint.copy(alpha = 0.78f),
+                            color = glassColor.copy(alpha = 0.78f),
                             start = Offset(12.dp.toPx(), half),
                             end = Offset(size.width - 12.dp.toPx(), half),
                             strokeWidth = stroke,
                             cap = StrokeCap.Round,
                         )
                         drawLine(
-                            color = tint.copy(alpha = 0.16f),
+                            color = glassColor.copy(alpha = 0.16f),
                             start = Offset(12.dp.toPx(), size.height - half),
                             end = Offset(size.width - 12.dp.toPx(), size.height - half),
                             strokeWidth = stroke,
@@ -303,7 +315,7 @@ fun QfLiquidGlassMessageButton(
                         )
                         // 1px 实线高光边完整包住面层。
                         drawRoundRect(
-                            color = tint.copy(alpha = 0.38f),
+                            color = glassColor.copy(alpha = 0.38f),
                             topLeft = Offset(half, half),
                             size = Size(size.width - stroke, size.height - stroke),
                             cornerRadius = CornerRadius(34.dp.toPx() - half, 34.dp.toPx() - half),
@@ -324,7 +336,7 @@ fun QfLiquidGlassMessageButton(
                     val radius = 170.dp.toPx() / 0.62f
                     drawRect(
                         brush = Brush.radialGradient(
-                            colors = listOf(tint.copy(alpha = 0.6f), Color.Transparent),
+                            colors = listOf(glassColor.copy(alpha = 0.6f), Color.Transparent),
                             center = Offset(cx, cy),
                             radius = radius,
                         ),
@@ -333,7 +345,7 @@ fun QfLiquidGlassMessageButton(
                     val stroke = 1.dp.toPx()
                     drawRoundRect(
                         brush = Brush.radialGradient(
-                            colors = listOf(tint.copy(alpha = 0.55f), Color.Transparent),
+                            colors = listOf(glassColor.copy(alpha = 0.55f), Color.Transparent),
                             center = Offset(cx, cy),
                             radius = radius,
                         ),
@@ -359,10 +371,10 @@ fun QfLiquidGlassMessageButton(
                     .clip(RoundedCornerShape(22.dp))
                     .background(
                         Brush.linearGradient(
-                            colors = listOf(tint.copy(alpha = 0.32f), tint.copy(alpha = 0.10f)),
+                            colors = listOf(glassColor.copy(alpha = 0.32f), glassColor.copy(alpha = 0.10f)),
                         ),
                     )
-                    .border(1.dp, tint.copy(alpha = 0.34f), RoundedCornerShape(22.dp)),
+                    .border(1.dp, glassColor.copy(alpha = 0.34f), RoundedCornerShape(22.dp)),
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
@@ -370,12 +382,12 @@ fun QfLiquidGlassMessageButton(
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
                         .height(1.dp)
-                        .background(tint.copy(alpha = 0.62f)),
+                        .background(glassColor.copy(alpha = 0.62f)),
                 )
                 if (icon != null) {
                     icon()
                 } else {
-                    MessageBubbleGlyph(color = tint)
+                    MessageBubbleGlyph(color = glassColor)
                 }
             }
 
@@ -427,8 +439,8 @@ fun QfLiquidGlassMessageButton(
                         alpha = 0.78f + 0.22f * h
                     }
                     .clip(CircleShape)
-                    .background(tint.copy(alpha = 0.14f))
-                    .border(1.dp, tint.copy(alpha = 0.12f), CircleShape),
+                    .background(glassColor.copy(alpha = 0.14f))
+                    .border(1.dp, glassColor.copy(alpha = 0.12f), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
@@ -436,28 +448,38 @@ fun QfLiquidGlassMessageButton(
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
                         .height(1.dp)
-                        .background(tint.copy(alpha = 0.4f)),
+                        .background(glassColor.copy(alpha = 0.4f)),
                 )
-                ArrowGlyph(color = tint)
+                ArrowGlyph(color = glassColor)
             }
         }
     }
 }
 
-// Motion 的按压/松手弹簧按单自由度换算到 Compose spring（Compose 内部质量固定为 1）：
-// 按下 stiffness 640 / damping 34 / mass 0.7 → stiffness 914.3 / ζ 0.803；
-// 松手 stiffness 460 / damping 16.2 / mass 0.7 → stiffness 657.1 / ζ 0.4515（过冲一次约 0.6s 稳定）。
+// FeelCurve 官方默认着色三档比例（tint=0.13 时对应 0.13 / 0.059 / 0.098）。
+private const val TINT_MID_RATIO = 0.059f / 0.13f
+private const val TINT_END_RATIO = 0.098f / 0.13f
+
+// Motion 的按压/松手弹簧按单自由度换算到 Compose spring（Compose 内部质量固定为 1）。
+// 按下固定 stiffness 640 / damping 34 / mass 0.7 → stiffness 914.3 / ζ 0.803。
 private val pressSpring = spring<Float>(
-    dampingRatio = 0.803f,
+    dampingRatio = 34f / (2f * sqrt(640f * 0.7f)),
     stiffness = 640f / 0.7f,
     visibilityThreshold = 0.001f,
 )
 
-private val releaseSpring = spring<Float>(
-    dampingRatio = 0.4515f,
-    stiffness = 460f / 0.7f,
-    visibilityThreshold = 0.001f,
-)
+// 松手 stiffness 460 / mass 0.7；damping 由 FeelCurve bounce 映射：36 - 22 * bounce
+// （bounce 0.9 → 16.2 → ζ 0.4514；bounce 0.6 → 22.8 → ζ 0.6353）。
+private fun liquidGlassReleaseSpring(bounce: Float): SpringSpec<Float> {
+    val damping = 36f - 22f * bounce.coerceIn(0f, 1f)
+    val mass = 0.7f
+    val stiffness = 460f
+    return spring<Float>(
+        dampingRatio = damping / (2f * sqrt(stiffness * mass)),
+        stiffness = stiffness / mass,
+        visibilityThreshold = 0.001f,
+    )
+}
 
 @Composable
 private fun MessageBubbleGlyph(color: Color) {
