@@ -203,7 +203,7 @@ internal fun ShareHeroCard(
                         }
                     }
                     if (host != null) {
-                        IconButton(onClick = onCopyAddress, modifier = Modifier.size(42.dp)) {
+                        IconButton(onClick = onCopyAddress, modifier = Modifier.size(44.dp)) {
                             Icon(Icons.Default.ContentCopy, "复制本机地址", tint = scheme.primary, modifier = Modifier.size(19.dp))
                         }
                     }
@@ -465,7 +465,7 @@ internal fun ShareSelectedFileRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        IconButton(onClick = onRemove, modifier = Modifier.size(40.dp)) {
+        IconButton(onClick = onRemove, modifier = Modifier.size(44.dp)) {
             Icon(Icons.Default.Delete, "移除", modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -573,7 +573,7 @@ internal fun ShareDeviceRow(
                     Text("直连 TLS · ${peer.protocol.uppercase(Locale.ROOT)}", style = MaterialTheme.typography.labelSmall, color = scheme.primary, fontWeight = FontWeight.Medium)
                 }
             }
-            IconButton(onClick = onFavorite, modifier = Modifier.size(40.dp)) {
+            IconButton(onClick = onFavorite, modifier = Modifier.size(44.dp)) {
                 Icon(
                     if (favorite) Icons.Default.Star else Icons.Default.StarBorder,
                     if (favorite) "取消收藏" else "收藏设备",
@@ -581,7 +581,7 @@ internal fun ShareDeviceRow(
                     modifier = Modifier.size(20.dp),
                 )
             }
-            IconButton(onClick = onDetail, modifier = Modifier.size(40.dp)) {
+            IconButton(onClick = onDetail, modifier = Modifier.size(44.dp)) {
                 Icon(Icons.Default.Security, "设备信息", tint = scheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
             }
             if (selected) {
@@ -687,7 +687,7 @@ internal fun ShareHistoryRow(
                     }
                 }
                 if (item.traceId.isNotBlank()) {
-                    IconButton(onClick = { onCopyTrace(item.traceId) }, modifier = Modifier.size(40.dp)) {
+                    IconButton(onClick = { onCopyTrace(item.traceId) }, modifier = Modifier.size(44.dp)) {
                         Icon(Icons.Default.ContentCopy, "复制 Trace ID", modifier = Modifier.size(16.dp), tint = scheme.primary)
                     }
                 }

@@ -413,15 +413,15 @@ fun MemoCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(timeText, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.weight(1f))
-                IconButton(onClick = onPin, modifier = Modifier.size(40.dp)) {
+                IconButton(onClick = onPin, modifier = Modifier.size(44.dp)) {
                     Icon(if (memo.pinned) Icons.Default.PushPin else Icons.Default.PushPin, "置顶",
                         modifier = Modifier.size(16.dp),
                         tint = if (memo.pinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                IconButton(onClick = onShare, modifier = Modifier.size(40.dp)) {
+                IconButton(onClick = onShare, modifier = Modifier.size(44.dp)) {
                     Icon(Icons.Default.Share, "分享", modifier = Modifier.size(16.dp))
                 }
-                IconButton(onClick = onDelete, modifier = Modifier.size(40.dp)) {
+                IconButton(onClick = onDelete, modifier = Modifier.size(44.dp)) {
                     Icon(Icons.Default.Delete, "删除", modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.error)
                 }
             }
@@ -540,7 +540,7 @@ fun MemoEditor(initial: MemoItem?, onDismiss: () -> Unit, onSave: (MemoItem) -> 
                             singleLine = true,
                             textStyle = MaterialTheme.typography.bodyMedium,
                         )
-                        IconButton(onClick = { checklist = checklist.filterIndexed { i, _ -> i != idx } }, modifier = Modifier.size(40.dp)) {
+                        IconButton(onClick = { checklist = checklist.filterIndexed { i, _ -> i != idx } }, modifier = Modifier.size(44.dp)) {
                             Icon(Icons.Default.Close, "移除待办项", modifier = Modifier.size(18.dp))
                         }
                     }

@@ -712,44 +712,59 @@ fun MainScreen(
             )
 
             // 底部导航（悬浮胶囊，居中）。左右滑动只在这个导航栏区域生效：
-            // 手指在导航栏上左右滑，越过阈值即顺滑切到相邻根 Tab；点击与拖动互不冲突。
+            // 松手时按「位移 ≥44dp 或轻扫速度 ≥420dp/s」切到相邻根 Tab，避免拖到一半误切、也允许反悔拖回。
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .pointerInput(currentRoute, bottomTabs) {
-                        val threshold = 40.dp.toPx()
+                    .pointerInput(currentRoute, bottomTabs, hapticEnabled) {
+                        val distanceThreshold = 44.dp.toPx()
+                        val flingThreshold = 420.dp.toPx()
                         var totalDrag = 0f
-                        var switched = false
+                        var velocity = 0f
+                        var lastDragTime = 0L
                         detectHorizontalDragGestures(
                             onDragStart = {
                                 totalDrag = 0f
-                                switched = false
+                                velocity = 0f
+                                lastDragTime = 0L
                             },
                             onDragCancel = {
                                 totalDrag = 0f
-                                switched = false
+                                velocity = 0f
+                                lastDragTime = 0L
                             },
                             onDragEnd = {
-                                totalDrag = 0f
-                                switched = false
-                            },
-                            onHorizontalDrag = { _, dragAmount ->
-                                if (!switched) {
-                                    totalDrag += dragAmount
-                                    if (abs(totalDrag) >= threshold) {
-                                        switched = true
-                                        val currentIndex = bottomTabs.indexOfFirst { it.route == currentRoute }
-                                        val step = if (totalDrag < 0f) 1 else -1
-                                        val target = if (currentIndex >= 0) bottomTabs.getOrNull(currentIndex + step) else null
-                                        if (target != null) {
-                                            if (hapticEnabled) {
-                                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            }
-                                            navigateToRootTab(navController, target.route)
+                                val fling = abs(velocity) >= flingThreshold
+                                val distance = abs(totalDrag) >= distanceThreshold
+                                if (fling || distance) {
+                                    val direction = if (fling) velocity else totalDrag
+                                    val currentIndex = bottomTabs.indexOfFirst { it.route == currentRoute }
+                                    val step = if (direction < 0f) 1 else -1
+                                    val target = if (currentIndex >= 0) bottomTabs.getOrNull(currentIndex + step) else null
+                                    if (target != null) {
+                                        if (hapticEnabled) {
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         }
+                                        navigateToRootTab(navController, target.route)
                                     }
                                 }
+                                totalDrag = 0f
+                                velocity = 0f
+                                lastDragTime = 0L
+                            },
+                            onHorizontalDrag = { change, dragAmount ->
+                                change.consume()
+                                totalDrag += dragAmount
+                                val now = change.uptimeMillis
+                                if (lastDragTime > 0L) {
+                                    val dt = (now - lastDragTime).coerceAtLeast(1L)
+                                    val instant = dragAmount * 1000f / dt.toFloat()
+                                    velocity = velocity * 0.65f + instant * 0.35f
+                                } else {
+                                    velocity = 0f
+                                }
+                                lastDragTime = now
                             },
                         )
                     }

@@ -127,7 +127,7 @@ internal fun VideoFloatingWindow(
     val maxWidthDp = (configuration.screenWidthDp - 24).coerceAtLeast(120).toFloat()
     val widthDp = (if (enlarged) VIDEO_FLOATING_WINDOW_ENLARGED_WIDTH_DP else VIDEO_FLOATING_WINDOW_DEFAULT_WIDTH_DP)
         .coerceAtMost(maxWidthDp)
-    val windowHeightDp = 30f + widthDp * 9f / 16f + if (controlsVisible) 38f else 0f
+    val windowHeightDp = 44f + widthDp * 9f / 16f + if (controlsVisible) 38f else 0f
     val (maxLeftDp, maxUpDp) = videoFloatingWindowBounds(
         screenWidthDp = configuration.screenWidthDp.toFloat(),
         screenHeightDp = configuration.screenHeightDp.toFloat(),
@@ -168,7 +168,7 @@ internal fun VideoFloatingWindow(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(30.dp)
+                    .height(44.dp)
                     .pointerInput(maxLeftDp, maxUpDp) {
                         detectDragGestures { change, dragAmount ->
                             change.consume()
@@ -206,7 +206,7 @@ internal fun VideoFloatingWindow(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                IconButton(onClick = onClose, modifier = Modifier.size(26.dp)) {
+                IconButton(onClick = onClose, modifier = Modifier.size(44.dp)) {
                     Icon(
                         Icons.Default.Close,
                         contentDescription = "关闭视频小窗",

@@ -360,7 +360,7 @@ private fun DisplayPanel(
                 }
                 Spacer(Modifier.weight(1f))
                 if (state.display != "0" && state.display != "错误" && state.display.isNotBlank()) {
-                    IconButton(onClick = onCopy, modifier = Modifier.size(40.dp)) {
+                    IconButton(onClick = onCopy, modifier = Modifier.size(44.dp)) {
                         Icon(
                             Icons.Default.ContentCopy,
                             contentDescription = "复制结果",

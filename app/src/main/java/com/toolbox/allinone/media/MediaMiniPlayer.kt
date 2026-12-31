@@ -43,15 +43,21 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -59,6 +65,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import com.toolbox.allinone.feel.FeelSpec
+import com.toolbox.allinone.ui.theme.LocalHapticEnabled
 import com.toolbox.allinone.ui.theme.LocalMotionEnabled
 import com.toolbox.allinone.ui.theme.LocalMotionScale
 import com.toolbox.allinone.ui.theme.QfShapes26
@@ -94,6 +102,70 @@ fun MediaMiniPlayer(
             }
         }
     }
+    val latestOnNext by rememberUpdatedState(onNext)
+    val latestOnPrevious by rememberUpdatedState(onPrevious)
+    val haptics = LocalHapticFeedback.current
+    val hapticEnabled = LocalHapticEnabled.current
+    // 迷你播放器左右滑动切歌：TRACK 直接跟手平移（graphicsLayer 绘制期读状态，不重组整条），
+    // RELEASE 按 60dp 位移或 0.998 动量投影提交，轻扫也能切歌；回弹/取消立即复位。
+    var miniDragDx by remember { mutableFloatStateOf(0f) }
+    var miniDragging by remember { mutableStateOf(false) }
+    val miniSwipeModifier = Modifier
+        .graphicsLayer { translationX = if (miniDragging) miniDragDx else 0f }
+        .pointerInput(state.uri, state.queueIndex, hapticEnabled) {
+            miniDragging = false
+            miniDragDx = 0f
+            var dx = 0f
+            var velocity = 0f
+            var lastTime = 0L
+            val maxDrag = size.width.coerceAtLeast(1) * 0.5f
+            detectHorizontalDragGestures(
+                onDragStart = {
+                    dx = 0f
+                    velocity = 0f
+                    lastTime = 0L
+                    miniDragDx = 0f
+                    miniDragging = true
+                },
+                onHorizontalDrag = { change, amount ->
+                    change.consume()
+                    dx = (dx + amount).coerceIn(-maxDrag, maxDrag)
+                    miniDragDx = dx
+                    val now = change.uptimeMillis
+                    if (lastTime > 0L) {
+                        val dt = (now - lastTime).coerceAtLeast(1L)
+                        val instant = amount * 1000f / dt.toFloat()
+                        velocity = velocity * 0.65f + instant * 0.35f
+                    } else {
+                        velocity = 0f
+                    }
+                    lastTime = now
+                },
+                onDragEnd = {
+                    val threshold = 60.dp.toPx()
+                    val sameDirection = dx != 0f && (dx > 0f) == (velocity > 0f)
+                    val projected = dx + FeelSpec.project(velocity)
+                    val goNext = dx <= -threshold || (sameDirection && velocity < 0f && projected <= -threshold)
+                    val goPrevious = dx >= threshold || (sameDirection && velocity > 0f && projected >= threshold)
+                    miniDragging = false
+                    miniDragDx = 0f
+                    when {
+                        goNext -> {
+                            if (hapticEnabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            latestOnNext()
+                        }
+                        goPrevious -> {
+                            if (hapticEnabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            latestOnPrevious()
+                        }
+                    }
+                },
+                onDragCancel = {
+                    miniDragging = false
+                    miniDragDx = 0f
+                },
+            )
+        }
     if (visible && state.uri != null) {
         if (MusicThemeState.isVoyage()) {
             val openPlayer: () -> Unit = {
@@ -121,24 +193,7 @@ fun MediaMiniPlayer(
                 onCollapse = onCollapseToBall,
                 modifier = modifier
                     .width((LocalConfiguration.current.screenWidthDp.dp - 24.dp).coerceAtMost(390.dp))
-                    .pointerInput(state.uri, state.queueIndex) {
-                        var dx = 0f
-                        detectHorizontalDragGestures(
-                            onHorizontalDrag = { change, amount ->
-                                change.consume()
-                                dx += amount
-                            },
-                            onDragEnd = {
-                                val threshold = 60.dp.toPx()
-                                when {
-                                    dx <= -threshold -> onNext()
-                                    dx >= threshold -> onPrevious()
-                                }
-                                dx = 0f
-                            },
-                            onDragCancel = { dx = 0f },
-                        )
-                    },
+                    .then(miniSwipeModifier),
             )
             return
         }
@@ -181,6 +236,7 @@ fun MediaMiniPlayer(
         Box(
             modifier = modifier
                 .width((LocalConfiguration.current.screenWidthDp.dp - 24.dp).coerceAtMost(390.dp))
+                .then(miniSwipeModifier)
                 .shadow(
                     // Round12：4dp 轻投影（与底部导航统一玻璃材质）
                     elevation = if (isVoyage) 2.dp else 4.dp,
@@ -202,25 +258,6 @@ fun MediaMiniPlayer(
                         else -> MobiGlass.glassBrush(isDark)
                     }
                 )
-                .pointerInput(state.uri, state.queueIndex) {
-                    var dx = 0f
-                    detectHorizontalDragGestures(
-                        onHorizontalDrag = { change, amount ->
-                            change.consume()
-                            dx += amount
-                        },
-                        onDragEnd = {
-                            // Round12：60dp 阈值（按密度换算），3.5x 屏约 210px，滚动列表斜拖不再误切歌
-                            val threshold = 60.dp.toPx()
-                            when {
-                                dx <= -threshold -> onNext()
-                                dx >= threshold -> onPrevious()
-                            }
-                            dx = 0f
-                        },
-                        onDragCancel = { dx = 0f },
-                    )
-                }
         ) {
             Box(Modifier.padding(start = 7.dp, end = 4.dp)) {
                 Row(

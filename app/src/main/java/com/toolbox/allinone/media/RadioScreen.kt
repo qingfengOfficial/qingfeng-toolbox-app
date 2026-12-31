@@ -351,13 +351,15 @@ fun RadioScreen(navController: NavController) {
         }
     }
 
-    BackHandler(enabled = true) {
+    fun handleRadioBack() {
         when {
             radioFloatingBall && radioFloatingExpanded -> radioFloatingExpanded = false
             radioFloatingBall -> radioFloatingBall = false
             else -> navController.popBackStack()
         }
     }
+
+    BackHandler(enabled = true) { handleRadioBack() }
 
     val visibleStations = when (tab) {
         RadioTab.DOMESTIC, RadioTab.INTERNATIONAL -> remoteStations
@@ -371,7 +373,7 @@ fun RadioScreen(navController: NavController) {
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             QfTopAppBarBack(
-                onBack = { navController.popBackStack() },
+                onBack = { handleRadioBack() },
                 title = "电台",
                 subtitle = "公开电台目录 · 直播流 · 本机收藏与自定义",
                 actions = {
@@ -841,7 +843,7 @@ private fun RadioMiniPlayer(
                         )
                     }
                 }
-                IconButton(onClick = onCycleSleep, modifier = Modifier.size(34.dp)) {
+                IconButton(onClick = onCycleSleep, modifier = Modifier.size(44.dp)) {
                     Icon(
                         Icons.Default.Timer,
                         contentDescription = "定时关闭",
@@ -849,7 +851,7 @@ private fun RadioMiniPlayer(
                         modifier = Modifier.size(18.dp),
                     )
                 }
-                IconButton(onClick = onToggle, modifier = Modifier.size(38.dp)) {
+                IconButton(onClick = onToggle, modifier = Modifier.size(44.dp)) {
                     Icon(
                         if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                         contentDescription = if (isPlaying) "暂停" else "播放",
@@ -857,7 +859,7 @@ private fun RadioMiniPlayer(
                         modifier = Modifier.size(23.dp),
                     )
                 }
-                IconButton(onClick = onCollapse, modifier = Modifier.size(34.dp)) {
+                IconButton(onClick = onCollapse, modifier = Modifier.size(44.dp)) {
                     Icon(
                         Icons.Default.KeyboardArrowDown,
                         contentDescription = RADIO_FLOATING_BALL_COLLAPSE,
@@ -865,7 +867,7 @@ private fun RadioMiniPlayer(
                         modifier = Modifier.size(20.dp),
                     )
                 }
-                IconButton(onClick = onClose, modifier = Modifier.size(34.dp)) {
+                IconButton(onClick = onClose, modifier = Modifier.size(44.dp)) {
                     Icon(
                         Icons.Default.Close,
                         contentDescription = "关闭电台",
@@ -961,7 +963,7 @@ private fun RadioStationCard(
                     )
                 }
             }
-            IconButton(onClick = onToggleFavorite, modifier = Modifier.size(34.dp)) {
+            IconButton(onClick = onToggleFavorite, modifier = Modifier.size(44.dp)) {
                 Icon(
                     if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                     contentDescription = if (isFavorite) "取消收藏" else "收藏电台",
@@ -970,7 +972,7 @@ private fun RadioStationCard(
                 )
             }
             if (onDeleteCustom != null) {
-                IconButton(onClick = onDeleteCustom, modifier = Modifier.size(34.dp)) {
+                IconButton(onClick = onDeleteCustom, modifier = Modifier.size(44.dp)) {
                     Icon(
                         Icons.Default.Delete,
                         contentDescription = "删除自定义电台",

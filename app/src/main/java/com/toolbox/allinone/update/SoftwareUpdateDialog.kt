@@ -129,7 +129,7 @@ fun SoftwareUpdateDialog(onDismiss: () -> Unit = {}) {
                             onClick = { checkNonce += 1; refreshLocal() },
                             modifier = Modifier.size(36.dp),
                         ) { Icon(Icons.Default.Refresh, "重新检查更新", modifier = Modifier.size(20.dp)) }
-                        IconButton(onClick = onDismiss, modifier = Modifier.size(36.dp)) {
+                        IconButton(onClick = onDismiss, modifier = Modifier.size(44.dp)) {
                             Icon(Icons.Default.Close, "关闭", modifier = Modifier.size(20.dp))
                         }
                     }

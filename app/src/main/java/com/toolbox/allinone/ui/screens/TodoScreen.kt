@@ -367,7 +367,7 @@ private fun TodoRow(
                 boxSize = 32.dp,
                 idleTint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
             )
-            IconButton(onClick = onDelete, modifier = Modifier.size(40.dp)) {
+            IconButton(onClick = onDelete, modifier = Modifier.size(44.dp)) {
                 Icon(Icons.Default.DeleteOutline, "删除", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

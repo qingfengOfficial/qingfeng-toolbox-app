@@ -452,7 +452,7 @@ private fun SecretVaultCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     if (revealed) {
-                        IconButton(onClick = onHide, modifier = Modifier.size(40.dp)) {
+                        IconButton(onClick = onHide, modifier = Modifier.size(44.dp)) {
                             Icon(Icons.Default.VisibilityOff, "隐藏")
                         }
                     }

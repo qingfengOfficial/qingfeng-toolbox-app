@@ -131,7 +131,7 @@ fun NotificationCenterScreen(navController: NavController) {
                                 leading = { Icon(Icons.Default.Search, null) },
                                 trailing = {
                                     if (query.isNotEmpty()) {
-                                        IconButton(onClick = { query = "" }, modifier = Modifier.size(40.dp)) { Icon(Icons.Default.Close, "清除搜索") }
+                                        IconButton(onClick = { query = "" }, modifier = Modifier.size(44.dp)) { Icon(Icons.Default.Close, "清除搜索") }
                                     }
                                 },
                                 clearButton = false,
@@ -242,7 +242,7 @@ private fun NotificationRecordCard(record: NotificationRecordEntity, onOpen: () 
                     }
                 }
             }
-            IconButton(onClick = onDelete, modifier = Modifier.size(40.dp)) { Icon(Icons.Default.Close, "删除") }
+            IconButton(onClick = onDelete, modifier = Modifier.size(44.dp)) { Icon(Icons.Default.Close, "删除") }
         }
     }
 }

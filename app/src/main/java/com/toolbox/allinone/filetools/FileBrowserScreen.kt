@@ -914,12 +914,15 @@ fun FileBrowserScreen(navController: NavController) {
 
     BackHandler {
         val paneState = if (activePane == PaneId.LEFT) left else right
-        if (left.selected.isNotEmpty() || right.selected.isNotEmpty()) {
-            clearSelection()
-        } else if (paneState.stack.isNotEmpty()) {
-            goUp(activePane)
-        } else {
-            navController.popBackStack()
+        when {
+            // 搜索栏打开时返回键先收起搜索，避免直接清选择/退目录/退出页面。
+            searchActive -> {
+                searchActive = false
+                searchQuery = ""
+            }
+            left.selected.isNotEmpty() || right.selected.isNotEmpty() -> clearSelection()
+            paneState.stack.isNotEmpty() -> goUp(activePane)
+            else -> navController.popBackStack()
         }
     }
 
@@ -1078,7 +1081,7 @@ fun FileBrowserScreen(navController: NavController) {
                 Surface(color = p.accentSoft, modifier = Modifier.fillMaxWidth()) {
                     Row(Modifier.padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(msg, modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = p.accent)
-                        IconButton(onClick = { status = null }, modifier = Modifier.size(36.dp)) {
+                        IconButton(onClick = { status = null }, modifier = Modifier.size(44.dp)) {
                             Icon(Icons.Default.Clear, "关闭提示", tint = p.accent, modifier = Modifier.size(17.dp))
                         }
                     }

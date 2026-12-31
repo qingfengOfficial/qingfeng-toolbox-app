@@ -411,7 +411,7 @@ fun MusicVoyageTrackRow(
                 }
             }
             Box {
-                IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(34.dp)) {
+                IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(44.dp)) {
                     Icon(
                         Icons.Default.MoreVert,
                         "更多",
@@ -1250,7 +1250,7 @@ fun MusicVoyagePlaylistCard(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            IconButton(onClick = onRename, modifier = Modifier.size(36.dp)) {
+            IconButton(onClick = onRename, modifier = Modifier.size(44.dp)) {
                 Icon(Icons.Default.Edit, "重命名", tint = musicUiMuted(dark), modifier = Modifier.size(17.dp))
             }
             Icon(

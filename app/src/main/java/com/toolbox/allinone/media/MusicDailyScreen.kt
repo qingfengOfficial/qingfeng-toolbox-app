@@ -285,7 +285,7 @@ private fun DailyPickRow(
                 }
             }
             Box {
-                IconButton(onClick = { menu = true }, modifier = Modifier.size(36.dp)) {
+                IconButton(onClick = { menu = true }, modifier = Modifier.size(44.dp)) {
                     Icon(Icons.Default.MoreVert, "更多", tint = muted, modifier = Modifier.size(18.dp))
                 }
                 MusicDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {

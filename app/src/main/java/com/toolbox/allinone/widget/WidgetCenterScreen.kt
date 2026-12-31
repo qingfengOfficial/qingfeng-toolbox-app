@@ -166,7 +166,7 @@ fun WidgetCenterScreen(navController: NavController) {
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = { navController.popBackStack() }, modifier = Modifier.size(42.dp)) {
+            IconButton(onClick = { navController.popBackStack() }, modifier = Modifier.size(44.dp)) {
                 Icon(Icons.Default.ArrowBack, contentDescription = "返回")
             }
             Column(Modifier.weight(1f)) {

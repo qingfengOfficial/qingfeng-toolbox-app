@@ -64,6 +64,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.delay
@@ -425,7 +426,12 @@ fun MusicQueuePanelSheet(
                                     val isDragging = draggedUri == song.uri
                                     val dragEnabled = query.isBlank()
                                     val previousBucket = rows.getOrNull(position - 1)?.bucket
-                                    Column(Modifier.fillMaxWidth()) {
+                                    Column(
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .then(if (isDragging) Modifier else Modifier.animateItem())
+                                            .zIndex(if (isDragging) 1f else 0f)
+                                    ) {
                                         if (entry.bucket != previousBucket) {
                                             Text(
                                                 MusicQueueText.label(entry.bucket),

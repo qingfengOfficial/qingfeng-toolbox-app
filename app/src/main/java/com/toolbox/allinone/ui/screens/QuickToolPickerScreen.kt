@@ -282,7 +282,7 @@ private fun SelectedQuickSortRow(
                     tint = if (canMoveUp) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.30f),
                 )
             }
-            IconButton(onClick = onMoveDown, enabled = canMoveDown, modifier = Modifier.size(40.dp)) {
+            IconButton(onClick = onMoveDown, enabled = canMoveDown, modifier = Modifier.size(44.dp)) {
                 Icon(
                     Icons.Default.KeyboardArrowDown,
                     contentDescription = "下移 ${tool.name}",

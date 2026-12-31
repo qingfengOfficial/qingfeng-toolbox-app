@@ -412,7 +412,7 @@ fun CinemaSearchField(
                 }
             }
             if (value.isNotEmpty()) {
-                IconButton(onClick = { onValueChange("") }, modifier = Modifier.size(40.dp)) {
+                IconButton(onClick = { onValueChange("") }, modifier = Modifier.size(44.dp)) {
                     Icon(
                         Icons.Default.Close,
                         contentDescription = "清空",
@@ -3071,7 +3071,7 @@ fun CinemaChannelCard(
                 }
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                IconButton(onClick = onFavorite, modifier = Modifier.size(40.dp)) {
+                IconButton(onClick = onFavorite, modifier = Modifier.size(44.dp)) {
                     Icon(
                         if (favorite) Icons.Default.Star else Icons.Default.StarBorder,
                         contentDescription = if (favorite) "取消收藏频道" else "收藏频道",

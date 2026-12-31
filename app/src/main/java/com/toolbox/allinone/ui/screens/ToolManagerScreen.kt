@@ -392,10 +392,10 @@ private fun ManagedToolRow(
                     iconSize = 17.dp,
                     boxSize = 30.dp,
                 )
-                IconButton(onClick = onMoveUp, enabled = canMoveUp, modifier = Modifier.size(40.dp)) {
+                IconButton(onClick = onMoveUp, enabled = canMoveUp, modifier = Modifier.size(44.dp)) {
                     Icon(Icons.Default.ArrowUpward, "上移", Modifier.size(16.dp))
                 }
-                IconButton(onClick = onMoveDown, enabled = canMoveDown, modifier = Modifier.size(40.dp)) {
+                IconButton(onClick = onMoveDown, enabled = canMoveDown, modifier = Modifier.size(44.dp)) {
                     Icon(Icons.Default.ArrowDownward, "下移", Modifier.size(16.dp))
                 }
             } else {

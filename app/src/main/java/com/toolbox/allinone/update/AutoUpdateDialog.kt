@@ -194,7 +194,7 @@ fun UpdateAvailableDialog(
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
-                        IconButton(onClick = closeDialog, modifier = Modifier.size(36.dp)) {
+                        IconButton(onClick = closeDialog, modifier = Modifier.size(44.dp)) {
                             Icon(Icons.Default.Close, contentDescription = "关闭", modifier = Modifier.size(20.dp))
                         }
                     }

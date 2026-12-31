@@ -328,7 +328,7 @@ fun MusicAccountPlatformCard(
                         onClick = onOpenPlaylists,
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                     ) { Text("歌单") }
-                    IconButton(onClick = onLogout, modifier = Modifier.size(34.dp)) {
+                    IconButton(onClick = onLogout, modifier = Modifier.size(44.dp)) {
                         Icon(
                             Icons.Default.Logout,
                             contentDescription = "退出登录",
@@ -340,7 +340,7 @@ fun MusicAccountPlatformCard(
             } else {
                 Button(
                     onClick = onLogin,
-                    modifier = Modifier.height(36.dp),
+                    modifier = Modifier.height(44.dp),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                 ) { Text("登录") }
             }
@@ -416,7 +416,7 @@ fun MusicAccountOverviewContent(
                 color = musicUiMuted(dark),
             )
             if (onRefreshProfiles != null) {
-                IconButton(onClick = onRefreshProfiles, modifier = Modifier.size(32.dp)) {
+                IconButton(onClick = onRefreshProfiles, modifier = Modifier.size(44.dp)) {
                     Icon(
                         Icons.Default.Refresh,
                         contentDescription = "刷新账号资料",

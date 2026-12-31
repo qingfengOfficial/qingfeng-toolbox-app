@@ -77,6 +77,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -535,6 +536,7 @@ internal fun MtBrowserBottomBar(
     var showAddMenu by remember { mutableStateOf(false) }
     var showMoreMenu by remember { mutableStateOf(false) }
     var dragDistance by remember { mutableStateOf(0f) }
+    val latestOnOpenLocalStorage by rememberUpdatedState(onOpenLocalStorage)
     Column(
         Modifier
             .fillMaxWidth()
@@ -551,11 +553,14 @@ internal fun MtBrowserBottomBar(
                         detectVerticalDragGestures(
                             onDragStart = { dragDistance = 0f },
                             onDragEnd = {
-                                if (dragDistance < -24f) onOpenLocalStorage()
+                                if (dragDistance < -24f) latestOnOpenLocalStorage()
                                 dragDistance = 0f
                             },
                             onDragCancel = { dragDistance = 0f },
-                            onVerticalDrag = { _, amount -> dragDistance += amount },
+                            onVerticalDrag = { change, amount ->
+                                change.consume()
+                                dragDistance += amount
+                            },
                         )
                     },
                 verticalAlignment = Alignment.CenterVertically,

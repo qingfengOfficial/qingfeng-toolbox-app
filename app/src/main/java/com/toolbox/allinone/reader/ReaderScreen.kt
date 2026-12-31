@@ -111,6 +111,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
@@ -134,6 +135,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextIndent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
@@ -193,6 +199,7 @@ private fun ReaderScreenContent(
     var chapterPrefetchJob by remember(uri) { mutableStateOf<Job?>(null) }
     var prefetchedChapterIndex by remember(uri) { mutableIntStateOf(-1) }
     var progressScope by remember(uri) { mutableStateOf(ReaderProgressScope.CHAPTER) }
+    var seekPreview by remember(uri) { mutableStateOf<Float?>(null) }
 
     DisposableEffect(uri) {
         onDispose { chapterPrefetchJob?.cancel() }
@@ -446,6 +453,11 @@ private fun ReaderScreenContent(
             iosCurlDirection = null
         }
     }
+
+    LaunchedEffect(readerChromeVisible) {
+        if (!readerChromeVisible) seekPreview = null
+    }
+    LaunchedEffect(progressScope) { seekPreview = null }
 
     val readerDensity = LocalDensity.current.density
     val contentTopPaddingPx = with(LocalDensity.current) { 8.dp.toPx() }
@@ -1443,6 +1455,44 @@ private fun ReaderScreenContent(
     val readerPageTotal: Int =
         if (readerUsingFixedPages || readerUsingFlowPages) paginatedPages.size else readerPageAnchors.size.coerceAtLeast(1)
 
+    /** 进度条松手后的唯一提交入口，避免拖动过程连续跳章/连续滚动。 */
+    fun applySeek(progress: Float) {
+        val clamped = progress.coerceIn(0f, 1f)
+        if (progressScope == ReaderProgressScope.BOOK) {
+            if (remoteChapters.size > 1) {
+                val scaled = clamped * remoteChapters.size
+                val target = scaled.toInt().coerceIn(0, remoteChapters.lastIndex)
+                val within = (scaled - target).coerceIn(0f, 1f)
+                if (target == activeRemoteChapterIndex && paginatedPages.isNotEmpty()) {
+                    val page = (paginatedPages.lastIndex * within).toInt()
+                        .coerceIn(0, paginatedPages.lastIndex)
+                    if (readerUsingFixedPages) currentPaginatedPageIndex = page
+                    else scope.launch { readerLazyListState.scrollToItem(page) }
+                } else {
+                    openRemoteChapter(target)
+                }
+            } else if (chapters.size > 1) {
+                val scaled = clamped * chapters.size
+                val target = scaled.toInt().coerceIn(0, chapters.lastIndex)
+                val within = (scaled - target).coerceIn(0f, 1f)
+                val start = chapters[target].position
+                val end = chapters.getOrNull(target + 1)?.position ?: textContent.length
+                jumpToTextOffset((start + ((end - start).coerceAtLeast(1) * within)).toInt())
+            } else {
+                jumpToTextOffset((textContent.length * clamped).toInt())
+            }
+        } else if (readerUsingFixedPages) {
+            currentPaginatedPageIndex = ((paginatedPages.lastIndex.coerceAtLeast(0)) * clamped).toInt()
+                .coerceIn(0, paginatedPages.lastIndex.coerceAtLeast(0))
+        } else if (readerUsingFlowPages) {
+            val target = ((paginatedPages.lastIndex.coerceAtLeast(0)) * clamped).toInt()
+                .coerceIn(0, paginatedPages.lastIndex.coerceAtLeast(0))
+            scope.launch { readerLazyListState.scrollToItem(target) }
+        } else {
+            scope.launch { scrollState.scrollTo((scrollState.maxValue * clamped).toInt().coerceIn(0, scrollState.maxValue)) }
+        }
+    }
+
     fun furnitureFor(page: io.legado.app.feature.reader.core.model.ReaderPage): ReaderPageFurniture? {
         if (!preferences.showPageFurniture) return null
         val total = paginatedPages.size.coerceAtLeast(1)
@@ -1879,21 +1929,65 @@ private fun ReaderScreenContent(
                                 detectTapGestures { offset -> handleReaderTap(offset.x, offset.y) }
                             }
                         }
-                        .pointerInput(uri, textContent.length, preferences.pageTurnMode, horizontalSwipeThresholdPx, currentPaginatedPageIndex) {
+                        .pointerInput(
+                            uri,
+                            textContent.length,
+                            preferences.pageTurnMode,
+                            horizontalSwipeThresholdPx,
+                            currentPaginatedPageIndex,
+                            paginatedPages.size,
+                            readingViewportWidthPx,
+                            readingViewportHeightPx,
+                            activeRemoteChapterIndex,
+                            remoteChapters.size,
+                            chapters.size,
+                            loading,
+                            hasMoreLocalText,
+                        ) {
                             if (preferences.pageTurnMode == ReaderPageTurnMode.HORIZONTAL_SWIPE) {
                                 var horizontalDistance = 0f
+                                var horizontalVelocity = 0f
+                                var lastDragTime = 0L
                                 detectHorizontalDragGestures(
-                                    onDragStart = { horizontalDistance = 0f },
+                                    onDragStart = {
+                                        horizontalDistance = 0f
+                                        horizontalVelocity = 0f
+                                        lastDragTime = 0L
+                                    },
                                     onHorizontalDrag = { change, dragAmount ->
                                         horizontalDistance += dragAmount
                                         change.consume()
+                                        val now = change.uptimeMillis
+                                        if (lastDragTime > 0L) {
+                                            val dt = (now - lastDragTime).coerceAtLeast(1L)
+                                            val instant = dragAmount * 1000f / dt.toFloat()
+                                            horizontalVelocity = horizontalVelocity * 0.65f + instant * 0.35f
+                                        } else {
+                                            horizontalVelocity = 0f
+                                        }
+                                        lastDragTime = now
                                     },
                                     onDragEnd = {
-                                        if (kotlin.math.abs(horizontalDistance) >= horizontalSwipeThresholdPx) {
+                                        val width = readingViewportWidthPx.coerceAtLeast(1).toFloat()
+                                        val commit = kotlin.math.abs(horizontalDistance) >= horizontalSwipeThresholdPx ||
+                                            (readingViewportWidthPx > 0 && ReaderPageTurnGeometry.shouldCommit(
+                                                dragPx = horizontalDistance,
+                                                widthPx = width,
+                                                thresholdRatio = horizontalSwipeThresholdPx / width,
+                                                velocityPxPerSec = horizontalVelocity,
+                                            ))
+                                        if (commit) {
                                             turnReaderPage(forward = horizontalDistance < 0f)
                                         }
+                                        horizontalDistance = 0f
+                                        horizontalVelocity = 0f
+                                        lastDragTime = 0L
                                     },
-                                    onDragCancel = { horizontalDistance = 0f },
+                                    onDragCancel = {
+                                        horizontalDistance = 0f
+                                        horizontalVelocity = 0f
+                                        lastDragTime = 0L
+                                    },
                                 )
                             }
                         }
@@ -2338,7 +2432,7 @@ private fun ReaderScreenContent(
             ) {
                 val pagedProgress = readerUsingFixedPages
                 val continuousPageProgress = readerUsingFlowPages
-                val displayProgress = if (progressScope == ReaderProgressScope.BOOK) readerBookProgress else displayChapterProgress
+                val displayProgress = seekPreview ?: if (progressScope == ReaderProgressScope.BOOK) readerBookProgress else displayChapterProgress
                 val currentPage = readerPageNumber
                 val pageCount = readerPageTotal
                 val chapterHasPrev = remoteChapters.size > 1 && activeRemoteChapterIndex > 0
@@ -2441,40 +2535,10 @@ private fun ReaderScreenContent(
                             } else if (pagedProgress || continuousPageProgress) paginatedPages.size > 1 else scrollState.maxValue > 0,
                             accent = MaterialTheme.colorScheme.primary,
                             track = fg.copy(alpha = 0.16f),
-                            onSeek = { progress ->
-                                if (progressScope == ReaderProgressScope.BOOK) {
-                                    if (remoteChapters.size > 1) {
-                                        val scaled = progress.coerceIn(0f, 1f) * remoteChapters.size
-                                        val target = scaled.toInt().coerceIn(0, remoteChapters.lastIndex)
-                                        val within = (scaled - target).coerceIn(0f, 1f)
-                                        if (target == activeRemoteChapterIndex && paginatedPages.isNotEmpty()) {
-                                            val page = (paginatedPages.lastIndex * within).toInt()
-                                                .coerceIn(0, paginatedPages.lastIndex)
-                                            if (pagedProgress) currentPaginatedPageIndex = page
-                                            else scope.launch { readerLazyListState.scrollToItem(page) }
-                                        } else {
-                                            openRemoteChapter(target)
-                                        }
-                                    } else if (chapters.size > 1) {
-                                        val scaled = progress.coerceIn(0f, 1f) * chapters.size
-                                        val target = scaled.toInt().coerceIn(0, chapters.lastIndex)
-                                        val within = (scaled - target).coerceIn(0f, 1f)
-                                        val start = chapters[target].position
-                                        val end = chapters.getOrNull(target + 1)?.position ?: textContent.length
-                                        jumpToTextOffset((start + ((end - start).coerceAtLeast(1) * within)).toInt())
-                                    } else {
-                                        jumpToTextOffset((textContent.length * progress).toInt())
-                                    }
-                                } else if (pagedProgress) {
-                                    currentPaginatedPageIndex = ((paginatedPages.lastIndex.coerceAtLeast(0)) * progress).toInt()
-                                        .coerceIn(0, paginatedPages.lastIndex.coerceAtLeast(0))
-                                } else if (continuousPageProgress) {
-                                    val target = ((paginatedPages.lastIndex.coerceAtLeast(0)) * progress).toInt()
-                                        .coerceIn(0, paginatedPages.lastIndex.coerceAtLeast(0))
-                                    scope.launch { readerLazyListState.scrollToItem(target) }
-                                } else {
-                                    scope.launch { scrollState.scrollTo((scrollState.maxValue * progress).toInt().coerceIn(0, scrollState.maxValue)) }
-                                }
+                            onSeek = { progress -> seekPreview = progress.coerceIn(0f, 1f) },
+                            onSeekFinished = { progress ->
+                                seekPreview = null
+                                applySeek(progress)
                             },
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -3751,9 +3815,11 @@ private fun ReaderSeekBar(
     accent: Color,
     track: Color,
     onSeek: (Float) -> Unit,
+    onSeekFinished: (Float) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    var barWidth by remember { mutableFloatStateOf(1f) }
+    val latestOnSeek by rememberUpdatedState(onSeek)
+    val latestOnSeekFinished by rememberUpdatedState(onSeekFinished)
     val motionEnabled = LocalMotionEnabled.current
     val motionScale = LocalMotionScale.current
     val animatedFraction by animateFloatAsState(
@@ -3765,22 +3831,46 @@ private fun ReaderSeekBar(
         },
         label = "readerSeekFraction",
     )
+    // TRACK 阶段直接用拖动值 1:1 跟手，不让 260ms 缓动拖慢滑块；松手后回到父级给出的正式进度。
+    var dragFraction by remember { mutableStateOf<Float?>(null) }
+    LaunchedEffect(enabled) { if (!enabled) dragFraction = null }
     Canvas(
         modifier = modifier
-            .height(24.dp)
-            .onSizeChanged { barWidth = it.width.toFloat().coerceAtLeast(1f) }
+            .height(44.dp)
+            .semantics {
+                contentDescription = "阅读进度"
+                progressBarRangeInfo = ProgressBarRangeInfo(fraction.coerceIn(0f, 1f), 0f..1f)
+                if (enabled) {
+                    setProgress { target ->
+                        latestOnSeekFinished(target.coerceIn(0f, 1f))
+                        true
+                    }
+                }
+            }
             .pointerInput(enabled) {
                 if (!enabled) return@pointerInput
-                awaitEachGesture {
-                    val down = awaitFirstDown()
-                    onSeek((down.position.x / barWidth).coerceIn(0f, 1f))
-                    drag(down.id) { change ->
-                        onSeek((change.position.x / barWidth).coerceIn(0f, 1f))
-                        change.consume()
+                try {
+                    awaitEachGesture {
+                        val down = awaitFirstDown()
+                        val width = size.width.toFloat().coerceAtLeast(1f)
+                        var value = (down.position.x / width).coerceIn(0f, 1f)
+                        dragFraction = value
+                        latestOnSeek(value)
+                        drag(down.id) { change ->
+                            value = (change.position.x / width).coerceIn(0f, 1f)
+                            dragFraction = value
+                            latestOnSeek(value)
+                            change.consume()
+                        }
+                        latestOnSeekFinished(value)
+                        dragFraction = null
                     }
+                } finally {
+                    dragFraction = null
                 }
             },
     ) {
+        val shownFraction = (dragFraction ?: animatedFraction).coerceIn(0f, 1f)
         val centerY = size.height / 2f
         val stroke = 3.dp.toPx()
         val alpha = if (enabled) 1f else 0.4f
@@ -3791,7 +3881,7 @@ private fun ReaderSeekBar(
             strokeWidth = stroke,
             cap = StrokeCap.Round,
         )
-        val head = size.width * animatedFraction
+        val head = size.width * shownFraction
         drawLine(
             color = accent.copy(alpha = alpha),
             start = Offset(0f, centerY),

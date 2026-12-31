@@ -469,7 +469,7 @@ fun ThemeStudioScreen(onBack: () -> Unit) {
                                                 }
                                                 .onFailure { message = "应用失败：${it.message}" }
                                         }) { Text("应用") }
-                                        IconButton(onClick = { pendingDeleteProfile = profile }, modifier = Modifier.size(40.dp)) {
+                                        IconButton(onClick = { pendingDeleteProfile = profile }, modifier = Modifier.size(44.dp)) {
                                             Icon(Icons.Default.DeleteOutline, "删除方案 ${profile.name}", modifier = Modifier.size(18.dp))
                                         }
                                     }

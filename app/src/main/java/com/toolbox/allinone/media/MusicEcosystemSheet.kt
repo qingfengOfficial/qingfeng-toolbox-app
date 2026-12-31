@@ -1486,7 +1486,7 @@ private fun LxSourceRow(
                         )
                     }
                 }
-                IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
+                IconButton(onClick = onDelete, modifier = Modifier.size(44.dp)) {
                     Icon(
                         Icons.Default.Delete,
                         contentDescription = "删除音源",
