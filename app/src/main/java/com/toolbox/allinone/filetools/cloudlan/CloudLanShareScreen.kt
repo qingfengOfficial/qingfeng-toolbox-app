@@ -24,7 +24,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Cloud
-import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
@@ -64,6 +63,8 @@ import androidx.core.content.ContextCompat
 import androidx.navigation.NavController
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.MultiFormatWriter
+import com.toolbox.allinone.feel.QfCopyButtonStyle
+import com.toolbox.allinone.feel.QfCopyConfirmButton
 import com.toolbox.allinone.ui.screens.QrScannerContent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -311,11 +312,22 @@ private fun CloudLanHostPanel(context: Context, clipboard: androidx.compose.ui.p
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
-                            onClick = { if (webUrl.isNotBlank()) clipboard.setText(AnnotatedString(webUrl)) },
+                        QfCopyConfirmButton(
+                            text = "复制网页地址",
+                            onCopy = {
+                                if (webUrl.isNotBlank()) {
+                                    runCatching {
+                                        clipboard.setText(AnnotatedString(webUrl))
+                                        true
+                                    }.getOrDefault(false)
+                                } else {
+                                    false
+                                }
+                            },
                             enabled = webUrl.isNotBlank(),
-                            modifier = Modifier.weight(1f)
-                        ) { Text("复制网页地址") }
+                            style = QfCopyButtonStyle.Outlined,
+                            modifier = Modifier.weight(1f),
+                        )
                         Button(
                             onClick = { showWebQr = !showWebQr },
                             enabled = webUrl.isNotBlank(),
@@ -333,11 +345,17 @@ private fun CloudLanHostPanel(context: Context, clipboard: androidx.compose.ui.p
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("应用配对数据", fontWeight = FontWeight.SemiBold)
                     Text("包含临时访问凭证和 TLS 证书指纹，请只分享给可信设备。停止共享后凭证会立即失效。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    OutlinedButton(onClick = { clipboard.setText(AnnotatedString(pairing)) }, modifier = Modifier.fillMaxWidth()) {
-                        Icon(Icons.Default.ContentCopy, contentDescription = null)
-                        Spacer(Modifier.size(8.dp))
-                        Text("复制配对码")
-                    }
+                    QfCopyConfirmButton(
+                        text = "复制配对码",
+                        onCopy = {
+                            runCatching {
+                                clipboard.setText(AnnotatedString(pairing))
+                                true
+                            }.getOrDefault(false)
+                        },
+                        style = QfCopyButtonStyle.Outlined,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
         }

@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.toolbox.allinone.core.storage.AppStorage
+import com.toolbox.allinone.feel.AnimatedNumberText
 import com.toolbox.allinone.ui.theme.QfCardDefaults
 import com.toolbox.allinone.ui.theme.QfEmptyState
 import com.toolbox.allinone.ui.theme.QfErrorColor
@@ -227,11 +228,23 @@ private fun DownloadSummaryCard(
                     }
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        if (activeCount > 0) "正在下载 $activeCount 首" else "音乐下载中心",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                    )
+                    if (activeCount > 0) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("正在下载 ", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            AnimatedNumberText(
+                                value = activeCount.toFloat(),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(" 首", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        }
+                    } else {
+                        Text(
+                            "音乐下载中心",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         Icon(Icons.Default.Folder, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
                         Text(
@@ -287,7 +300,12 @@ private fun DownloadStatPill(label: String, count: Int, accent: Color, modifier:
     ) {
         Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(count.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = accent)
+            AnimatedNumberText(
+                value = count.toFloat(),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = accent,
+            )
         }
     }
 }
