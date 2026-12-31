@@ -83,7 +83,7 @@ check("HEX 颜色按钮保留 outlinedShape 并接入 ripple", "Modifier.fillMax
 import re
 text_buttons = [m.start() for m in re.finditer(r"\bTextButton\(", s)]
 text_with_ripple = [i for i in text_buttons if "feelClickRipple" in s[i:i + 220]]
-check("所有 TextButton 都接入 ripple", len(text_buttons) == len(text_with_ripple) and len(text_buttons) == 13, f"{len(text_with_ripple)}/{len(text_buttons)}")
+check("所有保留 TextButton 都接入 ripple（API Key 保存已升为 QfSubmitButton）", len(text_buttons) == len(text_with_ripple) and len(text_buttons) == 12, f"{len(text_with_ripple)}/{len(text_buttons)}")
 check("TextButton 无重复 modifier", "feelClickRipple(shape = QfButtonDefaults.textShape), \n                        modifier" not in s and s.count("feelClickRipple(shape = QfButtonDefaults.textShape),\n                        modifier") == 0)
 
 check("备忘录清除接入 HoldToConfirmButton", all(
@@ -94,9 +94,10 @@ check("备忘录清除接入 HoldToConfirmButton", all(
         'putString("memo_items", "[]").putBoolean("memo_seeded", true)',
     )
 ))
-check("恢复默认接入 HoldToConfirmButton", all(
+check("恢复默认接入 QfSlideToConfirmButton（v41 升级）", all(
     k in s for k in (
-        'HoldToConfirmButton(label = "长按恢复默认")',
+        'QfSlideToConfirmButton(',
+        'label = "向右滑动恢复默认"',
         "SettingsTransfer.resetDefaults(prefs)",
         'WeatherUnits.setWindUnit(context, "kmh")',
     )

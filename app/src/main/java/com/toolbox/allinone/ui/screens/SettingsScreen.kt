@@ -80,6 +80,8 @@ import com.toolbox.allinone.feel.HoldToConfirmButton
 import com.toolbox.allinone.feel.QfCopyButtonStyle
 import com.toolbox.allinone.feel.QfCopyConfirmButton
 import com.toolbox.allinone.feel.QfMovingBorderButton
+import com.toolbox.allinone.feel.QfSlideToConfirmButton
+import com.toolbox.allinone.feel.QfSubmitButton
 import com.toolbox.allinone.ui.theme.QfButtonDefaults
 import ui.feice.mochi.basic.MochiSwitch as MochiSwitchControl
 import ui.feice.mochi.list.MochiListCard
@@ -184,6 +186,7 @@ fun SettingsScreen(
     var customColorDialog by remember { mutableStateOf(false) }
     var apiKey by remember { mutableStateOf(WeatherProviderSettingsStore.load(context).qweatherKey) }
     var apiKeyDialog by remember { mutableStateOf(false) }
+    var apiKeyError by remember { mutableStateOf<String?>(null) }
     var irVibration by remember { mutableStateOf(prefs.getBoolean("ir_vibration", true)) }
     var irRepeatDelay by remember { mutableIntStateOf(prefs.getInt("ir_repeat_delay", 120)) }
     var irLogEnabled by remember { mutableStateOf(prefs.getBoolean("ir_log_enabled", true)) }
@@ -902,25 +905,54 @@ fun SettingsScreen(
 
     if (apiKeyDialog) {
         AlertDialog(onDismissRequest = { apiKeyDialog = false }, title = { Text("和风天气 API Key") }, text = {
-            MochiTextField(
-                value = apiKey,
-                onValueChange = { apiKey = it },
-                placeholder = "API Key",
-                singleLine = true,
-            )
-        }, confirmButton = { TextButton(modifier = Modifier.feelClickRipple(shape = QfButtonDefaults.textShape), onClick = {
-                val value = apiKey.trim()
-                if (value.isBlank()) {
-                    SecureVaultStore.remove(context, WeatherProviderSettingsStore.KEY_QWEATHER)
-                    apiKey = ""
-                    message = "和风天气 Key 已移除"
-                } else {
-                    SecureVaultStore.put(context, WeatherProviderSettingsStore.KEY_QWEATHER, value)
-                    apiKey = value
-                    message = "和风天气 Key 已独立加密保存"
+            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                MochiTextField(
+                    value = apiKey,
+                    onValueChange = { apiKey = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = "API Key",
+                    singleLine = true,
+                )
+                apiKeyError?.let { errorText ->
+                    Text(
+                        text = errorText,
+                        color = MaterialTheme.colorScheme.error,
+                        fontSize = 12.sp,
+                    )
                 }
-                apiKeyDialog = false
-            }) { Text("保存") } }, dismissButton = { TextButton(modifier = Modifier.feelClickRipple(shape = QfButtonDefaults.textShape), onClick = { apiKeyDialog = false }) { Text("取消") } })
+                QfSubmitButton(
+                    label = "保存",
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                    onSubmit = {
+                        val value = apiKey.trim()
+                        val saved = withContext(Dispatchers.IO) {
+                            runCatching {
+                                if (value.isBlank()) {
+                                    SecureVaultStore.remove(context, WeatherProviderSettingsStore.KEY_QWEATHER)
+                                } else {
+                                    SecureVaultStore.put(context, WeatherProviderSettingsStore.KEY_QWEATHER, value)
+                                }
+                            }.isSuccess
+                        }
+                        if (saved) {
+                            if (value.isBlank()) {
+                                apiKey = ""
+                                message = "和风天气 Key 已移除"
+                            } else {
+                                apiKey = value
+                                message = "和风天气 Key 已独立加密保存"
+                            }
+                        }
+                        saved
+                    },
+                    onStart = { apiKeyError = null },
+                    onSettled = { ok ->
+                        if (!ok) apiKeyError = "保存失败，请重试"
+                    },
+                    onSuccessFinished = { apiKeyDialog = false },
+                )
+            }
+        }, confirmButton = {}, dismissButton = { TextButton(modifier = Modifier.feelClickRipple(shape = QfButtonDefaults.textShape), onClick = { apiKeyDialog = false }) { Text("取消") } })
     }
 
     clearDialog?.let { type ->
@@ -1023,19 +1055,24 @@ fun SettingsScreen(
             onDismissRequest = { showResetDialog = false },
             title = { Text("恢复默认设置？") },
             text = {
-                Text("将重置主题与外观、底部导航、动效、天气单位、通知与触觉开关、红外设置和工具布局。不会删除备忘录、闹钟、城市、书架、API Key 或其他个人数据。")
-            },
-            confirmButton = {
-                HoldToConfirmButton(label = "长按恢复默认") {
-                    val removed = SettingsTransfer.resetDefaults(prefs)
-                    WeatherUnits.setFahrenheit(context, false)
-                    WeatherUnits.setWindUnit(context, "kmh")
-                    showResetDialog = false
-                    refreshWidget()
-                    toast("已恢复默认设置（重置 $removed 项）")
-                    recreate()
+                Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("将重置主题与外观、底部导航、动效、天气单位、通知与触觉开关、红外设置和工具布局。不会删除备忘录、闹钟、城市、书架、API Key 或其他个人数据。")
+                    QfSlideToConfirmButton(
+                        label = "向右滑动恢复默认",
+                        modifier = Modifier.fillMaxWidth(),
+                        onConfirm = {
+                            val removed = SettingsTransfer.resetDefaults(prefs)
+                            WeatherUnits.setFahrenheit(context, false)
+                            WeatherUnits.setWindUnit(context, "kmh")
+                            showResetDialog = false
+                            refreshWidget()
+                            toast("已恢复默认设置（重置 $removed 项）")
+                            recreate()
+                        },
+                    )
                 }
             },
+            confirmButton = {},
             dismissButton = { TextButton(modifier = Modifier.feelClickRipple(shape = QfButtonDefaults.textShape), onClick = { showResetDialog = false }) { Text("取消") } }
         )
     }
