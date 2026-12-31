@@ -120,7 +120,7 @@ fun MediaMiniPlayer(
                 onClose = onClose,
                 onCollapse = onCollapseToBall,
                 modifier = modifier
-                    .width((LocalConfiguration.current.screenWidthDp.dp - 48.dp).coerceAtMost(360.dp))
+                    .width((LocalConfiguration.current.screenWidthDp.dp - 24.dp).coerceAtMost(390.dp))
                     .pointerInput(state.uri, state.queueIndex) {
                         var dx = 0f
                         detectHorizontalDragGestures(
@@ -172,10 +172,15 @@ fun MediaMiniPlayer(
             label = "miniProgress",
         )
 
+        // 交互修复：不再给整条播放条挂 clickable（会和播放/下一首/关闭等子按钮抢点击）
+        // 只在「封面 + 标题信息区」响应打开播放器；控制按钮区域独立响应，点击不再互相干扰。
+        val openPlayer: () -> Unit = {
+            state.uri?.let { navController.navigate(MediaPlayerRoute.create(it)) { launchSingleTop = true } }
+        }
         // round10s 重写：Box + glassBrush 玻璃结构（对照 LiquidCapsuleNav），杜绝实色黑块
         Box(
             modifier = modifier
-                .width((LocalConfiguration.current.screenWidthDp.dp - 48.dp).coerceAtMost(360.dp))
+                .width((LocalConfiguration.current.screenWidthDp.dp - 24.dp).coerceAtMost(390.dp))
                 .shadow(
                     // Round12：4dp 轻投影（与底部导航统一玻璃材质）
                     elevation = if (isVoyage) 2.dp else 4.dp,
@@ -197,13 +202,6 @@ fun MediaMiniPlayer(
                         else -> MobiGlass.glassBrush(isDark)
                     }
                 )
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                ) {
-                    // 播放条本体点击进入播放器（扩大触发范围：封面/标题/进度条区域皆可点）
-                    state.uri?.let { navController.navigate(MediaPlayerRoute.create(it)) { launchSingleTop = true } }
-                }
                 .pointerInput(state.uri, state.queueIndex) {
                     var dx = 0f
                     detectHorizontalDragGestures(
@@ -224,13 +222,23 @@ fun MediaMiniPlayer(
                     )
                 }
         ) {
-            Box(Modifier.padding(start = 7.dp, end = 3.dp)) {
+            Box(Modifier.padding(start = 7.dp, end = 4.dp)) {
                 Row(
                     modifier = Modifier.padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Box(contentAlignment = Alignment.TopEnd) {
+                    Box(
+                        modifier = Modifier
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClickLabel = "打开播放器",
+                                onClick = openPlayer,
+                            )
+                            .semantics { contentDescription = "打开播放器：${state.title.ifBlank { "正在播放" }}" },
+                        contentAlignment = Alignment.TopEnd,
+                    ) {
                         SongCoverImage(
                             uri = state.uri,
                             coverUrl = state.coverUrl,
@@ -239,11 +247,11 @@ fun MediaMiniPlayer(
                             title = state.title,
                             artist = state.artist,
                         )
-                        // R82：标准/玻璃/iOS 主题的迷你条操作位已满，收起悬浮球做成封面右上角角标，不挤占标题宽度。
+                        // R82：收起悬浮球做成封面右上角角标，不挤占标题宽度；点击由角标自己消费，不会误触打开播放器。
                         onCollapseToBall?.let { collapse ->
                             Box(
                                 modifier = Modifier
-                                    .size(26.dp)
+                                    .size(28.dp)
                                     .clip(CircleShape)
                                     .background(MaterialTheme.colorScheme.primary)
                                     .clickable(onClick = collapse)
@@ -254,12 +262,21 @@ fun MediaMiniPlayer(
                                     Icons.Default.PictureInPictureAlt,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onPrimary,
-                                    modifier = Modifier.size(14.dp),
+                                    modifier = Modifier.size(15.dp),
                                 )
                             }
                         }
                     }
-                    Column(Modifier.weight(1f)) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClickLabel = "打开播放器",
+                                onClick = openPlayer,
+                            ),
+                    ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
@@ -306,7 +323,7 @@ fun MediaMiniPlayer(
                             color = inkMuted,
                         )
                     }
-                    IconButton(onClick = onToggle) {
+                    IconButton(onClick = onToggle, modifier = Modifier.size(44.dp)) {
                         AnimatedContent(
                             targetState = state.isPlaying,
                             transitionSpec = {
@@ -326,23 +343,21 @@ fun MediaMiniPlayer(
                             )
                         }
                     }
-                    IconButton(onClick = onNext, modifier = Modifier.size(44.dp)) {
+                    IconButton(onClick = onNext, modifier = Modifier.size(40.dp)) {
                         Icon(Icons.Default.FastForward, contentDescription = "下一首", modifier = Modifier.size(20.dp), tint = ink)
                     }
-                    IconButton(onClick = {
-                        state.uri?.let { navController.navigate(MediaPlayerRoute.create(it)) { launchSingleTop = true } }
-                    }, modifier = Modifier.size(44.dp)) {
+                    IconButton(onClick = openPlayer, modifier = Modifier.size(40.dp)) {
                         Icon(Icons.Default.KeyboardArrowUp, contentDescription = "打开播放器", modifier = Modifier.size(22.dp), tint = ink)
                     }
                     // 【用户反馈】关闭按钮：停止播放并收起播放条（stop() 会清空 state.uri，hasMiniPlayer 转 false 自动隐藏）
-                    IconButton(onClick = onClose, modifier = Modifier.size(44.dp)) {
+                    IconButton(onClick = onClose, modifier = Modifier.size(40.dp)) {
                         Icon(Icons.Default.Close, contentDescription = "关闭播放条", modifier = Modifier.size(20.dp), tint = inkMuted)
                     }
                 }
                 if (state.durationMs > 0L) {
                     LinearProgressIndicator(
                         progress = { animatedProgress },
-                        modifier = Modifier.fillMaxWidth().height(2.5.dp),
+                        modifier = Modifier.fillMaxWidth().height(3.dp),
                         color = MaterialTheme.colorScheme.primary,
                         trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
                         gapSize = (-1).dp,

@@ -26,11 +26,10 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.toolbox.allinone.ui.theme.QfIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +47,7 @@ import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
 import ui.feice.mochi.basic.MochiChip
 import ui.feice.mochi.basic.MochiTextField
 import ui.feice.mochi.material3.MochiMaterialTheme
+import com.toolbox.allinone.ui.theme.QfTopAppBarBack
 
 /** 最近播放页：历史列表（倒序）+ 搜索/时间筛选 + 点击播放 + 清空。 */
 @Composable
@@ -126,9 +126,9 @@ private fun MusicHistoryScreenContent(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
-                title = { Text("最近播放", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) },
-                navigationIcon = { IconButton(onClick = { navController.popBackStack() }) { Icon(Icons.Default.ArrowBack, "返回") } },
+            QfTopAppBarBack(
+                onBack = { navController.popBackStack() },
+                title = "最近播放",
                 actions = {
                     if (history.isNotEmpty()) {
                         TextButton(onClick = { PlayHistory.clear(context); history = emptyList() }) {

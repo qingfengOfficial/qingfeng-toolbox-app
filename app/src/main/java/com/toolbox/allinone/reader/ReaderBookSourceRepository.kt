@@ -373,15 +373,6 @@ class ReaderBookSourceRepository(context: Context) {
         )
     }
 
-    /** 内置精选书源地址：jsdelivr 多子域（大陆可达优先），按可用性排序；UI 会逐个尝试直到成功。 */
-    fun builtinSourceAddresses(): List<String> = listOf(
-        // xiu2/yuedu（阅读书源合集），2026-10-24 实测 fastly/gcore 200 / 163KB
-        "https://fastly.jsdelivr.net/gh/xiu2/yuedu@master/shuyuan",
-        "https://gcore.jsdelivr.net/gh/xiu2/yuedu@master/shuyuan",
-        "https://cloudflare.jsdelivr.net/gh/xiu2/yuedu@master/shuyuan",
-        "https://cdn.jsdelivr.net/gh/xiu2/yuedu@master/shuyuan",
-    )
-
     suspend fun importFromUrl(address: String): BookSourceImportResult = withContext(Dispatchers.IO) {
         val target = address.trim()
         if (target.length > 2048 || !(target.startsWith("https://", true) || target.startsWith("http://", true))) {

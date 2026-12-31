@@ -8,7 +8,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
@@ -215,16 +214,22 @@ fun QfExpressiveEmptyArt(
     accent: Color = MaterialTheme.colorScheme.primary,
 ) {
     val motionEnabled = LocalMotionEnabled.current
-    val transition = rememberInfiniteTransition(label = "qfEmptyArt")
-    val rotation by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = if (motionEnabled) 360f else 0f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 18000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "qfEmptyArtRotation",
-    )
+    // 关闭动效时不创建无限动画，避免后台仍按帧驱动重绘。
+    val rotation = if (motionEnabled) {
+        val transition = rememberInfiniteTransition(label = "qfEmptyArt")
+        val value by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 18000, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "qfEmptyArtRotation",
+        )
+        value
+    } else {
+        0f
+    }
     Box(modifier.size(96.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(96.dp)) {
             val w = size.width
@@ -262,7 +267,6 @@ fun QfExpressiveEmptyArt(
             modifier = Modifier.size(54.dp),
             shape = RoundedCornerShape(20.dp),
             color = accent.copy(alpha = 0.14f),
-            border = BorderStroke(1.dp, accent.copy(alpha = 0.24f)),
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(26.dp))

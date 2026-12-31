@@ -21,13 +21,17 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import ui.feice.mochi.basic.MochiSurface
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -115,11 +119,11 @@ object QfShape {
 }
 
 /**
- * Card language that is intentionally more than color:
- * - GLASS: translucent surface + white rim + deep shadow + large radius
- * - IOS: grouped flat surface + hairline + small shadow + medium radius
- * - 参考实现: paper card + clay rule + no shadow + tight radius
- * - NATIVE: solid surface + quiet outline + low shadow
+ * 卡片/浮层的主题形状与材质 token。
+ *
+ * 官方 mochi-compose 规范下，[QfSurface] 正文卡片统一走 MochiSurface 实色分组画布，
+ * 不再使用这里的半透明/描边/阴影/柔光；以下 token 仅服务顶栏、弹窗等浮层与主题预览，
+ * 保留字段以兼容既有调用方。
  */
 object QfCardDefaults {
     val shape: Shape @Composable get() = when (LocalThemeStyle.current) {
@@ -130,7 +134,7 @@ object QfCardDefaults {
     }
 
     val surfaceAlpha: Float @Composable get() = when (LocalThemeStyle.current) {
-        // 液态玻璃：正文卡片也走方案化半透明毛玻璃。
+        // 液态玻璃浮层/预览的常规玻璃遮盖率；正文卡片已不使用（实色 MochiSurface）。
         ThemeStyle.GLASS -> qfGlassSpec(QfGlassGrade.REGULAR).surfaceAlpha
         ThemeStyle.VOYAGE -> 0.985f
         ThemeStyle.GOOGLE -> 1f
@@ -257,9 +261,10 @@ fun QfSurface(
     val density = LocalDensity.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
+    val haptics = LocalHapticFeedback.current
+    val hapticEnabled = LocalHapticEnabled.current
     val liftPx = with(density) { motion.pressLift.toPx() }
-    // R126：按压改 mochi PressDown / PressRelease 弹簧（0.96 缩放仍由 FeelSpec 统一），
-    // 关闭动效时缩放与抬升都直接 snap 到静止值，避免隐藏动画仍在逐帧驱动。
+    // 按压使用 mochi PressDown / PressRelease 弹簧；关闭动效时缩放与抬升直接 snap 到静止值。
     val pressSpec: androidx.compose.animation.core.FiniteAnimationSpec<Float> = if (motionEnabled) {
         QfMochiMotion.spec(
             if (pressed) QfSpringToken.PressDown else QfSpringToken.PressRelease,
@@ -290,70 +295,24 @@ fun QfSurface(
                 scaleY = scale
                 translationY = lift
             }
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .clickable(interactionSource = interaction, indication = null, onClick = {
+                if (hapticEnabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            })
     } else Modifier
-    val tintAlpha = QfCardDefaults.tintAlpha
-    val sheenAlpha = when (LocalThemeStyle.current) {
-        // R125：iOS 与玻璃的正文卡片都是实色分组表面，不加装饰性高光渐变。
-        ThemeStyle.GLASS, ThemeStyle.IOS, ThemeStyle.VOYAGE -> 0f
-        else -> if (LocalThemeDark.current) 0.04f else 0.16f
-    }
-    if (LocalThemeStyle.current == ThemeStyle.GLASS) {
-        // 液态玻璃：正文卡片全部走 Haze 方案化毛玻璃（真模糊 + 染色 + 高光 + 细描边）。
-        QfHazeGlassSurface(
-            modifier = modifier.then(clickable),
-            shape = QfCardDefaults.shape,
-        ) {
+    // 对照官方 mochi-compose 规范：正文卡片委托官方 MochiSurface，使用实色分组表面，
+    // 不加装饰描边/阴影/装饰渐变/顶部柔光；液态玻璃只用于顶栏、菜单、面板、弹窗等浮层。
+    val contentColor = MaterialTheme.colorScheme.onSurface
+    MochiSurface(
+        modifier = modifier.then(clickable),
+        shape = QfCardDefaults.shape,
+        color = MaterialTheme.colorScheme.surface,
+        contentColor = contentColor,
+    ) {
+        // MochiSurface 只提供 mochi 的 LocalContentColor；补一层 Material3 LocalContentColor，
+        // 保证卡片内 Text/Icon 在深色主题仍继承 onSurface，而不是回退到默认黑色。
+        CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides contentColor) {
             Box(Modifier.fillMaxWidth()) {
-                if (onClick != null && pressOverlay > 0.01f) {
-                    Box(
-                        Modifier
-                            .matchParentSize()
-                            .background(
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.055f * pressOverlay)
-                            )
-                    )
-                }
-                Box(content = content)
-            }
-        }
-    } else {
-        androidx.compose.material3.Surface(
-            modifier = modifier.then(clickable),
-            shape = QfCardDefaults.shape,
-            color = MaterialTheme.colorScheme.surface.copy(alpha = QfCardDefaults.surfaceAlpha),
-            border = QfCardDefaults.border,
-            tonalElevation = 0.dp,
-            shadowElevation = QfCardDefaults.shadow
-        ) {
-            Box(Modifier.fillMaxWidth()) {
-                Box(
-                    Modifier
-                        .matchParentSize()
-                        .background(
-                            Brush.linearGradient(
-                                listOf(
-                                    MaterialTheme.colorScheme.primary.copy(alpha = tintAlpha),
-                                    Color.Transparent,
-                                    MaterialTheme.colorScheme.tertiary.copy(alpha = tintAlpha * 0.55f)
-                                )
-                            )
-                        )
-                )
-                // 顶部柔光：让卡片从“平涂色块”变成有光照方向的轻量分层，不改变任何前景对比度。
-                if (sheenAlpha > 0.01f) {
-                    Box(
-                        Modifier
-                            .matchParentSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    colors = listOf(Color.White.copy(alpha = sheenAlpha), Color.Transparent),
-                                    startY = 0f,
-                                    endY = 120f
-                                )
-                            )
-                    )
-                }
                 if (onClick != null && pressOverlay > 0.01f) {
                     Box(
                         Modifier

@@ -182,7 +182,7 @@ internal object KishutoVideoRuntime {
                 VideoLineHealth.recordFailure(context, flag)
                 throw error
             }
-            lock.withLock {
+            val resolved = lock.withLock {
                 val root = try {
                     callJson(module, "player", flag, playId)
                 } catch (error: Exception) {
@@ -203,12 +203,26 @@ internal object KishutoVideoRuntime {
                         else "这条线路没有返回可播放直链；请换一条线路或稍后重试"
                     )
                 }
-                VideoLineHealth.recordSuccess(context, flag)
                 ResolvedVideoPlayback(
                     url = url,
                     headersJson = normalizeResponseHeaders(root.optJSONObject("header")),
                 )
             }
+            // 所有取链统一加探测：拿到直链后先 Range 预检（带线路要求的 UA/Referer），
+            // 403/404/网页错误页/超时都判为线路失败，让上层自动换下一条线路。
+            val probe = LinkProbe.probe(
+                url = resolved.url,
+                headersJson = resolved.headersJson,
+                targetBytes = 4 * 1024,
+                timeoutMs = 4_500L,
+                expectHls = resolved.url.substringBefore('#').substringBefore('?').endsWith(".m3u8", true),
+            )
+            if (!probe.ok) {
+                VideoLineHealth.recordFailure(context, flag, "probe_${probe.failureReason}")
+                throw IllegalStateException("线路返回的播放地址无法访问（${LinkProbe.failureLabel(probe)}），请换一条线路")
+            }
+            VideoLineHealth.recordSuccess(context, flag)
+            resolved
         }
 
     private fun parsePlayLines(playFromRaw: String, playUrlRaw: String, cloudId: String = ""): List<VideoCmsLine> {

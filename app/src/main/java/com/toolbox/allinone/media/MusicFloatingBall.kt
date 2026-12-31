@@ -40,6 +40,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -92,14 +93,35 @@ internal fun MusicFloatingBall(
         (configuration.screenHeightDp.dp - 230.dp).toPx().coerceAtLeast(0f)
     }
     val maxDown = with(density) { 96.dp.toPx() }
+    // 展开面板 268dp 宽：把面板限制在屏幕内（左右各留 12dp，顶部留 52dp，不压住底部导航）。
+    val panelMaxLeft = with(density) {
+        (configuration.screenWidthDp.dp - 268.dp - 28.dp).toPx().coerceAtLeast(0f)
+    }
+    val panelMaxUp = with(density) {
+        (configuration.screenHeightDp.dp - 270.dp).toPx().coerceAtLeast(0f)
+    }
     val accent = MaterialTheme.colorScheme.primary
     val ink = MaterialTheme.colorScheme.onSurface
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val cardShape = RoundedCornerShape(22.dp)
+    // 交互修复：展开面板沿用悬浮球拖动后的位置（按面板尺寸 clamp），不再跳回右下角；
+    // 折叠态仍用球自身边界。旋转/分屏后自动把旧像素偏移收回到新边界内。
     val positionModifier = if (expanded) {
-        Modifier
+        val x = dragX.coerceIn(-panelMaxLeft, 0f)
+        val y = dragY.coerceIn(-panelMaxUp, 0f)
+        Modifier.offset { IntOffset(x.roundToInt(), y.roundToInt()) }
     } else {
-        Modifier.offset { IntOffset(dragX.roundToInt(), dragY.roundToInt()) }
+        val x = dragX.coerceIn(-maxLeft, 0f)
+        val y = dragY.coerceIn(-maxUp, maxDown)
+        Modifier.offset { IntOffset(x.roundToInt(), y.roundToInt()) }
+    }
+    LaunchedEffect(configuration.screenWidthDp, configuration.screenHeightDp, expanded) {
+        val nextX = dragX.coerceIn(-maxLeft, 0f)
+        val nextY = dragY.coerceIn(-maxUp, maxDown)
+        if (nextX != dragX || nextY != dragY) {
+            dragX = nextX
+            dragY = nextY
+        }
     }
 
     if (state.uri == null) return
@@ -234,7 +256,7 @@ internal fun MusicFloatingBall(
             Box(
                 modifier = Modifier
                     .size(58.dp)
-                    .semantics { contentDescription = "展开播放控制" }
+                    .semantics { contentDescription = "展开播放控制：${state.title.ifBlank { "正在播放" }}" }
                     .shadow(8.dp, CircleShape)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surface)

@@ -14,6 +14,7 @@ import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.tween
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
@@ -229,11 +230,11 @@ private fun buildDarkScheme(seed: Color, amoled: Boolean, glass: Boolean) = dark
     outlineVariant = if (glass) Color(0xFF46505A) else Color(0xFF333C46)
 )
 
-// iOS 主题色板与角色映射集中在 QfIos26.kt：iOS 26.5 语义色 + 分组列表角色。
-// 传 seed 只为兼容旧调用签名，iOS tint 固定系统蓝，不跟随用户主题色。
-private fun buildIosLightScheme(seed: Color): ColorScheme = qfIosColorScheme(false)
+// iOS 主题色板与角色映射集中在 QfIos26.kt：语义系统色 + 分组列表角色；
+// tint 跟随用户强调色（自动校正明度保证可读），不再固定系统蓝。
+private fun buildIosLightScheme(seed: Color): ColorScheme = qfIosColorScheme(false, seed)
 
-private fun buildIosDarkScheme(seed: Color): ColorScheme = qfIosColorScheme(true)
+private fun buildIosDarkScheme(seed: Color): ColorScheme = qfIosColorScheme(true, seed)
 
 // Google / Material 3 基线配色：26 个 color roles 的 tonal 关系，而不是只换一个主色。
 private fun buildGoogleLightScheme() = lightColorScheme(
@@ -378,8 +379,7 @@ private fun WallpaperBackdrop(dark: Boolean, modifier: Modifier = Modifier, cont
     val google = LocalThemeStyle.current == ThemeStyle.GOOGLE
     val base = when {
         google -> MaterialTheme.colorScheme.background
-        ios && dark -> Color(0xFF000000)
-        ios -> Color(0xFFF2F2F7)
+        ios -> qfIosPalette(dark).groupedBackground
         dark -> Color(0xFF0B0E12)
         else -> Color(0xFFF3F5F9)
     }
@@ -572,10 +572,24 @@ private fun animateQfColorScheme(target: ColorScheme, motionEnabled: Boolean, mo
         onSurface = animateRoleColor(target.onSurface, spec, "themeOnSurface"),
         surfaceVariant = animateRoleColor(target.surfaceVariant, spec, "themeSurfaceVariant"),
         onSurfaceVariant = animateRoleColor(target.onSurfaceVariant, spec, "themeOnSurfaceVariant"),
+        surfaceContainerLowest = animateRoleColor(target.surfaceContainerLowest, spec, "themeSurfaceContainerLowest"),
+        surfaceContainerLow = animateRoleColor(target.surfaceContainerLow, spec, "themeSurfaceContainerLow"),
+        surfaceContainer = animateRoleColor(target.surfaceContainer, spec, "themeSurfaceContainer"),
+        surfaceContainerHigh = animateRoleColor(target.surfaceContainerHigh, spec, "themeSurfaceContainerHigh"),
+        surfaceContainerHighest = animateRoleColor(target.surfaceContainerHighest, spec, "themeSurfaceContainerHighest"),
+        surfaceBright = animateRoleColor(target.surfaceBright, spec, "themeSurfaceBright"),
+        surfaceDim = animateRoleColor(target.surfaceDim, spec, "themeSurfaceDim"),
+        inverseSurface = animateRoleColor(target.inverseSurface, spec, "themeInverseSurface"),
+        inverseOnSurface = animateRoleColor(target.inverseOnSurface, spec, "themeInverseOnSurface"),
+        inversePrimary = animateRoleColor(target.inversePrimary, spec, "themeInversePrimary"),
+        tertiaryContainer = animateRoleColor(target.tertiaryContainer, spec, "themeTertiaryContainer"),
+        onTertiaryContainer = animateRoleColor(target.onTertiaryContainer, spec, "themeOnTertiaryContainer"),
         outline = animateRoleColor(target.outline, spec, "themeOutline"),
         outlineVariant = animateRoleColor(target.outlineVariant, spec, "themeOutlineVariant"),
         error = animateRoleColor(target.error, spec, "themeError"),
         onError = animateRoleColor(target.onError, spec, "themeOnError"),
+        errorContainer = animateRoleColor(target.errorContainer, spec, "themeErrorContainer"),
+        onErrorContainer = animateRoleColor(target.onErrorContainer, spec, "themeOnErrorContainer"),
     )
 }
 
@@ -730,12 +744,14 @@ fun ToolboxTheme(
         }
         val displayFamily = chosenFamily ?: if (style == ThemeStyle.VOYAGE) FontFamily.Serif else FontFamily.SansSerif
         val bodyFamily = chosenFamily ?: FontFamily.SansSerif
-        val headingTracking = when (style) {
-            ThemeStyle.IOS -> (-0.4).sp
-            ThemeStyle.GLASS -> (-0.1).sp
-            ThemeStyle.VOYAGE -> 0.15.sp
-            ThemeStyle.GOOGLE -> 0.sp
-            ThemeStyle.NATIVE -> 0.sp
+        // 字距以 em 为基准按字号角色分级（Apple Design：大字号收紧、小字号放松；
+        // 暖纸大标题保留印刷感微正字距；Google/Native 保留 Material 默认字距）。
+        val headingTracking: Float = when (style) {
+            ThemeStyle.IOS -> -0.022f
+            ThemeStyle.GLASS -> -0.014f
+            ThemeStyle.VOYAGE -> 0.012f
+            ThemeStyle.GOOGLE -> 0f
+            ThemeStyle.NATIVE -> 0f
         }
         val headingWeight = when (style) {
             // iOS 大标题/Nav 标题用 Bold；玻璃主题标题用 Medium，避免和 iOS 抢层级。
@@ -748,12 +764,47 @@ fun ToolboxTheme(
         // iOS 正文与说明字距收紧 0.2sp；标签用 Medium 字重（对齐 iOS 语义字阶）。
         val bodyTracking = if (style == ThemeStyle.IOS) (-0.2).sp else 0.sp
         val labelWeight = if (style == ThemeStyle.IOS) FontWeight.Medium else null
-        fun TextStyle.asHeading(): TextStyle = copy(
-            fontFamily = displayFamily,
-            letterSpacing = headingTracking,
-            fontWeight = headingWeight ?: fontWeight
-        )
-        Typography().let { base ->
+        fun TextStyle.asHeading(): TextStyle {
+            val sizeSp = fontSize.value
+            val roleRatio = when {
+                sizeSp >= 32f -> 1f
+                sizeSp >= 22f -> 0.76f
+                sizeSp >= 16f -> 0.52f
+                else -> if (headingTracking < 0f) 0.18f else 0.45f
+            }
+            val tracking = if (headingTracking == 0f) letterSpacing else (sizeSp * headingTracking * roleRatio).sp
+            return copy(
+                fontFamily = displayFamily,
+                letterSpacing = tracking,
+                fontWeight = headingWeight ?: fontWeight
+            )
+        }
+        // iOS 采用 Apple 语义字阶（Large Title 到 Caption 1），正文 17sp、说明 13sp、最小标签 11sp；
+        // 其它主题继续使用 Material 3 默认字阶，只叠加字距/字体族主题差异。
+        val baseTypography = if (style == ThemeStyle.IOS) {
+            Typography().let { base ->
+                base.copy(
+                    displayLarge = base.displayLarge.copy(fontSize = 40.sp, lineHeight = 46.sp),
+                    displayMedium = base.displayMedium.copy(fontSize = 36.sp, lineHeight = 42.sp),
+                    displaySmall = base.displaySmall.copy(fontSize = 34.sp, lineHeight = 40.sp),
+                    headlineLarge = base.headlineLarge.copy(fontSize = 32.sp, lineHeight = 38.sp),
+                    headlineMedium = base.headlineMedium.copy(fontSize = 28.sp, lineHeight = 34.sp),
+                    headlineSmall = base.headlineSmall.copy(fontSize = 24.sp, lineHeight = 30.sp),
+                    titleLarge = base.titleLarge.copy(fontSize = 22.sp, lineHeight = 28.sp),
+                    titleMedium = base.titleMedium.copy(fontSize = 17.sp, lineHeight = 22.sp),
+                    titleSmall = base.titleSmall.copy(fontSize = 15.sp, lineHeight = 20.sp),
+                    bodyLarge = base.bodyLarge.copy(fontSize = 17.sp, lineHeight = 24.sp),
+                    bodyMedium = base.bodyMedium.copy(fontSize = 15.sp, lineHeight = 20.sp),
+                    bodySmall = base.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                    labelLarge = base.labelLarge.copy(fontSize = 15.sp, lineHeight = 20.sp),
+                    labelMedium = base.labelMedium.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                    labelSmall = base.labelSmall.copy(fontSize = 11.sp, lineHeight = 14.sp),
+                )
+            }
+        } else {
+            Typography()
+        }
+        baseTypography.let { base ->
             base.copy(
                 displayLarge = base.displayLarge.asHeading(),
                 displayMedium = base.displayMedium.asHeading(),
@@ -798,9 +849,11 @@ fun ToolboxTheme(
 
     CompositionLocalProvider(
         LocalDensity provides Density(baseDensity.density, baseDensity.fontScale * fontScale),
+        // 根容器直接铺背景而不是 Surface：这里补上根前景色，否则暗色主题下未显式指定颜色的 Text 会沿用默认黑字。
+        LocalContentColor provides animatedColorScheme.onBackground,
         LocalThemeStyle provides style,
         LocalThemeDark provides resolvedDark,
-        LocalQfIosPalette provides qfIosPalette(resolvedDark),
+        LocalQfIosPalette provides qfIosPalette(resolvedDark, seed),
         LocalMotionScale provides motionScale,
         LocalMotionEnabled provides motionEnabled,
         LocalHapticEnabled provides hapticEnabled,

@@ -6,8 +6,8 @@ import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
-import android.os.Environment
 import androidx.core.content.FileProvider
+import com.toolbox.allinone.core.storage.AppStorage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -15,8 +15,7 @@ import java.io.File
 /** 本地更新包的来源，用于在列表里说明「这个 APK 是从哪找来的」。 */
 enum class LocalUpdateOrigin(val label: String) {
     UPDATE_CACHE("应用更新缓存"),
-    EXTERNAL_FOLDER("手机目录 qingfeng-updates"),
-    PICKED_FILE("手动选择"),
+    EXTERNAL_FOLDER("手机目录 清风工具箱"),
 }
 
 /** 与已安装版本的关系。 */
@@ -45,9 +44,8 @@ data class LocalUpdatePackage(
  * 本地更新（R110）：网站/GitHub 更新作为附属渠道，本机已有的 APK 才是第一优先。
  *
  * 设计取舍：
- * - 扫描三处：应用自己的更新缓存（下载完没装成功的）、外部 `qingfeng-updates` 目录（可手动拷入/网盘同步）、
- *   以及用户手动挑的任意 APK；都不需要新增存储权限——外部目录走的是 `getExternalFilesDir`，
- *   想扫系统 Download 目录则在用户授予 MANAGE_EXTERNAL_STORAGE 的老路径上额外尝试，失败静默跳过。
+ * - 自动扫描：应用自己的更新缓存（下载完没装成功的）+ 公共 `Download/清风工具箱` 文件夹（含子目录）
+ *   + 旧 `qingfeng-updates` 目录；不再提供手动选 APK 文件入口。读不到公共目录时静默跳过。
  * - 只认「同一个 applicationId + 同一签名」，别的包一律标 FOREIGN 且不给安装按钮，避免被引导装错包。
  * - 安装仍走系统包安装器（FileProvider + ACTION_VIEW），不申请静默安装，也不做后台自动替换。
  */
@@ -58,35 +56,54 @@ object LocalUpdate {
 
     private const val MAX_SCAN_FILES = 40
 
+    /**
+     * 自动扫描的目录：
+     * - 应用内更新缓存（应用内下载完没装成功的 APK）；
+     * - 公共「Download/清风工具箱」整个目录（含 update 等子文件夹，递归查找 APK）；
+     * - 旧的 qingfeng-updates 兼容目录。
+     */
     fun folders(context: Context): List<File> = buildList {
         add(File(context.filesDir, "updates"))
         add(File(context.filesDir, "local_updates"))
+        runCatching { add(AppStorage.publicRoot()) }
         context.getExternalFilesDir(null)?.let { add(File(it, FOLDER_NAME)) }
-        // 用户主动放进「下载」目录的情况：有无 MANAGE_EXTERNAL_STORAGE 都先试，读不到就跳过。
-        runCatching {
-            @Suppress("DEPRECATION")
-            val download = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-            // 统一布局：Download/清风工具箱/update；旧 qingfeng-updates 继续兼容扫描。
-            add(File(download, "清风工具箱/update"))
-            add(File(download, FOLDER_NAME))
-        }
     }.distinctBy { it.absolutePath }
+
+    /** 收集某个根目录下的 APK：公共「清风工具箱」递归子目录，其余目录只看直下文件。 */
+    private fun apkFilesIn(root: File, recursive: Boolean): List<File> = runCatching {
+        if (!root.exists() || !root.isDirectory) return@runCatching emptyList()
+        if (recursive) {
+            root.walkTopDown()
+                .maxDepth(3)
+                .onEnter { dir -> dir == root || !dir.name.startsWith(".") }
+                .filter { it.isFile && it.name.endsWith(".apk", ignoreCase = true) }
+                .sortedByDescending { it.lastModified() }
+                .take(MAX_SCAN_FILES)
+                .toList()
+        } else {
+            root.listFiles { file -> file.isFile && file.name.endsWith(".apk", ignoreCase = true) }
+                ?.sortedByDescending { it.lastModified() }
+                ?.take(MAX_SCAN_FILES)
+                .orEmpty()
+        }
+    }.getOrDefault(emptyList())
 
     /** 扫描本机可用的更新包，按「能否装 + 版本号 + 修改时间」排序。 */
     suspend fun scan(context: Context): List<LocalUpdatePackage> = withContext(Dispatchers.IO) {
         val found = mutableListOf<LocalUpdatePackage>()
+        val internalRoots = listOf(
+            File(context.filesDir, "updates").absolutePath,
+            File(context.filesDir, "local_updates").absolutePath,
+        )
+        val publicRoot = runCatching { AppStorage.publicRoot().absolutePath }.getOrNull()
         folders(context).forEach { dir ->
-            val files = runCatching {
-                dir.listFiles { file -> file.isFile && file.name.endsWith(".apk", ignoreCase = true) }
-                    ?.sortedByDescending { it.lastModified() }
-                    ?.take(MAX_SCAN_FILES)
-            }.getOrNull().orEmpty()
-            files.forEach { file ->
-                val origin = if (dir.absolutePath.startsWith(File(context.filesDir, "updates").absolutePath)) {
-                    LocalUpdateOrigin.UPDATE_CACHE
-                } else {
-                    LocalUpdateOrigin.EXTERNAL_FOLDER
-                }
+            val recursive = publicRoot != null && dir.absolutePath == publicRoot
+            val origin = if (internalRoots.any { dir.absolutePath.startsWith(it) }) {
+                LocalUpdateOrigin.UPDATE_CACHE
+            } else {
+                LocalUpdateOrigin.EXTERNAL_FOLDER
+            }
+            apkFilesIn(dir, recursive).forEach { file ->
                 inspectFile(context, file, origin)?.let { found += it }
             }
         }
@@ -120,30 +137,6 @@ object LocalUpdate {
         )
     }
 
-    /**
-     * 把用户挑的外部 APK 复制进应用私有目录再解析（content:// 不能直接给 PackageManager 读）。
-     * 复制失败或不是本应用包时返回 null，调用方给「不是清风工具箱的安装包」提示。
-     */
-    suspend fun importUri(context: Context, uri: Uri, displayName: String? = null): LocalUpdatePackage? =
-        withContext(Dispatchers.IO) {
-            val dir = File(context.filesDir, "local_updates").apply { if (!exists()) mkdirs() }
-            val safeName = (displayName ?: "picked-${System.currentTimeMillis()}.apk")
-                .substringAfterLast('/')
-                .take(80)
-                .ifBlank { "picked-${System.currentTimeMillis()}.apk" }
-            val target = File(dir, if (safeName.endsWith(".apk", true)) safeName else "$safeName.apk")
-            val copied = runCatching {
-                context.contentResolver.openInputStream(uri)?.use { input ->
-                    target.outputStream().use { output -> input.copyTo(output) }
-                } ?: return@withContext null
-            }.isSuccess
-            if (!copied) {
-                runCatching { target.delete() }
-                return@withContext null
-            }
-            inspectFile(context, target, LocalUpdateOrigin.PICKED_FILE)
-        }
-
     fun classify(context: Context, remoteVersionCode: Long): LocalUpdateRelation {
         val current = currentVersionCode(context)
         return when {
@@ -173,7 +166,7 @@ object LocalUpdate {
 
     /** 交给系统包安装器；返回失败时把原因给 UI。 */
     fun install(context: Context, pkg: LocalUpdatePackage): Result<Unit> = runCatching {
-        val file = pkg.file ?: error("安装包文件已不存在，请重新选择")
+        val file = pkg.file ?: error("安装包文件已不存在，请重新放入 Download/清风工具箱 后刷新")
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         val intent = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(uri, "application/vnd.android.package-archive")

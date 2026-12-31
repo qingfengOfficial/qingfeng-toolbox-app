@@ -49,6 +49,7 @@ import com.toolbox.allinone.ui.theme.ThemeKeys
 import com.toolbox.allinone.ui.theme.ThemePresets
 import com.toolbox.allinone.ui.theme.ThemeStyle
 import com.toolbox.allinone.ui.theme.ToolboxTheme
+import com.toolbox.allinone.ui.theme.QfIconButton
 import com.toolbox.allinone.ui.theme.qfClickable
 import com.toolbox.allinone.ui.theme.LocalThemeStyle
 import com.toolbox.allinone.ui.customizableBottomTabs
@@ -56,6 +57,7 @@ import com.toolbox.allinone.ui.theme.colorToHex
 import com.toolbox.allinone.ui.theme.parseHexColor
 import com.toolbox.allinone.ui.theme.qfStylePreview
 import com.toolbox.allinone.ui.theme.QfShapes26
+import com.toolbox.allinone.ui.theme.QfSurface
 import com.toolbox.allinone.widget.WidgetRefresh
 import com.toolbox.allinone.security.SecureVaultStore
 import com.toolbox.allinone.weather.WeatherProviderSettingsStore
@@ -98,7 +100,7 @@ private enum class SettingsPage(val title: String, val subtitle: String) {
 private const val AUTHOR_COOLAPK_URL = "https://www.coolapk.com/u/39332281"
 private const val COOLAPK_PACKAGE = "com.coolapk.market"
 private const val AUTHOR_GITHUB_URL = "https://github.com/qingfengOfficial"
-private const val PROJECT_GITHUB_URL = "https://github.com/qingfengOfficial/qingfeng-kit"
+private const val PROJECT_GITHUB_URL = "https://github.com/qingfengOfficial/qingfeng-toolbox-app"
 private fun openGitHub(context: Context) {
     val uri = Uri.parse(AUTHOR_GITHUB_URL)
     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
@@ -304,8 +306,8 @@ fun SettingsScreen(
         if (currentPage == SettingsPage.APPEARANCE) {
         item { SettingsSection("主题与外观", "主题风格、深浅色、色彩、动效与底部导航") }
         item {
-            ElevatedCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-                Column(modifier = Modifier.padding(16.dp)) {
+            QfSurface(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
                     Text("主题预览", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(10.dp))
                     ThemePreviewCard(style = themeStyle)
@@ -537,7 +539,8 @@ fun SettingsScreen(
         if (currentPage == SettingsPage.ABOUT) {
         item { SettingsSection("关于清风工具箱", "产品介绍、版本信息与项目资料") }
         item {
-            ElevatedCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), shape = RoundedCornerShape(24.dp)) {
+            // 使用设计系统的卡片表面，避免原生 ElevatedCard 在液态玻璃主题下与毛玻璃外壳叠成双层卡片。
+            QfSurface(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
                 Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         Surface(shape = RoundedCornerShape(21.dp), color = MaterialTheme.colorScheme.surfaceVariant, shadowElevation = 2.dp) {
@@ -579,26 +582,38 @@ fun SettingsScreen(
                         AboutInfoLine("技术架构", "Kotlin · Jetpack Compose · MVVM · Room · WorkManager")
                         AboutInfoLine("项目许可", "AGPL-3.0；第三方组件遵循各自许可")
                         AboutInfoLine("开源参考", "上游项目、许可证与移植范围", onClick = onOpenOpenSource)
-                        AboutInfoLine("更新通道", "设置 → 软件更新：GitHub Releases 检查、应用内下载校验安装；下载前弹窗显示各加速地址延迟并自动选最低延迟，不跳转网页")
-                        AboutInfoLine("加速下载", "6 条公开 gh-proxy 线路 + 官方直连，先并发探活再按最快排序，结果缓存 10 分钟")
+                        AboutInfoLine("更新通道", "GitHub Releases 检查 · 应用内下载校验安装 · 下载前自动选最低延迟线路")
+                        AboutInfoLine("加速下载", "6 条公开 gh-proxy 线路 + 官方直连 · 并发探活按最快排序 · 缓存 10 分钟")
                         AboutInfoLine("数据原则", "本地优先；不接入统计 SDK，联网按需")
-                        AboutInfoLine("项目仓库", "github.com/qingfengOfficial/qingfeng-kit", onClick = { openProjectPage(context) })
+                        AboutInfoLine("项目仓库", "github.com/qingfengOfficial/qingfeng-toolbox-app", onClick = { openProjectPage(context) })
                     }
-                    OutlinedButton(onClick = onOpenOpenSource, modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(
+                        onClick = onOpenOpenSource,
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    ) {
                         Icon(Icons.Default.Code, null, modifier = Modifier.size(17.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("源码参考与使用")
+                        Text("源码参考与使用", maxLines = 1, softWrap = false)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth()) {
-                        OutlinedButton(onClick = { showAnnouncement = true }, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Default.Campaign, null); Spacer(Modifier.width(6.dp)); Text("版本公告")
+                        OutlinedButton(
+                            onClick = { showAnnouncement = true },
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                        ) {
+                            Icon(Icons.Default.Campaign, null, modifier = Modifier.size(17.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("版本公告", maxLines = 1, softWrap = false)
                         }
                         Button(
                             onClick = { showSoftwareUpdate = true },
                             modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                         ) {
-                            Icon(Icons.Default.SystemUpdate, null)
-                            Spacer(Modifier.width(6.dp)); Text("软件更新")
+                            Icon(Icons.Default.SystemUpdate, null, modifier = Modifier.size(17.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("软件更新", maxLines = 1, softWrap = false)
                         }
                     }
                 }
@@ -607,7 +622,7 @@ fun SettingsScreen(
 
         item { SettingsSection("作者", "作者资料与项目主页") }
         item {
-            ElevatedCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), shape = RoundedCornerShape(22.dp)) {
+            QfSurface(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
                 Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         Image(
@@ -622,11 +637,23 @@ fun SettingsScreen(
                         }
                     }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                        OutlinedButton(onClick = { openAuthorPage(context) }, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Default.Person, null); Spacer(Modifier.width(6.dp)); Text("作者主页")
+                        OutlinedButton(
+                            onClick = { openAuthorPage(context) },
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                        ) {
+                            Icon(Icons.Default.Person, null, modifier = Modifier.size(17.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("作者主页", maxLines = 1, softWrap = false, fontSize = 13.sp)
                         }
-                        OutlinedButton(onClick = { openGitHub(context) }, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Default.Code, null); Spacer(Modifier.width(6.dp)); Text("GitHub 主页")
+                        OutlinedButton(
+                            onClick = { openGitHub(context) },
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                        ) {
+                            Icon(Icons.Default.Code, null, modifier = Modifier.size(17.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("GitHub 主页", maxLines = 1, softWrap = false, fontSize = 13.sp)
                         }
                     }
                 }
@@ -1000,7 +1027,10 @@ fun SettingsScreen(
     }
     message?.let { text ->
         LaunchedEffect(text) { delay(1800); message = null }
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) { Snackbar(modifier = Modifier.padding(16.dp)) { Text(text) } }
+        // 底部悬浮胶囊导航占 ~92dp，Snackbar 需上移，避免被导航条遮住。
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+            Snackbar(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 100.dp)) { Text(text) }
+        }
     }
 }
 
@@ -1028,8 +1058,7 @@ private fun SettingsChoiceDialog(
                 options.forEach { option ->
                     val isSelected = option.value == selected
                     Surface(
-                        onClick = { onSelect(option.value) },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().qfClickable { onSelect(option.value) },
                         shape = RoundedCornerShape(16.dp),
                         color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.62f)
                         else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
@@ -1152,7 +1181,7 @@ private fun SettingsSubpageHeader(page: SettingsPage, onBack: () -> Unit) {
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconButton(onClick = onBack) {
+        QfIconButton(onClick = onBack) {
             Icon(Icons.Default.ArrowBack, contentDescription = "返回设置")
         }
         Column(modifier = Modifier.weight(1f).padding(start = 2.dp, end = 12.dp)) {
@@ -1177,13 +1206,31 @@ private fun AboutFeatureLine(label: String, detail: String) {
 
 @Composable
 private fun AboutInfoLine(label: String, value: String, onClick: (() -> Unit)? = null) {
+    // 多行值（更新通道/技术架构）时标签与首行对齐，避免标签悬在段落中间。
     Row(
         modifier = Modifier.fillMaxWidth().then(if (onClick != null) Modifier.qfClickable { onClick() } else Modifier).padding(vertical = 3.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.Top,
     ) {
-        Text(label, modifier = Modifier.width(78.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = if (onClick != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
-        if (onClick != null) Icon(Icons.AutoMirrored.Filled.OpenInNew, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(15.dp))
+        Text(
+            label,
+            modifier = Modifier.width(82.dp).padding(top = 1.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            value,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodySmall,
+            color = if (onClick != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+        )
+        if (onClick != null) {
+            Icon(
+                Icons.AutoMirrored.Filled.OpenInNew,
+                null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = 2.dp, start = 4.dp).size(15.dp),
+            )
+        }
     }
 }
 
@@ -1196,7 +1243,7 @@ private fun DebugEnvironmentCard(
     abis: String,
     onCopy: () -> Unit,
 ) {
-    ElevatedCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp)) {
+    QfSurface(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(

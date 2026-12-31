@@ -734,13 +734,14 @@ internal object VideoLineHealth {
         prefs(context).edit().putString(KEY_STATS, root.toString()).apply()
     }
 
-    fun recordFailure(context: Context, line: String) {
+    fun recordFailure(context: Context, line: String, reason: String = "") {
         val key = keyOf(line)
         if (key.isBlank()) return
         val root = read(context)
         val item = root.optJSONObject(key) ?: JSONObject()
         val fail = (item.optInt("fail", 0) + 1).coerceAtMost(99)
         item.put("fail", fail)
+        if (reason.isNotBlank()) item.put("lastReason", reason.take(60))
         item.put("cooldownUntil", System.currentTimeMillis() + (30_000L * fail).coerceAtMost(300_000L))
         item.put("checkedAt", System.currentTimeMillis())
         root.put(key, item)

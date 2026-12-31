@@ -55,9 +55,6 @@ import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch as MaterialSwitch
-import androidx.compose.material3.SwitchColors
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
@@ -84,6 +81,7 @@ import java.time.YearMonth
 import java.time.ZoneOffset
 import com.toolbox.allinone.ui.theme.QfSwitch
 import com.toolbox.allinone.ui.theme.QfSlider
+import ui.feice.mochi.basic.MochiSwitch
 
 /**
  * iOS 2.0 控件层。
@@ -92,175 +90,23 @@ import com.toolbox.allinone.ui.theme.QfSlider
  * 所以不会把 Google / 原生 / 玻璃 / 暖纸主题一起改掉。
  */
 
-private val IosGreen = Color(0xFF34C759)
-private val IosGreenDark = Color(0xFF30D158)
 private val IosBlue = Color(0xFF0088FF)
 private val IosBlueDark = Color(0xFF0091FF)
-private val IosTrackOffLight = Color(0xFFE9E9EA)
-private val IosTrackOffDark = Color(0xFF39393D)
-private val IosHairlineLight = Color(0x1F3C3C43)
-private val IosHairlineDark = Color(0x80545458)
 
 @Composable
 fun QfSwitch(
     checked: Boolean,
     onCheckedChange: ((Boolean) -> Unit)?,
     modifier: Modifier = Modifier,
-    thumbContent: (@Composable () -> Unit)? = null,
     enabled: Boolean = true,
-    colors: SwitchColors = SwitchDefaults.colors(),
-    interactionSource: MutableInteractionSource? = null,
 ) {
-    val interaction = interactionSource ?: remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val feel = com.toolbox.allinone.feel.rememberFeelConfig()
-    val pressAmount by animateFloatAsState(
-        targetValue = if (pressed && enabled) 1f else 0f,
-        animationSpec = feel.pressSpec(),
-        label = "qfSwitchPress",
+    // 官方 mochi-compose 规范：开关统一委托 MochiSwitch（果冻滑块、越界回弹、切换触感与减弱动效由官方负责）。
+    MochiSwitch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        modifier = modifier,
+        enabled = enabled,
     )
-    // 全主题统一：按下横向撑开 5%、纵向压扁 6%，像被指肚压住；松开 45ms 回位。
-    val squash = Modifier.graphicsLayer {
-        scaleX = 1f + 0.05f * pressAmount
-        scaleY = 1f - 0.06f * pressAmount
-    }
-    // 带图标 thumb 的开关仍交给 Material，避免吞掉调用方传入的 thumbContent。
-    if (LocalThemeStyle.current != ThemeStyle.IOS || thumbContent != null) {
-        MaterialSwitch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            modifier = modifier.then(squash),
-            thumbContent = thumbContent,
-            enabled = enabled,
-            colors = colors,
-            interactionSource = interaction,
-        )
-        return
-    }
-
-    val dark = LocalThemeDark.current
-    val motionEnabled = LocalMotionEnabled.current
-    val motionScale = LocalMotionScale.current
-    val hapticEnabled = LocalHapticEnabled.current
-    val haptics = LocalHapticFeedback.current
-    val density = LocalDensity.current
-    val canToggle = enabled && onCheckedChange != null
-    // 轨道 51dp、圆钮 27dp，可走行程 20dp。
-    val travelPx = with(density) { 20.dp.toPx() }.coerceAtLeast(1f)
-
-    // R126：进度 0（关）..1（开）由同一个 Animatable 持有，点按/拖动/松手都从当前位置与速度续上。
-    val knobFraction = remember { Animatable(if (checked) 1f else 0f) }
-    var dragging by remember { mutableStateOf(false) }
-    var dragRaw by remember { mutableFloatStateOf(knobFraction.value) }
-    var dragDisplay by remember { mutableFloatStateOf(knobFraction.value) }
-    val checkedState = rememberUpdatedState(checked)
-    val changeState = rememberUpdatedState(onCheckedChange)
-
-    LaunchedEffect(checked, dragging, motionEnabled, motionScale) {
-        if (!dragging) {
-            val target = if (checked) 1f else 0f
-            if (motionEnabled) {
-                knobFraction.animateTo(target, QfMochiMotion.spec(QfSpringToken.Control, motionScale))
-            } else {
-                knobFraction.snapTo(target)
-            }
-        }
-    }
-
-    val dragState = rememberDraggableState { delta ->
-        // 越界按 0.28 阻力拉出，最多 ±0.14，松手弹回（mochi 橡皮筋：先接近跟手，越拉阻力越大）。
-        dragRaw = (dragRaw + delta / travelPx).coerceIn(-0.35f, 1.35f)
-        dragDisplay = rubberBandFraction(dragRaw)
-    }
-
-    val display = if (dragging) dragDisplay else knobFraction.value
-    val clamped = display.coerceIn(0f, 1f)
-    val overshoot = abs(display - clamped)
-
-    val trackOn = if (dark) IosGreenDark else IosGreen
-    val trackOff = if (dark) IosTrackOffDark else IosTrackOffLight
-    val accent = if (enabled) trackOn else trackOn.copy(alpha = 0.55f)
-    val base = if (enabled) trackOff else trackOff.copy(alpha = 0.55f)
-    // 轨道颜色随圆钮行程连续混色，不再在跨过中点时瞬切。
-    val trackColor = lerp(base, accent, clamped)
-    val borderColor = if (dark) IosHairlineDark else IosHairlineLight
-    val toggleModifier = if (onCheckedChange != null) {
-        Modifier.toggleable(
-            value = checked,
-            onValueChange = onCheckedChange,
-            enabled = enabled,
-            role = Role.Switch,
-            interactionSource = interaction,
-            indication = null,
-        )
-    } else {
-        Modifier
-    }
-    val dragModifier = Modifier.draggable(
-        state = dragState,
-        orientation = Orientation.Horizontal,
-        enabled = canToggle,
-        onDragStarted = {
-            dragRaw = knobFraction.value
-            dragDisplay = knobFraction.value
-            dragging = true
-        },
-        onDragStopped = {
-            val target = dragDisplay >= 0.5f
-            val changed = target != checkedState.value
-            // 把动画状态对齐到松手位置，随后的 LaunchedEffect 从该处带弹簧落位。
-            knobFraction.snapTo(dragDisplay)
-            dragging = false
-            if (changed) {
-                changeState.value?.invoke(target)
-                if (hapticEnabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            }
-        },
-    )
-
-    Box(
-        modifier = modifier
-            .graphicsLayer {
-                // 按下横向撑开 5%、纵向压扁 6%；越界时整块软弹拉伸（mochi M3 开关同款反馈）。
-                scaleX = 1f + 0.05f * pressAmount + if (dragging) 0.04f else 0f + overshoot * 0.55f
-                scaleY = 1f - 0.06f * pressAmount - overshoot * 0.20f
-            }
-            .size(width = 51.dp, height = 44.dp)
-            .then(toggleModifier)
-            .then(dragModifier),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            modifier = Modifier
-                .width(51.dp)
-                .height(31.dp)
-                .clip(CircleShape)
-                .background(trackColor)
-                .border(0.5.dp, borderColor, CircleShape),
-        ) {
-            Box(
-                modifier = Modifier
-                    .offset(x = 2.dp + 20.dp * clamped, y = 2.dp)
-                    .graphicsLayer {
-                        // 拖动中圆钮轻微横向拉伸，松手回弹。
-                        val stretch = if (dragging) 0.10f else 0f
-                        scaleX = 1f + stretch
-                        scaleY = 1f - stretch * 0.25f
-                    }
-                    .size(27.dp)
-                    .shadow(1.5.dp, CircleShape)
-                    .background(Color.White, CircleShape)
-                    .border(0.5.dp, Color.Black.copy(alpha = 0.06f), CircleShape),
-            )
-        }
-    }
-}
-
-/** 越界橡皮筋：0..1 之外按 0.28 系数阻尼，最多 ±0.14。 */
-private fun rubberBandFraction(raw: Float): Float = when {
-    raw < 0f -> (-(-raw * 0.28f)).coerceAtLeast(-0.14f)
-    raw > 1f -> 1f + ((raw - 1f) * 0.28f).coerceAtMost(0.14f)
-    else -> raw
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

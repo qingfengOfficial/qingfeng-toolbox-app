@@ -78,6 +78,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -473,7 +475,7 @@ fun MusicVoyageMiniPlayer(
         },
         label = "voyageMiniProgress",
     )
-    val source = remember { MutableInteractionSource() }
+    val openSource = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
             .shadow(
@@ -487,21 +489,41 @@ fun MusicVoyageMiniPlayer(
             .musicGlassSurface(shape)
             .background(MusicVoyage.panelBrush(dark), shape)
             .border(1.dp, MusicVoyage.line(dark), shape)
-            .clickable(interactionSource = source, indication = null, onClick = onOpen)
     ) {
         Column {
             Row(
-                Modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp, top = 7.dp, bottom = 7.dp),
+                Modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                SongCoverImage(
-                    coverUrl = model.coverUrl,
-                    size = 42.dp,
-                    title = model.title,
-                    artist = model.artist,
-                )
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
+                // 交互修复：只有封面/标题信息区响应“打开播放器”，控制按钮各自独立，避免整条卡面 clickable 抢事件。
+                Box(
+                    modifier = Modifier
+                        .clickable(
+                            interactionSource = openSource,
+                            indication = null,
+                            onClickLabel = "打开播放器",
+                            onClick = onOpen,
+                        )
+                        .semantics { contentDescription = "打开播放器：${model.title.ifBlank { "正在播放" }}" },
+                ) {
+                    SongCoverImage(
+                        coverUrl = model.coverUrl,
+                        size = 42.dp,
+                        title = model.title,
+                        artist = model.artist,
+                    )
+                }
+                Spacer(Modifier.width(9.dp))
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable(
+                            interactionSource = openSource,
+                            indication = null,
+                            onClickLabel = "打开播放器",
+                            onClick = onOpen,
+                        ),
+                ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         MiniEqualizerBars(
                             playing = model.isPlaying,
@@ -552,11 +574,11 @@ fun MusicVoyageMiniPlayer(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(3.dp))
                 val toggleSource = remember { MutableInteractionSource() }
                 Box(
                     Modifier
-                        .size(34.dp)
+                        .size(38.dp)
                         .clip(CircleShape)
                         .background(accent)
                         .clickable(interactionSource = toggleSource, indication = null, onClick = onToggle),
@@ -578,20 +600,20 @@ fun MusicVoyageMiniPlayer(
                             if (playing) Icons.Default.Pause else Icons.Default.PlayArrow,
                             if (playing) "暂停" else "播放",
                             tint = MusicVoyage.Cream,
-                            modifier = Modifier.size(19.dp),
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                 }
-                IconButton(onClick = onNext, modifier = Modifier.size(32.dp)) {
+                IconButton(onClick = onNext, modifier = Modifier.size(36.dp)) {
                     Icon(Icons.Default.FastForward, "下一首", tint = ink.copy(alpha = 0.86f), modifier = Modifier.size(18.dp))
                 }
                 onCollapse?.let { collapse ->
-                    IconButton(onClick = collapse, modifier = Modifier.size(26.dp)) {
-                        Icon(Icons.Default.PictureInPictureAlt, "收回悬浮球", tint = accent.copy(alpha = 0.9f), modifier = Modifier.size(15.dp))
+                    IconButton(onClick = collapse, modifier = Modifier.size(32.dp)) {
+                        Icon(Icons.Default.PictureInPictureAlt, "收回悬浮球", tint = accent.copy(alpha = 0.9f), modifier = Modifier.size(16.dp))
                     }
                 }
-                IconButton(onClick = onClose, modifier = Modifier.size(26.dp)) {
-                    Icon(Icons.Default.Close, "关闭播放条", tint = muted.copy(alpha = 0.8f), modifier = Modifier.size(15.dp))
+                IconButton(onClick = onClose, modifier = Modifier.size(32.dp)) {
+                    Icon(Icons.Default.Close, "关闭播放条", tint = muted.copy(alpha = 0.85f), modifier = Modifier.size(16.dp))
                 }
             }
             Canvas(Modifier.fillMaxWidth().height(2.5.dp).padding(horizontal = 12.dp)) {

@@ -50,8 +50,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -108,9 +111,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.toolbox.allinone.ui.theme.QfIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import com.toolbox.allinone.ui.theme.QfSlider as Slider
 import androidx.compose.material3.Surface
 import com.toolbox.allinone.ui.theme.QfSwitch as Switch
@@ -137,6 +139,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.ui.text.font.FontWeight
@@ -360,6 +363,8 @@ fun VideoCenterScreen(navController: NavController) {
     val videoStoreMutex = remember { Mutex() }
     var showFavorites by rememberSaveable { mutableStateOf(false) }
     var currentEntry by remember { mutableStateOf<VideoEntry?>(null) }
+    // 每次点播递增：异步解析直链期间如果用户又点了别的片/线路，旧解析结果到达后必须丢弃，不能反向覆盖新播放。
+    var playRequestVersion by remember { mutableStateOf(0) }
     var playbackQueue by remember { mutableStateOf<List<VideoEntry>>(emptyList()) }
     var serverToEdit by remember { mutableStateOf<VideoServerProfile?>(null) }
     var showServerEditor by remember { mutableStateOf(false) }
@@ -516,6 +521,7 @@ fun VideoCenterScreen(navController: NavController) {
     }
 
     fun play(entry: VideoEntry, queueOverride: List<VideoEntry>? = null, notice: String? = null) {
+        val requestVersion = ++playRequestVersion
         // R157：云端脚本的剧集地址是 kishuto://play?f=线路&i=令牌&s=源id，播放前交给 Python 解析成直链。
         // 学习音乐播放链路的候选回退：当前线路解析失败时，按健康顺序继续试同集其它线路，成功即切过去。
         if (VideoCloudSources.isDeferredUrl(entry.url)) {
@@ -537,6 +543,7 @@ fun VideoCenterScreen(navController: NavController) {
                     }
                     lastError = attempt.exceptionOrNull()?.message
                 }
+                if (requestVersion != playRequestVersion) return@launch
                 val picked = resolved
                 if (picked == null) {
                     statusIsError = true
@@ -577,6 +584,7 @@ fun VideoCenterScreen(navController: NavController) {
                 val resolved = withContext(Dispatchers.IO) {
                     runCatching { YingtanVideoSources.resolvePlaybackUrl(entry.url) }.getOrNull()
                 }
+                if (requestVersion != playRequestVersion) return@launch
                 if (resolved.isNullOrBlank()) {
                     statusIsError = true
                     statusMessage = "「${entry.title}」播放地址解析失败，请换一条线路或稍后重试"
@@ -1688,141 +1696,52 @@ fun VideoCenterScreen(navController: NavController) {
     }
 
     MaterialTheme(colorScheme = videoColorScheme(cinemaDark)) {
-    Box(Modifier.fillMaxSize()) {
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            Column(
-                modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(start = 18.dp, end = 18.dp, top = 9.dp, bottom = 7.dp),
-                verticalArrangement = Arrangement.spacedBy(11.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Surface(
-                        modifier = Modifier.size(46.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.13f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                when (selectedTab) {
-                                    VideoTab.RECENT -> Icons.Default.History
-                                    VideoTab.LOCAL -> Icons.Default.FolderOpen
-                                    VideoTab.ONLINE -> Icons.Default.Link
-                                    VideoTab.SEARCH -> Icons.Default.Search
-                                    VideoTab.CINEMA -> Icons.Default.LiveTv
-                                    VideoTab.PROFILE, VideoTab.SOURCES, VideoTab.SERVERS -> Icons.Default.SettingsEthernet
-                                },
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(24.dp),
-                            )
-                        }
-                    }
-                    Column(Modifier.weight(1f).padding(start = 11.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            when (selectedTab) {
-                                VideoTab.RECENT -> "清风影厅"
-                                VideoTab.LOCAL -> "本地片库"
-                                VideoTab.ONLINE -> "直链播放"
-                                VideoTab.SEARCH -> "目录搜索"
-                                VideoTab.CINEMA -> "影视"
-                                VideoTab.PROFILE -> "我的媒体"
-                                VideoTab.SOURCES -> "视频接口管理"
-                                VideoTab.SERVERS -> "服务器管理"
-                            },
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            when (selectedTab) {
-                                VideoTab.RECENT -> "继续上次的播放，整理你的媒体空间"
-                                VideoTab.LOCAL -> "系统授权访问 · 不扫描未授权目录"
-                                VideoTab.ONLINE -> "输入媒体 URL，快速开始播放"
-                                VideoTab.SEARCH -> "通过你配置的 JSON 目录接口发现视频"
-                                VideoTab.CINEMA -> "公版片库、IPTV 直播与放映收藏"
-                                VideoTab.PROFILE -> "管理本机媒体入口与来源配置"
-                                VideoTab.SOURCES -> "管理请求方式、字段映射和鉴权请求头"
-                                VideoTab.SERVERS -> "连接你自己的 Jellyfin / Emby / Plex 媒体库"
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    when (selectedTab) {
-                        VideoTab.RECENT -> IconButton(onClick = { selectedTab = VideoTab.PROFILE }) {
-                            Icon(Icons.Default.Tune, contentDescription = "管理媒体与设置")
-                        }
-                        VideoTab.LOCAL -> IconButton(onClick = { localVideoPicker.launch(arrayOf("video/*")) }) {
-                            Icon(Icons.Default.FolderOpen, contentDescription = "打开本地视频")
-                        }
-                        VideoTab.ONLINE -> IconButton(onClick = { directUrl = ""; directTitle = "" }) {
-                            Icon(Icons.Default.Refresh, contentDescription = "清空直链输入")
-                        }
-                        VideoTab.SEARCH -> IconButton(onClick = { query = ""; results = emptyList(); resultSourceName = ""; statusMessage = ""; statusIsError = false }) {
-                            Icon(Icons.Default.Refresh, contentDescription = "清空搜索")
-                        }
-                        VideoTab.CINEMA -> IconButton(onClick = { selectedTab = VideoTab.RECENT }) {
-                            Icon(Icons.Default.Movie, contentDescription = "返回影厅首页")
-                        }
-                        VideoTab.PROFILE -> IconButton(onClick = { selectedTab = VideoTab.SOURCES }) {
-                            Icon(Icons.Default.SettingsEthernet, contentDescription = "管理视频接口")
-                        }
-                        VideoTab.SOURCES, VideoTab.SERVERS -> IconButton(onClick = { selectedTab = VideoTab.PROFILE }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回我的媒体")
-                        }
-                    }
-                }
+    // 与音乐模块一致：内容区占满全屏，顶栏与底部胶囊导航悬浮覆盖在内容之上，
+    // 列表内容可滚动到胶囊背后（不再用 Scaffold 的 innerPadding 把内容截在导航上方）。
+    val density = LocalDensity.current
+    val statusBarTop = with(density) { WindowInsets.statusBars.getTop(this).toDp() }
+    val navigationBarBottom = with(density) { WindowInsets.navigationBars.getBottom(this).toDp() }
+    val contentTopPadding = statusBarTop + 74.dp
+    val contentBottomPadding = navigationBarBottom + 96.dp
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    AnimatedContent(
+        targetState = selectedTab,
+        transitionSpec = {
+            if (!motionEnabled) {
+                EnterTransition.None togetherWith ExitTransition.None
+            } else {
+                val enterMs = (220 * motionScale).toInt().coerceAtLeast(1)
+                val exitMs = (160 * motionScale).toInt().coerceAtLeast(1)
+                (slideInHorizontally(
+                    initialOffsetX = { width -> if (targetState.ordinal >= initialState.ordinal) width / 10 else -width / 10 },
+                    animationSpec = tween(enterMs),
+                ) + fadeIn(tween(enterMs)) + scaleIn(initialScale = 0.988f, animationSpec = tween(enterMs))) togetherWith
+                    (slideOutHorizontally(
+                        targetOffsetX = { width -> if (targetState.ordinal >= initialState.ordinal) -width / 16 else width / 16 },
+                        animationSpec = tween(exitMs),
+                    ) + fadeOut(tween((140 * motionScale).toInt().coerceAtLeast(1))) + scaleOut(targetScale = 0.996f, animationSpec = tween(exitMs)))
             }
         },
-        bottomBar = {
-            VideoCenterTabBar(
-                selected = selectedTab,
-                onSelect = { selectedTab = it },
-                modifier = Modifier.fillMaxWidth().navigationBarsPadding(),
-            )
-        },
-    ) { innerPadding ->
-        AnimatedContent(
-            targetState = selectedTab,
-            transitionSpec = {
-                if (!motionEnabled) {
-                    EnterTransition.None togetherWith ExitTransition.None
-                } else {
-                    val enterMs = (220 * motionScale).toInt().coerceAtLeast(1)
-                    val exitMs = (160 * motionScale).toInt().coerceAtLeast(1)
-                    (slideInHorizontally(
-                        initialOffsetX = { width -> if (targetState.ordinal >= initialState.ordinal) width / 10 else -width / 10 },
-                        animationSpec = tween(enterMs),
-                    ) + fadeIn(tween(enterMs)) + scaleIn(initialScale = 0.988f, animationSpec = tween(enterMs))) togetherWith
-                        (slideOutHorizontally(
-                            targetOffsetX = { width -> if (targetState.ordinal >= initialState.ordinal) -width / 16 else width / 16 },
-                            animationSpec = tween(exitMs),
-                        ) + fadeOut(tween((140 * motionScale).toInt().coerceAtLeast(1))) + scaleOut(targetScale = 0.996f, animationSpec = tween(exitMs)))
-                }
-            },
-            label = "video_center_tab_transition",
-            modifier = Modifier.fillMaxSize().padding(innerPadding),
-        ) { tab ->
-            if (!storeReady) {
-                Column(
-                    modifier = Modifier.fillMaxSize().padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    CircularProgressIndicator()
-                    Spacer(Modifier.height(14.dp))
-                    Text("正在载入本地影厅…", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.height(5.dp))
-                    Text("正在读取播放记录、媒体库与接口配置", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            } else when (tab) {
+        label = "video_center_tab_transition",
+        modifier = Modifier.fillMaxSize(),
+    ) { tab ->
+        if (!storeReady) {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                CircularProgressIndicator()
+                Spacer(Modifier.height(14.dp))
+                Text("正在载入本地影厅…", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(5.dp))
+                Text("正在读取播放记录、媒体库与接口配置", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        } else when (tab) {
                 VideoTab.RECENT -> {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = contentTopPadding, bottom = contentBottomPadding),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         item {
@@ -1935,13 +1854,17 @@ fun VideoCenterScreen(navController: NavController) {
                     }
                 }
                 VideoTab.CINEMA -> {
-                    com.toolbox.allinone.media.onlinecinema.OnlineCinemaScreen(navController, embedded = true)
+                    com.toolbox.allinone.media.onlinecinema.OnlineCinemaScreen(
+                        navController = navController,
+                        embedded = true,
+                        embeddedContentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = contentTopPadding, bottom = contentBottomPadding),
+                    )
                 }
                 VideoTab.LOCAL -> {
                     val localEntries = localLibrary
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = contentTopPadding, bottom = contentBottomPadding),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         item {
@@ -2032,7 +1955,7 @@ fun VideoCenterScreen(navController: NavController) {
                 VideoTab.ONLINE -> {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 30.dp),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = contentTopPadding, bottom = contentBottomPadding),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         item {
@@ -2091,6 +2014,7 @@ fun VideoCenterScreen(navController: NavController) {
                     if (discoveryMode == "发现榜单") {
                         VideoDiscoveryScreen(
                             modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = contentTopPadding, bottom = contentBottomPadding),
                             sources = sources,
                             favoriteUrls = favorites.map { it.url }.toSet(),
                             discoveryMode = discoveryMode,
@@ -2108,7 +2032,7 @@ fun VideoCenterScreen(navController: NavController) {
                     } else {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = contentTopPadding, bottom = contentBottomPadding),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         item {
@@ -2334,7 +2258,7 @@ fun VideoCenterScreen(navController: NavController) {
                 VideoTab.PROFILE -> {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = contentTopPadding, bottom = contentBottomPadding),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         item {
@@ -2475,7 +2399,7 @@ fun VideoCenterScreen(navController: NavController) {
                 VideoTab.SOURCES -> {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 30.dp),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = contentTopPadding, bottom = contentBottomPadding),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         item {
@@ -2593,7 +2517,7 @@ fun VideoCenterScreen(navController: NavController) {
                 VideoTab.SERVERS -> {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 30.dp),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = contentTopPadding, bottom = contentBottomPadding),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         item {
@@ -2650,7 +2574,110 @@ fun VideoCenterScreen(navController: NavController) {
                 }
             }
         }
-    }
+    // 顶部悬浮标题栏（覆盖在内容之上；背后渐变只用于保证文字可读）
+    Column(
+            modifier = Modifier
+            .align(Alignment.TopCenter)
+            .fillMaxWidth()
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        MaterialTheme.colorScheme.background,
+                        MaterialTheme.colorScheme.background.copy(alpha = 0.94f),
+                        Color.Transparent,
+                    )
+                )
+            )
+            .statusBarsPadding()
+            .padding(start = 18.dp, end = 18.dp, top = 9.dp, bottom = 7.dp),
+            verticalArrangement = Arrangement.spacedBy(11.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    modifier = Modifier.size(46.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.13f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            when (selectedTab) {
+                                VideoTab.RECENT -> Icons.Default.History
+                                VideoTab.LOCAL -> Icons.Default.FolderOpen
+                                VideoTab.ONLINE -> Icons.Default.Link
+                                VideoTab.SEARCH -> Icons.Default.Search
+                                VideoTab.CINEMA -> Icons.Default.LiveTv
+                                VideoTab.PROFILE, VideoTab.SOURCES, VideoTab.SERVERS -> Icons.Default.SettingsEthernet
+                            },
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
+                }
+                Column(Modifier.weight(1f).padding(start = 11.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        when (selectedTab) {
+                            VideoTab.RECENT -> "清风影厅"
+                            VideoTab.LOCAL -> "本地片库"
+                            VideoTab.ONLINE -> "直链播放"
+                            VideoTab.SEARCH -> "目录搜索"
+                            VideoTab.CINEMA -> "影视"
+                            VideoTab.PROFILE -> "我的媒体"
+                            VideoTab.SOURCES -> "视频接口管理"
+                            VideoTab.SERVERS -> "服务器管理"
+                        },
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        when (selectedTab) {
+                            VideoTab.RECENT -> "继续上次的播放，整理你的媒体空间"
+                            VideoTab.LOCAL -> "系统授权访问 · 不扫描未授权目录"
+                            VideoTab.ONLINE -> "输入媒体 URL，快速开始播放"
+                            VideoTab.SEARCH -> "通过你配置的 JSON 目录接口发现视频"
+                            VideoTab.CINEMA -> "公版片库、IPTV 直播与放映收藏"
+                            VideoTab.PROFILE -> "管理本机媒体入口与来源配置"
+                            VideoTab.SOURCES -> "管理请求方式、字段映射和鉴权请求头"
+                            VideoTab.SERVERS -> "连接你自己的 Jellyfin / Emby / Plex 媒体库"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                when (selectedTab) {
+                    VideoTab.RECENT -> IconButton(onClick = { selectedTab = VideoTab.PROFILE }) {
+                        Icon(Icons.Default.Tune, contentDescription = "管理媒体与设置")
+                    }
+                    VideoTab.LOCAL -> IconButton(onClick = { localVideoPicker.launch(arrayOf("video/*")) }) {
+                        Icon(Icons.Default.FolderOpen, contentDescription = "打开本地视频")
+                    }
+                    VideoTab.ONLINE -> IconButton(onClick = { directUrl = ""; directTitle = "" }) {
+                        Icon(Icons.Default.Refresh, contentDescription = "清空直链输入")
+                    }
+                    VideoTab.SEARCH -> IconButton(onClick = { query = ""; results = emptyList(); resultSourceName = ""; statusMessage = ""; statusIsError = false }) {
+                        Icon(Icons.Default.Refresh, contentDescription = "清空搜索")
+                    }
+                    VideoTab.CINEMA -> IconButton(onClick = { selectedTab = VideoTab.RECENT }) {
+                        Icon(Icons.Default.Movie, contentDescription = "返回影厅首页")
+                    }
+                    VideoTab.PROFILE -> IconButton(onClick = { selectedTab = VideoTab.SOURCES }) {
+                        Icon(Icons.Default.SettingsEthernet, contentDescription = "管理视频接口")
+                    }
+                    VideoTab.SOURCES, VideoTab.SERVERS -> IconButton(onClick = { selectedTab = VideoTab.PROFILE }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回我的媒体")
+                    }
+                }
+            }
+        }
+    // 底部悬浮胶囊导航（覆盖在内容之上，与音乐模块一致）
+    VideoCenterTabBar(
+        selected = selectedTab,
+        onSelect = { selectedTab = it },
+        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding(),
+    )
     val floatingEntry = currentEntry
     if (videoFloatingWindow && floatingEntry != null) {
         VideoFloatingWindow(

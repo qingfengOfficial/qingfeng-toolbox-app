@@ -81,7 +81,8 @@ object MusicPlaybackResolver {
             val left = remainingMs()
             return minOf(left, maxOf((left * share).toLong(), minMs))
         }
-        // 预算耗尽而“从未被探测”的候选：最后手段放行（对照 LX：取到链接不预检直接交给播放器）。
+        // 预算耗尽而“从未被探测”的候选：只记录，不再放行。
+        // 用户要求“给所有取链增加探测功能”：未经过探测的地址一律不交给播放器，避免假成功。
         val unprobed = mutableListOf<UrlCandidate>()
         // 【试听自动切换·2026-10-07 用户要求】检测到试听片段 → 直接弃用该候选，自动继续探测其它音源找完整版。
         // 四层回退（JS多源/原生/跨源/JS兜底）全部跑完仍无完整版 → 返回 null（调用方整体失败/换源）。
@@ -419,12 +420,12 @@ object MusicPlaybackResolver {
         }
         // 【试听自动切换·2026-10-07】四层回退（JS多源/原生/跨源/JS兜底）全部跑完仍无完整版 → 返回 null
         // （不降级使用试听版；调用方拿 null 按整体失败处理/换源）
-        // 例外：预算耗尽导致“从未被探测”的候选不是试听也不是坏链，放行首个交给播放器（失败仍由在线恢复接手）。
+        // 所有取链都必须经过 probeWithLengthDetailed：预算耗尽时未探测候选不再放行，
+        // 避免把过期/403/试听地址直接交给播放器造成“看似取链成功却播不了”。
         unprobed.firstOrNull()?.let { c ->
-            MusicLog.w("play", "trace=${traceId ?: "-"} 回退链预算耗尽仍有 ${unprobed.size} 个候选未探测，放行首个 source=${c.source}")
-            return@withContext Result(c.url, c.source, c.quality)
+            MusicLog.w("play", "trace=${traceId ?: "-"} 回退链预算耗尽仍有 ${unprobed.size} 个候选未探测，按未验证丢弃 source=${c.source}")
         }
-        MusicLog.trace(traceId, "resolver.end", "not_found", "remaining=${remainingMs()}ms")
+        MusicLog.trace(traceId, "resolver.end", "not_found", "remaining=${remainingMs()}ms unprobed=${unprobed.size}")
         return@withContext null
     }
 

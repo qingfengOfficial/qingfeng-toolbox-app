@@ -1,6 +1,7 @@
 package com.toolbox.allinone.media.onlinecinema
 
 import android.net.Uri
+import com.toolbox.allinone.media.LinkProbe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -95,21 +96,32 @@ object OnlineCinemaRepository {
                 add(name to format)
             }
         }
-        val chosen = candidates.firstOrNull { (_, format) ->
+        if (candidates.isEmpty()) error("此条目没有可直接播放的 MP4 文件")
+        // MPEG4 格式优先，其余候选在后；逐个探测，探测通过的首个地址才返回。
+        val ordered = candidates.sortedByDescending { (_, format) ->
             format.contains("MPEG4", true) || format.contains("MP4", true)
-        } ?: candidates.firstOrNull() ?: error("此条目没有可直接播放的 MP4 文件")
-        val filePath = Uri.encode(chosen.first, "-_.!~'()*")
-        CinemaPlayback(
-            film = film.copy(
-                title = metadata.optString("title").ifBlank { film.title }.take(180),
-                description = metadata.optString("description")
-                    .replace(Regex("<[^>]+>"), " ")
-                    .replace(Regex("\\s+"), " ")
-                    .trim().take(1400),
-                licenseUrl = license,
-            ),
-            url = "https://archive.org/download/${film.identifier}/$filePath",
-        )
+        }
+        var lastProbe: LinkProbe.Result? = null
+        for ((name, _) in ordered.take(4)) {
+            val filePath = Uri.encode(name, "-_.!~'()*")
+            val candidateUrl = "https://archive.org/download/${film.identifier}/$filePath"
+            val probe = LinkProbe.probe(candidateUrl, targetBytes = 2 * 1024, timeoutMs = 4_500L)
+            if (probe.ok) {
+                return@withContext CinemaPlayback(
+                    film = film.copy(
+                        title = metadata.optString("title").ifBlank { film.title }.take(180),
+                        description = metadata.optString("description")
+                            .replace(Regex("<[^>]+>"), " ")
+                            .replace(Regex("\\s+"), " ")
+                            .trim().take(1400),
+                        licenseUrl = license,
+                    ),
+                    url = candidateUrl,
+                )
+            }
+            lastProbe = probe
+        }
+        error("找到的 MP4 地址探测失败（${LinkProbe.failureLabel(lastProbe ?: LinkProbe.Result(false, -1, "", 0L, 0, "status", ""))}）")
     }
 
     suspend fun fetchPlaylist(url: String): String = withContext(Dispatchers.IO) {

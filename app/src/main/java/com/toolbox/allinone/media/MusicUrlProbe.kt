@@ -27,8 +27,8 @@ object MusicUrlProbe {
         val playable = try {
             val conn = URL(normalized).openConnection() as HttpURLConnection
             try {
-                conn.connectTimeout = 1_500
-                conn.readTimeout = 2_000
+                conn.connectTimeout = 1_000
+                conn.readTimeout = 1_500
                 conn.instanceFollowRedirects = true
                 conn.requestMethod = "GET"
                 conn.setRequestProperty("Range", "bytes=0-1")
@@ -52,15 +52,19 @@ object MusicUrlProbe {
         } catch (_: Exception) {
             false
         }
-        playable.also { ok ->
-            cache[normalized] = Entry(ok, now + if (ok) SUCCESS_TTL_MS else FAILURE_TTL_MS)
+        rememberResult(normalized, playable)
+        playable
+    }
+
+    /** 写入短 TTL 探测缓存：详细探测成功的 URL 也会登记，缓存命中校验可直接复用不再重复发请求。 */
+    private fun rememberResult(normalized: String, playable: Boolean) {
+        val now = SystemClock.elapsedRealtime()
+        cache[normalized] = Entry(playable, now + if (playable) SUCCESS_TTL_MS else FAILURE_TTL_MS)
+        if (cache.size > 256) {
+            // 先清过期条目；仍超限再删最快过期的（ConcurrentHashMap 无 LRU，firstOrNull 只是任意条目）
+            cache.entries.filter { it.value.expiresAt <= now }.forEach { cache.remove(it.key, it.value) }
             if (cache.size > 256) {
-                // 先清过期条目；仍超限再删最快过期的（ConcurrentHashMap 无 LRU，firstOrNull 只是任意条目）
-                val now2 = SystemClock.elapsedRealtime()
-                cache.entries.filter { it.value.expiresAt <= now2 }.forEach { cache.remove(it.key, it.value) }
-                if (cache.size > 256) {
-                    cache.entries.minByOrNull { it.value.expiresAt }?.let { cache.remove(it.key, it.value) }
-                }
+                cache.entries.minByOrNull { it.value.expiresAt }?.let { cache.remove(it.key, it.value) }
             }
         }
     }
@@ -126,10 +130,10 @@ object MusicUrlProbe {
             } else if (contentType == "text/html" || contentType == "application/json" || contentType == "text/plain") {
                 failure = "non_media_response"
             } else {
+                val required = targetBytes.coerceAtLeast(1)
                 val stream = conn.inputStream
                 stream.use { input ->
                     val buf = ByteArray(16 * 1024)
-                    val required = targetBytes.coerceAtLeast(1)
                     while (read < required) {
                         currentCoroutineContext().ensureActive()
                         if (SystemClock.elapsedRealtime() >= deadline) {
@@ -141,8 +145,15 @@ object MusicUrlProbe {
                         read += n
                     }
                 }
-                if (failure.isBlank() && read < targetBytes.coerceAtLeast(1)) {
-                    failure = if (read == 0) "empty_body" else "sample_incomplete"
+                if (failure.isBlank() && read < required) {
+                    // 短音频/音效整首不足 targetBytes：服务端已把整首（或 Content-Range 剩余部分）读完时
+                    // read < required 属于正常结束，不能误判 sample_incomplete 把可播放地址丢弃。
+                    val wholeBodyRead = read > 0 && length > 0 && read.toLong() >= minOf(length, required.toLong())
+                    failure = when {
+                        read == 0 -> "empty_body"
+                        wholeBodyRead -> ""
+                        else -> "sample_incomplete"
+                    }
                 }
             }
         } catch (cancelled: CancellationException) {
@@ -159,7 +170,7 @@ object MusicUrlProbe {
         } finally {
             runCatching { connection?.disconnect() }
         }
-        ProbeResult(
+        val result = ProbeResult(
             playable = failure.isBlank(),
             contentLength = length,
             statusCode = status,
@@ -169,6 +180,8 @@ object MusicUrlProbe {
             failureReason = failure,
             host = host,
         )
+        rememberResult(normalized, result.playable)
+        result
     }
 
     /** 兼容旧调用：Pair(是否可播放, Content-Length)。 */

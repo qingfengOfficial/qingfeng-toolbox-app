@@ -163,8 +163,8 @@ fun musicColorScheme(isDark: Boolean): androidx.compose.material3.ColorScheme {
     val scheme = remember(seed, isDark, MusicThemeState.style, glassScheme) {
         when {
             MusicThemeState.isVoyage() -> voyageColorScheme(isDark)
-            // R125：iOS 档走系统色板映射（分组列表语义色），强调色为系统蓝。
-            MusicThemeState.isIos() -> com.toolbox.allinone.ui.theme.qfIosColorScheme(isDark)
+            // iOS 档走语义色板 + 分组列表角色，tint 跟随主题强调色。
+            MusicThemeState.isIos() -> com.toolbox.allinone.ui.theme.qfIosColorScheme(isDark, seed)
             // R125：液态玻璃档走中性分组色板（画布 #F2F2F7/#000，卡片 #FFFFFF/#1C1C1E），强调色仅留给主按钮/选中态。
             MusicThemeState.style == "glass" -> com.toolbox.allinone.ui.theme.qfGlassColorScheme(seed, isDark, false, glassScheme)
             isDark -> androidx.compose.material3.darkColorScheme(

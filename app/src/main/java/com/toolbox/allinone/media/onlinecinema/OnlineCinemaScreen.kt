@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -59,6 +61,7 @@ import com.toolbox.allinone.media.mergeVideoSearchEntries
 import com.toolbox.allinone.media.searchVideoSources
 import com.toolbox.allinone.ui.QfRoutes
 import com.toolbox.allinone.ui.theme.QfEmptyPanel
+import com.toolbox.allinone.ui.theme.QfIconButton
 import com.toolbox.allinone.ui.theme.qfClickable
 import com.toolbox.allinone.ui.theme.LocalThemeDark
 import com.toolbox.allinone.ui.theme.QfTopAppBar
@@ -102,7 +105,13 @@ private suspend fun loadBuiltinCinemaFilms(query: String, page: Int): CinemaLoad
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun OnlineCinemaScreen(navController: NavController, embedded: Boolean = false) {
+fun OnlineCinemaScreen(
+    navController: NavController,
+    embedded: Boolean = false,
+    // 嵌入视频中心时，外层已提供悬浮标题栏与底部胶囊导航；内容需要顶底内边距但自身必须铺满全屏，
+    // 这样列表才能滚动到悬浮导航背后，不会在导航下方露出黑色底。
+    embeddedContentPadding: PaddingValues = PaddingValues(0.dp),
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val iptvStore = remember(context) { IptvStore(context) }
@@ -848,17 +857,19 @@ fun OnlineCinemaScreen(navController: NavController, embedded: Boolean = false) 
     MaterialTheme(colorScheme = cinemaColorScheme(LocalThemeDark.current)) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        // 嵌入模式：不重复消费系统栏 inset，由外层视频中心统一提供悬浮栏与内容内边距。
+        contentWindowInsets = if (embedded) WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets,
         topBar = {
             if (!embedded) {
                 QfTopAppBar(
                     title = { Text("清风影厅") },
                     navigationIcon = {
-                        IconButton(onClick = { navController.popBackStack() }) {
+                        QfIconButton(onClick = { navController.popBackStack() }) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回")
                         }
                     },
                     actions = {
-                        IconButton(onClick = {
+                        QfIconButton(onClick = {
                             refreshIptv()
                             favoriteFilms = favoriteStore.all()
                             if (isApiChannel) {
@@ -880,7 +891,7 @@ fun OnlineCinemaScreen(navController: NavController, embedded: Boolean = false) 
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 28.dp),
+            contentPadding = if (embedded) embeddedContentPadding else PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 28.dp),
         ) {
             item {
                 CinemaHallMasthead(

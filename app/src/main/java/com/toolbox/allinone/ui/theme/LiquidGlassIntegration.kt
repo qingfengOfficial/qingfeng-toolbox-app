@@ -7,14 +7,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeStyle
@@ -64,9 +67,9 @@ fun rememberLiquidGlassConfig(): LiquidGlassConfig {
 fun LiquidGlassContainer(
     modifier: Modifier = Modifier,
     config: LiquidGlassConfig = rememberLiquidGlassConfig(),
+    shape: Shape = QfContinuousShape(config.cornerRadius),
     content: @Composable () -> Unit
 ) {
-    val shape = QfContinuousShape(config.cornerRadius)
     val dark = LocalThemeDark.current
     val hazeState = LocalQfHazeState.current
     Box(modifier = modifier.clip(shape)) {
@@ -89,7 +92,7 @@ fun LiquidGlassContainer(
         Box(
             Modifier
                 .matchParentSize()
-                .background(qfGlassBaseColor(dark).copy(alpha = config.surfaceAlpha.coerceIn(0.20f, 0.96f)))
+                .background(qfGlassBaseColor(dark).copy(alpha = config.surfaceAlpha.coerceIn(0.78f, 0.96f)))
         )
         if (config.accentTintAlpha > 0.001f) {
             Box(
@@ -112,7 +115,12 @@ fun LiquidGlassContainer(
                 .matchParentSize()
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color.White.copy(alpha = config.highlightAlpha.coerceIn(0f, 0.82f)), Color.Transparent),
+                        listOf(
+                            Color.White.copy(
+                                alpha = config.highlightAlpha.coerceIn(0f, if (dark) 0.14f else 0.30f)
+                            ),
+                            Color.Transparent,
+                        ),
                         startY = 0f,
                         endY = 160f
                     )
@@ -123,7 +131,9 @@ fun LiquidGlassContainer(
                 .matchParentSize()
                 .border(0.75.dp, Color.White.copy(alpha = config.borderAlpha.coerceIn(0f, 0.82f)), shape)
         )
-        content()
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+            content()
+        }
     }
 }
 
@@ -134,16 +144,8 @@ fun LiquidGlassCard(
     config: LiquidGlassConfig = rememberLiquidGlassConfig(),
     content: @Composable () -> Unit
 ) {
-    val shape = QfContinuousShape(config.cornerRadius)
-    Box(
-        modifier = modifier
-            .clip(shape)
-            .border(0.75.dp, Color.White.copy(alpha = config.borderAlpha.coerceIn(0f, 0.82f)), shape)
-    ) {
-        LiquidGlassContainer(config = config) {
-            content()
-        }
-    }
+    // 容器自身已裁剪形状、绘制描边与内容；外层不再重复 clip/border，避免双层描边。
+    LiquidGlassContainer(modifier = modifier, config = config, content = content)
 }
 
 /** 液态玻璃顶栏（浮在滚动内容上方，Regular 档，只圆顶部两角）。 */
@@ -161,11 +163,7 @@ fun LiquidGlassNavBar(
         cornerRadius = 28.dp
     )
     val shape = QfContinuousShape(28.dp, topOnly = true)
-    Box(modifier = modifier.clip(shape)) {
-        LiquidGlassContainer(config = config) {
-            content()
-        }
-    }
+    LiquidGlassContainer(modifier = modifier, config = config, shape = shape, content = content)
 }
 
 /** 液态玻璃底部胶囊导航栏（浮层，Regular 档）。 */
@@ -184,19 +182,14 @@ fun LiquidGlassBottomBar(
     )
 
     // 单一圆角表面：不叠矩形背景层，避免胶囊外部出现白色方块/硬边。
-    Box(
+    LiquidGlassContainer(
         modifier = modifier
             .wrapContentWidth()
-            .widthIn(min = 280.dp, max = 410.dp)
-            .clip(QfShapes26.capsule),
-        contentAlignment = Alignment.Center
-    ) {
-        LiquidGlassContainer(
-            modifier = Modifier.fillMaxWidth().padding(0.dp),
-            config = config.copy(cornerRadius = 50.dp),
-            content = content,
-        )
-    }
+            .widthIn(min = 280.dp, max = 410.dp),
+        config = config.copy(cornerRadius = 50.dp),
+        shape = QfShapes26.capsule,
+        content = content,
+    )
 }
 
 /** 液态玻璃弹窗背景（Thick 档，透底更少）。 */
@@ -213,9 +206,10 @@ fun LiquidGlassDialogSurface(
         shadowElevation = spec.shadowElevation,
         cornerRadius = 28.dp
     )
-    Box(modifier = modifier.clip(QfShapes26.dialog)) {
-        LiquidGlassContainer(config = config) {
-            content()
-        }
-    }
+    LiquidGlassContainer(
+        modifier = modifier,
+        config = config,
+        shape = QfShapes26.dialog,
+        content = content,
+    )
 }

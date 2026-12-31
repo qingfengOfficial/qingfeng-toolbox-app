@@ -1,12 +1,6 @@
 package com.toolbox.allinone.ui.theme
 
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -44,17 +38,24 @@ import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.toolbox.allinone.feel.feelEnter
+import kotlinx.collections.immutable.toImmutableList
+import ui.feice.mochi.basic.MochiSegmentedControl
 
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -85,7 +86,9 @@ fun QfTopAppBar(
             shape = QfCardDefaults.shape,
             tintAlpha = 0.66f,
         ) {
-            TopAppBar(title = title, navigationIcon = navigationIcon, actions = actions, colors = barColors)
+            CompositionLocalProvider(LocalQfInTopBar provides true) {
+                TopAppBar(title = title, navigationIcon = navigationIcon, actions = actions, colors = barColors)
+            }
         }
     } else {
         // iOS 顶栏是实色分组栏（无描边无阴影）；其它主题保持原卡片材质。
@@ -97,7 +100,9 @@ fun QfTopAppBar(
             tonalElevation = 0.dp,
             shadowElevation = QfCardDefaults.shadow
         ) {
-            TopAppBar(title = title, navigationIcon = navigationIcon, actions = actions, colors = barColors)
+            CompositionLocalProvider(LocalQfInTopBar provides true) {
+                TopAppBar(title = title, navigationIcon = navigationIcon, actions = actions, colors = barColors)
+            }
         }
     }
 }
@@ -135,7 +140,7 @@ fun QfTopAppBarBack(
             }
         },
         navigationIcon = {
-            IconButton(onClick = onBack, enabled = backEnabled) {
+            QfIconButton(onClick = onBack, enabled = backEnabled) {
                 Icon(Icons.Default.ArrowBack, contentDescription = "返回")
             }
         },
@@ -166,8 +171,7 @@ fun FeatureHero(
             Surface(
                 modifier = Modifier.size(48.dp),
                 shape = QfShape.medium,
-                color = accent.copy(alpha = 0.12f),
-                border = BorderStroke(1.dp, accent.copy(alpha = 0.20f))
+                color = accent.copy(alpha = 0.12f)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(24.dp))
@@ -206,12 +210,12 @@ fun QfSectionHeader(
         horizontalArrangement = Arrangement.spacedBy(if (marker) 8.dp else 12.dp)
     ) {
         if (marker) {
+            // 主题章节标记统一用色点（与首页分类小标题同一语言），不再使用易被误读成卡片边线的竖条。
             Box(
                 Modifier
-                    .width(if (style == ThemeStyle.VOYAGE) 3.dp else 2.dp)
-                    .height(if (style == ThemeStyle.VOYAGE) 20.dp else 16.dp)
+                    .size(if (style == ThemeStyle.VOYAGE) 6.dp else 5.dp)
                     .background(
-                        MaterialTheme.colorScheme.primary.copy(alpha = if (style == ThemeStyle.VOYAGE) 0.88f else 0.62f),
+                        MaterialTheme.colorScheme.primary.copy(alpha = if (style == ThemeStyle.VOYAGE) 0.92f else 0.72f),
                         QfShape.capsule
                     )
             )
@@ -241,42 +245,28 @@ fun QfMetricHero(
     modifier: Modifier = Modifier,
     trailing: (@Composable () -> Unit)? = null
 ) {
-    val transition = rememberInfiniteTransition(label = "qfMetricHero")
-    val glow by transition.animateFloat(
-        initialValue = 0.08f,
-        targetValue = 0.16f,
-        animationSpec = infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "qfMetricHeroGlow"
-    )
+    // 官方 mochi-compose 规范：正文卡片为实色分组画布，不放装饰渐变/柔光，也不跑无限循环呼吸动画。
     QfSurface(modifier = modifier) {
-        Box(Modifier.fillMaxWidth()) {
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .background(Brush.radialGradient(listOf(accent.copy(alpha = glow), Color.Transparent), radius = 520f))
-            )
-            Row(
-                Modifier.fillMaxWidth().padding(18.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
+        Row(
+            Modifier.fillMaxWidth().padding(18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Surface(
+                modifier = Modifier.size(54.dp),
+                shape = QfShape.medium,
+                color = accent.copy(alpha = 0.14f)
             ) {
-                Surface(
-                    modifier = Modifier.size(54.dp),
-                    shape = QfShape.medium,
-                    color = accent.copy(alpha = 0.14f),
-                    border = BorderStroke(1.dp, accent.copy(alpha = 0.24f))
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(icon, null, tint = accent, modifier = Modifier.size(26.dp))
-                    }
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(icon, null, tint = accent, modifier = Modifier.size(26.dp))
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(title, style = MaterialTheme.typography.labelMedium, color = accent, fontWeight = FontWeight.SemiBold)
-                    Text(value, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                    Text(caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-                trailing?.invoke()
             }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = MaterialTheme.typography.labelMedium, color = accent, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(value, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            }
+            trailing?.invoke()
         }
     }
 }
@@ -305,12 +295,13 @@ fun QfEmptyState(
                     Icon(icon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(28.dp))
                 }
             }
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
             Text(
                 message,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 3,
+                maxLines = 4,
+                textAlign = TextAlign.Center,
                 overflow = TextOverflow.Ellipsis
             )
             if (actionLabel != null && onAction != null) {
@@ -337,12 +328,12 @@ fun QfActionPill(
         border = BorderStroke(1.dp, accent.copy(alpha = 0.20f))
     ) {
         Row(
-            modifier = Modifier.heightIn(min = 44.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Icon(icon, null, tint = accent, modifier = Modifier.size(16.dp))
-            Text(label, style = MaterialTheme.typography.labelLarge, color = accent, fontWeight = FontWeight.SemiBold)
+            Text(label, style = MaterialTheme.typography.labelLarge, color = accent, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
     }
 }
@@ -357,6 +348,25 @@ fun QfSegmentedTabs(
 ) {
     if (items.isEmpty()) return
     val current = selectedIndex.coerceIn(0, items.lastIndex)
+    val haptics = LocalHapticFeedback.current
+    val hapticEnabled = LocalHapticEnabled.current
+    val selectWithHaptic: (Int) -> Unit = { index ->
+        if (index != current) {
+            if (hapticEnabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onSelected(index)
+        }
+    }
+    if (items.size in 2..5) {
+        // 官方 mochi-compose 规范：2–5 个短选项必选其一使用 MochiSegmentedControl（自带果冻滑块、触感与无障碍）。
+        val immutableItems = remember(items) { items.toImmutableList() }
+        MochiSegmentedControl(
+            selectedIndex = current,
+            onSelect = { index -> if (index != current) onSelected(index) },
+            items = immutableItems,
+            modifier = modifier.fillMaxWidth(),
+        )
+        return
+    }
     if (items.size <= 4) {
         // Material 3 Expressive 连接式按钮组：选中项形变为胶囊，切换时自带形状过渡。
         ButtonGroup(
@@ -378,8 +388,8 @@ fun QfSegmentedTabs(
                 }
                 ToggleButton(
                     checked = selected,
-                    onCheckedChange = { if (!selected) onSelected(index) },
-                    modifier = Modifier.weight(1f).heightIn(min = 44.dp),
+                    onCheckedChange = { if (!selected) selectWithHaptic(index) },
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     shapes = shape,
                     colors = ToggleButtonDefaults.tonalToggleButtonColors(),
                 ) {
@@ -404,8 +414,8 @@ fun QfSegmentedTabs(
                 val selected = index == current
                 ToggleButton(
                     checked = selected,
-                    onCheckedChange = { if (!selected) onSelected(index) },
-                    modifier = Modifier.widthIn(min = 88.dp).heightIn(min = 44.dp),
+                    onCheckedChange = { if (!selected) selectWithHaptic(index) },
+                    modifier = Modifier.widthIn(min = 88.dp).heightIn(min = 48.dp),
                     shapes = ToggleButtonDefaults.shapes(),
                     colors = ToggleButtonDefaults.tonalToggleButtonColors(),
                 ) {

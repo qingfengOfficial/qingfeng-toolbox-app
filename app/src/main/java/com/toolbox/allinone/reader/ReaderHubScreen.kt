@@ -219,7 +219,6 @@ private fun ReaderHubScreenContent(navController: NavController) {
     var duplicateSourceMode by rememberSaveable { mutableStateOf(ReaderBookSourceRepository.DuplicateMode.UPDATE.name) }
     var sourcePasteText by remember { mutableStateOf("") }
     var sourceImportUrl by rememberSaveable { mutableStateOf("") }
-    var builtinImportBusy by remember { mutableStateOf(false) }
     var renameSourceId by remember { mutableStateOf<String?>(null) }
     var renameSourceText by rememberSaveable { mutableStateOf("") }
     var editRulesSourceId by remember { mutableStateOf<String?>(null) }
@@ -1034,37 +1033,6 @@ private fun ReaderHubScreenContent(navController: NavController) {
                             onPaste = { showPasteSourceDialog = true },
                             onImportUrl = { showUrlSourceDialog = true },
                             onImportCloud = { showCloudSourceDialog = true },
-                            onImportBuiltin = {
-                                val builtins = bookSourceRepository.builtinSourceAddresses()
-                                if (builtins.isEmpty()) {
-                                    sourceMessage = "暂无可用的内置书源地址"
-                                } else {
-                                    scope.launch {
-                                        builtinImportBusy = true
-                                        sourceMessage = null
-                                        try {
-                                            // 遍历内置地址，任一成功即返回；全部失败时抛明细异常
-                                            var input: String? = null
-                                            var lastFailure: Exception? = null
-                                            for (addr in builtins) {
-                                                try {
-                                                    input = bookSourceRepository.fetchImportTextFromUrl(addr)
-                                                    break
-                                                } catch (failure: Exception) {
-                                                    lastFailure = failure
-                                                }
-                                            }
-                                            val text = input ?: throw (lastFailure ?: IllegalStateException("所有内置地址均不可达"))
-                                            prepareSourcePreview(text)
-                                        } catch (failure: Exception) {
-                                            sourceMessage = "精选书源读取失败：${failure.message.orEmpty().take(160)}"
-                                        } finally {
-                                            builtinImportBusy = false
-                                        }
-                                    }
-                                }
-                            },
-                            builtinBusy = builtinImportBusy,
                             onToggle = { source, enabled ->
                                 bookSourceRepository.setEnabled(source.id, enabled)
                                 if (!enabled && onlineSource == "custom:${source.id}") {
@@ -1264,8 +1232,8 @@ private fun ReaderHubScreenContent(navController: NavController) {
                                 prepareSourcePreview(input)
                             } catch (failure: Exception) {
                                 sourceMessage = when {
-                                    failure.message.orEmpty().contains("HTTP ", true) -> "读取失败（${failure.message}）：该地址可能已失效，或手机网络无法访问该域名。可直接尝试“一键导入精选书源”（内置 CDN 镜像）。"
-                                    failure.message.orEmpty().contains("timed out", true) || failure.message.orEmpty().contains("timeout", true) || failure.message.orEmpty().contains("Connect", true) -> "读取失败（网络超时/无法连接）：该域名在大陆网络可能不可达。可直接尝试“一键导入精选书源”（内置 CDN 镜像），或改用大陆可达的镜像地址。"
+                                    failure.message.orEmpty().contains("HTTP ", true) -> "读取失败（${failure.message}）：该地址可能已失效，或手机网络无法访问该域名，请检查链接后重试。"
+                                    failure.message.orEmpty().contains("timed out", true) || failure.message.orEmpty().contains("timeout", true) || failure.message.orEmpty().contains("Connect", true) -> "读取失败（网络超时/无法连接）：该域名在当前网络可能不可达，请改用可访问的镜像地址。"
                                     else -> "读取书源失败：${failure.message.orEmpty().take(160)}"
                                 }
                             } finally {
@@ -2988,8 +2956,6 @@ private fun BookSourceManagementPage(
     onPaste: () -> Unit,
     onImportUrl: () -> Unit,
     onImportCloud: () -> Unit,
-    onImportBuiltin: () -> Unit,
-    builtinBusy: Boolean,
     onToggle: (ReaderBookSource, Boolean) -> Unit,
     onPriority: (ReaderBookSource) -> Unit,
     onRename: (ReaderBookSource) -> Unit,
@@ -3043,14 +3009,6 @@ private fun BookSourceManagementPage(
                     }
 OutlinedButton(onClick = onImportUrl, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp)) {
                                 Icon(Icons.Default.Link, null, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(7.dp)); Text("从 URL 导入")
-                            }
-                            Button(onClick = onImportBuiltin, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp), enabled = !builtinBusy) {
-                                if (builtinBusy) {
-                                    CircularProgressIndicator(Modifier.size(17.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
-                                } else {
-                                    Icon(Icons.Default.AutoStories, null, modifier = Modifier.size(17.dp))
-                                }
-                                Spacer(Modifier.width(7.dp)); Text(if (builtinBusy) "导入中…" else "一键导入精选书源")
                             }
                             OutlinedButton(onClick = onImportCloud, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp)) {
                                 Icon(Icons.Default.CloudDownload, null, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(7.dp)); Text("云端书源库")

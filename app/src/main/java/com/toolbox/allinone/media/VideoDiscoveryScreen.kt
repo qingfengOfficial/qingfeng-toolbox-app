@@ -72,6 +72,8 @@ private const val CATEGORY_CHIP_LIMIT = 16
 @Composable
 internal fun VideoDiscoveryScreen(
     modifier: Modifier = Modifier,
+    // 嵌入视频中心（悬浮顶栏 + 底部胶囊导航）时由外层传入避让内边距；独立使用保持原默认值。
+    contentPadding: PaddingValues = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
     sources: List<VideoApiSource>,
     favoriteUrls: Set<String>,
     discoveryMode: String,
@@ -208,7 +210,7 @@ internal fun VideoDiscoveryScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {

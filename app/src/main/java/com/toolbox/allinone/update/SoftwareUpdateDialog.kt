@@ -1,8 +1,5 @@
 package com.toolbox.allinone.update
 
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,7 +21,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDownload
-import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.InstallMobile
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SdStorage
@@ -63,7 +59,7 @@ import kotlinx.coroutines.launch
  * 统一「软件更新」面板（合并原「本地更新包」与「检查更新」两个入口）：
  * - 主路径：从 GitHub Releases 检查最新版 → 弹窗展示各加速地址延迟并自动选最低延迟 → 应用内下载、校验、安装；
  * - 全程不跳转浏览器/网页；
- * - 本机已有同包名同签名的 APK 时保留为「本机安装包」次级入口，避免重复下载。
+ * - 本机安装包只做自动扫描：检查应用更新缓存与 Download/清风工具箱 文件夹，不提供手动选文件入口。
  */
 @Composable
 fun SoftwareUpdateDialog(onDismiss: () -> Unit = {}) {
@@ -71,7 +67,6 @@ fun SoftwareUpdateDialog(onDismiss: () -> Unit = {}) {
     val scope = rememberCoroutineScope()
     var packages by remember { mutableStateOf<List<LocalUpdatePackage>?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
-    var importing by remember { mutableStateOf(false) }
     var checkNonce by remember { mutableIntStateOf(0) }
     var checking by remember { mutableStateOf(true) }
     var checkResult by remember { mutableStateOf<UpdateCheckResult?>(null) }
@@ -91,22 +86,6 @@ fun SoftwareUpdateDialog(onDismiss: () -> Unit = {}) {
         checking = true
         checkResult = Updater.checkDetailed(currentName)
         checking = false
-    }
-
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            importing = true
-            message = null
-            val pkg = LocalUpdate.importUri(context, uri)
-            importing = false
-            if (pkg == null) {
-                message = "这个文件不是清风工具箱的安装包，或者读取失败"
-            } else {
-                message = "已导入 ${pkg.displayName}（v${pkg.versionName}）"
-                refreshLocal()
-            }
-        }
     }
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -147,7 +126,7 @@ fun SoftwareUpdateDialog(onDismiss: () -> Unit = {}) {
                         }
                         IconButton(
                             enabled = !checking,
-                            onClick = { checkNonce += 1 },
+                            onClick = { checkNonce += 1; refreshLocal() },
                             modifier = Modifier.size(36.dp),
                         ) { Icon(Icons.Default.Refresh, "重新检查更新", modifier = Modifier.size(20.dp)) }
                         IconButton(onClick = onDismiss, modifier = Modifier.size(36.dp)) {
@@ -275,20 +254,28 @@ fun SoftwareUpdateDialog(onDismiss: () -> Unit = {}) {
                         }
                     }
 
-                    Text(
-                        "本机安装包（可选）",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        "若手机里已有同包名同签名的 APK，可直接安装；也可以选文件或把 APK 放到 Download/清风工具箱/update 目录。",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                "本机安装包（自动扫描）",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                "自动检查手机 Download/清风工具箱 文件夹及其子目录里的 APK；把同包名同签名的安装包放进去即可，无需手动选择文件。",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        TextButton(
+                            onClick = { message = null; refreshLocal() },
+                            modifier = Modifier.padding(start = 8.dp),
+                        ) { Text("刷新", maxLines = 1) }
+                    }
 
                     val list = packages
                     when {
-                        list == null || importing -> Row(
+                        list == null -> Row(
                             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically,
@@ -298,7 +285,7 @@ fun SoftwareUpdateDialog(onDismiss: () -> Unit = {}) {
                             Text("正在扫描本地安装包…", style = MaterialTheme.typography.labelSmall)
                         }
                         list.isEmpty() -> Text(
-                            "没有找到可用的本机安装包。",
+                            "Download/清风工具箱 里没有找到清风工具箱的安装包。",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -333,19 +320,8 @@ fun SoftwareUpdateDialog(onDismiss: () -> Unit = {}) {
                         )
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        Button(
-                            onClick = { picker.launch(arrayOf("*/*")) },
-                            enabled = !importing,
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Icon(Icons.Default.FolderOpen, null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("选择 APK 文件")
-                        }
-                        OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) {
-                            Text("关闭")
-                        }
+                    OutlinedButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
+                        Text("关闭")
                     }
                 }
             }

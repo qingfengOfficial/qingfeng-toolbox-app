@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -109,7 +110,9 @@ fun LiquidCapsuleNav(
     val density = LocalDensity.current
     val backdropBlurPx = with(density) { navSpec.blurRadius.toPx() }.coerceIn(6f, 140f)
     val useBackdrop = glassChrome && backdrop != null && blurAvailable
-    val tabW = 64.dp
+    // 小屏（320dp 宽）/5 个自定义 Tab 时按可用宽度收缩单格，避免胶囊导航超出屏幕。
+    val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val tabW = ((screenWidthDp - 24) / tabs.size.coerceAtLeast(1)).coerceIn(48, 64).dp
     val barHeight = 58.dp
     val hPad = 6.dp
     val vPad = 5.dp
@@ -126,7 +129,8 @@ fun LiquidCapsuleNav(
     val motionScale = LocalMotionScale.current
     // R126：选中指示块改 Animatable + mochi Pop 弹簧（0.36 / 0.78），连续切换 Tab 时继承当前速度。
     val indicatorOffset = remember { Animatable((tabW * selectedIndex).value) }
-    LaunchedEffect(selectedIndex, motionEnabled, motionScale) {
+    // tabW 随屏宽/标签数变化，必须参与 key，否则横竖屏/折叠屏切换后指示块仍停在旧宽度位置。
+    LaunchedEffect(selectedIndex, motionEnabled, motionScale, tabW) {
         val target = (tabW * selectedIndex).value
         if (motionEnabled) {
             indicatorOffset.animateTo(target, QfMochiMotion.spec(QfSpringToken.Pop, motionScale))
@@ -180,9 +184,9 @@ fun LiquidCapsuleNav(
                             drawRect(
                                 brush = Brush.verticalGradient(
                                     listOf(
-                                        Color.White.copy(alpha = if (isDark) 0.12f else 0.36f),
+                                        Color.White.copy(alpha = if (isDark) 0.08f else 0.22f),
                                         Color.Transparent,
-                                        Color.White.copy(alpha = if (isDark) 0.03f else 0.10f),
+                                        Color.White.copy(alpha = if (isDark) 0.02f else 0.06f),
                                     )
                                 )
                             )
@@ -338,7 +342,7 @@ fun LiquidCapsuleNav(
                     // Google/M3 的选中指示器只托住图标，不包住文字；其余主题保留整格胶囊。
                     y = if (isGoogle) 4.dp else 0.dp,
                 )
-                .width(if (isGoogle) 56.dp else tabW - hPad * 2)
+                .width(if (isGoogle) (tabW - 8.dp).coerceAtLeast(40.dp) else tabW - hPad * 2)
                 .then(
                     if (isGoogle) {
                         Modifier.height(32.dp)
@@ -454,7 +458,7 @@ fun LiquidCapsuleNav(
                     isGoogle && selected -> MaterialTheme.colorScheme.onSecondaryContainer
                     isGoogle -> MaterialTheme.colorScheme.onSurfaceVariant
                     selected -> Color(if (isDark) 0xFFFFFFFFL else 0xFF16181C).copy(alpha = 0.98f)
-                    else -> Color(if (isDark) 0xFFFFFFFFL else 0xFF16181C).copy(alpha = 0.58f)
+                    else -> Color(if (isDark) 0xFFFFFFFFL else 0xFF16181C).copy(alpha = 0.82f)
                 }
                 Column(
                     modifier = Modifier
@@ -500,23 +504,23 @@ fun LiquidCapsuleNav(
 private fun glassBrush(isDark: Boolean, blurAvailable: Boolean, strength: Float, tint: Color): Brush {
     // 有真实模糊时降低底色遮盖，让背后滚动内容透出来；无模糊设备提高不透明度保证图标识读。
     // 在浅色白系 / 深色 #1C1C1E 系的中性玻璃底中混入当前主题主色，使胶囊颜色随主题色变化。
-    val base = if (blurAvailable) 0.52f else 0.90f
-    val adopted = (base + (strength - 1f) * 0.10f).coerceIn(0.46f, 0.94f)
+    val base = if (blurAvailable) 0.62f else 0.92f
+    val adopted = (base + (strength - 1f) * 0.08f).coerceIn(0.68f, 0.96f)
     val mix = if (blurAvailable) (if (isDark) 0.28f else 0.16f) else (if (isDark) 0.36f else 0.24f)
     return if (isDark) {
         Brush.verticalGradient(
             listOf(
                 tintedGlass(Color(0xFF2C2C2E), tint, mix).copy(alpha = adopted),
-                tintedGlass(Color(0xFF1C1C1E), tint, mix * 0.85f).copy(alpha = (adopted - 0.03f).coerceAtLeast(0.42f)),
-                tintedGlass(Color(0xFF141416), tint, mix * 0.70f).copy(alpha = (adopted - 0.06f).coerceAtLeast(0.40f)),
+                tintedGlass(Color(0xFF1C1C1E), tint, mix * 0.85f).copy(alpha = (adopted - 0.03f).coerceAtLeast(0.64f)),
+                tintedGlass(Color(0xFF141416), tint, mix * 0.70f).copy(alpha = (adopted - 0.06f).coerceAtLeast(0.60f)),
             )
         )
     } else {
         Brush.verticalGradient(
             listOf(
                 tintedGlass(Color(0xFFFFFFFF), tint, mix).copy(alpha = adopted),
-                tintedGlass(Color(0xFFF7F7F9), tint, mix * 0.90f).copy(alpha = (adopted - 0.03f).coerceAtLeast(0.42f)),
-                tintedGlass(Color(0xFFEEEEF2), tint, mix * 0.78f).copy(alpha = (adopted - 0.06f).coerceAtLeast(0.40f)),
+                tintedGlass(Color(0xFFF7F7F9), tint, mix * 0.90f).copy(alpha = (adopted - 0.03f).coerceAtLeast(0.64f)),
+                tintedGlass(Color(0xFFEEEEF2), tint, mix * 0.78f).copy(alpha = (adopted - 0.06f).coerceAtLeast(0.60f)),
             )
         )
     }

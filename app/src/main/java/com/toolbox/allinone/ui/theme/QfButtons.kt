@@ -11,6 +11,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonElevation
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SelectableChipColors
@@ -18,16 +19,24 @@ import androidx.compose.material3.SelectableChipElevation
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
+import ui.feice.mochi.basic.MochiBarIconButton
+import ui.feice.mochi.basic.MochiButtonDefaults
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiIconButton
 
 /**
  * Theme-aware button and chip shapes.
  *
  * Material3 hard-codes Button / OutlinedButton / TextButton / FilterChip to their own token
- * shapes. These wrappers only replace `shape` and pass every other parameter through, so colors,
- * elevation, borders, content padding and click behavior stay exactly as the call site wrote them.
+ * shapes. These wrappers replace `shape` and use slightly tighter default padding (system wide
+ * fonts / large font scale otherwise wrap labels like「GitHub 主页」inside two-column rows), while
+ * colors, elevation, borders and click behavior still come from the call site.
  */
 object QfButtonDefaults {
 
@@ -37,8 +46,7 @@ object QfButtonDefaults {
             ThemeStyle.NATIVE -> QfShape.small
             ThemeStyle.GOOGLE -> QfShape.capsule
             ThemeStyle.GLASS -> QfShape.capsule
-            // iOS 的 filled button 是 12–14dp 圆角矩形，不是 Android 的胶囊。
-            // iOS 26：按钮统一胶囊形（主操作读系统蓝，次要按钮读 secondaryFill 中性灰底）。
+            // iOS 26：按钮统一胶囊形（主操作读主题 tint，次要按钮读 secondaryFill 中性灰底）。
             ThemeStyle.IOS -> QfShape.capsule
             ThemeStyle.VOYAGE -> QfShape.extraSmall
         }
@@ -57,6 +65,14 @@ object QfButtonDefaults {
 
     val chipShape: Shape
         @Composable get() = shape
+
+    /** 比 M3 默认 24dp 略紧凑，降低宽系统字体/大字号下的按钮折行概率。 */
+    val contentPadding: PaddingValues
+        @Composable get() = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+
+    /** 文本按钮本身无底色，水平留白收至 12dp。 */
+    val textContentPadding: PaddingValues
+        @Composable get() = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
 }
 
 @Composable
@@ -68,7 +84,7 @@ fun QfButton(
     colors: ButtonColors = ButtonDefaults.buttonColors(),
     elevation: ButtonElevation? = ButtonDefaults.buttonElevation(),
     border: BorderStroke? = null,
-    contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
+    contentPadding: PaddingValues = QfButtonDefaults.contentPadding,
     interactionSource: MutableInteractionSource? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
@@ -96,7 +112,7 @@ fun QfFilledTonalButton(
     colors: ButtonColors = ButtonDefaults.filledTonalButtonColors(),
     elevation: ButtonElevation? = ButtonDefaults.filledTonalButtonElevation(),
     border: BorderStroke? = null,
-    contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
+    contentPadding: PaddingValues = QfButtonDefaults.contentPadding,
     interactionSource: MutableInteractionSource? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
@@ -124,7 +140,7 @@ fun QfOutlinedButton(
     colors: ButtonColors = ButtonDefaults.outlinedButtonColors(),
     elevation: ButtonElevation? = null,
     border: BorderStroke? = ButtonDefaults.outlinedButtonBorder(enabled),
-    contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
+    contentPadding: PaddingValues = QfButtonDefaults.contentPadding,
     interactionSource: MutableInteractionSource? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
@@ -152,7 +168,7 @@ fun QfTextButton(
     colors: ButtonColors = ButtonDefaults.textButtonColors(),
     elevation: ButtonElevation? = null,
     border: BorderStroke? = null,
-    contentPadding: PaddingValues = ButtonDefaults.TextButtonContentPadding,
+    contentPadding: PaddingValues = QfButtonDefaults.textContentPadding,
     interactionSource: MutableInteractionSource? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
@@ -189,9 +205,14 @@ fun QfFilterChip(
     interactionSource: MutableInteractionSource? = null,
 ) {
     val source = interactionSource ?: remember { MutableInteractionSource() }
+    val haptics = LocalHapticFeedback.current
+    val hapticEnabled = LocalHapticEnabled.current
     FilterChip(
         selected = selected,
-        onClick = onClick,
+        onClick = {
+            if (hapticEnabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onClick()
+        },
         label = label,
         modifier = modifier.qfPressScale(source, enabled = enabled),
         enabled = enabled,
@@ -204,5 +225,48 @@ fun QfFilterChip(
         horizontalArrangement = horizontalArrangement,
         contentPadding = contentPadding,
         interactionSource = source,
+    )
+}
+
+/** 顶栏作用域标记：QfTopAppBar 内提供 true，QfIconButton 据此切换为官方 MochiBarIconButton。 */
+internal val LocalQfInTopBar = staticCompositionLocalOf { false }
+
+/**
+ * 图标按钮兼容包装：内部委托官方 mochi-compose `MochiIconButton`，
+ * 沿用官方的按压形变、触感、无障碍语义与 44/48dp 触控热区。
+ * 使用 Text 样式 + 透明容器，保持原先 Material3 IconButton 的无底色观感；
+ * 图标颜色继承调用处的 Material3 LocalContentColor。
+ */
+@Composable
+fun QfIconButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    if (LocalQfInTopBar.current) {
+        // 官方规范：顶栏图标按钮统一使用 MochiBarIconButton（44dp 圆形栏按钮，栏内可带玻璃底）。
+        MochiBarIconButton(
+            onClick = onClick,
+            modifier = modifier,
+            enabled = enabled,
+            content = content,
+        )
+        return
+    }
+    val contentColor = LocalContentColor.current
+    val baseColors = MochiButtonDefaults.colors(MochiButtonStyle.Text)
+    MochiIconButton(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        style = MochiButtonStyle.Text,
+        colors = baseColors.copy(
+            content = contentColor,
+            pressedContainer = contentColor.copy(alpha = 0.10f),
+            glow = contentColor.copy(alpha = 0.18f),
+            disabledContent = contentColor.copy(alpha = 0.38f),
+        ),
+        content = content,
     )
 }

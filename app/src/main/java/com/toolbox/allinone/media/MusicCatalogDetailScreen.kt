@@ -34,13 +34,12 @@ import androidx.compose.material.icons.filled.Refresh
 import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.toolbox.allinone.ui.theme.QfIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -62,6 +61,7 @@ import com.toolbox.allinone.core.AppContainer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.toolbox.allinone.ui.theme.QfTopAppBarBack
 
 /**
  * Typed album / artist detail pages adapted from MeloX's AlbumDetailView and ArtistDetailView.
@@ -145,13 +145,9 @@ fun MusicCatalogDetailScreen(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
-                title = { Text(page?.title ?: screenTitle, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-                    }
-                },
+            QfTopAppBarBack(
+                onBack = { navController.popBackStack() },
+                title = page?.title ?: screenTitle,
                 actions = {
                     IconButton(onClick = { load() }, enabled = !refreshing) {
                         Icon(Icons.Default.Refresh, contentDescription = "刷新")

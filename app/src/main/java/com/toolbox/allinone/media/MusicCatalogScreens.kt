@@ -39,14 +39,13 @@ import androidx.compose.material.icons.filled.Refresh
 import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.toolbox.allinone.ui.theme.QfIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -76,6 +75,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import ui.feice.mochi.basic.MochiChip
+import com.toolbox.allinone.ui.theme.QfTopAppBarBack
 
 
 internal data class RankingCategory(val id: Int, val title: String)
@@ -302,22 +302,10 @@ fun MusicRankingsScreen(navController: NavController, container: AppContainer) {
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text("排行榜", fontWeight = FontWeight.Bold)
-                        Text(
-                            "分类榜随平台切换 · 官方榜目录横滑查看",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-                    }
-                },
+            QfTopAppBarBack(
+                onBack = { navController.popBackStack() },
+                title = "排行榜",
+                subtitle = "分类榜随平台切换 · 官方榜目录横滑查看",
                 actions = {
                     IconButton(onClick = { load(forceCatalogRefresh = true) }, enabled = !refreshing) {
                         Icon(Icons.Default.Refresh, contentDescription = "刷新排行榜")
@@ -689,22 +677,10 @@ fun MusicPlaylistRecommendationsScreen(navController: NavController) {
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(if (category == "每日推荐") "每日推荐" else "歌单推荐", fontWeight = FontWeight.Bold)
-                        Text(
-                            if (category == "每日推荐") "每天为你挑歌，带推荐理由" else "按风格与场景发现音乐",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-                    }
-                },
+            QfTopAppBarBack(
+                onBack = { navController.popBackStack() },
+                title = if (category == "每日推荐") "每日推荐" else "歌单推荐",
+                subtitle = if (category == "每日推荐") "每天为你挑歌，带推荐理由" else "按风格与场景发现音乐",
                 actions = {
                     IconButton(onClick = { load() }, enabled = !refreshing) {
                         Icon(Icons.Default.Refresh, contentDescription = "刷新歌单")

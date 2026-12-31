@@ -871,9 +871,21 @@ object MusicApiClient {
                 val ctx = appContext
                 if (ctx != null && !bypassCache) {
                     MusicUrlCache.get(ctx, songId, br, source)?.let { cached ->
-                        trace.event("cache.lookup", "hit", "actualSource=${cached.source} quality=${cached.quality}")
-                        trace.event("request.end", "cache_hit")
-                        return@withPermit UrlResolution(cached.url, cached.source, cached.quality)
+                        // 「所有取链都探测」但不拖慢复用：这里走轻量 1 字节 Range 校验，且取链时
+                        // 详细探测已把成功结果登记进 MusicUrlProbe 短缓存，正常缓存命中是 0 网络开销；
+                        // 只有探针缓存过期/失败时才发一次极小请求，失败则丢弃缓存重新完整取链。
+                        val startedProbeAt = android.os.SystemClock.elapsedRealtime()
+                        if (MusicUrlProbe.isPlayable(cached.url)) {
+                            trace.event(
+                                "cache.lookup",
+                                "hit",
+                                "actualSource=${cached.source} quality=${cached.quality} verify=${android.os.SystemClock.elapsedRealtime() - startedProbeAt}ms",
+                            )
+                            trace.event("request.end", "cache_hit")
+                            return@withPermit UrlResolution(cached.url, cached.source, cached.quality)
+                        }
+                        trace.event("cache.lookup", "stale", "urlProbe=failed verify=${android.os.SystemClock.elapsedRealtime() - startedProbeAt}ms")
+                        MusicUrlCache.remove(ctx, songId, br, source)
                     }
                 }
 
@@ -978,63 +990,98 @@ object MusicApiClient {
             runCatching { MusicAccountRepository.session(app, MusicAccountPlatform.NETEASE)?.allCookies() }.getOrNull()
         }?.takeIf { it.isNotBlank() }
         val accountLabel = if (accountCookie != null) "网易云 · 登录账号" else "网易云 · 直连"
+
+        // 网易云兜底取链也必须逐个探测：直连/接口/代理返回的 URL 可能已签名过期或被限流，
+        // 探测不通过就继续尝试下一条，绝不把未验证地址交给播放器。
+        suspend fun accept(url: String?, sourceLabel: String, stepStartedAt: Long): UrlResolution? {
+            if (url.isNullOrBlank()) return null
+            val probe = MusicUrlProbe.probeWithLengthDetailed(url, targetBytes = 2 * 1024, timeoutMs = 2_500L)
+            if (!probe.playable) {
+                MusicLog.trace(
+                    traceId,
+                    "fallback.netease.probe",
+                    "failed",
+                    "source=$sourceLabel reason=${probe.failureReason} status=${probe.statusCode} elapsed=${probe.latencyMs}ms",
+                )
+                return null
+            }
+            ctx?.let { app -> MusicSourceHealthManager.recordSuccess(app, "网易云", android.os.SystemClock.elapsedRealtime() - stepStartedAt) }
+            val result = UrlResolution(url, sourceLabel, quality)
+            cacheResolution(ctx, songId, br, cacheSource, result)
+            MusicLog.trace(
+                traceId,
+                "fallback.netease.probe",
+                "success",
+                "source=$sourceLabel status=${probe.statusCode} probe=${probe.latencyMs}ms elapsed=${android.os.SystemClock.elapsedRealtime() - stepStartedAt}ms",
+            )
+            return result
+        }
+
         if (isDirectMode()) {
             val directStartedAt = android.os.SystemClock.elapsedRealtime()
             MusicLog.trace(traceId, "fallback.netease.direct_get", "running")
-            runCatchingCancellable { NcmDirectClient.songUrlGet(songId, br, accountCookie) }.getOrNull()?.let {
-                ctx?.let { app -> MusicSourceHealthManager.recordSuccess(app, "网易云", android.os.SystemClock.elapsedRealtime() - directStartedAt) }
-                val result = UrlResolution(it, accountLabel, quality)
-                cacheResolution(ctx, songId, br, cacheSource, result)
-                MusicLog.trace(traceId, "fallback.netease.end", "success", "actualSource=${result.source} elapsed=${android.os.SystemClock.elapsedRealtime() - directStartedAt}ms")
-                return result
+            accept(
+                runCatchingCancellable { NcmDirectClient.songUrlGet(songId, br, accountCookie) }.getOrNull(),
+                accountLabel,
+                directStartedAt,
+            )?.let {
+                MusicLog.trace(traceId, "fallback.netease.end", "success", "actualSource=${it.source} elapsed=${android.os.SystemClock.elapsedRealtime() - directStartedAt}ms")
+                return it
             }
-            MusicLog.trace(traceId, "fallback.netease.direct_get", "empty", "elapsed=${android.os.SystemClock.elapsedRealtime() - directStartedAt}ms")
+            MusicLog.trace(traceId, "fallback.netease.direct_get", "empty_or_unprobed", "elapsed=${android.os.SystemClock.elapsedRealtime() - directStartedAt}ms")
+
             val fallbackStartedAt = android.os.SystemClock.elapsedRealtime()
             MusicLog.trace(traceId, "fallback.netease.direct_api", "running")
-            runCatchingCancellable { NcmDirectClient.songUrl(songId, br, accountCookie) }.getOrNull()?.let {
-                ctx?.let { app -> MusicSourceHealthManager.recordSuccess(app, "网易云", android.os.SystemClock.elapsedRealtime() - fallbackStartedAt) }
-                val result = UrlResolution(it, accountLabel, quality)
-                cacheResolution(ctx, songId, br, cacheSource, result)
-                MusicLog.trace(traceId, "fallback.netease.end", "success", "actualSource=${result.source} elapsed=${android.os.SystemClock.elapsedRealtime() - fallbackStartedAt}ms")
-                return result
+            accept(
+                runCatchingCancellable { NcmDirectClient.songUrl(songId, br, accountCookie) }.getOrNull(),
+                accountLabel,
+                fallbackStartedAt,
+            )?.let {
+                MusicLog.trace(traceId, "fallback.netease.end", "success", "actualSource=${it.source} elapsed=${android.os.SystemClock.elapsedRealtime() - fallbackStartedAt}ms")
+                return it
             }
-            MusicLog.trace(traceId, "fallback.netease.direct_api", "empty", "elapsed=${android.os.SystemClock.elapsedRealtime() - fallbackStartedAt}ms")
+            MusicLog.trace(traceId, "fallback.netease.direct_api", "empty_or_unprobed", "elapsed=${android.os.SystemClock.elapsedRealtime() - fallbackStartedAt}ms")
+
             val proxyStartedAt = android.os.SystemClock.elapsedRealtime()
             MusicLog.trace(traceId, "fallback.netease.proxy", "running")
-            runCatchingCancellable { songUrl(songId, neteaseLevelForBr(br)) }.getOrNull()?.let {
-                ctx?.let { app -> MusicSourceHealthManager.recordSuccess(app, "网易云", android.os.SystemClock.elapsedRealtime() - proxyStartedAt) }
-                val result = UrlResolution(it, "网易云 · 代理", quality)
-                cacheResolution(ctx, songId, br, cacheSource, result)
-                return result
+            accept(
+                runCatchingCancellable { songUrl(songId, neteaseLevelForBr(br)) }.getOrNull(),
+                "网易云 · 代理",
+                proxyStartedAt,
+            )?.let {
+                MusicLog.trace(traceId, "fallback.netease.end", "success", "actualSource=${it.source} elapsed=${android.os.SystemClock.elapsedRealtime() - proxyStartedAt}ms")
+                return it
             }
-            MusicLog.trace(traceId, "fallback.netease.proxy", "empty", "elapsed=${android.os.SystemClock.elapsedRealtime() - proxyStartedAt}ms")
+            MusicLog.trace(traceId, "fallback.netease.proxy", "empty_or_unprobed", "elapsed=${android.os.SystemClock.elapsedRealtime() - proxyStartedAt}ms")
             ctx?.let { MusicSourceHealthManager.recordFailure(it, "网易云") }
             MusicLog.trace(traceId, "fallback.netease.end", "failed")
             return null
         }
+
         val proxyStartedAt = android.os.SystemClock.elapsedRealtime()
         // 自定义代理模式下也优先尝试本机原生账号取链：Cookie 不经过第三方代理。
         if (accountCookie != null) {
-            runCatchingCancellable { NcmDirectClient.songUrlAccountOrGuest(songId, br, accountCookie) }.getOrNull()?.let {
-                ctx?.let { app -> MusicSourceHealthManager.recordSuccess(app, "网易云", android.os.SystemClock.elapsedRealtime() - proxyStartedAt) }
-                val result = UrlResolution(it, "网易云 · 登录账号", quality)
-                cacheResolution(ctx, songId, br, cacheSource, result)
-                return result
+            accept(
+                runCatchingCancellable { NcmDirectClient.songUrlAccountOrGuest(songId, br, accountCookie) }.getOrNull(),
+                "网易云 · 登录账号",
+                proxyStartedAt,
+            )?.let {
+                MusicLog.trace(traceId, "fallback.netease.end", "success", "actualSource=${it.source} elapsed=${android.os.SystemClock.elapsedRealtime() - proxyStartedAt}ms")
+                return it
             }
         }
         MusicLog.trace(traceId, "fallback.netease.proxy", "running")
-        return runCatchingCancellable { songUrl(songId, neteaseLevelForBr(br)) }.getOrNull()
-            ?.let {
-                val result = UrlResolution(it, "网易云 · 代理", quality)
-                cacheResolution(ctx, songId, br, cacheSource, result)
-                ctx?.let { app -> MusicSourceHealthManager.recordSuccess(app, "网易云", android.os.SystemClock.elapsedRealtime() - proxyStartedAt) }
-                MusicLog.trace(traceId, "fallback.netease.end", "success", "actualSource=${result.source} elapsed=${android.os.SystemClock.elapsedRealtime() - proxyStartedAt}ms")
-                result
-            } ?: run {
-                ctx?.let { app -> MusicSourceHealthManager.recordFailure(app, "网易云", "netease_proxy_failed") }
-                MusicLog.trace(traceId, "fallback.netease.end", "failed", "elapsed=${android.os.SystemClock.elapsedRealtime() - proxyStartedAt}ms")
-                null
-            }
+        return accept(
+            runCatchingCancellable { songUrl(songId, neteaseLevelForBr(br)) }.getOrNull(),
+            "网易云 · 代理",
+            proxyStartedAt,
+        )?.also {
+            MusicLog.trace(traceId, "fallback.netease.end", "success", "actualSource=${it.source} elapsed=${android.os.SystemClock.elapsedRealtime() - proxyStartedAt}ms")
+        } ?: run {
+            ctx?.let { app -> MusicSourceHealthManager.recordFailure(app, "网易云", "netease_proxy_failed") }
+            MusicLog.trace(traceId, "fallback.netease.end", "failed", "elapsed=${android.os.SystemClock.elapsedRealtime() - proxyStartedAt}ms")
+            null
+        }
     }
 
     private suspend fun resolveUrlAnyInner(

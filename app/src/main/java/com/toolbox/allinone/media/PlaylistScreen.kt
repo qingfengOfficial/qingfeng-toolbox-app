@@ -42,13 +42,12 @@ import androidx.compose.material3.AlertDialog
 import com.toolbox.allinone.ui.theme.QfCheckbox as Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.toolbox.allinone.ui.theme.QfIconButton as IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -74,6 +73,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ui.feice.mochi.basic.MochiTextField
+import com.toolbox.allinone.ui.theme.QfTopAppBarBack
 
 
 /** 解析单个音频 uri → (标题, 歌手, 时长ms)，本地库/歌单通用 */
@@ -452,9 +452,9 @@ fun PlaylistDetailScreen(navController: NavController, playlistId: String) {
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
-                title = { Text(pl?.name ?: "歌单", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = { IconButton(onClick = { navController.popBackStack() }) { Icon(Icons.Default.ArrowBack, "返回") } },
+            QfTopAppBarBack(
+                onBack = { navController.popBackStack() },
+                title = pl?.name ?: "歌单",
                 actions = {
                     IconButton(onClick = { showEditor = true }) {
                         Icon(Icons.Default.Edit, MusicPlaylistText.EDIT, Modifier.size(20.dp))

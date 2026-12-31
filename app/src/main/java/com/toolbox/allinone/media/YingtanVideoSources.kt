@@ -65,7 +65,11 @@ internal object YingtanVideoSources {
         }
 
     suspend fun resolvePlaybackUrl(raw: String): String? = withContext(Dispatchers.IO) {
-        if (!isDeferredUrl(raw)) return@withContext raw.takeIf { it.startsWith("http://", true) || it.startsWith("https://", true) }
+        if (!isDeferredUrl(raw)) {
+            val direct = raw.takeIf { it.startsWith("http://", true) || it.startsWith("https://", true) }
+                ?: return@withContext null
+            return@withContext direct.takeIf { probePdUrl(it) }
+        }
         val uri = Uri.parse(raw)
         val token = uri.getQueryParameter("token").orEmpty()
         val lineId = uri.getQueryParameter("line").orEmpty()
@@ -73,6 +77,26 @@ internal object YingtanVideoSources {
             "pd" -> if (token.isBlank()) null else resolvePdPlay(token, lineId)
             else -> null
         }
+    }
+
+    /** 影视取链探测：带片帝 UA/Referer 做 Range 预检，探测不通过不返回该线路。 */
+    private suspend fun probePdUrl(url: String): Boolean {
+        val uri = Uri.parse(url)
+        val headers = JSONObject().put("User-Agent", PD_UA).apply {
+            val scheme = uri.scheme
+            val authority = uri.authority
+            if (!scheme.isNullOrBlank() && !authority.isNullOrBlank()) {
+                put("Referer", "$scheme://$authority/")
+            }
+        }.toString()
+        val probe = LinkProbe.probe(
+            url = url,
+            headersJson = headers,
+            targetBytes = 4 * 1024,
+            timeoutMs = 4_500L,
+            expectHls = url.substringBefore('#').substringBefore('?').endsWith(".m3u8", true),
+        )
+        return probe.ok
     }
 
     // ==================== 片帝4K（PDSpider） ====================
@@ -203,22 +227,26 @@ internal object YingtanVideoSources {
         return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
     }
 
-    private fun resolvePdPlay(token: String, lineId: String): String? {
+    private suspend fun resolvePdPlay(token: String, lineId: String): String? {
         val lines = runCatching { pdResolveLines(token) }.getOrDefault(emptyList())
         val preferred = if (lineId.isNotBlank()) lines.firstOrNull { it.optString("id") == lineId } else null
         val official = lines.filter { isOfficialLine(it) }.sortedBy { if (it.optString("label").contains("4K", true)) 0 else 1 }
+        // 去重：preferred 通常同时存在于 official / lines，否则同一条坏线路会被重复探测多次。
         val candidates = buildList {
             preferred?.let { add(it) }
             addAll(official)
             addAll(lines)
-        }
+        }.distinctBy { it.optString("id") + "|" + it.optString("url") }
         for (line in candidates) {
             var url = line.optString("url").trim()
             if (url.startsWith("resolve://", true)) {
                 val ticket = url.substring("resolve://".length)
                 url = runCatching { pdResolveLineTicket(ticket) }.getOrDefault("")
             }
-            if (url.startsWith("http://", true) || url.startsWith("https://", true)) return url
+            if (url.startsWith("http://", true) || url.startsWith("https://", true)) {
+                if (probePdUrl(url)) return url
+                // 探测不通过就继续尝试同集的下一条线路，不把坏地址交给播放器。
+            }
         }
         // 中继兜底
         val relay = runCatching {
@@ -226,7 +254,9 @@ internal object YingtanVideoSources {
         }.getOrNull()
         if (!relay.isNullOrBlank()) {
             runCatching { JSONObject(relay).optString("url") }.getOrNull()
-                ?.takeIf { it.startsWith("http", true) }?.let { return it }
+                ?.takeIf { it.startsWith("http", true) }
+                ?.takeIf { probePdUrl(it) }
+                ?.let { return it }
         }
         return null
     }

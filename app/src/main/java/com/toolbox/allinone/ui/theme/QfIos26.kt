@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -91,10 +92,11 @@ private val QfIosLightPalette = QfIosPalette(
     tint = Color(0xFF0088FF),
     link = Color(0xFF007AFF),
     label = Color(0xFF000000),
-    secondaryLabel = Color(0x993C3C43),
-    tertiaryLabel = Color(0x4C3C3C43),
+    // 语义前景使用可计算的实色而不是低透明度黑：保证 12–13sp 小字在分组背景上达到 4.5:1。
+    secondaryLabel = Color(0xFF5C5C60),
+    tertiaryLabel = Color(0xFF707075),
     quaternaryLabel = Color(0x2D3C3C43),
-    placeholderText = Color(0x4C3C3C43),
+    placeholderText = Color(0xFF6E6E73),
     separator = Color(0x1F3C3C43),
     opaqueSeparator = Color(0xFFC6C6C8),
     background = Color(0xFFFFFFFF),
@@ -132,10 +134,10 @@ private val QfIosDarkPalette = QfIosPalette(
     tint = Color(0xFF0091FF),
     link = Color(0xFF0984FF),
     label = Color(0xFFFFFFFF),
-    secondaryLabel = Color(0x99EBEBF5),
-    tertiaryLabel = Color(0x4CEBEBF5),
+    secondaryLabel = Color(0xFFB8B8BE),
+    tertiaryLabel = Color(0xFF9A9AA0),
     quaternaryLabel = Color(0x28EBEBF5),
-    placeholderText = Color(0x4CEBEBF5),
+    placeholderText = Color(0xFFA0A0A8),
     separator = Color(0x80545458),
     opaqueSeparator = Color(0xFF38383A),
     background = Color(0xFF000000),
@@ -151,28 +153,88 @@ private val QfIosDarkPalette = QfIosPalette(
     switchOff = Color(0xFF39393D),
 )
 
-fun qfIosPalette(dark: Boolean): QfIosPalette = if (dark) QfIosDarkPalette else QfIosLightPalette
+private fun iosBlend(a: Color, b: Color, amount: Float): Color {
+    val t = amount.coerceIn(0f, 1f)
+    return Color(
+        red = a.red + (b.red - a.red) * t,
+        green = a.green + (b.green - a.green) * t,
+        blue = a.blue + (b.blue - a.blue) * t,
+        alpha = 1f,
+    )
+}
+
+/**
+ * 从用户强调色推出可读的 iOS 单一 tint：浅色模式把亮度压到 ≤0.18（对白底 ≥4.5:1），
+ * 深色模式提到 ≥0.30（对 #1C1C1E 卡片底 ≥5.4:1）。之前按线性近似只到 0.24/0.28，
+ * 极端亮/暗种子（黄、青、纯黑、深蓝）作正文主色仍会低于 4.5:1；用二分求最小混合量，保证对比度。
+ */
+private fun iosReadableTint(seed: Color, dark: Boolean): Color {
+    val lum = seed.luminance()
+    if (dark) {
+        if (lum >= 0.30f) return seed
+        var low = 0f
+        var high = 1f
+        repeat(12) {
+            val mid = (low + high) / 2f
+            if (iosBlend(seed, Color.White, mid).luminance() < 0.30f) low = mid else high = mid
+        }
+        return iosBlend(seed, Color.White, high)
+    }
+    if (lum <= 0.18f) return seed
+    var low = 0f
+    var high = 1f
+    repeat(12) {
+        val mid = (low + high) / 2f
+        if (iosBlend(seed, Color.Black, mid).luminance() > 0.18f) low = mid else high = mid
+    }
+    return iosBlend(seed, Color.Black, high)
+}
+
+/** 在深/浅两个候选前景中取对比度更高者，保证填充按钮/主色块文字可读。 */
+private fun iosOnTint(tint: Color): Color {
+    val ink = Color(0xFF111111)
+    val white = Color.White
+    val lt = tint.luminance()
+    val inkL = ink.luminance()
+    val whiteL = white.luminance()
+    val inkContrast = (maxOf(lt, inkL) + 0.05f) / (minOf(lt, inkL) + 0.05f)
+    val whiteContrast = (maxOf(lt, whiteL) + 0.05f) / (minOf(lt, whiteL) + 0.05f)
+    return if (inkContrast >= whiteContrast) ink else white
+}
+
+fun qfIosPalette(dark: Boolean, seed: Color? = null): QfIosPalette {
+    val base = if (dark) QfIosDarkPalette else QfIosLightPalette
+    if (seed == null) return base
+    val tint = iosReadableTint(seed, dark)
+    return base.copy(tint = tint, link = tint)
+}
 
 /** 业务组件需要系统红/绿/蓝等原始语义色时从这里取，避免各自硬编码。 */
 val LocalQfIosPalette = staticCompositionLocalOf { QfIosLightPalette }
 
 /** iOS 主题的 Material 角色映射：primary=tint、background=grouped、surface=分组卡片、outline=opaqueSeparator。 */
-fun qfIosColorScheme(dark: Boolean): ColorScheme {
-    val p = qfIosPalette(dark)
+fun qfIosColorScheme(dark: Boolean, seed: Color? = null): ColorScheme {
+    val p = qfIosPalette(dark, seed)
+    val onTint = iosOnTint(p.tint)
+    val tintContainer = iosBlend(p.tint, p.background, if (dark) 0.78f else 0.86f)
+    // 错误色同样按可读性推导：iOS 浅色 systemRed 当 12–13sp 正文只 ~3.5:1，压暗后作 error 角色；
+    // onError 不再固定白色，而是取深/浅中对比度更高者；深色 errorContainer 用暗红底，避免半透明灰底红字发虚。
+    val errorRole = if (dark) p.red else iosBlend(p.red, Color.Black, 0.22f)
+    val errorContainerRole = if (dark) iosBlend(p.red, p.background, 0.84f) else Color(0xFFFFE5E3)
     // 显式列出每个角色，避免两套 builder 的参数顺序漂移。
     if (dark) {
         return darkColorScheme(
             primary = p.tint,
-            onPrimary = Color.White,
-            primaryContainer = p.secondaryFill,
+            onPrimary = onTint,
+            primaryContainer = tintContainer,
             onPrimaryContainer = p.label,
             inversePrimary = p.link,
             secondary = p.gray,
             onSecondary = Color.White,
             secondaryContainer = p.secondaryFill,
             onSecondaryContainer = p.label,
-            tertiary = p.indigo,
-            onTertiary = Color.White,
+            tertiary = p.teal,
+            onTertiary = iosOnTint(p.teal),
             tertiaryContainer = p.tertiaryFill,
             onTertiaryContainer = p.label,
             background = p.groupedBackground,
@@ -193,10 +255,10 @@ fun qfIosColorScheme(dark: Boolean): ColorScheme {
             surfaceContainerHighest = p.gray4,
             inverseSurface = p.secondaryGroupedBackground,
             inverseOnSurface = p.label,
-            error = p.red,
-            onError = Color.White,
-            errorContainer = p.secondaryFill,
-            onErrorContainer = p.red,
+            error = errorRole,
+            onError = iosOnTint(errorRole),
+            errorContainer = errorContainerRole,
+            onErrorContainer = errorRole,
             outline = p.opaqueSeparator,
             outlineVariant = p.separator,
             scrim = Color.Black,
@@ -204,16 +266,16 @@ fun qfIosColorScheme(dark: Boolean): ColorScheme {
     }
     return lightColorScheme(
         primary = p.tint,
-        onPrimary = Color.White,
-        primaryContainer = p.secondaryFill,
+        onPrimary = onTint,
+        primaryContainer = tintContainer,
         onPrimaryContainer = p.label,
         inversePrimary = p.tint,
         secondary = p.gray,
         onSecondary = Color.White,
         secondaryContainer = p.secondaryFill,
         onSecondaryContainer = p.label,
-        tertiary = p.indigo,
-        onTertiary = Color.White,
+        tertiary = p.teal,
+        onTertiary = iosOnTint(p.teal),
         tertiaryContainer = p.tertiaryFill,
         onTertiaryContainer = p.label,
         background = p.groupedBackground,
@@ -232,10 +294,10 @@ fun qfIosColorScheme(dark: Boolean): ColorScheme {
         surfaceContainerHighest = p.gray5,
         inverseSurface = p.secondaryGroupedBackground,
         inverseOnSurface = p.label,
-        error = p.red,
-        onError = Color.White,
-        errorContainer = Color(0xFFFFE5E3),
-        onErrorContainer = p.red,
+        error = errorRole,
+        onError = iosOnTint(errorRole),
+        errorContainer = errorContainerRole,
+        onErrorContainer = errorRole,
         outline = p.opaqueSeparator,
         outlineVariant = p.separator,
         scrim = Color.Black,
@@ -276,18 +338,18 @@ fun qfGlassColorScheme(
     val onTertiaryContainer = if (dark) Color(0xFFF0FFF8) else glassSeedBlend(seed, Color.Black, 0.72f)
     // 玻璃主题：画布透明，由 LiquidGlassBackdrop 的环境渐变/壁纸承担底色；
     // 所有 Material 表面色自带半透明，Mochi/Material 组件无需逐个改写就能透出背景。
-    val schemeSpec = qfGlassSchemeSpec(scheme, dark)
-    val regularAlpha = if (dark) schemeSpec.alphaRegularDark else schemeSpec.alphaRegularLight
-    val surfaceAlpha = (regularAlpha * 0.78f + 0.14f).coerceIn(0.42f, 0.88f)
+    // 普通 Material 组件（弹窗、菜单、面板、输入框、列表卡片）使用不透明底色保证文字对比度；
+    // 只有显式玻璃组件（QfHazeGlassSurface / LiquidGlass* / 胶囊导航）才绘制半透明 + 真模糊。
     val canvas = Color.Transparent
     val cardBase = if (dark) Color(0xFF1C1C1E) else Color(0xFFFFFFFF)
     val raisedBase = if (dark) Color(0xFF2C2C2E) else Color(0xFFFFFFFF)
     val variantBase = if (dark) Color(0xFF2C2C2E) else Color(0xFFE5E5EA)
-    val card = cardBase.copy(alpha = surfaceAlpha)
-    val raised = raisedBase.copy(alpha = (surfaceAlpha + 0.08f).coerceAtMost(0.94f))
-    val variant = variantBase.copy(alpha = (surfaceAlpha + 0.04f).coerceAtMost(0.92f))
-    val containerLow = cardBase.copy(alpha = (surfaceAlpha - 0.05f).coerceAtLeast(0.28f))
-    val containerLowest = cardBase.copy(alpha = (surfaceAlpha - 0.08f).coerceAtLeast(0.24f))
+    val highestBase = if (dark) Color(0xFF3A3A3C) else Color(0xFFE5E5EA)
+    val card = cardBase
+    val raised = raisedBase
+    val variant = variantBase
+    val containerLow = cardBase
+    val containerLowest = cardBase
     val onCanvas = if (dark) Color(0xFFFFFFFF) else Color(0xFF1C1C1E)
     val onVariant = if (dark) Color(0xFFAEAEB2) else Color(0xFF6C6C70)
     val outline = (if (dark) Color(0xFF9A9AA0) else Color(0xFF6C6C70)).copy(alpha = 0.72f)
@@ -314,13 +376,13 @@ fun qfGlassColorScheme(
             surfaceVariant = variant,
             onSurfaceVariant = onVariant,
             surfaceTint = Color.Transparent,
-            surfaceBright = Color(0xFF3A3A3C).copy(alpha = (surfaceAlpha + 0.12f).coerceAtMost(0.96f)),
+            surfaceBright = highestBase,
             surfaceDim = card,
             surfaceContainerLowest = containerLowest,
             surfaceContainerLow = containerLow,
             surfaceContainer = card,
             surfaceContainerHigh = raised,
-            surfaceContainerHighest = Color(0xFF3A3A3C).copy(alpha = (surfaceAlpha + 0.14f).coerceAtMost(0.96f)),
+            surfaceContainerHighest = highestBase,
             inverseSurface = Color(0xFFF2F2F7),
             inverseOnSurface = Color(0xFF1C1C1E),
             error = Color(0xFFFF453A),
@@ -354,12 +416,12 @@ fun qfGlassColorScheme(
         onSurfaceVariant = onVariant,
         surfaceTint = Color.Transparent,
         surfaceBright = raised,
-        surfaceDim = Color(0xFFE5E5EA).copy(alpha = (surfaceAlpha + 0.06f).coerceAtMost(0.94f)),
+        surfaceDim = highestBase,
         surfaceContainerLowest = containerLowest,
         surfaceContainerLow = containerLow,
         surfaceContainer = card,
         surfaceContainerHigh = raised,
-        surfaceContainerHighest = Color(0xFFE5E5EA).copy(alpha = (surfaceAlpha + 0.14f).coerceAtMost(0.94f)),
+        surfaceContainerHighest = highestBase,
         inverseSurface = Color(0xFF1C1C1E),
         inverseOnSurface = Color(0xFFF2F2F7),
         error = Color(0xFFFF3B30),
@@ -510,40 +572,40 @@ data class QfGlassSchemeSpec(
 fun qfGlassSchemeSpec(scheme: QfGlassScheme, dark: Boolean): QfGlassSchemeSpec = when (scheme) {
     QfGlassScheme.CLEAR -> QfGlassSchemeSpec(
         baseBlurDp = 20f,
-        alphaRegularLight = 0.34f, alphaRegularDark = 0.32f,
-        highlightLight = 0.58f, highlightDark = 0.30f,
+        alphaRegularLight = 0.60f, alphaRegularDark = 0.58f,
+        highlightLight = 0.36f, highlightDark = 0.16f,
         borderLight = 0.62f, borderDark = 0.38f,
-        noiseFactor = 0.015f, accentTintAlpha = 0.08f, shadowDp = 12f, ambientAlpha = 0.62f,
+        noiseFactor = 0.015f, accentTintAlpha = 0.05f, shadowDp = 12f, ambientAlpha = 0.62f,
         canvasLight = 0xFFEAF3FF, canvasDark = 0xFF07101E,
         blobsLight = listOf(0xFF7FB8FF, 0xFF8BE8E0, 0xFFD9C2FF),
         blobsDark = listOf(0xFF2F6BFF, 0xFF17B8C9, 0xFF7A5CFF),
     )
     QfGlassScheme.FROSTED -> QfGlassSchemeSpec(
         baseBlurDp = 34f,
-        alphaRegularLight = 0.70f, alphaRegularDark = 0.68f,
-        highlightLight = 0.32f, highlightDark = 0.16f,
+        alphaRegularLight = 0.80f, alphaRegularDark = 0.78f,
+        highlightLight = 0.24f, highlightDark = 0.10f,
         borderLight = 0.42f, borderDark = 0.20f,
-        noiseFactor = 0.13f, accentTintAlpha = 0.025f, shadowDp = 8f, ambientAlpha = 0.46f,
+        noiseFactor = 0.13f, accentTintAlpha = 0.02f, shadowDp = 8f, ambientAlpha = 0.46f,
         canvasLight = 0xFFEEF2F7, canvasDark = 0xFF0C0E14,
         blobsLight = listOf(0xFFA9C7E8, 0xFFBFE3D2, 0xFFD7CCF0),
         blobsDark = listOf(0xFF46658F, 0xFF3E7C6D, 0xFF6A5A9C),
     )
     QfGlassScheme.LIQUID -> QfGlassSchemeSpec(
         baseBlurDp = 26f,
-        alphaRegularLight = 0.44f, alphaRegularDark = 0.42f,
-        highlightLight = 0.72f, highlightDark = 0.42f,
+        alphaRegularLight = 0.68f, alphaRegularDark = 0.66f,
+        highlightLight = 0.44f, highlightDark = 0.20f,
         borderLight = 0.72f, borderDark = 0.48f,
-        noiseFactor = 0.025f, accentTintAlpha = 0.14f, shadowDp = 12f, ambientAlpha = 0.85f,
+        noiseFactor = 0.025f, accentTintAlpha = 0.07f, shadowDp = 12f, ambientAlpha = 0.85f,
         canvasLight = 0xFFE6F0FF, canvasDark = 0xFF08051A,
         blobsLight = listOf(0xFF6FB4FF, 0xFFB38CFF, 0xFFFF9ECF),
         blobsDark = listOf(0xFF2A72FF, 0xFF9B4DFF, 0xFFFF4FA3),
     )
     QfGlassScheme.DEEP -> QfGlassSchemeSpec(
         baseBlurDp = 52f,
-        alphaRegularLight = 0.82f, alphaRegularDark = 0.80f,
-        highlightLight = 0.22f, highlightDark = 0.10f,
+        alphaRegularLight = 0.90f, alphaRegularDark = 0.88f,
+        highlightLight = 0.16f, highlightDark = 0.06f,
         borderLight = 0.30f, borderDark = 0.14f,
-        noiseFactor = 0.09f, accentTintAlpha = 0.015f, shadowDp = 10f, ambientAlpha = 0.38f,
+        noiseFactor = 0.09f, accentTintAlpha = 0.01f, shadowDp = 10f, ambientAlpha = 0.38f,
         canvasLight = 0xFFE9EDF5, canvasDark = 0xFF06070B,
         blobsLight = listOf(0xFF94A7C4, 0xFFA8C9D9, 0xFFB9B2E0),
         blobsDark = listOf(0xFF243B66, 0xFF254E5C, 0xFF473A78),
@@ -577,10 +639,11 @@ fun qfGlassSpec(grade: QfGlassGrade = QfGlassGrade.REGULAR): QfGlassSpec {
     }
     val baseAlpha = when (grade) {
         QfGlassGrade.REGULAR -> regularAlpha
-        QfGlassGrade.THICK -> (regularAlpha + 0.14f).coerceAtMost(0.92f)
-        QfGlassGrade.FROSTED -> (regularAlpha + 0.18f).coerceAtMost(0.95f)
+        QfGlassGrade.THICK -> (regularAlpha + 0.12f).coerceAtMost(0.94f)
+        QfGlassGrade.FROSTED -> (regularAlpha + 0.16f).coerceAtMost(0.96f)
     }
-    val alpha = (baseAlpha + (strength - 1f) * 0.22f).coerceIn(0.20f, 0.96f)
+    // 可读性优先：无论清透还是低强度，含文字的玻璃表面至少保留 64% 遮盖，避免背景文字透出干扰阅读。
+    val alpha = (baseAlpha + (strength - 1f) * 0.14f).coerceIn(0.64f, 0.97f)
     val baseHighlight = if (dark) scheme.highlightDark else scheme.highlightLight
     val highlight = when (grade) {
         QfGlassGrade.REGULAR -> baseHighlight

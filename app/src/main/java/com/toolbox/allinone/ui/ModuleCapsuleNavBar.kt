@@ -12,11 +12,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -46,7 +48,7 @@ fun ModuleCapsuleNavBar(
 ) {
     if (items.isEmpty()) return
     val shape = RoundedCornerShape(28.dp)
-    Box(modifier.width( 360.dp ).height(58.dp)
+    Box(modifier.widthIn(max = 360.dp).fillMaxWidth().height(58.dp)
         .shadow(5.dp, shape, clip = false, ambientColor = Color.Black.copy(alpha = .14f), spotColor = Color.Black.copy(alpha = .18f))
         .clip(shape).background(surface.copy(alpha = .94f))) {
         BoxWithConstraints(Modifier.fillMaxSize()) {

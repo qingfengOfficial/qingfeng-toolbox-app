@@ -47,14 +47,13 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.toolbox.allinone.ui.theme.QfIconButton as IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -84,6 +83,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
+import com.toolbox.allinone.ui.theme.QfTopAppBarBack
 
 /** 本地音乐条目 */
 data class LibrarySong(
@@ -447,13 +447,9 @@ private fun MusicLibraryScreenContent(
         containerColor = Color.Transparent,
         topBar = {
             if (showNavBar) {
-                TopAppBar(
-                    title = { Text("音乐", fontWeight = FontWeight.Bold) },
-                    navigationIcon = {
-                        IconButton(onClick = { navController.popBackStack() }) {
-                            Icon(Icons.Default.ArrowBack, "返回")
-                        }
-                    },
+                QfTopAppBarBack(
+                    onBack = { navController.popBackStack() },
+                    title = "音乐",
                     actions = {
                         IconButton(onClick = {
                             MusicApiClient.loadBase(context)

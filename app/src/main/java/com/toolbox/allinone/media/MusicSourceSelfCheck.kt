@@ -9,7 +9,7 @@ import android.os.SystemClock
  * 「装了音源到底能不能播」以前只能靠放一首歌碰运气——诊断页只做握手（不搜歌、不取链），
  * 测速面板又要求「先播放一首歌」。这里用一个固定样例关键词真跑一遍链路：
  *
- *   脚本握手 → 平台搜索（拿真实歌曲 id）→ 调 musicUrl → 判定成功/失败原因
+ *   脚本握手 → 平台搜索（拿真实歌曲 id）→ 调 musicUrl → Range 探测可播性 → 判定成功/失败原因
  *
  * 只读公网搜索与脚本自身的取链接口，不注入任何 Cookie / 会员凭据；把结果落到自己的偏好里，
  * 卡片上直接显示「上次自检：QQ 取链成功 1.2s」或具体失败原因（含加密地址被拒）。
@@ -70,6 +70,35 @@ object MusicSourceSelfCheck {
         java.net.URI(url).host ?: ""
     }.getOrDefault("")
 
+    /**
+     * 取链后必须再走一次真实 HTTP Range 探测：脚本返回 200 形态的字符串不代表手机能访问，
+     * 可能是 403/404、被限流、或返回 HTML 错误页。只有探测通过才记「取链成功」。
+     */
+    private suspend fun probeUrl(url: String): MusicUrlProbe.ProbeResult =
+        MusicUrlProbe.probeWithLengthDetailed(url, targetBytes = 4 * 1024, timeoutMs = 2_500L)
+
+    private fun probeFailureText(result: MusicUrlProbe.ProbeResult): String = when (result.failureReason) {
+        "http_auth" -> "探测被拒（HTTP ${result.statusCode}，可能需要会员/签名失效）"
+        "http_missing" -> "探测 404（链接已失效）"
+        "http_rate_limited" -> "探测被限流（HTTP 429）"
+        "http_server" -> "探测失败（服务器 ${result.statusCode}）"
+        "timeout", "sample_timeout" -> "探测超时"
+        "dns" -> "探测失败（域名解析失败）"
+        "tls" -> "探测失败（TLS 握手失败）"
+        "connect" -> "探测失败（无法连接）"
+        "non_media_response" -> "探测失败（返回网页/JSON 而非音频）"
+        "empty_body" -> "探测失败（响应为空）"
+        "invalid_url" -> "返回的不是 HTTP 地址"
+        else -> "探测失败（${result.failureReason.ifBlank { "HTTP ${result.statusCode}" }}）"
+    }
+
+    private fun probeSummary(result: MusicUrlProbe.ProbeResult): String = buildString {
+        append("HTTP ${result.statusCode}")
+        if (result.contentType.isNotBlank() && result.contentType != "unknown") append(" · ${result.contentType}")
+        if (result.contentLength > 0L) append(" · ${result.contentLength / 1024}KB")
+        append(" · 探测 ${result.latencyMs}ms")
+    }
+
     private fun fail(source: LxJsSource, headline: String, detail: String, startedAt: Long): SelfCheckOutcome =
         SelfCheckOutcome(
             sourceId = source.id,
@@ -113,16 +142,22 @@ object MusicSourceSelfCheck {
             }.getOrNull()
             val cost = SystemClock.elapsedRealtime() - callStarted
             if (!url.isNullOrBlank() && (url.startsWith("http://") || url.startsWith("https://"))) {
-                return SelfCheckOutcome(
-                    sourceId = source.id,
-                    name = source.name,
-                    ok = true,
-                    headline = label(meta.id) + " 取链成功 " + cost + "ms",
-                    detail = item.title + " — " + item.artist + " · " + quality + " · " + hostOf(url),
-                    platformId = meta.id,
-                    urlHost = hostOf(url),
-                    elapsedMs = SystemClock.elapsedRealtime() - startedAt,
-                )
+                val probe = probeUrl(url)
+                if (probe.playable) {
+                    return SelfCheckOutcome(
+                        sourceId = source.id,
+                        name = source.name,
+                        ok = true,
+                        headline = label(meta.id) + " 取链成功 " + cost + "ms · 探测 " + probe.latencyMs + "ms",
+                        detail = item.title + " — " + item.artist + " · " + quality + " · " + hostOf(url) + " · " + probeSummary(probe),
+                        platformId = meta.id,
+                        urlHost = hostOf(url),
+                        elapsedMs = SystemClock.elapsedRealtime() - startedAt,
+                        resolveMs = cost + probe.latencyMs,
+                    )
+                }
+                tried += label(meta.id) + "：取链返回但" + probeFailureText(probe)
+                continue
             }
             val why = when (engine.lastActionOutcome(meta.id, "musicUrl")) {
                 "encrypted_unsupported" -> "返回加密地址（QMCv2），本应用不解密"
@@ -299,16 +334,30 @@ object MusicSourceSelfCheck {
         val url = runCatching { LxMusicResolver.resolveUrl(engine, meta.id, item, quality, null) }.getOrNull()
         val cost = SystemClock.elapsedRealtime() - callStarted
         if (!url.isNullOrBlank() && (url.startsWith("http://") || url.startsWith("https://"))) {
+            val probe = probeUrl(url)
+            if (probe.playable) {
+                return SelfCheckOutcome(
+                    sourceId = source.id,
+                    name = source.name,
+                    ok = true,
+                    headline = platformLabel + " 取链成功 " + cost + "ms · 探测 " + probe.latencyMs + "ms",
+                    detail = item.title + " — " + item.artist + " · " + quality + " · " + hostOf(url) + " · " + probeSummary(probe),
+                    platformId = meta.id,
+                    urlHost = hostOf(url),
+                    elapsedMs = SystemClock.elapsedRealtime() - startedAt,
+                    resolveMs = cost + probe.latencyMs,
+                )
+            }
             return SelfCheckOutcome(
                 sourceId = source.id,
                 name = source.name,
-                ok = true,
-                headline = platformLabel + " 取链成功 " + cost + "ms",
-                detail = item.title + " — " + item.artist + " · " + quality + " · " + hostOf(url),
+                ok = false,
+                headline = platformLabel + " 取链返回但探测失败",
+                detail = probeFailureText(probe) + "；" + hostOf(url),
                 platformId = meta.id,
                 urlHost = hostOf(url),
                 elapsedMs = SystemClock.elapsedRealtime() - startedAt,
-                resolveMs = cost,
+                resolveMs = cost + probe.latencyMs,
             )
         }
         val why = when (engine.lastActionOutcome(meta.id, "musicUrl")) {

@@ -32,13 +32,12 @@ import com.toolbox.allinone.ui.theme.QfCheckbox as Checkbox
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.toolbox.allinone.ui.theme.QfIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -61,6 +60,7 @@ import androidx.navigation.NavController
 import com.toolbox.allinone.core.AppContainer
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.toolbox.allinone.ui.theme.QfTopAppBarBack
 
 /** 时长格式化（mm:ss）。 */
 private fun formatMs(value: Long): String {
@@ -252,16 +252,9 @@ fun OnlinePlaylistScreenHost(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        detail?.playlist?.name?.ifBlank { "歌单详情" } ?: "歌单详情",
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                navigationIcon = { IconButton(onClick = { navController.popBackStack() }) { Icon(Icons.Default.ArrowBack, "返回") } },
+            QfTopAppBarBack(
+                onBack = { navController.popBackStack() },
+                title = detail?.playlist?.name?.ifBlank { "歌单详情" } ?: "歌单详情",
                 actions = {
                     if (songs.isNotEmpty()) {
                         IconButton(enabled = !batchDownloading, onClick = { playAll(songs, 0) }) {

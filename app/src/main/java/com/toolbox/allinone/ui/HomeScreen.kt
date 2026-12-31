@@ -72,7 +72,7 @@ import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.toolbox.allinone.ui.theme.QfIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -117,7 +117,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -157,31 +156,13 @@ private const val PREFS = "toolbox_prefs"
 private const val FAVORITES_KEY = "favorite_tools"
 
 /**
- * iOS 首页只使用 Apple 系统色，不再混入清风品牌色或随机分类色。
- * Pair = (light, dark)，和 UIKit 的 systemBlue / systemGreen 等一一对应。
+ * iOS 主题遵循 Apple 的「单一 tint 驱动交互」：所有工具入口和按钮统一使用主题 primary，
+ * 不再按分类铺彩虹色；分类识别交给图标形状与文字，而不是装饰色块。
  */
-private val IosSystemPalette = mapOf(
-    "计算" to (Color(0xFF007AFF) to Color(0xFF0A84FF)),
-    "文本" to (Color(0xFF5856D6) to Color(0xFF5E5CE6)),
-    "文件" to (Color(0xFFFF9500) to Color(0xFFFF9F0A)),
-    "阅读" to (Color(0xFF34C759) to Color(0xFF30D158)),
-    "媒体" to (Color(0xFFFF2D55) to Color(0xFFFF375F)),
-    "生活" to (Color(0xFF30B0C7) to Color(0xFF40C8E0)),
-    "效率" to (Color(0xFF30B0C7) to Color(0xFF40C8E0)),
-    "测量" to (Color(0xFF32ADE6) to Color(0xFF64D2FF)),
-    "设计" to (Color(0xFFAF52DE) to Color(0xFFBF5AF2)),
-    "系统" to (Color(0xFF8E8E93) to Color(0xFF8E8E93)),
-    "数据" to (Color(0xFF00C7BE) to Color(0xFF63E6E2)),
-    "安全" to (Color(0xFFFF3B30) to Color(0xFFFF453A)),
-    "开发" to (Color(0xFFA2845E) to Color(0xFFAC8E68)),
-    "常用" to (Color(0xFF007AFF) to Color(0xFF0A84FF)),
-)
-
 @Composable
 private fun homeToolAccent(category: String): Color {
-    if (LocalThemeStyle.current != ThemeStyle.IOS) return ToolAccentColor(category)
-    val pair = IosSystemPalette[category] ?: IosSystemPalette.getValue("常用")
-    return if (LocalThemeDark.current) pair.second else pair.first
+    if (LocalThemeStyle.current == ThemeStyle.IOS) return MaterialTheme.colorScheme.primary
+    return ToolAccentColor(category)
 }
 
 /**
@@ -334,9 +315,10 @@ fun HomeScreen(navController: NavHostController) {
         }
     }
 
-    // 首页只保留「搜索 → 快捷入口 → 全部工具入口」，全部工具网格统一收进「全部工具」根页签。
-    // 同一批功能不再在首页同时以「最近使用 / 快捷入口 / 高质量工具 / 全部工具」重复铺四遍。
+    // 首页展示「搜索 → 快捷入口 / 最近使用 → 按分类铺开的全部工具网格」；
+    // 底部「全部工具」页签仍保留工具管理、搜索与分类筛选，两处共用同一份可见工具清单，不再加重复入口卡。
     val homeTools = remember(layoutRevision) { ToolLayoutStore.visible(context) }
+    val homeToolGroups = remember(homeTools) { homeTools.groupBy { it.category }.toList() }
     val filtered = remember(query, layoutRevision) {
         val q = query.trim()
         if (q.isBlank()) emptyList()
@@ -523,46 +505,34 @@ fun HomeScreen(navController: NavHostController) {
                         }
                     }
                 }
-                item {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth().qfClickable {
-                            navigateToRootTab(navController, QfTypedRoute.Tools.route)
-                        },
-                        shape = homeVisual.cardShape,
-                        color = homeVisual.surface,
-                        border = homeVisual.border,
-                        shadowElevation = homeVisual.elevation,
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Surface(shape = homeVisual.controlShape, color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)) {
-                                Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        Icons.Default.FolderOpen,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(20.dp),
+                item(key = "home-tools-header") {
+                    HomeSectionLabel("全部工具", "共 ${homeTools.size} 项 · 按分类浏览")
+                }
+                homeToolGroups.forEach { (category, tools) ->
+                    item(key = "home-cat-$category") {
+                        HomeToolCategoryHeader(category, tools.size)
+                    }
+                    val rows = tools.chunked(2)
+                    itemsIndexed(
+                        items = rows,
+                        key = { _, row -> "home-tool-" + row.joinToString("|") { it.route } }
+                    ) { index, row ->
+                        AnimatedItemVisibility(index) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                row.forEach { tool ->
+                                    ToolGridCard(
+                                        tool = tool,
+                                        favorite = favorites.contains(tool.route),
+                                        modifier = Modifier.weight(1f),
+                                        onClick = { openTool(tool) },
+                                        onToggleFavorite = { toggleFavorite(tool) }
                                     )
                                 }
+                                if (row.size == 1) Spacer(Modifier.weight(1f))
                             }
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text("全部工具", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                                Text(
-                                    "共 ${homeTools.size} 项 · 按分类浏览与搜索都在这里",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            Icon(
-                                Icons.Default.KeyboardArrowRight,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
                         }
                     }
                 }
@@ -668,33 +638,33 @@ private fun IosHomeSearchBar(
             ) {
                 Surface(
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(10.dp),
-                    color = colors.surfaceVariant.copy(alpha = 0.82f),
+                    shape = QfContinuousShape(12.dp),
+                    color = colors.surface,
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().height(40.dp).padding(horizontal = 10.dp),
+                        modifier = Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
                             Icons.Default.Search,
                             contentDescription = null,
-                            modifier = Modifier.size(16.dp),
+                            modifier = Modifier.size(18.dp),
                             tint = colors.onSurfaceVariant,
                         )
-                        Spacer(Modifier.width(6.dp))
+                        Spacer(Modifier.width(8.dp))
                         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                             if (query.isEmpty()) {
                                 Text(
                                     "搜索",
-                                    fontSize = 15.sp,
-                                    color = colors.onSurfaceVariant.copy(alpha = 0.72f),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = colors.onSurfaceVariant,
                                 )
                             }
                             innerTextField()
                         }
                         if (query.isNotEmpty()) {
                             Box(
-                                Modifier.size(40.dp).clip(CircleShape).qfClickable(onClear),
+                                Modifier.size(48.dp).clip(CircleShape).qfClickable(onClear),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Box(
@@ -714,19 +684,24 @@ private fun IosHomeSearchBar(
                     }
                 }
                 if (focused) {
-                    Text(
-                        "取消",
-                        color = colors.primary,
-                        fontSize = 15.sp,
+                    Box(
                         modifier = Modifier
-                            .padding(start = 10.dp)
+                            .padding(start = 6.dp)
+                            .heightIn(min = 48.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .qfClickable {
                                 onClear()
                                 focusManager.clearFocus()
                             }
-                            .padding(horizontal = 4.dp, vertical = 8.dp),
-                    )
+                            .padding(horizontal = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            "取消",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = colors.primary,
+                        )
+                    }
                 }
             }
         },
@@ -744,6 +719,8 @@ private fun HomeDailyPulse(
     onReading: () -> Unit,
 ) {
     val visual = homeThemeVisual()
+    val singleTint = visual.style == ThemeStyle.IOS
+    val tint = MaterialTheme.colorScheme.primary
     Surface(
         shape = visual.cardShape,
         color = visual.surface,
@@ -754,14 +731,14 @@ private fun HomeDailyPulse(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("今日状态", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.weight(1f))
-                Text("本机记录", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f))
+                Text("本机记录", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 DailyPulseCell(
                     value = compactStepText(steps),
                     label = "今日步数",
                     icon = Icons.Default.DirectionsWalk,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = tint,
                     onClick = onSteps,
                     modifier = Modifier.weight(1f),
                 )
@@ -770,7 +747,7 @@ private fun HomeDailyPulse(
                     value = "$waterCups/$waterGoal",
                     label = "饮水杯数",
                     icon = Icons.Default.WaterDrop,
-                    tint = MaterialTheme.colorScheme.tertiary,
+                    tint = if (singleTint) tint else MaterialTheme.colorScheme.tertiary,
                     onClick = onWater,
                     modifier = Modifier.weight(1f),
                 )
@@ -779,7 +756,7 @@ private fun HomeDailyPulse(
                     value = "$readingMinutes",
                     label = "阅读分钟",
                     icon = Icons.Default.MenuBook,
-                    tint = MaterialTheme.colorScheme.secondary,
+                    tint = if (singleTint) tint else MaterialTheme.colorScheme.secondary,
                     onClick = onReading,
                     modifier = Modifier.weight(1f),
                 )
@@ -808,7 +785,7 @@ private fun DailyPulseCell(
             }
         }
         Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f), maxLines = 1)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
     }
 }
 
@@ -850,17 +827,13 @@ private fun IosHomeOverview(
         Column(Modifier.fillMaxWidth()) {
             Text(
                 greeting,
-                fontSize = 34.sp,
-                lineHeight = 40.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = (-0.7).sp,
+                style = MaterialTheme.typography.headlineLarge,
                 color = colors.onSurface,
             )
             Spacer(Modifier.height(4.dp))
             Text(
                 detail,
-                fontSize = 13.sp,
-                lineHeight = 18.sp,
+                style = MaterialTheme.typography.bodyMedium,
                 color = colors.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -909,8 +882,8 @@ private fun IosStatCell(value: String, label: String, onClick: () -> Unit, modif
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        Text(value, fontSize = 22.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-        Text(label, fontSize = 11.sp, lineHeight = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -1021,7 +994,7 @@ private fun HomeOverviewCard(
         voyage -> QfVoyagePalette.ink(dark)
         else -> MaterialTheme.colorScheme.onPrimary
     }
-    val heroMuted = if (voyage) QfVoyagePalette.muted(dark) else heroContent.copy(alpha = 0.82f)
+    val heroMuted = if (voyage) QfVoyagePalette.muted(dark) else heroContent.copy(alpha = 0.90f)
     val heroKickerColor = if (voyage) QfVoyagePalette.accent(dark) else heroMuted
     val heroChipBackground = when {
         glass -> MaterialTheme.colorScheme.secondaryContainer
@@ -1226,8 +1199,8 @@ private fun HeroStat(
 ) {
     val motionEnabled = LocalMotionEnabled.current
     Column(
-        modifier = modifier.qfClickable(onClick).padding(vertical = 2.dp),
-        verticalArrangement = Arrangement.spacedBy(1.dp)
+        modifier = modifier.heightIn(min = 48.dp).qfClickable(onClick).padding(vertical = 2.dp),
+        verticalArrangement = Arrangement.Center
     ) {
         AnimatedContent(
             targetState = value,
@@ -1274,12 +1247,9 @@ private fun HomeSectionLabel(title: String, subtitle: String) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 title,
-                style = if (visual.style == ThemeStyle.IOS) {
-                    MaterialTheme.typography.titleLarge
-                } else {
-                    MaterialTheme.typography.titleMedium
-                },
+                style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground,
             )
             Text(
                 subtitle,
@@ -1294,6 +1264,32 @@ private fun HomeSectionLabel(title: String, subtitle: String) {
             // 暖纸：用一条短陶土细线代替大色块，作为章节落款。
             Box(Modifier.width(30.dp).height(1.dp).background(visual.accent.copy(alpha = 0.62f)))
         }
+    }
+}
+
+@Composable
+private fun HomeToolCategoryHeader(category: String, count: Int) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        Box(
+            Modifier
+                .size(6.dp)
+                .background(homeToolAccent(category), CircleShape)
+        )
+        Text(
+            category,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        Text(
+            "$count 项",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -1360,7 +1356,7 @@ private fun QualityToolCard(tool: ToolItem, onClick: () -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Surface(
                         shape = visual.controlShape,
-                        color = if (ios) accent else accent.copy(alpha = 0.18f),
+                        color = if (ios) accent.copy(alpha = 0.14f) else accent.copy(alpha = 0.18f),
                         border = null,
                     ) {
                         Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
@@ -1368,7 +1364,7 @@ private fun QualityToolCard(tool: ToolItem, onClick: () -> Unit) {
                                 tool.icon,
                                 null,
                                 Modifier.size(21.dp),
-                                tint = if (ios) Color.White else accent,
+                                tint = accent,
                             )
                         }
                     }
@@ -1388,8 +1384,7 @@ private fun QualityToolCard(tool: ToolItem, onClick: () -> Unit) {
                         ) {
                             Text(
                                 "精选",
-                                fontSize = 9.sp,
-                                lineHeight = 11.sp,
+                                style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = actionColor,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -1411,15 +1406,13 @@ private fun QualityToolCard(tool: ToolItem, onClick: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    fontSize = 11.sp,
-                    lineHeight = 15.sp
+                    overflow = TextOverflow.Ellipsis
                 )
                 Spacer(Modifier.height(7.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(5.dp).background(accent, CircleShape))
                     Spacer(Modifier.width(5.dp))
-                    Text(tool.category, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tool.category, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.weight(1f))
                     Text("进入 →", style = MaterialTheme.typography.labelSmall, color = actionColor, fontWeight = FontWeight.SemiBold)
                 }
@@ -1442,21 +1435,21 @@ private fun RecentCard(tool: ToolItem, onClick: () -> Unit) {
     ) {
         Column(Modifier.padding(11.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(shape = visual.controlShape, color = if (ios) accent else accent.copy(alpha = 0.13f)) {
+                Surface(shape = visual.controlShape, color = if (ios) accent.copy(alpha = 0.14f) else accent.copy(alpha = 0.13f)) {
                     Box(Modifier.size(26.dp), contentAlignment = Alignment.Center) {
                         Icon(
                             tool.icon,
                             null,
                             Modifier.size(15.dp),
-                            tint = if (ios) Color.White else accent,
+                            tint = accent,
                         )
                     }
                 }
                 Spacer(Modifier.weight(1f))
                 Text(
                     tool.category,
-                    fontSize = 9.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Text(
@@ -1468,7 +1461,7 @@ private fun RecentCard(tool: ToolItem, onClick: () -> Unit) {
             )
             Text(
                 tool.description.ifBlank { tool.category },
-                fontSize = 10.sp,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -1542,7 +1535,7 @@ private fun QuickEntryCell(tool: ToolItem, modifier: Modifier, onClick: () -> Un
             modifier = Modifier.size(52.dp),
             shape = visual.controlShape,
             color = when {
-                ios -> accent
+                ios -> accent.copy(alpha = 0.14f)
                 visual.style == ThemeStyle.GLASS -> accent.copy(alpha = 0.18f)
                 visual.style == ThemeStyle.GOOGLE -> MaterialTheme.colorScheme.surfaceContainerHigh
                 else -> accent.copy(alpha = 0.13f)
@@ -1559,7 +1552,7 @@ private fun QuickEntryCell(tool: ToolItem, modifier: Modifier, onClick: () -> Un
                     tool.icon,
                     null,
                     Modifier.size(23.dp),
-                    tint = if (ios) Color.White else accent,
+                    tint = accent,
                 )
             }
         }
@@ -1603,13 +1596,13 @@ private fun ToolGridCard(
     ) {
         Column(Modifier.fillMaxWidth().qfClickable(onClick).padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(shape = visual.controlShape, color = if (ios) accent else accent.copy(alpha = 0.13f)) {
+                Surface(shape = visual.controlShape, color = if (ios) accent.copy(alpha = 0.14f) else accent.copy(alpha = 0.13f)) {
                     Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
                         Icon(
                             tool.icon,
                             null,
                             Modifier.size(20.dp),
-                            tint = if (ios) Color.White else accent,
+                            tint = accent,
                         )
                     }
                 }
@@ -1622,7 +1615,7 @@ private fun ToolGridCard(
                     Icon(
                         if (favorite) Icons.Default.Star else Icons.Default.StarBorder,
                         contentDescription = if (favorite) "取消收藏" else "收藏",
-                        tint = if (favorite) accent else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                        tint = if (favorite) accent else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(17.dp)
                     )
                 }
@@ -1640,8 +1633,7 @@ private fun ToolGridCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                fontSize = 11.sp
+                overflow = TextOverflow.Ellipsis
             )
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1649,8 +1641,8 @@ private fun ToolGridCard(
                 Spacer(Modifier.width(5.dp))
                 Text(
                     tool.category,
-                    fontSize = 10.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.weight(1f))
                 if (tool.badge != null) {
@@ -1658,7 +1650,6 @@ private fun ToolGridCard(
                         Text(
                             tool.badge,
                             style = MaterialTheme.typography.labelSmall,
-                            fontSize = 9.sp,
                             color = actionColor,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
                         )

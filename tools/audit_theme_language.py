@@ -47,9 +47,10 @@ def check_theme_scale() -> None:
 
 def check_components() -> None:
     require("QfSurface 形状", "shape = QfCardDefaults.shape" in DESIGN)
-    require("QfSurface 表面", "QfCardDefaults.surfaceAlpha" in DESIGN)
-    require("QfSurface 边框", "border = QfCardDefaults.border" in DESIGN)
-    require("QfSurface 阴影", "shadowElevation = QfCardDefaults.shadow" in DESIGN)
+    # 按官方 mochi-compose 规范：正文卡片委托官方 MochiSurface 实色分组表面，不叠加装饰描边/阴影/装饰渐变，玻璃只留给浮层。
+    require("QfSurface 委托官方 MochiSurface", "MochiSurface(" in DESIGN)
+    require("QfSurface 实色表面", "color = MaterialTheme.colorScheme.surface" in DESIGN)
+    require("QfSurface 无装饰边框/阴影/毛玻璃", "shadowElevation = QfCardDefaults" not in DESIGN and "border = QfCardDefaults" not in DESIGN and "QfHazeGlassSurface(" not in DESIGN)
     require("顶栏形状", "shape = QfCardDefaults.shape" in FEATURE)
     require("顶栏边框", "border = QfCardDefaults.border" in FEATURE)
     require("章节标题主题标记", "val marker = style == ThemeStyle.VOYAGE || style == ThemeStyle.IOS" in FEATURE)
@@ -68,7 +69,7 @@ def check_previews() -> None:
     # R125：iOS 26.5 色板 / 中性玻璃色板 / G2 连续圆角 / 三档玻璃令牌必须存在并接入主题。
     for token in ("data class QfIosPalette", "fun qfIosColorScheme", "fun qfGlassColorScheme", "class QfContinuousShape", "object QfShapes26", "enum class QfGlassGrade", "fun qfGlassSpec"):
         require(f"QfIos26 {token}", token in IOS26)
-    require("Theme 接 iOS 色板", "qfIosColorScheme(false)" in THEME and "qfIosColorScheme(true)" in THEME)
+    require("Theme 接 iOS 色板", "qfIosColorScheme(false, seed)" in THEME and "qfIosColorScheme(true, seed)" in THEME)
     require("Theme 接玻璃色板", "qfGlassColorScheme(seed, resolvedDark, amoled, glassScheme)" in THEME)
     require("玻璃背景去彩色光斑", "RadialGradient" not in THEME.split("fun LiquidGlassBackdrop(")[1].split("fun LiquidGlassSurface(")[0] if "fun LiquidGlassBackdrop(" in THEME else False)
 

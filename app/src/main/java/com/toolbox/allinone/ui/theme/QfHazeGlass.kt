@@ -4,8 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,7 +42,14 @@ fun QfHazeGlassSurface(
     val schemeSpec = qfGlassSchemeSpec(LocalGlassScheme.current, LocalThemeDark.current)
     val hazeState = LocalQfHazeState.current
     val dark = LocalThemeDark.current
-    val fallbackBg = backgroundColor ?: qfGlassBaseColor(dark).copy(alpha = spec.surfaceAlpha)
+    // 文字承载面可读性下限：Regular 78% / Thick 88% / Frosted 86%；
+    // 清透等强透明方案也保持这个遮盖，背景内容仍能透出但不会干扰文字阅读。
+    val readableFloor = when (grade) {
+        QfGlassGrade.THICK -> 0.88f
+        QfGlassGrade.FROSTED -> 0.86f
+        QfGlassGrade.REGULAR -> 0.78f
+    }
+    val fallbackBg = backgroundColor ?: qfGlassBaseColor(dark).copy(alpha = maxOf(spec.surfaceAlpha, readableFloor))
 
     Box(
         modifier = modifier
@@ -93,15 +102,20 @@ fun QfHazeGlassSurface(
                 .matchParentSize()
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color.White.copy(alpha = spec.highlightAlpha), Color.Transparent),
+                        listOf(
+                            Color.White.copy(alpha = spec.highlightAlpha.coerceAtMost(if (dark) 0.14f else 0.28f)),
+                            Color.Transparent,
+                        ),
                         startY = 0f,
                         endY = 160f
                     )
                 ),
         )
-        // 5) 内容层正常参与测量。
-        Box(modifier = Modifier.padding(contentPadding)) {
-            content()
+        // 5) 内容层正常参与测量，并强制使用玻璃表面的 onSurface 前景色（避免暗色主题沿用默认黑字）。
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+            Box(modifier = Modifier.padding(contentPadding)) {
+                content()
+            }
         }
     }
 }

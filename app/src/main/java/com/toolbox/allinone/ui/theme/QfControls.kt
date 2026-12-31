@@ -1,15 +1,9 @@
 package com.toolbox.allinone.ui.theme
 
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxColors
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonColors
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -18,6 +12,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import ui.feice.mochi.basic.MochiCheckbox
+import ui.feice.mochi.basic.MochiRadioButton
 
 /**
  * R139：表单控件 / 进度指示 / 分隔线的主题化包装。
@@ -74,37 +70,41 @@ object QfControlDefaults {
         }
 }
 
+/**
+ * 勾选框兼容包装：委托官方 mochi-compose `MochiCheckbox`（圆形勾选圈、一笔对勾、确认触感与减弱动效），
+ * 调用方仍只传 checked / onCheckedChange / modifier / enabled。
+ */
 @Composable
 fun QfCheckbox(
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
+    onCheckedChange: ((Boolean) -> Unit)?,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    colors: CheckboxColors = CheckboxDefaults.colors(),
 ) {
-    Checkbox(
+    MochiCheckbox(
         checked = checked,
         onCheckedChange = onCheckedChange,
         modifier = modifier,
         enabled = enabled,
-        colors = colors,
     )
 }
 
+/**
+ * 单选框兼容包装：委托官方 mochi-compose `MochiRadioButton`（选中滑块动画与触感由官方组件负责）。
+ * onClick 传 null 时只展示状态，点击交给外层整行。
+ */
 @Composable
 fun QfRadioButton(
     selected: Boolean,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    colors: RadioButtonColors = RadioButtonDefaults.colors(),
 ) {
-    RadioButton(
+    MochiRadioButton(
         selected = selected,
         onClick = onClick,
         modifier = modifier,
         enabled = enabled,
-        colors = colors,
     )
 }
 

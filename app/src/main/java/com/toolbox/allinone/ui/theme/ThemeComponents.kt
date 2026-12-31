@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.toolbox.allinone.core.androidUiProfile
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -122,27 +123,13 @@ fun GlassCard(
     onClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
-    // 保留组件名兼容旧调用；在液态玻璃主题下自动升级为方案化 Haze 毛玻璃卡片。
-    val interaction = remember { MutableInteractionSource() }
-    val clickableModifier = if (onClick != null) {
-        Modifier.clickable(interactionSource = interaction, indication = null, onClick = onClick)
-    } else Modifier
-    if (LocalThemeStyle.current == ThemeStyle.GLASS) {
-        QfHazeGlassSurface(
-            modifier = modifier.then(clickableModifier),
-            shape = QfCardDefaults.shape,
-        ) {
-            Box(Modifier.fillMaxWidth(), content = content)
-        }
-    } else {
-        Box(
-            modifier = modifier
-                .then(clickableModifier)
-                .clip(QfCardDefaults.shape)
-                .background(MaterialTheme.colorScheme.surface),
-            content = content
-        )
-    }
+    // 组件深化：GlassCard 委托 QfSurface —— 实色分组画布、无装饰描边/阴影/渐变，
+    // 可点击时自动获得弹簧按压 + 触感反馈，与 NativeSurfaceCard 完全同源。
+    QfSurface(
+        modifier = modifier,
+        onClick = onClick,
+        content = content,
+    )
 }
 
 /**
@@ -172,13 +159,17 @@ fun NativeSectionTitle(
             text = title,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
         )
         if (!subtitle.isNullOrBlank()) {
             androidx.compose.material3.Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 2.dp)
             )
         }

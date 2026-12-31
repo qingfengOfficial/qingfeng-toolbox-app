@@ -134,7 +134,8 @@ fun FeatureLiquidGlassCapsuleNav(
     // 透明度跟随当前玻璃子方案（清透/雾面/液态/深雾）与玻璃强度，避免所有方案都固定在 ~52% 遮盖。
     val shellTint = if (dark) 0.22f else 0.12f
     val alphaScale = (navSpec.surfaceAlpha / 0.52f).coerceIn(0.55f, 1.80f)
-    fun shellAlpha(base: Float): Float = (base * alphaScale).coerceIn(0.16f, 0.95f)
+    // 导航文字可读性下限：玻璃壳至少 72% 遮盖，避免背后内容透出干扰标签。
+    fun shellAlpha(base: Float): Float = (base * alphaScale).coerceIn(0.72f, 0.96f)
     val glassBrush = if (dark) {
         Brush.verticalGradient(
             listOf(
@@ -203,8 +204,8 @@ fun FeatureLiquidGlassCapsuleNav(
                 .background(
                     Brush.linearGradient(
                         listOf(
-                            Color.White.copy(alpha = if (dark) 0.12f else 0.52f),
-                            scheme.primary.copy(alpha = if (dark) 0.16f else 0.09f),
+                            Color.White.copy(alpha = if (dark) 0.08f else 0.26f),
+                            scheme.primary.copy(alpha = if (dark) 0.10f else 0.06f),
                             Color.Transparent,
                         ),
                     ),
@@ -230,7 +231,7 @@ fun FeatureLiquidGlassCapsuleNav(
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.Start) {
                 items.forEach { item ->
                     val active = item.key == selectedKey
-                    val tint = if (active) scheme.onPrimaryContainer else scheme.onSurfaceVariant.copy(alpha = 0.92f)
+                    val tint = if (active) scheme.onPrimaryContainer else scheme.onSurface.copy(alpha = 0.88f)
                     Column(
                         modifier = Modifier
                             .width(tabWidth)
@@ -238,7 +239,12 @@ fun FeatureLiquidGlassCapsuleNav(
                             .clickable(
                                 interactionSource = remember(item.key) { MutableInteractionSource() },
                                 indication = null,
-                            ) { onSelect(item.key) }
+                            ) {
+                                if (!active) {
+                                    if (hapticEnabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onSelect(item.key)
+                                }
+                            }
                             .semantics { selected = active },
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
