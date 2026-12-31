@@ -87,7 +87,7 @@ jobs:
           fi
           mkdir -p dist
           cp "$APK" dist/qingfeng-toolbox-v2.6-arm64-v8a-release.apk
-          sha256sum dist/qingfeng-toolbox-v2.6-arm64-v8a-release.apk | tee dist/SHA256SUMS.txt
+          (cd dist && sha256sum qingfeng-toolbox-v2.6-arm64-v8a-release.apk | tee SHA256SUMS.txt)
           ls -lh dist/
 
       - name: Upload release APK
