@@ -40,6 +40,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -98,14 +99,42 @@ internal fun RadioFloatingBall(
         (configuration.screenHeightDp.dp - 230.dp).toPx().coerceAtLeast(0f)
     }
     val maxDown = with(density) { 96.dp.toPx() }
+    // 展开面板 268dp 宽：与音乐悬浮球一致，沿用拖动后的位置并把面板限制在屏幕内。
+    val panelMaxLeft = with(density) {
+        (configuration.screenWidthDp.dp - 268.dp - 28.dp).toPx().coerceAtLeast(0f)
+    }
+    val panelMaxUp = with(density) {
+        (configuration.screenHeightDp.dp - 270.dp).toPx().coerceAtLeast(0f)
+    }
     val accent = MaterialTheme.colorScheme.primary
     val ink = MaterialTheme.colorScheme.onSurface
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val cardShape = RoundedCornerShape(22.dp)
     val positionModifier = if (expanded) {
-        Modifier
+        Modifier.offset {
+            IntOffset(
+                dragX.coerceIn(-panelMaxLeft, 0f).roundToInt(),
+                dragY.coerceIn(-panelMaxUp, 0f).roundToInt(),
+            )
+        }
     } else {
-        Modifier.offset { IntOffset(dragX.roundToInt(), dragY.roundToInt()) }
+        Modifier.offset {
+            IntOffset(
+                dragX.coerceIn(-maxLeft, 0f).roundToInt(),
+                dragY.coerceIn(-maxUp, maxDown).roundToInt(),
+            )
+        }
+    }
+    LaunchedEffect(configuration.screenWidthDp, configuration.screenHeightDp, expanded) {
+        val boundLeft = if (expanded) panelMaxLeft else maxLeft
+        val boundUp = if (expanded) panelMaxUp else maxUp
+        val boundDown = if (expanded) 0f else maxDown
+        val nextX = dragX.coerceIn(-boundLeft, 0f)
+        val nextY = dragY.coerceIn(-boundUp, boundDown)
+        if (nextX != dragX || nextY != dragY) {
+            dragX = nextX
+            dragY = nextY
+        }
     }
 
     AnimatedContent(
@@ -183,7 +212,7 @@ internal fun RadioFloatingBall(
                         }
                         IconButton(
                             onClick = { onExpandedChange(false) },
-                            modifier = Modifier.size(32.dp),
+                            modifier = Modifier.size(44.dp),
                         ) {
                             Icon(
                                 Icons.Default.KeyboardArrowDown,
@@ -199,7 +228,7 @@ internal fun RadioFloatingBall(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        IconButton(onClick = onToggle, modifier = Modifier.size(38.dp)) {
+                        IconButton(onClick = onToggle, modifier = Modifier.size(44.dp)) {
                             Icon(
                                 if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                                 contentDescription = if (isPlaying) "暂停" else "播放",
@@ -207,7 +236,7 @@ internal fun RadioFloatingBall(
                                 modifier = Modifier.size(21.dp),
                             )
                         }
-                        IconButton(onClick = onOpen, modifier = Modifier.size(38.dp)) {
+                        IconButton(onClick = onOpen, modifier = Modifier.size(44.dp)) {
                             Icon(
                                 Icons.Default.KeyboardArrowUp,
                                 contentDescription = RADIO_FLOATING_BALL_OPEN,
@@ -216,7 +245,7 @@ internal fun RadioFloatingBall(
                             )
                         }
                         Spacer(Modifier.weight(1f))
-                        IconButton(onClick = onClose, modifier = Modifier.size(38.dp)) {
+                        IconButton(onClick = onClose, modifier = Modifier.size(44.dp)) {
                             Icon(
                                 Icons.Default.Close,
                                 contentDescription = RADIO_FLOATING_BALL_CLOSE,

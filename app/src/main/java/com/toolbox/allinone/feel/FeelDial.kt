@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -26,10 +27,17 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -39,8 +47,11 @@ import kotlin.math.sin
 /**
  * 通用刻度旋钮（DetentDial 的业务化版本，手感取自手感实验室）：
  * - 270° 扫角，档位等距；指针角度映射到最近档位；
- * - 拖动时转盘只跟指针 32%（FeelSpec.DETENT_FOLLOW），松手用 spring 吸附到档位；
- * - 过档给 TextHandleMove 触觉；关闭动效时瞬时到位、不震动。
+ * - 拖动阶段（TRACK）直接写普通 float 状态并由 Canvas 绘制阶段读取，1:1 跟手，
+ *   不启协程、不排队、不重组文字；只跟指针 32%（[FeelSpec.DETENT_FOLLOW]）；
+ * - 松手（RELEASE）先让 Animatable 对齐当前呈现角度，再按弹簧吸附到档位，继承当前位置；
+ * - 过档给 TextHandleMove 触觉；关闭动效时瞬时到位、不震动；
+ * - 提供可调节语义（stateDescription / progressBarRangeInfo / setProgress）。
  */
 @Composable
 fun FeelDial(
@@ -67,36 +78,68 @@ fun FeelDial(
     val index = value.coerceIn(range.first, range.last)
     val turn = remember { Animatable(angleOf(index)) }
     val dragging = remember { mutableStateOf(false) }
+    var settling by remember { mutableStateOf(false) }
+    // TRACK 阶段的实时角度：只有 Canvas 绘制阶段读它，每根手指事件只失效绘制层。
+    val dragAngle = remember { mutableFloatStateOf(angleOf(index)) }
+    val dragJob = remember { arrayOfNulls<Job>(1) }
     val scheme = MaterialTheme.colorScheme
 
-    // 外部改值（如 A-/A+ 按钮）时让旋钮同步转过去；拖动中不抢指针的 snapTo。
-    LaunchedEffect(index, dragging.value) {
-        if (!dragging.value && kotlin.math.abs(turn.value - angleOf(index)) > 0.1f) {
-            if (feel.enabled) turn.animateTo(angleOf(index), feel.spring())
-            else turn.snapTo(angleOf(index))
+    fun settleDial() {
+        dragJob[0]?.cancel()
+        settling = true
+        dragJob[0] = scope.launch {
+            turn.snapTo(dragAngle.floatValue)
+            dragging.value = false
+            val target = angleOf(currentValue.coerceIn(range.first, range.last))
+            if (feel.enabled) turn.animateTo(target, feel.spring())
+            else turn.snapTo(target)
+            settling = false
+        }
+    }
+
+    // 外部改值（如 A-/A+ 按钮）时让旋钮同步转过去；拖动/释放吸附期间不抢当前手势。
+    LaunchedEffect(index, dragging.value, settling, range, feel.enabled) {
+        if (!dragging.value && !settling) {
+            val target = angleOf(index)
+            if (kotlin.math.abs(turn.value - target) > 0.1f) {
+                if (feel.enabled) turn.animateTo(target, feel.spring())
+                else turn.snapTo(target)
+            }
         }
     }
 
     Box(
         modifier = modifier
             .size(size)
-            .pointerInput(range, feel.enabled, feel.scale) {
+            .semantics {
+                contentDescription = "刻度旋钮"
+                stateDescription = label(index)
+                progressBarRangeInfo = ProgressBarRangeInfo(
+                    current = index.toFloat(),
+                    range = range.first.toFloat()..range.last.toFloat(),
+                    steps = (count - 2).coerceAtLeast(0),
+                )
+                setProgress { target ->
+                    val next = target.roundToInt().coerceIn(range.first, range.last)
+                    if (next == currentValue) {
+                        false
+                    } else {
+                        currentOnChange(next)
+                        if (feel.enabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        true
+                    }
+                }
+            }
+            .pointerInput(range, feel.enabled, feel.scale, sizePx) {
                 detectDragGestures(
-                    onDragStart = { dragging.value = true },
-                    onDragEnd = {
-                        dragging.value = false
-                        scope.launch {
-                            if (feel.enabled) turn.animateTo(angleOf(currentValue), feel.spring())
-                            else turn.snapTo(angleOf(currentValue))
-                        }
+                    onDragStart = {
+                        dragJob[0]?.cancel()
+                        settling = false
+                        dragAngle.floatValue = turn.value
+                        dragging.value = true
                     },
-                    onDragCancel = {
-                        dragging.value = false
-                        scope.launch {
-                            if (feel.enabled) turn.animateTo(angleOf(currentValue), feel.spring())
-                            else turn.snapTo(angleOf(currentValue))
-                        }
-                    },
+                    onDragEnd = { settleDial() },
+                    onDragCancel = { settleDial() },
                 ) { change, _ ->
                     change.consume()
                     val p = change.position
@@ -111,12 +154,10 @@ fun FeelDial(
                         currentOnChange(next)
                         if (feel.enabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     }
-                    // 拖动只跟指针 32%，松手才吸附到刻度
+                    // 拖动只跟指针 32%，直接写 float 状态（不 launch snapTo），松手才吸附到刻度。
                     val detent = angleOf(next)
-                    scope.launch {
-                        if (feel.enabled) turn.snapTo(detent + (clamped - detent) * FeelSpec.DETENT_FOLLOW)
-                        else turn.snapTo(detent)
-                    }
+                    val follow = if (feel.enabled) FeelSpec.DETENT_FOLLOW else 0f
+                    dragAngle.floatValue = detent + (clamped - detent) * follow
                 }
             },
         contentAlignment = Alignment.Center,
@@ -132,8 +173,10 @@ fun FeelDial(
                 topLeft = Offset(center.x - radius, center.y - radius),
                 size = Size(radius * 2, radius * 2),
             )
+            // 只在绘制阶段读取呈现角度：拖动时每帧重绘，不触发组合。
+            val presentedAngle = if (dragging.value) dragAngle.floatValue else turn.value
             for (i in range) {
-                val a = Math.toRadians((angleOf(i) + turn.value).toDouble())
+                val a = Math.toRadians((angleOf(i) + presentedAngle).toDouble())
                 val cx = center.x + (sin(a) * radius).toFloat()
                 val cy = center.y - (cos(a) * radius).toFloat()
                 val on = i <= index

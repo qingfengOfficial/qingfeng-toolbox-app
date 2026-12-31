@@ -107,17 +107,27 @@ internal fun MusicFloatingBall(
     // 交互修复：展开面板沿用悬浮球拖动后的位置（按面板尺寸 clamp），不再跳回右下角；
     // 折叠态仍用球自身边界。旋转/分屏后自动把旧像素偏移收回到新边界内。
     val positionModifier = if (expanded) {
-        val x = dragX.coerceIn(-panelMaxLeft, 0f)
-        val y = dragY.coerceIn(-panelMaxUp, 0f)
-        Modifier.offset { IntOffset(x.roundToInt(), y.roundToInt()) }
+        // 在布局阶段的 offset lambda 内读取并 clamp，拖动期间只重新布局，不重组整个悬浮球。
+        Modifier.offset {
+            IntOffset(
+                dragX.coerceIn(-panelMaxLeft, 0f).roundToInt(),
+                dragY.coerceIn(-panelMaxUp, 0f).roundToInt(),
+            )
+        }
     } else {
-        val x = dragX.coerceIn(-maxLeft, 0f)
-        val y = dragY.coerceIn(-maxUp, maxDown)
-        Modifier.offset { IntOffset(x.roundToInt(), y.roundToInt()) }
+        Modifier.offset {
+            IntOffset(
+                dragX.coerceIn(-maxLeft, 0f).roundToInt(),
+                dragY.coerceIn(-maxUp, maxDown).roundToInt(),
+            )
+        }
     }
     LaunchedEffect(configuration.screenWidthDp, configuration.screenHeightDp, expanded) {
-        val nextX = dragX.coerceIn(-maxLeft, 0f)
-        val nextY = dragY.coerceIn(-maxUp, maxDown)
+        val boundLeft = if (expanded) panelMaxLeft else maxLeft
+        val boundUp = if (expanded) panelMaxUp else maxUp
+        val boundDown = if (expanded) 0f else maxDown
+        val nextX = dragX.coerceIn(-boundLeft, 0f)
+        val nextY = dragY.coerceIn(-boundUp, boundDown)
         if (nextX != dragX || nextY != dragY) {
             dragX = nextX
             dragY = nextY
@@ -185,7 +195,7 @@ internal fun MusicFloatingBall(
                         }
                         IconButton(
                             onClick = { onExpandedChange(false) },
-                            modifier = Modifier.size(32.dp),
+                            modifier = Modifier.size(44.dp),
                         ) {
                             Icon(
                                 Icons.Default.KeyboardArrowDown,
@@ -201,7 +211,7 @@ internal fun MusicFloatingBall(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        IconButton(onClick = onToggle, modifier = Modifier.size(38.dp)) {
+                        IconButton(onClick = onToggle, modifier = Modifier.size(44.dp)) {
                             Icon(
                                 if (state.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                                 contentDescription = if (state.isPlaying) "暂停" else "播放",
@@ -209,7 +219,7 @@ internal fun MusicFloatingBall(
                                 modifier = Modifier.size(21.dp),
                             )
                         }
-                        IconButton(onClick = onNext, modifier = Modifier.size(38.dp)) {
+                        IconButton(onClick = onNext, modifier = Modifier.size(44.dp)) {
                             Icon(
                                 Icons.Default.FastForward,
                                 contentDescription = "下一首",
@@ -217,7 +227,7 @@ internal fun MusicFloatingBall(
                                 modifier = Modifier.size(19.dp),
                             )
                         }
-                        IconButton(onClick = onOpen, modifier = Modifier.size(38.dp)) {
+                        IconButton(onClick = onOpen, modifier = Modifier.size(44.dp)) {
                             Icon(
                                 Icons.Default.KeyboardArrowUp,
                                 contentDescription = "打开播放器",
@@ -226,7 +236,7 @@ internal fun MusicFloatingBall(
                             )
                         }
                         Spacer(Modifier.weight(1f))
-                        IconButton(onClick = onClose, modifier = Modifier.size(38.dp)) {
+                        IconButton(onClick = onClose, modifier = Modifier.size(44.dp)) {
                             Icon(
                                 Icons.Default.Close,
                                 contentDescription = "关闭播放条",

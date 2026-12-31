@@ -47,4 +47,42 @@ class ReaderPageTurnGeometryTest {
     fun `zero width never commits`() {
         assertFalse(ReaderPageTurnGeometry.shouldCommit(-500f, 0f))
     }
+
+    @Test
+    fun `exponential projection matches 0_998 deceleration`() {
+        assertEquals(499f, ReaderPageTurnGeometry.project(1000f), 0.05f)
+        assertEquals(-499f, ReaderPageTurnGeometry.project(-1000f), 0.05f)
+        assertEquals(0f, ReaderPageTurnGeometry.project(0f), 0.001f)
+    }
+
+    @Test
+    fun `short flick commits when projected landing passes half width`() {
+        // 1000px 屏：拖 80px + 轻扫 -900px/s 投影约 -449px，落点约 -529px，超过半屏。
+        assertTrue(ReaderPageTurnGeometry.shouldCommit(-80f, width, velocityPxPerSec = -900f))
+        // 反过来向右轻扫同理。
+        assertTrue(ReaderPageTurnGeometry.shouldCommit(80f, width, velocityPxPerSec = 900f))
+    }
+
+    @Test
+    fun `slow drag below threshold springs back`() {
+        assertFalse(ReaderPageTurnGeometry.shouldCommit(-100f, width, velocityPxPerSec = -100f))
+        assertFalse(ReaderPageTurnGeometry.shouldCommit(-100f, width, velocityPxPerSec = 0f))
+    }
+
+    @Test
+    fun `reverse flick cancels instead of committing`() {
+        // 拖出 150px 后快速往回甩：速度与拖拽方向相反，不提交。
+        assertFalse(ReaderPageTurnGeometry.shouldCommit(-150f, width, velocityPxPerSec = 1200f))
+    }
+
+    @Test
+    fun `distance threshold commits regardless of release velocity`() {
+        assertTrue(ReaderPageTurnGeometry.shouldCommit(-260f, width, velocityPxPerSec = 1200f))
+    }
+
+    @Test
+    fun `projection scales with screen width`() {
+        // 1080px 屏：拖 80px + 900px/s 投影约 -449px，合计约 -529px，未过 540px 半屏。
+        assertFalse(ReaderPageTurnGeometry.shouldCommit(-80f, 1080f, velocityPxPerSec = -900f))
+    }
 }

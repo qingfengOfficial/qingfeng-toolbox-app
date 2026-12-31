@@ -45,6 +45,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -70,6 +71,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -92,10 +95,10 @@ import kotlin.math.sin
 fun HoldToConfirmDemo(modifier: Modifier = Modifier) {
     val feel = rememberFeelConfig()
     val haptic = LocalHapticFeedback.current
-    val scope = rememberCoroutineScope()
     var done by remember { mutableStateOf(false) }
     var holding by remember { mutableStateOf(false) }
     val fill = remember { Animatable(0f) }
+    val showTremble by remember { derivedStateOf { holding && fill.value > 0.55f } }
     val width by animateDpAsState(
         if (done) 50.dp else 168.dp,
         feel.tween(550, FeelSpec.springEase),
@@ -126,22 +129,30 @@ fun HoldToConfirmDemo(modifier: Modifier = Modifier) {
                 detectTapGestures(onPress = {
                     if (done) return@detectTapGestures
                     holding = true
-                    val job = scope.launch {
-                        fill.animateTo(
-                            1f,
-                            tween(
-                                durationMillis = feel.ms(FeelSpec.HOLD_MS),
-                                easing = FeelSpec.holdEase,
-                            ),
-                        )
-                        done = true
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    }
-                    tryAwaitRelease()
-                    job.cancel()
-                    holding = false
-                    if (!done) {
-                        fill.animateTo(0f, feel.spring())
+                    // 计时协程挂在 pointerInput 的 coroutineScope 内：手势被取消/离开页面会一起取消。
+                    coroutineScope {
+                        val job = launch {
+                            fill.animateTo(
+                                1f,
+                                tween(
+                                    durationMillis = FeelSpec.HOLD_MS,
+                                    easing = FeelSpec.holdEase,
+                                ),
+                            )
+                            if (fill.value >= 0.999f) {
+                                done = true
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            }
+                        }
+                        tryAwaitRelease()
+                        job.cancel()
+                        holding = false
+                        if (!done) {
+                            fill.animateTo(
+                                0f,
+                                if (feel.enabled) feel.tween(FeelSpec.HOLD_RELEASE_MS, FeelSpec.strongEaseOut) else tween(0),
+                            )
+                        }
                     }
                 })
             },
@@ -162,7 +173,7 @@ fun HoldToConfirmDemo(modifier: Modifier = Modifier) {
                 tint = scheme.onError,
                 modifier = Modifier.size(22.dp).graphicsLayer { alpha = check; scaleX = 0.9f + 0.1f * check; scaleY = 0.9f + 0.1f * check },
             )
-        } else if (holding && fill.value > 0.55f) {
+        } else if (showTremble) {
             TrembleLabel("按住删除", scheme.onSurfaceVariant)
         } else {
             Text("按住删除", color = scheme.onSurfaceVariant, fontSize = 14.sp, fontWeight = FontWeight.Medium)
@@ -197,9 +208,13 @@ fun SwipeToConfirmDemo(modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val x = remember { Animatable(0f) }
+    val dragging = remember { mutableStateOf(false) }
+    val dragX = remember { mutableFloatStateOf(0f) }
+    val dragJob = remember { arrayOfNulls<Job>(1) }
     var confirmed by remember { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
     val knob = 44.dp
+    val overLimitPx = with(density) { FeelSpec.RUBBER_LIMIT_DP.dp.toPx() }
 
     LaunchedEffect(confirmed) {
         if (confirmed) {
@@ -217,12 +232,15 @@ fun SwipeToConfirmDemo(modifier: Modifier = Modifier) {
             .background(scheme.surfaceVariant),
     ) {
         val limitPx = with(density) { (maxWidth - knob - 8.dp).toPx() }
-        val progress = (x.value / limitPx).coerceIn(0f, 1f)
+        // 拖动阶段读 dragX，释放阶段读 Animatable；都只在绘制/布局层读取，不逐帧重组。
+        val displayedX: () -> Float = { if (dragging.value) dragX.floatValue else x.value }
 
         Text(
             if (confirmed) "已确认" else "滑动确认",
-            modifier = Modifier.align(Alignment.Center),
-            color = scheme.onSurfaceVariant.copy(alpha = 0.75f - progress * 0.55f),
+            modifier = Modifier
+                .align(Alignment.Center)
+                .graphicsLayer { alpha = 0.75f - (displayedX() / limitPx).coerceIn(0f, 1f) * 0.55f },
+            color = scheme.onSurfaceVariant,
             fontSize = 14.sp,
         )
         // 进度底：width 会触发布局，这里用 scaleX
@@ -230,39 +248,56 @@ fun SwipeToConfirmDemo(modifier: Modifier = Modifier) {
             Modifier
                 .fillMaxHeight()
                 .fillMaxWidth()
-                .graphicsLayer { scaleX = progress; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f) }
+                .graphicsLayer {
+                    scaleX = (displayedX() / limitPx).coerceIn(0f, 1f)
+                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
+                }
                 .background(scheme.primary.copy(alpha = 0.12f)),
         )
         Box(
             Modifier
                 .padding(4.dp)
-                .offset { IntOffset(x.value.roundToInt(), 0) }
+                .offset { IntOffset(displayedX().roundToInt(), 0) }
                 .size(knob)
                 .clip(CircleShape)
                 .background(if (confirmed) scheme.primary else scheme.primary.copy(alpha = 0.9f))
                 .pointerInput(limitPx, feel.enabled, feel.scale) {
+                    var dragAccumulated = 0f
                     detectHorizontalDragGestures(
+                        onDragStart = {
+                            dragJob[0]?.cancel()
+                            dragAccumulated = if (dragging.value) dragX.floatValue else x.value
+                            dragX.floatValue = dragAccumulated
+                            dragging.value = true
+                        },
                         onDragEnd = {
-                            if (x.value >= limitPx * 0.92f) {
-                                confirmed = true
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                scope.launch { x.animateTo(limitPx, feel.spring()) }
-                            } else {
-                                scope.launch { x.animateTo(0f, feel.spring()) }
+                            dragJob[0]?.cancel()
+                            val settled = dragAccumulated
+                            dragJob[0] = scope.launch {
+                                x.snapTo(dragX.floatValue)
+                                dragging.value = false
+                                if (settled >= limitPx * 0.92f) {
+                                    confirmed = true
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    if (feel.enabled) x.animateTo(limitPx, feel.spring()) else x.snapTo(limitPx)
+                                } else {
+                                    if (feel.enabled) x.animateTo(0f, feel.spring()) else x.snapTo(0f)
+                                }
+                            }
+                        },
+                        onDragCancel = {
+                            dragJob[0]?.cancel()
+                            dragJob[0] = scope.launch {
+                                x.snapTo(dragX.floatValue)
+                                dragging.value = false
+                                if (feel.enabled) x.animateTo(0f, feel.spring()) else x.snapTo(0f)
                             }
                         },
                         onHorizontalDrag = { change, drag ->
                             change.consume()
-                            scope.launch {
-                                x.snapTo(
-                                    FeelSpec.rubberBand(
-                                        x.value + drag,
-                                        0f,
-                                        limitPx,
-                                        with(density) { FeelSpec.RUBBER_LIMIT_DP.dp.toPx() },
-                                    ),
-                                )
-                            }
+                            // TRACK 阶段直接写 float 状态，1:1 跟手，不启协程。
+                            dragAccumulated = FeelSpec.rubberBand(dragAccumulated + drag, 0f, limitPx, overLimitPx)
+                            dragX.floatValue = dragAccumulated
                         },
                     )
                 },
@@ -292,7 +327,32 @@ fun SnapGridDemo(modifier: Modifier = Modifier) {
     val overPx = with(density) { 12.dp.toPx() }
     val x = remember { Animatable(0f) }
     val y = remember { Animatable(0f) }
+    val dragging = remember { mutableStateOf(false) }
+    val dragX = remember { mutableFloatStateOf(0f) }
+    val dragY = remember { mutableFloatStateOf(0f) }
+    val settleJob = remember { arrayOfNulls<Job>(1) }
     val scheme = MaterialTheme.colorScheme
+    val displayedX: () -> Float = { if (dragging.value) dragX.floatValue else x.value }
+    val displayedY: () -> Float = { if (dragging.value) dragY.floatValue else y.value }
+
+    fun settleGrid() {
+        val cx = (dragX.floatValue / pitchPx).roundToInt().coerceIn(0, 2)
+        val cy = (dragY.floatValue / pitchPx).roundToInt().coerceIn(0, 2)
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        settleJob[0]?.cancel()
+        settleJob[0] = scope.launch {
+            x.snapTo(dragX.floatValue)
+            y.snapTo(dragY.floatValue)
+            dragging.value = false
+            if (feel.enabled) {
+                x.animateTo(cx * pitchPx, feel.spring())
+                y.animateTo(cy * pitchPx, feel.spring())
+            } else {
+                x.snapTo(cx * pitchPx)
+                y.snapTo(cy * pitchPx)
+            }
+        }
+    }
 
     Box(
         modifier
@@ -312,27 +372,36 @@ fun SnapGridDemo(modifier: Modifier = Modifier) {
         }
         Box(
             Modifier
-                .offset { IntOffset((x.value + 3f).roundToInt(), (y.value + 3f).roundToInt()) }
+                .offset {
+                    IntOffset(
+                        (displayedX() + 3f).roundToInt(),
+                        (displayedY() + 3f).roundToInt(),
+                    )
+                }
                 .size(tile)
                 .clip(RoundedCornerShape(10.dp))
                 .background(scheme.primary)
                 .pointerInput(pitchPx, feel.enabled, feel.scale) {
+                    var accX = 0f
+                    var accY = 0f
                     detectDragGestures(
-                        onDragEnd = {
-                            val cx = (x.value / pitchPx).roundToInt().coerceIn(0, 2)
-                            val cy = (y.value / pitchPx).roundToInt().coerceIn(0, 2)
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            scope.launch {
-                                x.animateTo(cx * pitchPx, feel.spring())
-                                y.animateTo(cy * pitchPx, feel.spring())
-                            }
+                        onDragStart = {
+                            settleJob[0]?.cancel()
+                            accX = if (dragging.value) dragX.floatValue else x.value
+                            accY = if (dragging.value) dragY.floatValue else y.value
+                            dragX.floatValue = accX
+                            dragY.floatValue = accY
+                            dragging.value = true
                         },
+                        onDragEnd = { settleGrid() },
+                        onDragCancel = { settleGrid() },
                     ) { change, drag ->
                         change.consume()
-                        scope.launch {
-                            x.snapTo(FeelSpec.rubberBand(x.value + drag.x, 0f, 2 * pitchPx, overPx))
-                            y.snapTo(FeelSpec.rubberBand(y.value + drag.y, 0f, 2 * pitchPx, overPx))
-                        }
+                        // TRACK 阶段直接写 float 状态，1:1 跟手，不逐事件 launch snapTo。
+                        accX = FeelSpec.rubberBand(accX + drag.x, 0f, 2 * pitchPx, overPx)
+                        accY = FeelSpec.rubberBand(accY + drag.y, 0f, 2 * pitchPx, overPx)
+                        dragX.floatValue = accX
+                        dragY.floatValue = accY
                     }
                 },
         )
@@ -347,12 +416,26 @@ fun PullRefreshDemo(modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val y = remember { Animatable(0f) }
+    val dragging = remember { mutableStateOf(false) }
+    val dragY = remember { mutableFloatStateOf(0f) }
+    val settleJob = remember { arrayOfNulls<Job>(1) }
     var refreshing by remember { mutableStateOf(false) }
     val threshold = with(density) { 56.dp.toPx() }
     val maxPull = with(density) { 96.dp.toPx() }
     val limit = with(density) { FeelSpec.RUBBER_LIMIT_DP.dp.toPx() }
     val scheme = MaterialTheme.colorScheme
-    val progress = (y.value / threshold).coerceIn(0f, 1f)
+    val displayedY: () -> Float = { if (dragging.value) dragY.floatValue else y.value }
+    val pullHint by remember {
+        derivedStateOf {
+            val currentY = if (dragging.value) dragY.floatValue else y.value
+            when {
+                refreshing -> "刷新中…"
+                currentY > threshold * 0.55f -> "松开刷新"
+                currentY > 4f -> "继续下拉"
+                else -> "下拉试试"
+            }
+        }
+    }
 
     LaunchedEffect(refreshing) {
         if (refreshing) {
@@ -370,47 +453,68 @@ fun PullRefreshDemo(modifier: Modifier = Modifier) {
             .clip(RoundedCornerShape(14.dp))
             .background(scheme.surfaceVariant.copy(alpha = 0.28f))
             .pointerInput(feel.enabled, feel.scale) {
+                var accY = 0f
+                fun settlePull() {
+                    settleJob[0]?.cancel()
+                    settleJob[0] = scope.launch {
+                        y.snapTo(dragY.floatValue)
+                        dragging.value = false
+                        if (accY >= threshold) {
+                            refreshing = true
+                        } else if (feel.enabled) {
+                            y.animateTo(0f, feel.spring())
+                        } else {
+                            y.snapTo(0f)
+                        }
+                    }
+                }
                 detectVerticalDragGestures(
-                    onDragEnd = {
-                        if (y.value >= threshold) refreshing = true
-                        else scope.launch { y.animateTo(0f, feel.spring()) }
+                    onDragStart = {
+                        settleJob[0]?.cancel()
+                        accY = if (dragging.value) dragY.floatValue else y.value
+                        dragY.floatValue = accY
+                        dragging.value = true
                     },
+                    onDragEnd = { settlePull() },
+                    onDragCancel = { settlePull() },
                     onVerticalDrag = { change, drag ->
                         change.consume()
-                        scope.launch {
-                            y.snapTo(FeelSpec.rubberBand(y.value + drag, 0f, maxPull, limit))
-                        }
+                        accY = FeelSpec.rubberBand(accY + drag, 0f, maxPull, limit)
+                        dragY.floatValue = accY
                     },
                 )
             },
     ) {
-        // 指示器：下拉越多越亮，刷新时匀速转
-        val spin = if (refreshing) {
+        // 指示器：下拉越多越亮，刷新时匀速转（旋转/透明度在绘制层读取，不逐帧重组）。
+        val spinState = if (refreshing) {
             val transition = rememberInfiniteTransition(label = "pull-spin")
             transition.animateFloat(
                 0f,
                 360f,
                 infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Restart),
                 label = "pull-angle",
-            ).value
+            )
         } else {
-            0f
+            null
         }
         Icon(
             Icons.Default.Refresh,
             contentDescription = null,
-            tint = scheme.primary.copy(alpha = if (refreshing) 1f else progress),
+            tint = scheme.primary,
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .padding(top = 10.dp)
                 .size(22.dp)
-                .graphicsLayer { rotationZ = spin; alpha = if (refreshing) 1f else progress },
+                .graphicsLayer {
+                    rotationZ = spinState?.value ?: 0f
+                    alpha = if (refreshing) 1f else (displayedY() / threshold).coerceIn(0f, 1f)
+                },
         )
         Column(
             Modifier
                 .fillMaxSize()
                 .padding(top = 38.dp, start = 14.dp, end = 14.dp)
-                .graphicsLayer { translationY = y.value },
+                .graphicsLayer { translationY = displayedY() },
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             repeat(4) { index ->
@@ -431,7 +535,7 @@ fun PullRefreshDemo(modifier: Modifier = Modifier) {
                 }
             }
             Text(
-                if (refreshing) "刷新中…" else if (y.value > 4f) "下拉 ${(progress * 100).roundToInt()}%" else "下拉试试",
+                pullHint,
                 fontSize = 11.sp,
                 color = scheme.onSurfaceVariant.copy(alpha = 0.7f),
             )
@@ -452,19 +556,35 @@ fun DetentDialDemo(modifier: Modifier = Modifier) {
     val radius = sizePx / 2f * 0.78f
     var value by remember { mutableIntStateOf(5) }
     val turn = remember { Animatable(angleOf(value)) }
+    val dragging = remember { mutableStateOf(false) }
+    val dragAngle = remember { mutableFloatStateOf(angleOf(value)) }
+    val dragJob = remember { arrayOfNulls<Job>(1) }
     val scheme = MaterialTheme.colorScheme
     val hapticOnDetent = LocalHapticFeedback.current
 
     fun nearestValue(deg: Float): Int = (((deg + 135f) / 27f).roundToInt()).coerceIn(0, 10)
+
+    fun settle() {
+        dragJob[0]?.cancel()
+        dragJob[0] = scope.launch {
+            turn.snapTo(dragAngle.floatValue)
+            dragging.value = false
+            if (feel.enabled) turn.animateTo(angleOf(value), feel.spring()) else turn.snapTo(angleOf(value))
+        }
+    }
 
     Box(
         modifier
             .size(size)
             .pointerInput(feel.enabled, feel.scale) {
                 detectDragGestures(
-                    onDragEnd = {
-                        scope.launch { turn.animateTo(angleOf(value), feel.spring()) }
+                    onDragStart = {
+                        dragJob[0]?.cancel()
+                        dragAngle.floatValue = turn.value
+                        dragging.value = true
                     },
+                    onDragEnd = { settle() },
+                    onDragCancel = { settle() },
                 ) { change, _ ->
                     change.consume()
                     val p = change.position
@@ -476,13 +596,12 @@ fun DetentDialDemo(modifier: Modifier = Modifier) {
                     val next = nearestValue(clamped)
                     if (next != value) {
                         value = next
-                        hapticOnDetent.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        if (feel.enabled) hapticOnDetent.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     }
-                    // 拖动只跟指针 32%，松手才吸附到刻度
-                    val detent = angleOf(value)
-                    scope.launch {
-                        turn.snapTo(detent + (clamped - detent) * FeelSpec.DETENT_FOLLOW)
-                    }
+                    // 拖动只跟指针 32%，直接写 float 状态（不逐事件 launch snapTo），松手才吸附到刻度。
+                    val detent = angleOf(next)
+                    val follow = if (feel.enabled) FeelSpec.DETENT_FOLLOW else 0f
+                    dragAngle.floatValue = detent + (clamped - detent) * follow
                 }
             },
         contentAlignment = Alignment.Center,
@@ -499,8 +618,9 @@ fun DetentDialDemo(modifier: Modifier = Modifier) {
                 topLeft = Offset(center.x - radius, center.y - radius),
                 size = Size(radius * 2, radius * 2),
             )
+            val presentedAngle = if (dragging.value) dragAngle.floatValue else turn.value
             for (i in 0..10) {
-                val a = Math.toRadians(angleOf(i).toDouble() + turn.value)
+                val a = Math.toRadians(angleOf(i).toDouble() + presentedAngle)
                 val cx = center.x + (sin(a) * radius).toFloat()
                 val cy = center.y - (cos(a) * radius).toFloat()
                 val on = i <= value
@@ -615,10 +735,26 @@ fun NotchSliderDemo(modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
     var value by remember { mutableFloatStateOf(2f) }
     val pos = remember { Animatable(2f / 5f) }
+    val dragging = remember { mutableStateOf(false) }
+    val dragPos = remember { mutableFloatStateOf(2f / 5f) }
+    val moveJob = remember { arrayOfNulls<Job>(1) }
     val scheme = MaterialTheme.colorScheme
     val stops = 5
 
     fun targetFor(frac: Float) = (frac * stops).roundToInt().coerceIn(0, stops)
+
+    fun settleSlider() {
+        val snapValue = targetFor(dragPos.floatValue).toFloat()
+        value = snapValue
+        moveJob[0]?.cancel()
+        moveJob[0] = scope.launch {
+            pos.snapTo(dragPos.floatValue)
+            dragging.value = false
+            if (feel.enabled) pos.animateTo(snapValue / stops, feel.spring()) else pos.snapTo(snapValue / stops)
+        }
+    }
+
+    val displayedPos: () -> Float = { if (dragging.value) dragPos.floatValue else pos.value }
 
     BoxWithConstraints(
         modifier
@@ -628,21 +764,28 @@ fun NotchSliderDemo(modifier: Modifier = Modifier) {
                 detectTapGestures { offset ->
                     val frac = (offset.x / size.width).coerceIn(0f, 1f)
                     value = targetFor(frac).toFloat()
-                    // 点按跳位才用 450ms 过冲，拖动不加过渡
-                    scope.launch { pos.animateTo(frac, feel.tween(450, FeelSpec.springEase)) }
+                    moveJob[0]?.cancel()
+                    moveJob[0] = scope.launch {
+                        if (feel.enabled) pos.animateTo(frac, feel.tween(260, FeelSpec.smoothEase)) else pos.snapTo(frac)
+                    }
                 }
             }
             .pointerInput(feel.enabled, feel.scale) {
                 detectHorizontalDragGestures(
-                    onDragEnd = {
-                        value = targetFor(pos.value).toFloat()
-                        scope.launch { pos.animateTo(value / stops, feel.spring()) }
+                    onDragStart = {
+                        moveJob[0]?.cancel()
+                        dragPos.floatValue = pos.value
+                        dragging.value = true
                     },
+                    onDragEnd = { settleSlider() },
+                    onDragCancel = { settleSlider() },
                     onHorizontalDrag = { change, drag ->
                         change.consume()
-                        scope.launch {
-                            pos.snapTo((pos.value + drag / size.width.toFloat()).coerceIn(0f, 1f))
-                        }
+                        // 直接写 float 状态 1:1 跟手，不逐事件 launch snapTo。
+                        val next = (dragPos.floatValue + drag / size.width.toFloat()).coerceIn(0f, 1f)
+                        dragPos.floatValue = next
+                        val nextValue = targetFor(next).toFloat()
+                        if (nextValue != value) value = nextValue
                     },
                 )
             },
@@ -659,7 +802,7 @@ fun NotchSliderDemo(modifier: Modifier = Modifier) {
             drawRoundRect(
                 color = scheme.primary,
                 topLeft = Offset(0f, cy - 3f),
-                size = Size(size.width * pos.value, 6f),
+                size = Size(size.width * displayedPos(), 6f),
                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(3f),
             )
             for (i in 0..stops) {
@@ -674,7 +817,7 @@ fun NotchSliderDemo(modifier: Modifier = Modifier) {
         }
         Box(
             Modifier
-                .offset { IntOffset((pos.value * knobPx).roundToInt(), 0) }
+                .offset { IntOffset((displayedPos() * knobPx).roundToInt(), 0) }
                 .size(24.dp)
                 .align(Alignment.CenterStart)
                 .clip(CircleShape)

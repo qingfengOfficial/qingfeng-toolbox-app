@@ -29,6 +29,7 @@ import ui.feice.mochi.basic.MochiSurface
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -285,9 +286,12 @@ fun QfSurface(
     )
     val pressOverlay by animateFloatAsState(
         targetValue = if (motionEnabled && pressed) 1f else 0f,
-        animationSpec = if (motionEnabled) androidx.compose.animation.core.tween(120) else snap(),
+        animationSpec = if (motionEnabled) {
+            androidx.compose.animation.core.tween(120, easing = com.toolbox.allinone.feel.FeelSpec.smoothEase)
+        } else snap(),
         label = "qfSurfacePressOverlay"
     )
+    val pressColor = MaterialTheme.colorScheme.primary
     val clickable = if (onClick != null) {
         Modifier
             .graphicsLayer {
@@ -312,16 +316,17 @@ fun QfSurface(
         // MochiSurface 只提供 mochi 的 LocalContentColor；补一层 Material3 LocalContentColor，
         // 保证卡片内 Text/Icon 在深色主题仍继承 onSurface，而不是回退到默认黑色。
         CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides contentColor) {
-            Box(Modifier.fillMaxWidth()) {
-                if (onClick != null && pressOverlay > 0.01f) {
-                    Box(
-                        Modifier
-                            .matchParentSize()
-                            .background(
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.055f * pressOverlay)
-                            )
-                    )
+            // 按压遮罩改到绘制阶段读取 pressOverlay：按住期间只失效绘制，不重组整张卡片内容。
+            val pressOverlayModifier = if (onClick != null) {
+                Modifier.drawBehind {
+                    if (pressOverlay > 0.01f) {
+                        drawRect(color = pressColor.copy(alpha = 0.055f * pressOverlay))
+                    }
                 }
+            } else {
+                Modifier
+            }
+            Box(Modifier.fillMaxWidth().then(pressOverlayModifier)) {
                 Box(content = content)
             }
         }

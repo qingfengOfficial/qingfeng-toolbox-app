@@ -1,7 +1,6 @@
 package com.toolbox.allinone.reader
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -24,6 +23,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import com.toolbox.allinone.feel.FeelSpec
+import com.toolbox.allinone.ui.theme.LocalMotionEnabled
+import com.toolbox.allinone.ui.theme.LocalMotionScale
+import com.toolbox.allinone.ui.theme.QfMochiMotion
+import com.toolbox.allinone.ui.theme.QfSpringToken
 import io.legado.app.feature.reader.core.model.ReaderPage
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -32,13 +38,13 @@ import kotlinx.coroutines.launch
 /**
  * 覆盖 / 平移翻页（跟手）。
  *
- * 行为对照 Legado 的 `CoverPageDelegate` 与 `SlidePageDelegate`：
- * - 覆盖：新页铺在底层，当前页盖在上面跟手滑出，移出边缘叠加 30dp 渐变阴影；
- * - 平移：新页从另一侧同步进入，两页随手指一起横移。
- *
- * 松手超过屏宽 22% 提交翻页，否则 160ms 回弹。逐帧位移全部在
- * `graphicsLayer {}` / `drawWithContent {}` 内读取，拖动期间只失效图层，
- * 不触发整页重组。
+ * 行为对照 Legado 的 `CoverPageDelegate` 与 `SlidePageDelegate`，并按手势规范补齐：
+ * - TRACK：逐指事件直接写普通 float 状态，由 `graphicsLayer {}` / `drawWithContent {}`
+ *   在绘制阶段读取，1:1 跟手，不启协程、不逐帧触发组合；章首/章末用 28dp 橡皮筋阻尼；
+ * - RELEASE：距离 ≥ 屏宽 22% 或同向轻扫的动量投影落点 ≥ 半屏即提交，否则回弹；
+ *   释放动画用弹簧并继承松手速度（关闭动效直接落位）；
+ * - 可中途抓回：按下即取消释放动画，从当前呈现位移继续拖拽；
+ * - 覆盖/平移展示与 30dp 边缘阴影沿用原实现，点击翻页从当前进度重定向、不跳回 0。
  */
 @Composable
 internal fun ReaderPageTurnSurface(
@@ -63,6 +69,10 @@ internal fun ReaderPageTurnSurface(
     val latestIndex by rememberUpdatedState(pageIndex)
     val canTurnNow by rememberUpdatedState(canTurn)
     val onTurnNow by rememberUpdatedState(onTurn)
+    val motionEnabled = LocalMotionEnabled.current
+    val motionScale = LocalMotionScale.current.coerceIn(0.5f, 2f)
+    val edgeResistPx = with(LocalDensity.current) { 28.dp.toPx() }
+    val clickTurnMs = if (motionEnabled) (220f * motionScale).toInt().coerceIn(160, 280) else 0
 
     // 点击翻页的提交后过渡（拖拽提交时跳过，避免二次动画）。
     val progress = remember { Animatable(1f) }
@@ -72,14 +82,15 @@ internal fun ReaderPageTurnSurface(
     var skipNextAnimation by remember { mutableStateOf(false) }
 
     // 跟手拖拽位移（负值 = 下一页，正值 = 上一页）。
-    // 手指事件按累计值同步推进，snapTo 协程只保留最新一条，避免高刷屏拖动时堆积协程。
-    val dragOffset = remember { Animatable(0f) }
-    val dragJobHolder = remember { arrayOfNulls<Job>(1) }
-    var dragAccumulated by remember { mutableFloatStateOf(0f) }
+    // TRACK 阶段只更新 liveOffset；RELEASE 阶段用 settleOffset 弹簧，二者在绘制层读取。
+    var liveOffset by remember { mutableFloatStateOf(0f) }
+    val settleOffset = remember { Animatable(0f) }
+    val settleJobHolder = remember { arrayOfNulls<Job>(1) }
     var dragging by remember { mutableStateOf(false) }
+    var settling by remember { mutableStateOf(false) }
     var dragForward by remember { mutableStateOf(true) }
 
-    LaunchedEffect(pageIndex, mode) {
+    LaunchedEffect(pageIndex, mode, motionEnabled) {
         val old = lastIndex
         lastIndex = pageIndex
         // 先消费跳过标记：跨章提交时 old 可能已不在新页表范围内，不能依赖索引判断。
@@ -96,84 +107,143 @@ internal fun ReaderPageTurnSurface(
         }
         forward = pageIndex > old
         previousIndex = old
-        progress.snapTo(0f)
-        progress.animateTo(1f, tween(durationMillis = 240, easing = FastOutSlowInEasing))
+        if (!motionEnabled) {
+            progress.snapTo(1f)
+            previousIndex = -1
+            return@LaunchedEffect
+        }
+        // 快速连续翻页时从当前进度继续，不跳回 0；animateTo 会从当前位置重定向。
+        if (progress.value >= 0.999f) progress.snapTo(0f)
+        progress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = clickTurnMs, easing = FeelSpec.strongEaseOut),
+        )
         previousIndex = -1
     }
 
+    fun settleDrag(commit: Boolean, settled: Float, releaseVelocity: Float) {
+        settleJobHolder[0]?.cancel()
+        settleJobHolder[0] = scope.launch {
+            // 先让释放动画对齐呈现值，再切换到 settleOffset，避免切层瞬间跳回旧值。
+            settleOffset.snapTo(liveOffset)
+            dragging = false
+            settling = true
+            val target = if (commit) ReaderPageTurnGeometry.commitTarget(settled, widthPx) else 0f
+            if (motionEnabled) {
+                settleOffset.animateTo(
+                    targetValue = target,
+                    animationSpec = QfMochiMotion.spec(
+                        if (commit) QfSpringToken.Control else QfSpringToken.Settle,
+                        motionScale,
+                    ),
+                    initialVelocity = releaseVelocity,
+                )
+            } else {
+                settleOffset.snapTo(target)
+            }
+            if (commit) {
+                val fromIndex = latestIndex
+                skipNextAnimation = true
+                dragForward = settled < 0f
+                liveOffset = 0f
+                settleOffset.snapTo(0f)
+                dragging = false
+                settling = false
+                onTurnNow(settled < 0f)
+                try {
+                    delay(120)
+                } finally {
+                    // 页面未真正切换（章末无下一章）时兜底清除跳过标记；已切换则交给 LaunchedEffect 消费。
+                    if (latestIndex == fromIndex) skipNextAnimation = false
+                }
+            } else {
+                liveOffset = 0f
+                settleOffset.snapTo(0f)
+                dragging = false
+                settling = false
+            }
+        }
+    }
+
     val slide = mode == ReaderPageTurnMode.SLIDE
+    val offsetNow: () -> Float = { if (dragging) liveOffset else settleOffset.value }
 
     Box(
         modifier
             .fillMaxSize()
             .background(background)
             .clipToBounds()
-            .pointerInput(mode, pageIndex, pages.size, dragEnabled) {
+            .pointerInput(
+                mode,
+                pageIndex,
+                pages.size,
+                dragEnabled,
+                motionEnabled,
+                motionScale,
+                edgeResistPx,
+                widthPx,
+            ) {
                 if (!dragEnabled) return@pointerInput
+                var dragAccumulated = 0f
+                var dragVelocity = 0f
+                var lastDragTime = 0L
                 detectHorizontalDragGestures(
                     onDragStart = {
-                        dragAccumulated = 0f
-                        dragJobHolder[0]?.cancel()
-                        dragJobHolder[0] = scope.launch { dragOffset.snapTo(0f) }
+                        // 可中途抓住正在回弹/翻出的页面：取消释放动画，从当前呈现位移继续跟手。
+                        settleJobHolder[0]?.cancel()
+                        settleJobHolder[0] = null
+                        // 释放动画已接管时读 settleOffset 的当前值；刚松手尚未切层时读 liveOffset，
+                        // 避免新按下时页面跳回 0。
+                        val presented = if (settling) settleOffset.value else liveOffset
+                        dragAccumulated = presented
+                        liveOffset = presented
+                        dragVelocity = 0f
+                        lastDragTime = 0L
+                        dragForward = presented <= 0f
+                        dragging = true
+                        settling = false
                     },
                     onHorizontalDrag = { change, amount ->
                         change.consume()
-                        val forwardDrag = amount < 0f
-                        if (!canTurnNow(forwardDrag)) {
-                            // 章首/章末没有可去的页面时不跟手，避免空白页闪动。
-                            dragAccumulated = 0f
-                            dragJobHolder[0]?.cancel()
-                            dragJobHolder[0] = scope.launch { dragOffset.snapTo(0f) }
+                        val intendedForward = amount < 0f
+                        val raw = dragAccumulated + amount
+                        dragAccumulated = if (canTurnNow(intendedForward)) {
+                            raw.coerceIn(-widthPx, widthPx)
                         } else {
-                            dragForward = forwardDrag
-                            if (!dragging) dragging = true
-                            dragAccumulated = (dragAccumulated + amount).coerceIn(-widthPx, widthPx)
-                            val next = dragAccumulated
-                            dragJobHolder[0]?.cancel()
-                            dragJobHolder[0] = scope.launch { dragOffset.snapTo(next) }
+                            // 章首/章末没有可去的页面：28dp 橡皮筋阻尼，松手回弹，不闪空白页。
+                            FeelSpec.rubberBand(raw, 0f, 0f, edgeResistPx)
                         }
+                        if (dragAccumulated < -0.5f) dragForward = true
+                        else if (dragAccumulated > 0.5f) dragForward = false
+                        liveOffset = dragAccumulated
+                        val now = change.uptimeMillis
+                        if (lastDragTime > 0L) {
+                            val dt = (now - lastDragTime).coerceAtLeast(1L)
+                            val instantVelocity = amount * 1000f / dt.toFloat()
+                            dragVelocity = dragVelocity * 0.65f + instantVelocity * 0.35f
+                        } else {
+                            dragVelocity = 0f
+                        }
+                        lastDragTime = now
                     },
                     onDragEnd = {
                         if (dragging) {
-                            val settled = dragAccumulated.coerceIn(-widthPx, widthPx)
-                            val commit = ReaderPageTurnGeometry.shouldCommit(settled, widthPx)
-                            dragJobHolder[0]?.cancel()
-                            scope.launch {
-                                dragOffset.snapTo(settled)
-                                if (!commit) {
-                                    dragOffset.animateTo(0f, tween(160))
-                                    dragAccumulated = 0f
-                                    dragging = false
-                                    return@launch
-                                }
-                                dragOffset.animateTo(
-                                    ReaderPageTurnGeometry.commitTarget(settled, widthPx),
-                                    tween(160, easing = FastOutSlowInEasing),
-                                )
-                                // 页码不变（章末也没有下一章）时不残留跳过标记。
-                                val fromIndex = latestIndex
-                                skipNextAnimation = true
-                                dragging = false
-                                onTurnNow(settled < 0f)
-                                dragOffset.snapTo(0f)
-                                dragAccumulated = 0f
-                                delay(120)
-                                if (latestIndex == fromIndex) skipNextAnimation = false
-                            }
+                            val settled = dragAccumulated
+                            val commit = canTurnNow(settled < 0f) && ReaderPageTurnGeometry.shouldCommit(
+                                dragPx = settled,
+                                widthPx = widthPx,
+                                velocityPxPerSec = dragVelocity,
+                            )
+                            settleDrag(commit, settled, dragVelocity)
                         }
                     },
                     onDragCancel = {
-                        dragJobHolder[0]?.cancel()
-                        dragAccumulated = 0f
-                        scope.launch {
-                            dragOffset.animateTo(0f, tween(160))
-                            dragging = false
-                        }
+                        if (dragging) settleDrag(false, dragAccumulated, 0f)
                     },
                 )
             },
     ) {
-        if (dragging) {
+        if (dragging || settling) {
             val basePage = pages.getOrNull(pageIndex + if (dragForward) 1 else -1)
             if (basePage != null) {
                 Box(
@@ -183,7 +253,7 @@ internal fun ReaderPageTurnSurface(
                         .background(background)
                         .graphicsLayer {
                             translationX = if (slide) {
-                                if (dragForward) widthPx + dragOffset.value else -widthPx + dragOffset.value
+                                if (dragForward) widthPx + offsetNow() else -widthPx + offsetNow()
                             } else {
                                 0f
                             }
@@ -193,7 +263,7 @@ internal fun ReaderPageTurnSurface(
                 }
             }
             PageShadow(
-                translation = { dragOffset.value },
+                translation = offsetNow,
                 shadowOnRight = dragForward,
                 background = background,
             ) {
