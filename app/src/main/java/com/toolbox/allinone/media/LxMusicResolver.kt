@@ -919,7 +919,7 @@ object LxMusicResolver {
 
     /**
      * 咪咕搜索：暖纸 在线音乐同源曲库接口（微信小程序通道 search_all.do）。
-     * 暖纸 的咪咕取链在 libvoyagemusic.so + 授权票据内完成，公开 HTTP 的
+     * 暖纸的咪咕取链在私有 native 库 + 授权票据内完成，公开 HTTP 的
      * listen-url 目前返回 201007/870001，不能在本项目直接复刻；这里只把咪咕
      * 作为“搜索/目录”平台接入，播放由 MusicPlaybackResolver 用同曲跨平台匹配兜底，
      * 实际音源会在播放器 source 标注，不伪装成咪咕直链。

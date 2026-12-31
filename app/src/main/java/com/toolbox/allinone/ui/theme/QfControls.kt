@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
  *
  * 之前的组件层只覆盖了 Button / OutlinedButton / TextButton / FilterChip / FilledTonalButton
  * 以及 Slider / Switch；Checkbox、RadioButton、进度条、分隔线仍有大量页面直连 Material3，
- * 在 iOS / 液态玻璃 / Google / voyage 主题下会和周围 Qf 组件脱节。
+ * 在 iOS / 液态玻璃 / Google / 暖纸主题下会和周围 Qf 组件脱节。
  *
  * 这里统一接管默认形状、描边粗细、轨道色与按压反馈，调用方仍可显式传自己的参数覆盖。
  */

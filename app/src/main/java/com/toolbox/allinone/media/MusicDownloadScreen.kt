@@ -68,7 +68,7 @@ import kotlinx.coroutines.launch
  *  - 任务按「全部 / 进行中 / 已完成 / 失败」筛选，带封面、音质角标、状态、进度与取消/重试；
  *  - 所有入口统一保存到 `Download/清风工具箱/music`，页面上明确显示保存路径；
  *  - 采用 Qf 组件（QfSurface / QfFilterChip / QfLinearProgressIndicator / QfEmptyState），
- *    随 iOS、液态玻璃、Google、voyage 与原生主题切换外观。
+ *    随 iOS、液态玻璃、Google、暖纸与原生主题切换外观。
  */
 @Composable
 fun MusicDownloadScreen(navController: NavController) {

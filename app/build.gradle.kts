@@ -253,7 +253,7 @@ dependencies {
     // 该 exclude 已移除，并显式声明核心包保证一定进包。
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0")
 
-    // R75 开源库直用（Voyage 开源清单 #27–#32）
+    // R75 开源库直用（开源清单 #27–#32）
     // #27 backdrop：液态玻璃 blur / lens 效果（Apache-2.0，Maven Central）。
     // 选 1.0.6：minCompileSdk=36、Compose 1.10.3，与本工程 compileSdk 36 / BOM 2026.06.01（ui 1.11.4）兼容；
     // 2.0.x 需要 compileSdk 37 + AGP 9.1。
@@ -274,7 +274,7 @@ dependencies {
     // 选 0.40.2：minCompileSdk=36；0.43+/0.46 需要 compileSdk 37。
     implementation("com.mikepenz:multiplatform-markdown-renderer-m3:0.40.2")
 
-    // R76 开源库直用（Voyage 开源清单 #33 / #36 / #37 / #38 / #40 / #41）
+    // R76 开源库直用（开源清单 #33 / #36 / #37 / #38 / #40 / #41）
     // #38 完整 DNS 记录查询：dnsjava 3.6.5（BSD-3-Clause）；slf4j-api 复用 libs 内 2.0.13
     implementation("dnsjava:dnsjava:3.6.5") {
         exclude(group = "org.slf4j", module = "slf4j-api")

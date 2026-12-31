@@ -37,7 +37,7 @@ object VoyageVideoApiPresets {
 
     /**
      * Build read-only [VideoApiSource] records for the cinema channel. The source id is stable
-     * (`voyage:<key>`) so merged search results and favorites stay consistent across launches.
+     * (stable preset key prefix) so merged search results and favorites stay consistent across launches.
      */
     internal fun sources(): List<VideoApiSource> = entries.map { preset ->
         VideoApiSource(

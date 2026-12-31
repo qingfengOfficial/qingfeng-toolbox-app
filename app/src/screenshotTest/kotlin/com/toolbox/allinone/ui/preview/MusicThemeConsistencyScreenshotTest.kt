@@ -41,7 +41,7 @@ import com.toolbox.allinone.ui.theme.ThemeStyle
 import com.toolbox.allinone.ui.theme.ToolboxTheme
 
 /**
- * v40 信息排版一致性预览（非 Voyage 主题）：
+ * v40 信息排版一致性预览（非暖纸主题）：
  * 验证同一批信息区块在原生/iOS 下继承各自 Material 配色与透明卡片约定，
  * 不串用暖纸的陶土红 / 米纸底 / 衬线字体。
  */

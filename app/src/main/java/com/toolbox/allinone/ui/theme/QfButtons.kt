@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.dp
  */
 object QfButtonDefaults {
 
-    /** Native: compact 12dp; Google: capsule; glass: full capsule; iOS: 14dp 圆角矩形; voyage: sharp 6dp. */
+    /** Native: compact 12dp; Google: capsule; glass: full capsule; iOS: 14dp 圆角矩形; warm-paper: sharp 6dp. */
     val shape: Shape
         @Composable get() = when (LocalThemeStyle.current) {
             ThemeStyle.NATIVE -> QfShape.small

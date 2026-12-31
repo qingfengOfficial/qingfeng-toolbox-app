@@ -11,7 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
-/** R78：参考版 生活功能的统一调度入口，路由 life_voyage/{toolId}。 */
+/** R78：生活功能的统一调度入口。 */
 @Composable
 fun LifeVoyageScreen(toolId: String?, onBack: () -> Unit) {
     when (toolId) {

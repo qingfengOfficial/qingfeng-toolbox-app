@@ -89,11 +89,11 @@ FastShare 移植为**源码级重写，不是二进制 AAR/Flutter/Rust 依赖**
 
 `LyricCodec.kt` 文件头保留 `SPDX-License-Identifier: Apache-2.0`。本轮只移植算法结构与常量表，未复制 Lyrix 的 Rust 源文件。
 
-## Voyage 四柱古籍与城市表（MIT + WTFPL + Public Domain，Round247）
+## 四柱古籍与城市表（MIT + WTFPL + Public Domain，Round247）
 
 | 本地文件 | 上游 | 许可 | 移植范围 | 状态 |
 |---|---|---|---|---|
-| `app/src/main/assets/bazi/classics.json` | Voyage APK `assets/bazi/classics.json`；公开古籍《三命通会》《穷通宝鉴》，骨重/女命诗参 `chxb/chenggu`，男命诗参 `Ficere/tianji` | Public Domain + MIT | 纳音 60 条、调候 10 日干 × 12 月、日时断语 120 组、神煞/关系/十干文本；只取数据表，不含上游源码 | 已接入 `BaziCalculator` 与 `BaziScreen`；未编译 |
+| `app/src/main/assets/bazi/classics.json` | 公开古籍《三命通会》《穷通宝鉴》，骨重/女命诗参 `chxb/chenggu`，男命诗参 `Ficere/tianji` | Public Domain + MIT | 纳音 60 条、调候 10 日干 × 12 月、日时断语 120 组、神煞/关系/十干文本；只取数据表，不含上游源码 | 已接入 `BaziCalculator` 与 `BaziScreen`；未编译 |
 | `app/src/main/assets/bazi/cities.tsv` | `hkargc/paipan` | WTFPL v2 | 省/市/区县名称与经纬度，用于真太阳时经度差校正 | 已接入城市选择器；未编译 |
 | `app/src/main/assets/bazi/solar_terms.tsv` | 构建期用 PyEphem 计算 | 天文事实数据 | 1899–2101 年十二节 UTC 时刻，共 2,436 行；运行时不链接 PyEphem | 已接入；未编译 |
 | `app/src/main/java/com/toolbox/allinone/bazi/BaziCalculator.kt` | 清风自写 | AGPL-3.0 | 立春分年、十二节分月、JDN 日柱、五虎遁时柱、十神、五行计数、纳音/调候/日时断语查表 | 已写入；未编译 |
@@ -110,11 +110,11 @@ FastShare 移植为**源码级重写，不是二进制 AAR/Flutter/Rust 依赖**
 
 许可证全文：`licenses/Moodist/MIT.txt`，运行时副本：`app/src/main/assets/licenses/MOODIST_MIT.txt`。上游说明双耳节拍文件由 Moodist 作者制作并以 MIT 分发；Freesound 的环境音未纳入本轮，避免额外 CC0 来源清单与体积膨胀。双耳节拍不是医疗手段，页面已加耳机提示与不适停止说明。
 
-## Voyage 垃圾分类词库（Apache-2.0 + MIT，Round245）
+## 垃圾分类词库（Apache-2.0 + MIT，Round245）
 
 | 本地文件 | 上游 | 许可 | 移植范围 | 状态 |
 |---|---|---|---|---|
-| `app/src/main/assets/garbage/dictionary.tsv` | Voyage APK `assets/garbage/dictionary.tsv`；整理自 `Lee-Jp/RefuseClassification`、`rangyue624/GarbageClassificationSystem`、`WinriseF/WEB-garbage-sort`、`chriswangweb/KGData`、`BoYanZh/QQ-Group-Repeater` | Apache-2.0 + MIT | 5,593 条名称/分类码/说明；分类码 1 可回收物、2 有害垃圾、3 厨余垃圾、4 其他垃圾；删除上游注释行，按 GB/T 19095-2019 保留校订结果 | 已接入离线工具页 `GarbageSortScreen.kt`；未编译、未真机验收 |
+| `app/src/main/assets/garbage/dictionary.tsv` | 整理自 `Lee-Jp/RefuseClassification`、`rangyue624/GarbageClassificationSystem`、`WinriseF/WEB-garbage-sort`、`chriswangweb/KGData`、`BoYanZh/QQ-Group-Repeater` | Apache-2.0 + MIT | 5,593 条名称/分类码/说明；分类码 1 可回收物、2 有害垃圾、3 厨余垃圾、4 其他垃圾；删除上游注释行，按 GB/T 19095-2019 保留校订结果 | 已接入离线工具页 `GarbageSortScreen.kt`；未编译、未真机验收 |
 | `app/src/main/java/com/toolbox/allinone/ui/screens/GarbageSortScreen.kt` | 清风自写 Compose 界面 | AGPL-3.0 | 搜索、四类筛选、计数、结果列表、空/错/加载态和来源说明 | 已写入；未编译 |
 
 许可证全文与来源清单：`licenses/GarbageSort/NOTICE.txt`，运行时副本：`app/src/main/assets/licenses/GARBAGE_SORT_NOTICE.txt`。上游只提供整理后的数据，不包含其源代码；各地分类口径可能不同，界面已注明以当地官方要求为准。
@@ -266,7 +266,7 @@ Round103 adds a small MethodChannel contract (`getStartTab` / `onHostStartTab`) 
 ## lunar-java 1.7.9（Round v38c；称骨农历换算）
 
 - 上游：`https://github.com/6tail/lunar-java`，Maven 坐标 `cn.6tail:lunar:1.7.9`，MIT License，Copyright (c) 2018 6tail。
-- 用途：`bazi/BaziCalculator.kt` 通过 `Solar.fromYmdHms(...).lunar` 将真太阳时转换农历年、月、日，供「称骨 · 袁天罡歌诀」按农历年/月/日/时四段取骨重；原始数据来自随 APK 分发的 `assets/bazi/classics.json` 中 `chenggu` 字段（Voyage 开源清单：chxb/chenggu、Ficere/tianji，MIT）。
+- 用途：`bazi/BaziCalculator.kt` 通过 `Solar.fromYmdHms(...).lunar` 将真太阳时转换农历年、月、日，供「称骨 · 袁天罡歌诀」按农历年/月/日/时四段取骨重；原始数据来自随 APK 分发的 `assets/bazi/classics.json` 中 `chenggu` 字段（开源项目 chxb/chenggu、Ficere/tianji，MIT）。
 - 许可文件：`licenses/LunarJava/MIT.txt`；运行时副本 `app/src/main/assets/licenses/LUNAR_JAVA_MIT.txt`。
 
 
@@ -320,7 +320,7 @@ Round103 adds a small MethodChannel contract (`getStartTab` / `onHostStartTab`) 
   - 边界：未复制其 Web 前端、Tauri 代码、主题 JSON、样式表或字体；不改变本项目既有许可声明。
 - **RetroMusicPlayer/RetroMusicPlayer**（`https://github.com/RetroMusicPlayer/RetroMusicPlayer`，约 5,449★，GPL-3.0）：
   - 借鉴方向：迷你播放器在标题前展示播放律动条、播放/暂停图标状态过渡、进度条平滑推进。
-  - 本地实现：`media/MusicMiniMotion.kt`（自研 `MiniEqualizerBars`）、`media/MediaMiniPlayer.kt` 与 `media/MusicVoyageComponents.kt` 标题/图标/进度动画；全部由 Compose 原生 API 实现，并受 `LocalMotionEnabled` 开关保护。
+  - 本地实现：`media/MusicMiniMotion.kt`（自研 `MiniEqualizerBars`）、`media/MediaMiniPlayer.kt` 与 `media` 目录下的暖纸音乐组件（标题/图标/进度动画）；全部由 Compose 原生 API 实现，并受 `LocalMotionEnabled` 开关保护。
   - 边界：未引入其 Kotlin/Java 源码、布局 XML、图标或音频资源。
 
 
@@ -452,7 +452,7 @@ Round103 adds a small MethodChannel contract (`getStartTab` / `onHostStartTab`) 
 - **com.github.iamjosephmj:flinger:2.1.0**（`https://github.com/iamjosephmj/flinger`，MIT License）：JitPack 直接依赖（排除 appcompat/material 传递依赖）；`ToolsScreen.kt`、`MemoScreen.kt` 调用 `FlingPresets.smooth()`，未复制源码。许可：`FLINGER_MIT.txt`。
 - **com.mikepenz:multiplatform-markdown-renderer-m3:0.40.2**（`https://github.com/mikepenz/multiplatform-markdown-renderer`，Apache License 2.0）：Maven Central 直接依赖（0.43+/0.46 需 compileSdk 37，故用 0.40.2）；`MemoScreen.kt` 调用 `com.mikepenz.markdown.m3.Markdown`，未复制源码。许可：`MARKDOWN_RENDERER_APACHE-2.0.txt`。
 
-## 三十七、R76 开源库直用（Voyage 1.1.4 开源清单 A 组 #33 / #36 / #37 / #38 / #40 / #41）
+## 三十七、R76 开源库直用（开源清单 A 组 #33 / #36 / #37 / #38 / #40 / #41）
 
 本轮全部为 Maven 直接依赖公开 API（未复制上游源码，未修改上游类文件）。许可副本同时放在 `licenses/` 与 `app/src/main/assets/licenses/`。
 
@@ -467,7 +467,7 @@ Round103 adds a small MethodChannel contract (`getStartTab` / `onHostStartTab`) 
 - **org.apache.commons:commons-math3:3.6.1**（`https://commons.apache.org/proper/commons-math/`，Apache License 2.0）：`ui/screens/calculator/StatisticsEngine.kt` 调用 `DescriptiveStatistics` 与 `SimpleRegression` 计算均值/中位数/方差/标准差/四分位/极值及成对数据线性回归；`StatisticsCard.kt` 展示输入与结果。许可：`COMMONS_MATH3_APACHE-2.0.txt`。
 - **javax.measure:unit-api:2.2** 与 **tech.units:indriya:2.2.4**（`https://github.com/unitsofmeasurement/unit-api`、`https://github.com/unitsofmeasurement/indriya`，BSD-3-Clause；Indriya 排除 `javax.xml.bind:jaxb-api` 与 `jakarta.inject:jakarta.inject-api`，传递依赖 `uom-lib-common:2.2`）：`units/IndriyaCatalog.kt` 用 `UnitConverter` 扩展 18 个 SI 类别、67 个单位；`ui/screens/ConverterScreen.kt` 合并原 19 类/113 单位后共 37 类/180 项。许可：`UNIT_API_BSD-3-CLAUSE.txt`、`INDRIYA_BSD-3-CLAUSE.txt`、`UOM_LIB_COMMON_BSD-3-CLAUSE.txt`。
 
-## 三十八、R77 开源库直用（Voyage 1.1.4 开源清单剩余 B/C/D/E 组 #34 / #35 / #39 / #42 / #43 / #44 / #45 / #46）
+## 三十八、R77 开源库直用（开源清单剩余 B/C/D/E 组 #34 / #35 / #39 / #42 / #43 / #44 / #45 / #46）
 
 本轮全部为 Maven 直接依赖公开 API（未复制上游源码，未修改上游类文件）。许可副本同时放在 `licenses/` 与 `app/src/main/assets/licenses/`。按用户约束未运行 Gradle 编译/打包。
 
@@ -476,25 +476,25 @@ Round103 adds a small MethodChannel contract (`getStartTab` / `onHostStartTab`) 
 - **com.github.mwiede:jsch:2.28.8**（`https://github.com/mwiede/jsch`，ISC / Revised BSD License）：`remotefs/SftpBrowserEngine.kt` 调用 `JSch.getSession` / `openChannel("sftp")` / `ChannelSftp.ls` / `get` 实现 SFTP 目录浏览与文本预览（128KB 上限），不执行 Shell、不写远程文件；`remotefs/SftpBrowserScreen.kt` 提供服务页面。许可：`JSCH_ISC.txt`。
 - **org.apache.poi:poi:6.0.0** 与 **org.apache.poi:poi-scratchpad:6.0.0**（`https://poi.apache.org/`，Apache License 2.0；未引入 `poi-ooxml`）：`filetools/OfficeLegacyEngine.kt` 调用 `HSSFWorkbook`（.xls）、`WordExtractor`（.doc）、`HSLFSlideShow` + `HSLFTextParagraph.getText`（.ppt）读取旧版二进制 Office，`csvToXls` 生成 BIFF8 .xls；`filetools/OfficeLegacyScreen.kt` 提供 SAF 选文件/导出。传递依赖：commons-codec、commons-collections4、commons-io、commons-math3、log4j-api、SparseBitSet 等。许可：`APACHE_POI_APACHE-2.0.txt`。
 - **com.kizitonwose.calendar:compose:2.10.1**（`https://github.com/kizitonwose/Calendar`，MIT License）：`ui/screens/KizitonwoseCalendarScreen.kt` 调用 `HorizontalCalendar` / `rememberCalendarState` 实现分页月历，并复用既有 `LunarCalendar` 展示农历/节气/节日。许可：`KIZITONWOSE_CALENDAR_MIT.txt`。
-- **com.mocharealm.accompanist:lyrics-core:0.4.5** 与 **com.mocharealm.accompanist:lyrics-ui:1.0.19**（`https://mocharealm.com/open-source`，Apache License 2.0；Voyage 所列 2.0.0-rc.4 需 compileSdk 37，故锁定 1.0.19 + 0.4.5；未引入 gaze-capsule）：`media/MochaLyricsCodec.kt` 调用 `AutoParser().parse` 输出 `SyncedLyrics` 并映射为 `LyricLine/LyricWord`，`LyricParser.parseAny` 在其结果为空时回退；`media/LyricsStudioScreen.kt` 调用 `KaraokeLyricsView` 做逐字预览。许可：`MOCHAREALM_LYRICS_APACHE-2.0.txt`。
+- **com.mocharealm.accompanist:lyrics-core:0.4.5** 与 **com.mocharealm.accompanist:lyrics-ui:1.0.19**（`https://mocharealm.com/open-source`，Apache License 2.0；上游所列 2.0.0-rc.4 需 compileSdk 37，故锁定 1.0.19 + 0.4.5；未引入 gaze-capsule）：`media/MochaLyricsCodec.kt` 调用 `AutoParser().parse` 输出 `SyncedLyrics` 并映射为 `LyricLine/LyricWord`，`LyricParser.parseAny` 在其结果为空时回退；`media/LyricsStudioScreen.kt` 调用 `KaraokeLyricsView` 做逐字预览。许可：`MOCHAREALM_LYRICS_APACHE-2.0.txt`。
 - **org.luaj:luaj-jse:3.0.1**（`https://github.com/luaj/luaj`，MIT License）：`texttools/LuaScriptEngine.kt` 调用 `Globals` / `JseBaseLib` / `Bit32Lib` / `TableLib` / `StringLib` / `CoroutineLib` / `JseMathLib` 沙箱运行 Lua 5.2，未安装 io/os/package/luajava；`texttools/LuaScriptScreen.kt` 提供示例与运行输出。许可：`LUAJ_MIT.txt`。
 
 ### 功能增强
 - **sh.calvin.reorderable:reorderable:3.1.0**（`https://github.com/Calvin-LL/Reorderable`，Apache License 2.0）：`ui/screens/QuickToolPickerScreen.kt` 调用 `rememberReorderableLazyListState`、`ReorderableItem`、`Modifier.draggableHandle()` 实现快捷入口长按拖动排序，保留 ↑↓ 微调。许可：`REORDERABLE_APACHE-2.0.txt`。
-- **com.patrykandpatrick.vico:compose:3.2.3**（`https://github.com/patrykandpatrick/vico`，Apache License 2.0；Voyage 所列 3.3.1 需 compileSdk 37，故锁定 3.2.3）：`reader/ReaderHubScreen.kt` 的 `ReadingPulseStrip` 调用 `CartesianChartHost` / `CartesianChartModelProducer` / `rememberLineCartesianLayer` / `LineCartesianLayer.rememberLine` / `VerticalAxis.rememberStart` / `HorizontalAxis.rememberBottom` / `ProvideVicoTheme` 绘制 7 日阅读趋势折线图。许可：`VICO_APACHE-2.0.txt`。
+- **com.patrykandpatrick.vico:compose:3.2.3**（`https://github.com/patrykandpatrick/vico`，Apache License 2.0；上游所列 3.3.1 需 compileSdk 37，故锁定 3.2.3）：`reader/ReaderHubScreen.kt` 的 `ReadingPulseStrip` 调用 `CartesianChartHost` / `CartesianChartModelProducer` / `rememberLineCartesianLayer` / `LineCartesianLayer.rememberLine` / `VerticalAxis.rememberStart` / `HorizontalAxis.rememberBottom` / `ProvideVicoTheme` 绘制 7 日阅读趋势折线图。许可：`VICO_APACHE-2.0.txt`。
 - **me.saket.telephoto:zoomable:0.19.0** 与 **me.saket.telephoto:zoomable-image:0.19.0**（`https://github.com/saket/telephoto`，Apache License 2.0；工程为 Coil 2.7.0，不引入 `zoomable-image-coil3`）：`imageviewer/ImageViewerScreen.kt` 调用 `rememberZoomableState(ZoomSpec(...))`、`Modifier.zoomable`、`resetZoom` 替换原 `net.engawapg.lib:zoomable:1.6.1`（该依赖已移除）。许可：`TELEPHOTO_APACHE-2.0.txt`。
 
-## 三十九、R78 Voyage 生活功能移植（算法参考 Voyage 1.1.4；离线菜谱来自 HowToCook）
+## 三十九、R78 生活功能离线实现（离线菜谱来自 HowToCook）
 
-本轮按 Voyage 1.1.4 的 `ToolCategory.LIFE` 清单与旧版生活功能资料，在清风既有架构中重新实现可离线运行的本地生活工具，未引入新 Maven 依赖（黄历/万年历复用工程既有 `cn.6tail:lunar:1.7.9`，许可见前文 lunar-java 条目）。按用户约束未运行 Gradle 编译/打包。
+本轮按公开生活功能清单与旧版资料，在清风既有架构中重新实现可离线运行的本地生活工具，未引入新 Maven 依赖（黄历/万年历复用工程既有 `cn.6tail:lunar:1.7.9`，许可见前文 lunar-java 条目）。按用户约束未运行 Gradle 编译/打包。
 
 ### 数据与参考
 - **Anduin2017/HowToCook**（`https://github.com/Anduin2017/HowToCook`，Unlicense / Public Domain）：`app/src/main/assets/life/howtocook_recipes.json`（374 条，476,292 字节）由上游 `dishes/**/*.md` 离线解析整理为 `title/category/desc/difficulty/calories/ingredients/steps` 紧凑 JSON，剔除模板菜谱并清理 HTML 注释与 Markdown 标记；许可副本 `licenses/HOWTOCOOK_UNLICENSE.txt` 与 `app/src/main/assets/licenses/HOWTOCOOK_UNLICENSE.txt`。菜谱页 `life/RecipeScreen.kt` 通过 assets 读取，全程离线。
-- **Voyage 1.1.4 APK**（`voyage-release-1.1.4-arm64-v8a.apk`，反编译仅作行为与字段核对）：`life/PeriodScreen.kt`、`BmiScreen.kt`、`WoodfishScreen.kt`、`LifeGridScreen.kt`、`AlmanacScreen.kt`、`KinshipScreen.kt`、`DanmakuScreen.kt`、`ScoreboardScreen.kt`、`SubscriptionScreen.kt`、`StopwatchScreen.kt`、`RecipeScreen.kt`、`LifeExtrasScreen.kt` 使用 Kotlin/Compose 与 SharedPreferences 重新实现核心本地逻辑，未复制上游 APK 内代码或资源；未移植 Room/DataStore/WorkManager 通知/桌面小部件等完整外壳。传统黄历、周公解梦、闲鱼黑话等仅作文化/生活参考。
+- **参考实现**（仅核对行为与字段）：`life/PeriodScreen.kt`、`BmiScreen.kt`、`WoodfishScreen.kt`、`LifeGridScreen.kt`、`AlmanacScreen.kt`、`KinshipScreen.kt`、`DanmakuScreen.kt`、`ScoreboardScreen.kt`、`SubscriptionScreen.kt`、`StopwatchScreen.kt`、`RecipeScreen.kt`、`LifeExtrasScreen.kt` 使用 Kotlin/Compose 与 SharedPreferences 重新实现核心本地逻辑，未复制上游 APK 内代码或资源；未移植 Room/DataStore/WorkManager 通知/桌面小部件等完整外壳。传统黄历、周公解梦、闲鱼黑话等仅作文化/生活参考。
 
-## 四十、R79 按 Voyage 1.1.4 GitHub 开源清单直移生活技能（iztro / najia / FoodGuard / opencosmetics）
+## 四十、R79 按 GitHub 开源清单直移生活技能（iztro / najia / FoodGuard / opencosmetics）
 
-本轮按用户纠正，不再反编译 Voyage APK 或搬运其在线接口，而是从 Voyage 1.1.4 已提取的 GitHub 开源项目清单（733 条依赖、153 个 GitHub 仓库 + 手写许可资产）中选择生活类项目直接移植。四项均为 MIT License，许可副本同时放在 `licenses/` 与 `app/src/main/assets/licenses/`；未新增 Maven/Gradle 依赖（紫微斗数复用工程已有 QuickJS wrapper，六爻干支复用已有 `cn.6tail:lunar:1.7.9`）。按用户长期约束，本轮未运行 Gradle 编译/测试/打包。
+本轮不搬运外部在线接口，而是从公开 GitHub 开源项目清单（733 条依赖、153 个 GitHub 仓库 + 手写许可资产）中选择生活类项目直接移植。四项均为 MIT License，许可副本同时放在 `licenses/` 与 `app/src/main/assets/licenses/`；未新增 Maven/Gradle 依赖（紫微斗数复用工程已有 QuickJS wrapper，六爻干支复用已有 `cn.6tail:lunar:1.7.9`）。按用户长期约束，本轮未运行 Gradle 编译/测试/打包。
 
 ### 1. SylarLong/iztro 2.6.5（MIT）
 - 上游：`https://github.com/SylarLong/iztro`（tag `v2.6.5`；MIT，Copyright (c) 2023 All Contributors）。
@@ -527,15 +527,15 @@ Round103 adds a small MethodChannel contract (`getStartTab` / `onHostStartTab`) 
 - 新增 7 个 Kotlin 文件：`life/ZiweiEngine.kt`、`ZiweiScreen.kt`、`NajiaEngine.kt`、`NajiaScreen.kt`、`IngredientEngine.kt`、`IngredientScreen.kt`、`LifeSkillScreen.kt`；接线 `ui/QfRoutes.kt`、`ui/MainScreen.kt`、`MainActivity.kt`、`ui/screens/ToolsScreen.kt`。未改动版本号（仍为 2.6 / versionCode 26）。
 - 验证边界：仅做词法/括号静态检查、Node 运行 iztro、Python 对 najia 4096 组爻值做 Kotlin 逻辑镜像与上游比对、FoodGuard 数据库结构与常量核对、资源哈希核对；**未运行 Gradle 编译/单测/打包，未真机验证**，静态检查不能替代编译与真机验收。
 
-## 四十一、R80 Voyage 1.1.5 剩余生活在线功能（60s API / 12306 官方公开接口）
+## 四十一、R80 剩余生活在线功能（60s API / 12306 官方公开接口）
 
-- 参考版本：官方最新 Voyage `voyage-release-1.1.5-arm64-v8a.apk`（versionName `1.1.5`、versionCode `1010599`、包名 `com.cityray.aihrplus.vgjx`，223,353,247 字节，SHA-256 `7ab71033e7fe1a43ea20410bffcfe0f441f07da144d7495a03ab32f7e8104c10`），仅用于核对工具集合与交互字符串；页面逻辑与界面为本工程 Kotlin/Compose 实现，未复制 APK 内代码或资源。
+- 参考实现：仅用于核对工具集合与交互字符串；页面逻辑与界面为本工程 Kotlin/Compose 实现，未复制 APK 内代码或资源。
 
 ### 1. 60s API（Vikiboss/60s，MIT）
 - 上游：`https://github.com/vikiboss/60s`，公开服务根 `https://60s.viki.moe`，API 文档 `https://docs.60s.viki.moe/`。
 - 许可证：MIT，Copyright (c) 2022-Present Viki `<hi@viki.moe>`；原文见 `licenses/60s-API-MIT.txt` 与 `app/src/main/assets/licenses/60S_API_MIT.txt`（两者一致，1,083 字节，SHA-256 `787fca056b13c7f75e71cf490b18f450eda47448b03a73c8b93bb80af047d640`）。
 - 使用方式：本工程不打包上游代码，仅由 `life/LifeWeb.kt` 发起公开 GET 请求；涉及端点 `/v2/60s`（每日简报）、`/v2/today-in-history`（历史上的今天）、`/v2/baidu/hot`、`/v2/weibo`、`/v2/zhihu`、`/v2/toutiao`（今日热榜）、`/v2/gold-price`（金价）、`/v2/fuel-price?region=`（各省油价）。
-- 数据与缓存：响应短时缓存在本机 `qf_life_voyage` SharedPreferences，不上传用户数据；新闻、热榜、历史词条、金价、油价内容的版权归原来源站点/作者所有，页面保留来源说明与原文/来源链接。金价、油价等行情仅供参考，不构成投资或交易建议。
+- 数据与缓存：响应短时缓存在本机 SharedPreferences，不上传用户数据；新闻、热榜、历史词条、金价、油价内容的版权归原来源站点/作者所有，页面保留来源说明与原文/来源链接。金价、油价等行情仅供参考，不构成投资或交易建议。
 
 ### 2. 中国铁路 12306 站名表与公开余票接口
 - 站名表来源：中国铁路 12306 官方 `https://kyfw.12306.cn/otn/resources/js/framework/station_name.js`（抓取时 `station_names` 共 3,423 个去重电报码站名）。

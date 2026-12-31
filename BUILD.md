@@ -84,16 +84,16 @@ app/build/outputs/apk/debug/app-debug.apk
 
 首次运行建议先只看 `Error`，不要为了清零历史 warning 大面积改代码。报告位置：`app/build/reports/lint-results-debug.html`。
 
-## 5. CI
+## 5. CI（GitHub Actions 构建 Release APK）
 
-仓库提供 `.github/workflows/android-ci.yml`：
+仓库提供 `.github/workflows/android-build.yml`，这是当前发版 APK 的默认构建方式，完整操作/踩坑见 [`docs/GITHUB_ACTIONS_APK_BUILD.md`](docs/GITHUB_ACTIONS_APK_BUILD.md)：
 
-- 使用 JDK 17、Android SDK 36；
-- 用 `gradle/actions/setup-gradle` 安装 Gradle 9.0.0，**不依赖源码包内指向腾讯镜像的 Wrapper**；
-- 执行 `:app:assembleDebug` 与 `:app:testDebugUnitTest`；
-- 上传 debug APK 和测试报告。
+- 触发器：push `main`（命中 `app/**`、`gradle/**`、构建脚本、工作流文件）或 `workflow_dispatch`；
+- 使用 JDK 17 + runner 预装 Android SDK（自行安装 `platforms;android-36`、`build-tools;36.0.0`）+ `gradle/actions/setup-gradle` 的 Gradle 9.0.0（`validate-wrappers: false`，不依赖腾讯镜像 Wrapper）；
+- 执行 `gradle :app:assembleRelease --no-daemon`，解码仓库 Secrets 中的 release 签名，校验 `apksigner` 与仅 `arm64-v8a` ABI；
+- 上传 artifact：`qingfeng-toolbox-v2.6-arm64-v8a-release`（APK + `SHA256SUMS.txt`），用 `gh run download` 获取。
 
-当前源码已完成首次真实编译，CI 作为回归门禁使用；若 CI 变红，按日志定位编译/测试回归，不要把它当成工程不可用。
+需要在仓库 Secrets 配置：`RELEASE_STORE_BASE64`、`RELEASE_STORE_PASSWORD`、`RELEASE_KEY_ALIAS`、`RELEASE_KEY_PASSWORD`；令牌需含 `repo` + `workflow` scope。
 
 ## 6. Release 签名
 
@@ -106,7 +106,7 @@ RELEASE_KEY_ALIAS=<key-alias>
 RELEASE_KEY_PASSWORD=<key-password>
 ```
 
-也可以使用同名环境变量。`RELEASE_STORE_FILE` 缺省为工程根目录的 `release.keystore`，该文件已被 `.gitignore` 排除。
+`RELEASE_STORE_PASSWORD` / `RELEASE_KEY_ALIAS` / `RELEASE_KEY_PASSWORD` 也可以用同名环境变量；**`RELEASE_STORE_FILE` 只从 `local.properties` 读取**（缺省为工程内 `release.keystore`，该文件已被 `.gitignore` 排除），CI 中由工作流写入 `local.properties`。
 
 ```bash
 ./gradlew :app:assembleRelease

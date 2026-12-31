@@ -103,7 +103,7 @@ import com.toolbox.allinone.ui.theme.ToolboxTheme
 
 /**
  * 音乐界面 v39 预览稿（截图测试专用）：
- * 直接组合真实页面使用的 Voyage 组件与样例数据，用于验证视觉与版式；
+ * 直接组合真实页面使用的暖纸组件与样例数据，用于验证视觉与版式；
  * 不依赖 AppContainer/ExoPlayer/网络，避免 layoutlib 里初始化播放器失败。
  */
 
