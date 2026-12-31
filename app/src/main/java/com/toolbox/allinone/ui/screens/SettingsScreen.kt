@@ -70,12 +70,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import com.toolbox.allinone.ui.theme.QfButton as Button
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
 import com.toolbox.allinone.ui.theme.QfSwitch as Switch
 import com.toolbox.allinone.ui.theme.QfSwitch
 import com.toolbox.allinone.feel.feelEnter
+import com.toolbox.allinone.feel.feelClickRipple
+import com.toolbox.allinone.feel.HoldToConfirmButton
+import com.toolbox.allinone.feel.QfCopyButtonStyle
+import com.toolbox.allinone.feel.QfCopyConfirmButton
+import com.toolbox.allinone.feel.QfMovingBorderButton
+import com.toolbox.allinone.ui.theme.QfButtonDefaults
 import ui.feice.mochi.basic.MochiSwitch as MochiSwitchControl
 import ui.feice.mochi.list.MochiListCard
 import ui.feice.mochi.list.MochiListRow
@@ -502,8 +507,11 @@ fun SettingsScreen(
                         append("主题: ${themeStyle} · 动效: ${if (motionEnabled) "开" else "关"}")
                     }
                     val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
-                    clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("清风工具箱运行环境", text))
-                    android.widget.Toast.makeText(context, if (clipboard != null) "运行环境已复制" else "无法访问剪贴板", android.widget.Toast.LENGTH_SHORT).show()
+                    val copied = clipboard?.let { cm ->
+                        runCatching { cm.setPrimaryClip(android.content.ClipData.newPlainText("清风工具箱运行环境", text)) }.isSuccess
+                    } ?: false
+                    android.widget.Toast.makeText(context, if (copied) "运行环境已复制" else "无法访问剪贴板", android.widget.Toast.LENGTH_SHORT).show()
+                    copied
                 },
             )
         }
@@ -594,20 +602,32 @@ fun SettingsScreen(
                         AboutMetricTile(label = "开源许可", value = "AGPL-3.0", modifier = Modifier.weight(1f))
                         AboutMetricTile(label = "系统要求", value = "Android 10+", modifier = Modifier.weight(1f))
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth()) {
-                        Button(
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(9.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        QfMovingBorderButton(
                             onClick = { showSoftwareUpdate = true },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(50),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                            thickness = 3.dp,
+                            speedSeconds = 3f,
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                         ) {
                             Icon(Icons.Default.SystemUpdate, null, modifier = Modifier.size(17.dp))
-                            Spacer(Modifier.width(5.dp))
-                            Text("软件更新", maxLines = 1, softWrap = false, fontSize = 13.sp)
+                            Text(
+                                "软件更新",
+                                maxLines = 1,
+                                softWrap = false,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
                         }
                         OutlinedButton(
                             onClick = { showAnnouncement = true },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).feelClickRipple(shape = RoundedCornerShape(50)),
                             shape = RoundedCornerShape(50),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                         ) {
@@ -657,7 +677,7 @@ fun SettingsScreen(
                     AboutInfoLine("数据原则", "本地优先；不接入统计 SDK，联网按需")
                     OutlinedButton(
                         onClick = onOpenOpenSource,
-                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp).feelClickRipple(shape = RoundedCornerShape(50)),
                         shape = RoundedCornerShape(50),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 9.dp),
                     ) {
@@ -701,7 +721,7 @@ fun SettingsScreen(
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                         OutlinedButton(
                             onClick = { openAuthorPage(context) },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).feelClickRipple(shape = RoundedCornerShape(50)),
                             shape = RoundedCornerShape(50),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                         ) {
@@ -711,7 +731,7 @@ fun SettingsScreen(
                         }
                         OutlinedButton(
                             onClick = { openGitHub(context) },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).feelClickRipple(shape = RoundedCornerShape(50)),
                             shape = RoundedCornerShape(50),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                         ) {
@@ -755,7 +775,8 @@ fun SettingsScreen(
                                     .clip(RoundedCornerShape(14.dp))
                                     .clickable(enabled = canToggle) {
                                         navItems = if (selected) navItems - item.route else navItems + item.route
-                                    },
+                                    }
+                                    .feelClickRipple(shape = RoundedCornerShape(14.dp), enabled = canToggle),
                                 headlineContent = { Text(item.title) },
                                 leadingContent = { Icon(item.icon, contentDescription = null) },
                                 trailingContent = {
@@ -772,6 +793,7 @@ fun SettingsScreen(
             },
             confirmButton = {
                 TextButton(
+                    modifier = Modifier.feelClickRipple(shape = QfButtonDefaults.textShape),
                     enabled = navItems.size in 3..5,
                     onClick = {
                         val ordered = customizableBottomTabs.map { it.route }.filter { it in navItems }
@@ -782,7 +804,7 @@ fun SettingsScreen(
                     }
                 ) { Text("应用") }
             },
-            dismissButton = { TextButton(onClick = { navCustomizeDialog = false }) { Text("取消") } }
+            dismissButton = { TextButton(modifier = Modifier.feelClickRipple(shape = QfButtonDefaults.textShape), onClick = { navCustomizeDialog = false }) { Text("取消") } }
         )
     }
 
@@ -829,13 +851,17 @@ fun SettingsScreen(
                         },
                         modifier = Modifier.fillMaxWidth()
                     )
-                    OutlinedButton(onClick = { themeDialog = false; customColorDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(
+                        onClick = { themeDialog = false; customColorDialog = true },
+                        modifier = Modifier.fillMaxWidth().feelClickRipple(shape = QfButtonDefaults.outlinedShape),
+                        shape = QfButtonDefaults.outlinedShape,
+                    ) {
                         Icon(Icons.Default.Tune, null); Spacer(Modifier.width(8.dp)); Text("输入自定义 HEX 颜色")
                     }
                     Text("例如 #00A6B7。主题会自动生成浅色、深色、容器和强调色。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
-            confirmButton = { TextButton(onClick = { themeDialog = false }) { Text("完成") } }
+            confirmButton = { TextButton(modifier = Modifier.feelClickRipple(shape = QfButtonDefaults.textShape), onClick = { themeDialog = false }) { Text("完成") } }
         )
     }
 
@@ -863,14 +889,14 @@ fun SettingsScreen(
                 }
             },
             confirmButton = {
-                TextButton(enabled = parseHexColor(editingHex) != null, onClick = {
+                TextButton(modifier = Modifier.feelClickRipple(shape = QfButtonDefaults.textShape), enabled = parseHexColor(editingHex) != null, onClick = {
                     val parsed = parseHexColor(editingHex) ?: return@TextButton
                     customHex = colorToHex(parsed); colorSource = "custom"; dynamicColor = false
                     save(ThemeKeys.CUSTOM_HEX, customHex); save(ThemeKeys.COLOR_SOURCE, "custom"); save(ThemeKeys.DYNAMIC_COLOR, false); refreshWidget()
                     customColorDialog = false; recreate()
                 }) { Text("应用") }
             },
-            dismissButton = { TextButton(onClick = { customColorDialog = false }) { Text("取消") } }
+            dismissButton = { TextButton(modifier = Modifier.feelClickRipple(shape = QfButtonDefaults.textShape), onClick = { customColorDialog = false }) { Text("取消") } }
         )
     }
 
@@ -882,7 +908,7 @@ fun SettingsScreen(
                 placeholder = "API Key",
                 singleLine = true,
             )
-        }, confirmButton = { TextButton(onClick = {
+        }, confirmButton = { TextButton(modifier = Modifier.feelClickRipple(shape = QfButtonDefaults.textShape), onClick = {
                 val value = apiKey.trim()
                 if (value.isBlank()) {
                     SecureVaultStore.remove(context, WeatherProviderSettingsStore.KEY_QWEATHER)
@@ -894,7 +920,7 @@ fun SettingsScreen(
                     message = "和风天气 Key 已独立加密保存"
                 }
                 apiKeyDialog = false
-            }) { Text("保存") } }, dismissButton = { TextButton(onClick = { apiKeyDialog = false }) { Text("取消") } })
+            }) { Text("保存") } }, dismissButton = { TextButton(modifier = Modifier.feelClickRipple(shape = QfButtonDefaults.textShape), onClick = { apiKeyDialog = false }) { Text("取消") } })
     }
 
     clearDialog?.let { type ->
@@ -917,32 +943,42 @@ fun SettingsScreen(
             title = { Text(title) },
             text = { Text(detail) },
             confirmButton = {
-                TextButton(enabled = !clearBusy, onClick = {
-                    if (isMemo) {
-                        if (clearBusy) return@TextButton
-                        clearBusy = true
-                        widgetScope.launch {
-                            runCatching {
-                                withContext(Dispatchers.IO) { AppContainer.from(context).memo.clearAll() }
-                            }.onSuccess {
-                                prefs.edit().putString("memo_items", "[]").putBoolean("memo_seeded", true).apply()
-                                message = "已清除 $memoCount 条备忘录"
-                            }.onFailure {
-                                message = "清除失败：${it.message ?: "未知错误"}"
+                if (isMemo) {
+                    HoldToConfirmButton(
+                        label = if (clearBusy) "清除中…" else "长按清除备忘录",
+                        enabled = !clearBusy,
+                    ) {
+                        if (!clearBusy) {
+                            clearBusy = true
+                            widgetScope.launch {
+                                runCatching {
+                                    withContext(Dispatchers.IO) { AppContainer.from(context).memo.clearAll() }
+                                }.onSuccess {
+                                    prefs.edit().putString("memo_items", "[]").putBoolean("memo_seeded", true).apply()
+                                    message = "已清除 $memoCount 条备忘录"
+                                }.onFailure {
+                                    message = "清除失败：${it.message ?: "未知错误"}"
+                                }
+                                clearBusy = false
+                                clearDialog = null
                             }
-                            clearBusy = false
-                            clearDialog = null
                         }
-                    } else {
-                        context.getSharedPreferences("weather_cache", Context.MODE_PRIVATE).edit().clear().apply()
-                        context.getSharedPreferences("weather_map_cache", Context.MODE_PRIVATE).edit().clear().apply()
-                        prefs.edit().remove("weather_cache").apply()
-                        clearDialog = null
-                        message = "已清除天气缓存"
                     }
-                }) { Text(if (isMemo && clearBusy) "清除中…" else "确定清除") }
+                } else {
+                    TextButton(
+                        modifier = Modifier.feelClickRipple(shape = QfButtonDefaults.textShape),
+                        enabled = !clearBusy,
+                        onClick = {
+                            context.getSharedPreferences("weather_cache", Context.MODE_PRIVATE).edit().clear().apply()
+                            context.getSharedPreferences("weather_map_cache", Context.MODE_PRIVATE).edit().clear().apply()
+                            prefs.edit().remove("weather_cache").apply()
+                            clearDialog = null
+                            message = "已清除天气缓存"
+                        }
+                    ) { Text("确定清除") }
+                }
             },
-            dismissButton = { TextButton(enabled = !clearBusy, onClick = { clearDialog = null }) { Text("取消") } }
+            dismissButton = { TextButton(modifier = Modifier.feelClickRipple(shape = QfButtonDefaults.textShape), enabled = !clearBusy, onClick = { clearDialog = null }) { Text("取消") } }
         )
     }
 
@@ -966,7 +1002,7 @@ fun SettingsScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(modifier = Modifier.feelClickRipple(shape = QfButtonDefaults.textShape), onClick = {
                     val editor = prefs.edit()
                     val applied = SettingsTransfer.applyTo(editor, plan.values)
                     editor.apply()
@@ -978,7 +1014,7 @@ fun SettingsScreen(
                     recreate()
                 }) { Text("确认导入") }
             },
-            dismissButton = { TextButton(onClick = { pendingImport = null }) { Text("取消") } }
+            dismissButton = { TextButton(modifier = Modifier.feelClickRipple(shape = QfButtonDefaults.textShape), onClick = { pendingImport = null }) { Text("取消") } }
         )
     }
 
@@ -990,7 +1026,7 @@ fun SettingsScreen(
                 Text("将重置主题与外观、底部导航、动效、天气单位、通知与触觉开关、红外设置和工具布局。不会删除备忘录、闹钟、城市、书架、API Key 或其他个人数据。")
             },
             confirmButton = {
-                TextButton(onClick = {
+                HoldToConfirmButton(label = "长按恢复默认") {
                     val removed = SettingsTransfer.resetDefaults(prefs)
                     WeatherUnits.setFahrenheit(context, false)
                     WeatherUnits.setWindUnit(context, "kmh")
@@ -998,9 +1034,9 @@ fun SettingsScreen(
                     refreshWidget()
                     toast("已恢复默认设置（重置 $removed 项）")
                     recreate()
-                }) { Text("恢复默认") }
+                }
             },
-            dismissButton = { TextButton(onClick = { showResetDialog = false }) { Text("取消") } }
+            dismissButton = { TextButton(modifier = Modifier.feelClickRipple(shape = QfButtonDefaults.textShape), onClick = { showResetDialog = false }) { Text("取消") } }
         )
     }
 
@@ -1122,7 +1158,9 @@ private fun SettingsChoiceDialog(
                 options.forEach { option ->
                     val isSelected = option.value == selected
                     Surface(
-                        modifier = Modifier.fillMaxWidth().qfClickable { onSelect(option.value) },
+                        modifier = Modifier.fillMaxWidth()
+                            .qfClickable { onSelect(option.value) }
+                            .feelClickRipple(shape = RoundedCornerShape(16.dp)),
                         shape = RoundedCornerShape(16.dp),
                         color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.62f)
                         else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
@@ -1145,7 +1183,7 @@ private fun SettingsChoiceDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        confirmButton = { TextButton(modifier = Modifier.feelClickRipple(shape = QfButtonDefaults.textShape), onClick = onDismiss) { Text("取消") } },
     )
 }
 
@@ -1332,7 +1370,7 @@ private fun DebugEnvironmentCard(
     buildType: String,
     deviceSummary: String,
     abis: String,
-    onCopy: () -> Unit,
+    onCopy: () -> Boolean,
 ) {
     QfSurface(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -1368,11 +1406,13 @@ private fun DebugEnvironmentCard(
             Text("清风工具箱 v$version · versionCode $versionCode", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
             Text(deviceSummary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
             Text("ABI  $abis", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
-            OutlinedButton(onClick = onCopy, modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 5.dp)) {
-                Icon(Icons.Default.ContentCopy, null, Modifier.size(15.dp))
-                Spacer(Modifier.width(5.dp))
-                Text("复制环境信息", maxLines = 1)
-            }
+            QfCopyConfirmButton(
+                text = "复制环境信息",
+                onCopy = onCopy,
+                copiedText = "环境信息已复制",
+                modifier = Modifier.fillMaxWidth(),
+                style = QfCopyButtonStyle.Outlined,
+            )
         }
     }
 }
