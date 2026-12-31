@@ -79,6 +79,7 @@ ls -lh
 ## 5. 已验证记录与踩坑
 
 - **首次成功**：run `52915953391`（2026-12-31，main）全部步骤 success；产物 `qingfeng-toolbox-v2.6-arm64-v8a-release`，签名校验通过，仅 `lib/arm64-v8a/`。
+- **最新成功**：run `52918706109`（2026-12-31，commit `654db61`）`BUILD SUCCESSFUL in 9m 37s`；APK SHA-256 `af515c006ab2807477b183193c1b82726bab19d78a4d90190429abfb458a8f8d`（约 265 MB 显示值），`SHA256SUMS.txt` 已改为相对文件名，解压 artifact 后可直接 `sha256sum -c SHA256SUMS.txt`。
 - **踩坑 1：`android-actions/setup-android@v3` 失败**。cmdline-tools 16 移除了 `tools` 包，Action 报 `Warning: Failed to find package 'tools'` 后退出。改用 runner 预装 SDK + 自己定位 `sdkmanager` 安装 platform 36/build-tools 36.0.0。
 - **踩坑 2：`gradle/actions/setup-gradle@v4` 报 Wrapper 校验失败** `At least one Gradle Wrapper Jar failed validation`（本地 wrapper jar 非官方标准哈希）。设置 `validate-wrappers: false` 并指定 `gradle-version: '9.0.0'`，命令用 `gradle` 而非 `./gradlew`。
 - **踩坑 3：签名配置读取来源**。`app/build.gradle.kts` 的 `RELEASE_STORE_FILE` 只从 `local.properties` 或默认 `release.keystore` 读取，不看同名环境变量；CI 必须写 `local.properties`。密码/别名可来自 `local.properties` 或环境变量。
