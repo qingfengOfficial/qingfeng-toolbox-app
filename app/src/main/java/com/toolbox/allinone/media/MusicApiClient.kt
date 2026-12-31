@@ -851,7 +851,7 @@ object MusicApiClient {
         // 回退链一旦跑满，后面的 neteaseFallback（同在这个总闸内）一毫秒都拿不到就被取消，表现为“链路总是截断”。
         // 现在总闸 = 回退链预算 + 网易云兜底预留；回退链的截止时刻从总闸起点反推，排队等 urlGate 的时间也算在内。
         // 【禁止默认回退网易云】只有用户明确选择“网易云”时才允许最终网易云兜底；
-        // AUTO 模式走 JS 优先、再原生/跨源，失败就如实失败，避免 VIP 曲目被 30 秒试听接管。
+        // AUTO 模式先原生直连（试听会被 probe 拒绝）→ JS 多源 → 跨源，失败就如实失败，避免 VIP 曲目被 30 秒试听接管。
         val allowNeteaseFallback = source == MusicPlaybackPreferences.NETEASE
         val chainBudgetMs = if (source == MusicPlaybackPreferences.AUTO) 18_000L else 12_000L
         // 只有明确选“网易云”需要给最终兜底预留时间；AUTO/QQ/酷我/酷狗/咪咕/JS 不再偷偷回退网易云。

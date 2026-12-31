@@ -31,7 +31,7 @@ object MusicPlaybackResolver {
         val migu: List<LxMusicResolver.LxSearchItem> = emptyList(),
     )
 
-    /** 回退链总预算（外层 resolveUrlAnySource 总闸 AUTO 12s / 指定 9s）：JS 多源/原生/跨源/JS 兜底共享。 */
+    /** 回退链默认预算（外层 resolveUrlAnySource 总闸 AUTO 18s / 指定源 12s 扣掉网易云兜底预留后传入）：原生/JS 多源/跨源/JS 兜底共享。 */
     private const val LAYER_BUDGET_MS = 8_000L
     /** 每批探测窗口略大于单个 URL 探针的 2.5s 超时，保证后续批次仍有预算。 */
     private const val PROBE_BATCH_WINDOW_MS = 2_700L
@@ -219,31 +219,9 @@ object MusicPlaybackResolver {
             }
         }
 
-        // ① 【多源】所有启用 JS 源并发取链 → probeCandidates 并发探测 → 谁先可播用谁（选最快）。
-        // 全部失败后继续走原生链（不在此阻塞等待）。
-        if (wantJs && item != null && LxRuntime.isLxActive(context) && remainingMs() > 0) {
-            // JS 按无平台约束取链：支持多平台的脚本优先匹配歌曲原平台；单平台脚本（如只有 QQ 源）
-            // 也能参与同曲回退，不再因为歌曲来自网易云而整源被跳过。
-            val multi = withTimeoutOrNull(sliceMs(0.5f, 8_500L)) {
-                runCatchingCancellable { LxRuntime.resolveUrlAll(context, item, quality, traceId) }.getOrDefault(emptyList())
-            } ?: emptyList()
-            MusicLog.trace(traceId, "resolver.js", if (multi.isEmpty()) "empty" else "candidates", "count=${multi.size}")
-            if (multi.isNotEmpty()) {
-                probeCandidates(multi.map { candidate ->
-                    UrlCandidate(candidate.url, "${platformLabel(candidate.platformId)} · ${candidate.sourceName} · JS", candidate.quality)
-                })?.let { return@withContext it }
-            } else {
-                // 兼容单源场景：退化为主源取链（旧行为）
-                val lx = if (remainingMs() > 0) withTimeoutOrNull(sliceMs(0.4f, 6_000L)) {
-                    runCatchingCancellable { LxRuntime.resolveUrl(context, item.copy(platform = ""), quality, traceId) }.getOrNull()
-                } else null
-                if (!lx.isNullOrBlank()) {
-                    probeCandidates(listOf(UrlCandidate(lx, "${platformLabel(item.platform)} · JS", quality)))?.let { return@withContext it }
-                }
-            }
-        }
-
-        // ② 已知平台 ID 的原生取链，优先于跨源搜索。
+        // ① 已知平台 ID 的原生取链优先：本机直连通常几十到几百毫秒即可拿到直链，
+        // 先探测通过就立刻返回。此前 AUTO 固定先跑 JS（单源超时 8s + 兼容重试 6s），
+        // 实测 QQ 原生 135ms 能播的地址被拖到 14.2s 才返回；试听片段/403 会被 probe 丢弃后再继续 JS，不降级。
         val nativeCandidates = mutableListOf<UrlCandidate>()
         if (item != null && remainingMs() > 0) withTimeoutOrNull(sliceMs(0.3f, 4_000L)) {
             if (wantKuwo && item.platform.equals("kw", true) && !item.hash.isNullOrBlank() && item.hash.all(Char::isDigit)) {
@@ -267,6 +245,23 @@ object MusicPlaybackResolver {
         if (remainingMs() > 0) {
             probeCandidates(nativeCandidates)?.let { return@withContext it }
         } else unprobed += nativeCandidates
+
+        // ② 【多源】原生直连失败/试听后，所有启用 JS 源并发取链 → probeCandidates 并发探测。
+        // 注意：resolveUrlAll 已覆盖单源（metas.size==1），不要再在后面串行重试 resolveUrl(主源)，
+        // 否则 JS 卡 8s 超时后还会再白等最多 6s，把跨源层预算吃光（日志实测 14s 才进原生层）。
+        if (wantJs && item != null && LxRuntime.isLxActive(context) && remainingMs() > 0) {
+            // JS 按无平台约束取链：支持多平台的脚本优先匹配歌曲原平台；单平台脚本（如只有 QQ 源）
+            // 也能参与同曲回退，不再因为歌曲来自网易云而整源被跳过。
+            val multi = withTimeoutOrNull(sliceMs(0.5f, 8_500L)) {
+                runCatchingCancellable { LxRuntime.resolveUrlAll(context, item, quality, traceId) }.getOrDefault(emptyList())
+            } ?: emptyList()
+            MusicLog.trace(traceId, "resolver.js", if (multi.isEmpty()) "empty" else "candidates", "count=${multi.size}")
+            if (multi.isNotEmpty()) {
+                probeCandidates(multi.map { candidate ->
+                    UrlCandidate(candidate.url, "${platformLabel(candidate.platformId)} · ${candidate.sourceName} · JS", candidate.quality)
+                })?.let { return@withContext it }
+            }
+        }
 
         // ③ 原生链失败后再做跨源同曲匹配；搜索阶段并行，避免酷我/网易云依次等待。
         val fallbackCandidates = mutableListOf<UrlCandidate>()
@@ -407,15 +402,6 @@ object MusicPlaybackResolver {
                 probeCandidates(multiFallback.map { candidate ->
                     UrlCandidate(candidate.url, "${platformLabel(candidate.platformId)} · ${candidate.sourceName} · JS兜底", candidate.quality)
                 })?.let { return@withContext it }
-            } else {
-                val lxFallback = if (remainingMs() > 0) withTimeoutOrNull(remainingMs()) {
-                    runCatchingCancellable {
-                        LxRuntime.resolveUrl(context, item.copy(platform = ""), quality, traceId)
-                    }.getOrNull()
-                } else null
-                if (!lxFallback.isNullOrBlank()) {
-                    probeCandidates(listOf(UrlCandidate(lxFallback, "${platformLabel(item.platform)} · JS兜底", quality)))?.let { return@withContext it }
-                }
             }
         }
         // 【试听自动切换·2026-10-07】四层回退（JS多源/原生/跨源/JS兜底）全部跑完仍无完整版 → 返回 null
