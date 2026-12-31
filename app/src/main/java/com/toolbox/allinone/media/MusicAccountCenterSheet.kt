@@ -110,6 +110,7 @@ fun MusicAccountCenterSheet(
     navController: NavController,
     container: AppContainer,
     onDismiss: () -> Unit,
+    initialPlatform: MusicAccountPlatform? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -149,7 +150,10 @@ fun MusicAccountCenterSheet(
     }
     // Ignore outdated list requests when the user switches platforms/playlists quickly.
     var accountLoadGeneration by remember { mutableIntStateOf(0) }
-    var loginTarget by remember { mutableStateOf<MusicAccountPlatform?>(null) }
+    // 从「我的」页平台账号卡片点进来时，未登录平台直接打开登录页；已登录平台保留账号总览。
+    var loginTarget by remember {
+        mutableStateOf(initialPlatform?.takeIf { !MusicAccountRepository.isLoggedIn(context, it) })
+    }
     var loginError by remember { mutableStateOf<String?>(null) }
     var webView by remember { mutableStateOf<WebView?>(null) }
     var bridgeText by remember { mutableStateOf(MusicAccountRepository.accountBridgeUrl(context)) }
@@ -215,6 +219,11 @@ fun MusicAccountCenterSheet(
                 if (requestGeneration == accountLoadGeneration) loading = false
             }
         }
+    }
+
+    LaunchedEffect(initialPlatform) {
+        val platform = initialPlatform ?: return@LaunchedEffect
+        if (MusicAccountRepository.isLoggedIn(context, platform)) loadPlaylists(platform)
     }
 
     fun loadTracks(playlist: MusicAccountPlaylist) {
@@ -766,6 +775,8 @@ fun MusicAccountCenterSheet(
                                         refreshTick++
                                         statusMessage = "${platform.title}登录态已加密保存。"
                                         closeLoginPage()
+                                        loadPlaylists(platform)
+                                        statusMessage = "${platform.title}登录态已加密保存。"
                                         scope.launch {
                                             val profile = MusicAccountRepository.forceRefreshProfile(context, platform)
                                             if (profile != null) {

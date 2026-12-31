@@ -59,6 +59,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import ui.feice.mochi.basic.MochiTextField
+import ui.feice.mochi.material3.MochiMaterialTheme
 
 
 /**
@@ -67,9 +68,19 @@ import ui.feice.mochi.basic.MochiTextField
  * - LX 源列表：导入后在列表里勾选一个启用
  * - 搜索源：聚合 / 网易云 / QQ / 酷我 / 阿哔 / 酷狗 / 汽水 单选
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MusicEcosystemSheet(
+    onDismiss: () -> Unit,
+    onSourcesChanged: () -> Unit = {},
+) {
+    MochiMaterialTheme(useMochiControls = true) {
+        MusicEcosystemSheetContent(onDismiss, onSourcesChanged)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MusicEcosystemSheetContent(
     onDismiss: () -> Unit,
     onSourcesChanged: () -> Unit = {},
 ) {
@@ -99,6 +110,9 @@ fun MusicEcosystemSheet(
     // R112：音源自检（真跑一遍搜索 + 取链，用固定样例曲）
     var checkingCloudId by remember { mutableStateOf<String?>(null) }
     var checkingAll by remember { mutableStateOf(false) }
+    var checkingLocalId by remember { mutableStateOf<String?>(null) }
+    var checkingLocalAll by remember { mutableStateOf(false) }
+    var cloudListExpanded by remember { mutableStateOf(false) }
     var selfCheckLines by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     // 打开面板时补齐「上次自检」摘要（来源列表变化则重读）
     androidx.compose.runtime.LaunchedEffect(lxSources) {
@@ -408,7 +422,7 @@ fun MusicEcosystemSheet(
                     }
                     if (installedClouds.isNotEmpty()) {
                         TextButton(
-                            enabled = !checkingAll && checkingCloudId == null && !updatingAll,
+                            enabled = !checkingAll && checkingCloudId == null && !checkingLocalAll && checkingLocalId == null && !updatingAll,
                             onClick = {
                                 scope.launch {
                                     checkingAll = true
@@ -521,7 +535,18 @@ fun MusicEcosystemSheet(
                 }
             }
             Spacer(Modifier.height(8.dp))
-            cloudSources.forEach { cloud ->
+            val cloudCollapsedLimit = 3
+            val cloudHasMore = cloudSources.size > cloudCollapsedLimit
+            val visibleCloudSources = if (cloudListExpanded || !cloudHasMore) {
+                cloudSources
+            } else {
+                // 收纳时优先保留本机已安装/可更新的条目，再补足列表顺序前几条，避免自己装过的源被折叠藏起来。
+                val installedFirst = cloudSources.filter {
+                    MusicCloudSources.stateOf(lxSources, it) != MusicCloudState.NOT_INSTALLED
+                }
+                (installedFirst + cloudSources).distinctBy { it.id }.take(cloudCollapsedLimit)
+            }
+            visibleCloudSources.forEach { cloud ->
                 val installed = MusicCloudSources.installedOf(lxSources, cloud)
                 val state = MusicCloudSources.stateOf(lxSources, cloud)
                 val primaryLabel = when (state) {
@@ -579,17 +604,23 @@ fun MusicEcosystemSheet(
                     },
                     onSelfCheck = installed?.let { src ->
                         {
-                            scope.launch {
-                                checkingCloudId = cloud.id
-                                importResult = "正在自检「" + cloud.displayName + "」：搜索「" + MusicSourceSelfCheck.KEYWORD + "」并取链…"
-                                val outcome = MusicSourceSelfCheck.run(context, src)
-                                importResult = outcome.oneLine()
-                                MusicSourceSelfCheck.record(context, outcome)
-                                selfCheckLines = selfCheckLines + (src.id to outcome.oneLine())
-                                checkingCloudId = null
+                            if (!checkingAll && checkingCloudId == null && !checkingLocalAll && checkingLocalId == null) {
+                                scope.launch {
+                                    checkingCloudId = cloud.id
+                                    try {
+                                        importResult = "正在自检「" + cloud.displayName + "」：搜索「" + MusicSourceSelfCheck.KEYWORD + "」并取链…"
+                                        val outcome = MusicSourceSelfCheck.run(context, src)
+                                        importResult = outcome.oneLine()
+                                        MusicSourceSelfCheck.record(context, outcome)
+                                        selfCheckLines = selfCheckLines + (src.id to outcome.oneLine())
+                                    } finally {
+                                        checkingCloudId = null
+                                    }
+                                }
                             }
                         }
                     },
+                    selfCheckEnabled = !checkingAll && checkingCloudId == null && !checkingLocalAll && checkingLocalId == null,
                     onSetActive = installed?.takeIf { it.id != activeLxId }?.let { src ->
                         {
                             if (MusicSourceStore.setActiveLxSource(context, src.id)) {
@@ -627,6 +658,17 @@ fun MusicEcosystemSheet(
                 )
                 Spacer(Modifier.height(6.dp))
             }
+            if (cloudHasMore) {
+                TextButton(
+                    onClick = { cloudListExpanded = !cloudListExpanded },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        if (cloudListExpanded) "收起云端音源（保留已安装 + 前 $cloudCollapsedLimit 条）"
+                        else "展开全部云端音源（共 ${cloudSources.size} 条，已收纳 ${cloudSources.size - visibleCloudSources.size} 条）"
+                    )
+                }
+            }
             Spacer(Modifier.height(10.dp))
             Text("添加自定义音源", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text("支持单个 .js、包含多个脚本的 ZIP、在线地址或直接粘贴脚本。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -642,20 +684,20 @@ fun MusicEcosystemSheet(
                 )
             }
             Spacer(Modifier.height(8.dp))
-            androidx.compose.material3.OutlinedButton(
+            OutlinedButton(
                 onClick = { showPasteDialog = true },
                 modifier = Modifier.fillMaxWidth().height(48.dp),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(50),
             ) {
                 Icon(Icons.Default.Code, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text("粘贴音源脚本")
             }
             Spacer(Modifier.height(8.dp))
-            androidx.compose.material3.OutlinedButton(
+            OutlinedButton(
                 onClick = { specifyFileLauncher.launch(arrayOf("text/javascript", "application/javascript", "application/x-javascript", "text/plain")) },
                 modifier = Modifier.fillMaxWidth().height(44.dp),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(50),
             ) {
                 Icon(Icons.Default.FileOpen, null, Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
@@ -672,9 +714,48 @@ fun MusicEcosystemSheet(
             }
 
             Spacer(Modifier.height(12.dp))
-            Text("我的音源", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(4.dp))
-            Text("最多同时启用 ${LxRuntime.MAX_ENGINES} 个音源并发取链，主源优先，失败自动回退", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.weight(1f)) {
+                    Text("我的音源", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(4.dp))
+                    Text("最多同时启用 ${LxRuntime.MAX_ENGINES} 个音源并发取链，主源优先，失败自动回退", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (lxSources.isNotEmpty()) {
+                    TextButton(
+                        enabled = !checkingLocalAll && checkingLocalId == null && !checkingAll && checkingCloudId == null &&
+                            !updatingAll && installingCloudId == null && !matrixRunning,
+                        onClick = {
+                            if (!checkingLocalAll && checkingLocalId == null && !checkingAll && checkingCloudId == null) {
+                                scope.launch {
+                                    checkingLocalAll = true
+                                    try {
+                                        val snapshot = lxSources
+                                        importResult = "正在检测我的 ${snapshot.size} 个音源（搜索「${MusicSourceSelfCheck.KEYWORD}」并取链）…"
+                                        val outcomes = mutableListOf<SelfCheckOutcome>()
+                                        snapshot.forEach { src ->
+                                            checkingLocalId = src.id
+                                            val outcome = MusicSourceSelfCheck.run(context, src)
+                                            MusicSourceSelfCheck.record(context, outcome)
+                                            outcomes += outcome
+                                            selfCheckLines = selfCheckLines + (src.id to outcome.oneLine())
+                                        }
+                                        importResult = "我的音源检测：" + MusicSourceSelfCheck.summarize(outcomes)
+                                        MusicLxStore.appendLog(
+                                            context,
+                                            if (outcomes.all { it.ok }) MusicLxText.LOGS_ALL else MusicLxText.LOGS_WARN,
+                                            "自检",
+                                            "我的音源全部检测：" + MusicSourceSelfCheck.summarize(outcomes),
+                                        )
+                                    } finally {
+                                        checkingLocalId = null
+                                        checkingLocalAll = false
+                                    }
+                                }
+                            }
+                        },
+                    ) { Text(if (checkingLocalAll) "检测中…" else "检测全部") }
+                }
+            }
             Spacer(Modifier.height(8.dp))
             if (lxSources.isEmpty()) {
                 Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
@@ -686,6 +767,31 @@ fun MusicEcosystemSheet(
                         source = source,
                         isActive = source.id == activeLxId,
                         isEnabled = source.enabled,
+                        selfCheckText = selfCheckLines[source.id],
+                        isChecking = checkingLocalId == source.id,
+                        selfCheckEnabled = !checkingLocalAll && checkingLocalId == null && !checkingAll && checkingCloudId == null,
+                        onSelfCheck = {
+                            if (checkingLocalId == null && !checkingLocalAll && !checkingAll && checkingCloudId == null) {
+                                scope.launch {
+                                    checkingLocalId = source.id
+                                    try {
+                                        importResult = "正在检测「${source.name}」：搜索「${MusicSourceSelfCheck.KEYWORD}」并取链…"
+                                        val outcome = MusicSourceSelfCheck.run(context, source)
+                                        MusicSourceSelfCheck.record(context, outcome)
+                                        selfCheckLines = selfCheckLines + (source.id to outcome.oneLine())
+                                        importResult = "${source.name}：" + outcome.oneLine()
+                                        MusicLxStore.appendLog(
+                                            context,
+                                            if (outcome.ok) MusicLxText.LOGS_ALL else MusicLxText.LOGS_WARN,
+                                            "自检",
+                                            "我的音源「${source.name}」：" + outcome.oneLine(),
+                                        )
+                                    } finally {
+                                        checkingLocalId = null
+                                    }
+                                }
+                            }
+                        },
                         onToggle = {
                             val enabledCount = lxSources.count { it.enabled }
                             if (!source.enabled && enabledCount >= LxRuntime.MAX_ENGINES) {
@@ -991,6 +1097,7 @@ private fun CloudSourceCard(
     primaryLabel: String? = null,
     onPrimary: (() -> Unit)? = null,
     onSelfCheck: (() -> Unit)? = null,
+    selfCheckEnabled: Boolean = true,
     onSetActive: (() -> Unit)? = null,
     onRollback: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
@@ -1001,7 +1108,7 @@ private fun CloudSourceCard(
     // 横排一行的宽度更稳，新增「回滚 / 删除」也不会把状态文字挤成省略号。
     val actions = buildList {
         primaryLabel?.let { label -> onPrimary?.let { add(label to it) } }
-        onSelfCheck?.let { add("自检" to it) }
+        if (selfCheckEnabled) onSelfCheck?.let { add("自检" to it) }
         onSetActive?.let { add("设为主源" to it) }
         onRollback?.let { add("回滚到兜底" to it) }
         onDelete?.let { add("删除" to it) }
@@ -1145,6 +1252,10 @@ private fun LxSourceRow(
     source: LxJsSource,
     isActive: Boolean,
     isEnabled: Boolean,
+    selfCheckText: String? = null,
+    isChecking: Boolean = false,
+    selfCheckEnabled: Boolean = true,
+    onSelfCheck: (() -> Unit)? = null,
     onToggle: () -> Unit,
     onDelete: () -> Unit,
     onSetActive: () -> Unit,
@@ -1182,6 +1293,26 @@ private fun LxSourceRow(
                 }
                 Spacer(Modifier.height(2.dp))
                 Text("${source.version} · ${source.author} · ${if (source.fileUri.isNullOrBlank()) "脚本源" else "文件源（自动更新）"}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                if (!selfCheckText.isNullOrBlank()) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        selfCheckText,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (selfCheckText.startsWith("上次自检：")) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (onSelfCheck != null) {
+                    TextButton(
+                        onClick = onSelfCheck,
+                        enabled = !isChecking && selfCheckEnabled,
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 0.dp, vertical = 0.dp),
+                        modifier = Modifier.height(36.dp),
+                    ) {
+                        Text(if (isChecking) "检测中…" else "检测是否可用", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
             }
             Text(
                 if (isEnabled) if (isActive) "主源" else "已启用" else "停用",

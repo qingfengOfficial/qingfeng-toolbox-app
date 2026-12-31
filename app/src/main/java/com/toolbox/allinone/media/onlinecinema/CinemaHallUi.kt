@@ -2517,7 +2517,7 @@ fun CinemaLiveConsole(
                         color = Color.White.copy(alpha = 0.16f),
                     ) {
                         Text(
-                            "M3U / M3U8",
+                            "M3U / 直链",
                             color = Color.White,
                             fontSize = 9.sp,
                             fontWeight = FontWeight.Bold,
@@ -2539,7 +2539,7 @@ fun CinemaLiveConsole(
                         modifier = Modifier.weight(1f),
                     )
                     CinemaConsoleAction(
-                        label = "粘贴 M3U",
+                        label = "粘贴链接",
                         icon = Icons.Default.ContentPaste,
                         primary = false,
                         enabled = !importBusy,

@@ -35,6 +35,8 @@ data class MusicLyricsStyle(
     val fadeEnabled: Boolean = true,
     val colorSource: MusicLyricsColorSource = MusicLyricsColorSource.WHITE,
     val customColorArgb: Int = 0xFFFFD166.toInt(),
+    /** 逐字播放时已唱部分的颜色（卡拉 OK 扫光颜色）。 */
+    val karaokeColorArgb: Int = 0xFF4FC3F7.toInt(),
     val font: MusicLyricsFont = MusicLyricsFont.SYSTEM,
     val customFontPath: String = "",
     val customFontName: String = "",
@@ -84,6 +86,16 @@ object MusicLyricsRules {
         0xFFBA68C8.toInt(),
     )
 
+    /** 逐字播放颜色的预设（明亮、深色播放页上可读）。 */
+    val KARAOKE_COLORS: List<Int> = listOf(
+        0xFFFFD166.toInt(),
+        0xFF4FC3F7.toInt(),
+        0xFFFF8A65.toInt(),
+        0xFFFF6F91.toInt(),
+        0xFF7EE787.toInt(),
+        0xFFBA68C8.toInt(),
+    )
+
     fun defaultStyle(): MusicLyricsStyle = MusicLyricsStyle().sanitized()
 
     fun sanitize(style: MusicLyricsStyle): MusicLyricsStyle {
@@ -95,6 +107,7 @@ object MusicLyricsRules {
             anchor = style.anchor.coerceIn(MIN_ANCHOR, MAX_ANCHOR),
             blurStrength = style.blurStrength.coerceIn(MIN_BLUR, MAX_BLUR),
             customColorArgb = style.customColorArgb.takeIf { it in CUSTOM_COLORS } ?: CUSTOM_COLORS.first(),
+            karaokeColorArgb = style.karaokeColorArgb.takeIf { it in KARAOKE_COLORS } ?: KARAOKE_COLORS[1],
             font = if (style.font == MusicLyricsFont.CUSTOM && !hasCustomFont) MusicLyricsFont.SYSTEM else style.font,
             customFontPath = if (style.font == MusicLyricsFont.CUSTOM) style.customFontPath else "",
             customFontName = if (style.font == MusicLyricsFont.CUSTOM) style.customFontName.trim().take(60) else "",
@@ -188,6 +201,7 @@ object MusicLyricsStore {
         put("fadeEnabled", style.fadeEnabled)
         put("colorSource", style.colorSource.name)
         put("customColorArgb", style.customColorArgb)
+        put("karaokeColorArgb", style.karaokeColorArgb)
         put("font", style.font.name)
         put("customFontPath", style.customFontPath)
         put("customFontName", style.customFontName)
@@ -219,6 +233,7 @@ object MusicLyricsStore {
                 colorSource = runCatching { MusicLyricsColorSource.valueOf(json.optString("colorSource", "WHITE")) }
                     .getOrDefault(MusicLyricsColorSource.WHITE),
                 customColorArgb = json.optInt("customColorArgb", 0xFFFFD166.toInt()),
+                karaokeColorArgb = json.optInt("karaokeColorArgb", 0xFF4FC3F7.toInt()),
                 font = runCatching { MusicLyricsFont.valueOf(json.optString("font", "SYSTEM")) }
                     .getOrDefault(MusicLyricsFont.SYSTEM),
                 customFontPath = json.optString("customFontPath", ""),

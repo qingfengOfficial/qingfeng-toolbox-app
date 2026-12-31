@@ -34,10 +34,16 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.toolbox.allinone.ui.theme.QfPopupDefaults
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** 探活弹窗的状态：先把所有候选线路以「探测中」列出来，再逐条回填延迟并自动选中最低延迟线路。 */
 data class GithubAccelProbeState(
@@ -48,15 +54,26 @@ data class GithubAccelProbeState(
     val selectedUrl: String? = null,
 )
 
+/** 探活流程被程序主动中断（例如宿主页面销毁）时抛出；弹窗本身不允许用户误触取消。 */
+class GithubAccelProbeCancelledException : RuntimeException("已取消加速线路探测")
+
 /**
  * 全局 GitHub 加速探活弹窗协调器。
  *
- * 软件更新与云端音源下载都调用 [probeWithDialog]：弹窗显示每条加速地址的真实延迟（失败写明原因），
- * 自动高亮最低延迟线路，停留约 1.5 秒后自动关闭并返回排序后的线路开始下载，不需要用户再点一次。
+ * 软件更新与云端音源下载都调用 [probeWithDialog]：弹窗显示每条加速地址的真实延迟，
+ * 自动高亮最低延迟线路，停留约 1.5 秒后自动关闭并返回排序后的线路开始下载。
+ * 探测期间弹窗不可点击外部或返回键关闭，避免用户误触把正在进行的下载准备流程终止。
  */
 object GithubAccelProbeHub {
     private val _state = MutableStateFlow<GithubAccelProbeState?>(null)
     val state: StateFlow<GithubAccelProbeState?> = _state.asStateFlow()
+    @Volatile private var activeCancel: CompletableDeferred<Unit>? = null
+
+    /** 仅供宿主销毁/程序主动中止时调用；弹窗 UI 不提供取消入口，避免误触。 */
+    fun cancel() {
+        activeCancel?.complete(Unit)
+        _state.value = null
+    }
 
     suspend fun probeWithDialog(
         rawUrl: String,
@@ -67,31 +84,66 @@ object GithubAccelProbeHub {
     ): List<AccelRoute> {
         if (rawUrl.isBlank()) return emptyList()
         val pending = GithubAccel.candidates(rawUrl)
-        _state.value = GithubAccelProbeState(
-            title = title,
-            subtitle = subtitle,
-            routes = pending.map { it.copy(probed = false, latencyMs = -1L, failure = null) },
-            probing = true,
-        )
-        val ranked = try {
-            GithubAccel.rank(rawUrl, force = force)
-        } catch (cancelled: CancellationException) {
+        val cancelSignal = CompletableDeferred<Unit>()
+        activeCancel = cancelSignal
+        try {
+            _state.value = GithubAccelProbeState(
+                title = title,
+                subtitle = subtitle,
+                routes = pending.map { it.copy(probed = false, latencyMs = -1L, failure = null) },
+                probing = true,
+            )
+            val ranked = try {
+                // 探活放在独立作用域：用户点击取消后立即返回，不等待阻塞中的 HTTP 探活线程收尾。
+                // 旧实现用 coroutineScope 结构化等待，取消后还要等所有线路探测结束，弹窗看起来“点不动”。
+                val probeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+                val task = probeScope.async { GithubAccel.rank(rawUrl, force = force) }
+                try {
+                    while (!task.isCompleted) {
+                        if (cancelSignal.isCompleted) {
+                            _state.value = null
+                            throw GithubAccelProbeCancelledException()
+                        }
+                        withTimeoutOrNull(40L) { cancelSignal.await() }
+                    }
+                    if (cancelSignal.isCompleted) {
+                        _state.value = null
+                        throw GithubAccelProbeCancelledException()
+                    }
+                    try {
+                        task.await()
+                    } catch (error: CancellationException) {
+                        _state.value = null
+                        throw error
+                    } catch (error: Exception) {
+                        pending.map { it.copy(probed = true, failure = error.message ?: error.javaClass.simpleName) }
+                    }
+                } finally {
+                    probeScope.cancel()
+                }
+            } catch (cancelled: CancellationException) {
+                _state.value = null
+                throw cancelled
+            }
+            if (cancelSignal.isCompleted) {
+                _state.value = null
+                throw GithubAccelProbeCancelledException()
+            }
+            val best = ranked.firstOrNull { it.usable }
+            _state.value = GithubAccelProbeState(
+                title = title,
+                subtitle = subtitle,
+                routes = ranked,
+                probing = false,
+                selectedUrl = best?.url,
+            )
+            val cancelledDuringHold = withTimeoutOrNull(holdMs) { cancelSignal.await() } != null
             _state.value = null
-            throw cancelled
-        } catch (error: Exception) {
-            pending.map { it.copy(probed = true, failure = error.message ?: error.javaClass.simpleName) }
+            if (cancelledDuringHold) throw GithubAccelProbeCancelledException()
+            return ranked
+        } finally {
+            if (activeCancel === cancelSignal) activeCancel = null
         }
-        val best = ranked.firstOrNull { it.usable }
-        _state.value = GithubAccelProbeState(
-            title = title,
-            subtitle = subtitle,
-            routes = ranked,
-            probing = false,
-            selectedUrl = best?.url,
-        )
-        delay(holdMs)
-        _state.value = null
-        return ranked
     }
 }
 
@@ -102,6 +154,7 @@ fun GithubAccelProbeHost() {
     val current = state ?: return
     val best = current.routes.firstOrNull { it.usable && it.url == current.selectedUrl }
     Dialog(
+        // 探测期间不允许点外部/返回键关闭，避免误触终止正在进行的云端获取流程。
         onDismissRequest = {},
         properties = DialogProperties(
             dismissOnBackPress = false,
@@ -246,7 +299,6 @@ fun GithubAccelProbeHost() {
                             )
                         }
                     }
-                    Spacer(Modifier.height(1.dp))
                 }
             }
         }

@@ -47,6 +47,7 @@ import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
@@ -71,6 +72,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
@@ -207,6 +209,8 @@ fun OnlineCinemaPlayerScreen(
         )
     }
     var fullscreen by rememberSaveable { mutableStateOf(false) }
+    val compactTopBar = LocalConfiguration.current.screenWidthDp < 420
+    var moreMenuOpen by remember { mutableStateOf(false) }
     var showCast by remember { mutableStateOf(false) }
     var seekHint by remember { mutableStateOf("") }
     val speedPrefs = remember { context.getSharedPreferences("qf_cinema", android.content.Context.MODE_PRIVATE) }
@@ -417,6 +421,27 @@ fun OnlineCinemaPlayerScreen(
         )
         val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
         seekHint = "音量 ${audio.getStreamVolume(AudioManager.STREAM_MUSIC)}/$max"
+    }
+
+    fun cyclePlaybackSpeed() {
+        val next = when (speed) {
+            1f -> 1.25f
+            1.25f -> 1.5f
+            1.5f -> 2f
+            else -> 1f
+        }
+        speed = next
+        speedPrefs.edit().putFloat("speed", next).apply()
+    }
+
+    fun enterPip() {
+        runCatching {
+            (context as? Activity)?.enterPictureInPictureMode(
+                PictureInPictureParams.Builder()
+                    .setAspectRatio(Rational(16, 9))
+                    .build()
+            )
+        }
     }
 
     // 睡眠定时：按关机时间计时，到点暂停播放；直播同样适用。
@@ -756,94 +781,132 @@ fun OnlineCinemaPlayerScreen(
                     )
                 }
             }
-            if (!live) {
-                Surface(
-            shape = RoundedCornerShape(50),
-            color = Color.Black.copy(alpha = 0.42f),
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
-        ) {
-                    Text(
-                        if (holdSpeed) "2x" else "${speed}x".replace(".0x", "x"),
-                        color = Color.White,
-                        fontSize = 12.sp,
-                        modifier = Modifier.clickable {
-                            val next = when (speed) {
-                                1f -> 1.25f
-                                1.25f -> 1.5f
-                                1.5f -> 2f
-                                else -> 1f
-                            }
-                            speed = next
-                            speedPrefs.edit().putFloat("speed", next).apply()
-                        }.padding(horizontal = 10.dp, vertical = 8.dp),
-                    )
-                }
-            }
-            Box {
-                Surface(
-            shape = RoundedCornerShape(50),
-            color = Color.Black.copy(alpha = 0.42f),
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
-        ) {
-                    Row(
-                        modifier = Modifier
-                            .clickable { sleepMenu = true }
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+            if (compactTopBar) {
+                // 竖屏窄屏：顶栏只留返回/标题/更多菜单/全屏，避免 5 个胶囊按钮把片名挤到看不见。
+                Box {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = Color.Black.copy(alpha = 0.42f),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
                     ) {
-                        Icon(Icons.Default.Timer, null, tint = Color.White, modifier = Modifier.size(15.dp))
-                        Spacer(Modifier.width(3.dp))
-                        Text(
-                            if (sleepLeftSec > 0) "${(sleepLeftSec + 59) / 60}m" else "定时",
-                            color = Color.White,
-                            fontSize = 12.sp,
-                        )
+                        IconButton(onClick = { moreMenuOpen = true }) {
+                            Icon(Icons.Default.MoreVert, "更多播放选项", tint = Color.White)
+                        }
                     }
-                }
-                DropdownMenu(expanded = sleepMenu, onDismissRequest = { sleepMenu = false }) {
-                    listOf(0 to "关闭定时", 15 to "15 分钟", 30 to "30 分钟", 60 to "60 分钟").forEach { (minutes, label) ->
-                        DropdownMenuItem(
-                            text = { Text(label) },
-                            onClick = {
-                                sleepMenu = false
-                                sleepMinutes = minutes
-                                sleepLeftSec = minutes * 60
-                                seekHint = if (minutes == 0) "已关闭定时" else "定时关闭：${minutes} 分钟"
-                            },
-                        )
-                    }
-                }
-            }
-            if (!live && url.isNotBlank()) {
-                Surface(
-            shape = RoundedCornerShape(50),
-            color = Color.Black.copy(alpha = 0.42f),
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
-        ) {
-                    Text(
-                        "投屏",
-                        color = Color.White,
-                        fontSize = 12.sp,
-                        modifier = Modifier.clickable { showCast = true }.padding(horizontal = 12.dp, vertical = 8.dp),
-                    )
-                }
-            }
-            if (pipSupported) {
-                Surface(
-            shape = RoundedCornerShape(50),
-            color = Color.Black.copy(alpha = 0.42f),
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
-        ) {
-                    IconButton(onClick = {
-                        runCatching {
-                            (context as? Activity)?.enterPictureInPictureMode(
-                                PictureInPictureParams.Builder()
-                                    .setAspectRatio(Rational(16, 9))
-                                    .build()
+                    DropdownMenu(expanded = moreMenuOpen, onDismissRequest = { moreMenuOpen = false }) {
+                        if (!live) {
+                            DropdownMenuItem(
+                                text = { Text("切换倍速 · 当前 ${if (holdSpeed) "2x" else "${speed}x".replace(".0x", "x")}") },
+                                onClick = {
+                                    moreMenuOpen = false
+                                    cyclePlaybackSpeed()
+                                },
                             )
                         }
-                    }) {
-                        Icon(Icons.Default.PictureInPictureAlt, "画中画", tint = Color.White)
+                        listOf(0 to "关闭定时", 15 to "15 分钟后暂停", 30 to "30 分钟后暂停", 60 to "60 分钟后暂停").forEach { (minutes, label) ->
+                            DropdownMenuItem(
+                                text = { Text(label) },
+                                onClick = {
+                                    moreMenuOpen = false
+                                    sleepMinutes = minutes
+                                    sleepLeftSec = minutes * 60
+                                    seekHint = if (minutes == 0) "已关闭定时" else "定时关闭：${minutes} 分钟"
+                                },
+                            )
+                        }
+                        if (!live && url.isNotBlank()) {
+                            DropdownMenuItem(
+                                text = { Text("投屏到电视") },
+                                onClick = {
+                                    moreMenuOpen = false
+                                    showCast = true
+                                },
+                            )
+                        }
+                        if (pipSupported) {
+                            DropdownMenuItem(
+                                text = { Text("画中画播放") },
+                                onClick = {
+                                    moreMenuOpen = false
+                                    enterPip()
+                                },
+                            )
+                        }
+                    }
+                }
+            } else {
+                if (!live) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = Color.Black.copy(alpha = 0.42f),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+                    ) {
+                        Text(
+                            if (holdSpeed) "2x" else "${speed}x".replace(".0x", "x"),
+                            color = Color.White,
+                            fontSize = 12.sp,
+                            modifier = Modifier.clickable { cyclePlaybackSpeed() }.padding(horizontal = 10.dp, vertical = 8.dp),
+                        )
+                    }
+                }
+                Box {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = Color.Black.copy(alpha = 0.42f),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .clickable { sleepMenu = true }
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Default.Timer, null, tint = Color.White, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(3.dp))
+                            Text(
+                                if (sleepLeftSec > 0) "${(sleepLeftSec + 59) / 60}m" else "定时",
+                                color = Color.White,
+                                fontSize = 12.sp,
+                            )
+                        }
+                    }
+                    DropdownMenu(expanded = sleepMenu, onDismissRequest = { sleepMenu = false }) {
+                        listOf(0 to "关闭定时", 15 to "15 分钟", 30 to "30 分钟", 60 to "60 分钟").forEach { (minutes, label) ->
+                            DropdownMenuItem(
+                                text = { Text(label) },
+                                onClick = {
+                                    sleepMenu = false
+                                    sleepMinutes = minutes
+                                    sleepLeftSec = minutes * 60
+                                    seekHint = if (minutes == 0) "已关闭定时" else "定时关闭：${minutes} 分钟"
+                                },
+                            )
+                        }
+                    }
+                }
+                if (!live && url.isNotBlank()) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = Color.Black.copy(alpha = 0.42f),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+                    ) {
+                        Text(
+                            "投屏",
+                            color = Color.White,
+                            fontSize = 12.sp,
+                            modifier = Modifier.clickable { showCast = true }.padding(horizontal = 12.dp, vertical = 8.dp),
+                        )
+                    }
+                }
+                if (pipSupported) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = Color.Black.copy(alpha = 0.42f),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+                    ) {
+                        IconButton(onClick = { enterPip() }) {
+                            Icon(Icons.Default.PictureInPictureAlt, "画中画", tint = Color.White)
+                        }
                     }
                 }
             }
@@ -888,7 +951,8 @@ fun OnlineCinemaPlayerScreen(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 14.dp),
+                    .navigationBarsPadding()
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -1240,13 +1304,14 @@ internal fun CinemaPlayerEpisodeDrawer(
                         }
                     }
                 }
+                val drawerGridMaxHeight = if (LocalConfiguration.current.screenHeightDp < 480) 148.dp else 276.dp
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(5),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 12.dp)
                         .padding(horizontal = 18.dp)
-                        .heightIn(min = 52.dp, max = 276.dp),
+                        .heightIn(min = 52.dp, max = drawerGridMaxHeight),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {

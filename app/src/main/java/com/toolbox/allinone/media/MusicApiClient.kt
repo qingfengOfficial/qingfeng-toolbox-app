@@ -1764,24 +1764,43 @@ object MusicApiClient {
         return if (id > 0) id else null
     }
 
-    /** 根据播放 url 反查封面：优先 LX 搜索缓存（含 coverUrl），其次网易云歌曲详情。
+    /** 根据播放 url 反查封面：优先 LX 搜索缓存/目录元信息，其次网易云歌曲详情，
+     *  最后按歌名/歌手跨平台补封面（QQ → 网易云 → iTunes），解决酷狗等平台接口不返回封面的问题。
      *  suspend + 强制 IO：内部是阻塞 HttpURLConnection，不允许在主线程调用。 */
-    suspend fun coverUrlFor(context: Context, url: String): String? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-        val songId = songIdForUrl(context, url) ?: return@withContext null
-        // 1) LX 搜索缓存/持久化（酷狗/QQ 搜索项带 coverUrl）
-        val lxItem = restoreLxItem(context, songId)
+    suspend fun coverUrlFor(
+        context: Context,
+        url: String,
+        fallbackTitle: String = "",
+        fallbackArtist: String = "",
+    ): String? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val songId = songIdForUrl(context, url)
+        val lxItem = songId?.let { restoreLxItem(context, it) ?: restoreCatalogMeta(context, it) }
+        // 1) LX 搜索缓存/目录元信息（部分平台搜索项自带 coverUrl）
         lxItem?.coverUrl?.takeIf { it.isNotBlank() }?.let { return@withContext it }
         // 2) 执行 LX 标准 pic 动作；脚本未声明/返回失败时继续走原生封面接口。
         lxItem?.let { item ->
             runCatching { LxRuntime.resolvePic(context, item) }.getOrNull()
                 ?.takeIf { it.isNotBlank() }?.let { return@withContext it }
         }
-        // 3) 网易云歌曲详情封面
-        runCatching {
-            val json = get("/song/detail?ids=$songId")
-            json.optJSONArray("songs")?.optJSONObject(0)
-                ?.optJSONObject("al")?.optString("picUrl")
-        }.getOrNull()
+        // 3) 网易云歌曲详情封面：只在平台为网易云或旧映射（无平台信息）时使用 songId，避免把酷狗伪 ID 当网易云 ID。
+        val platform = lxItem?.platform.orEmpty().lowercase()
+        val neteaseId = when {
+            platform in setOf("wy", "netease") -> lxItem?.sourceSongId?.takeIf { it.isNotBlank() }
+                ?: lxItem?.songmid?.takeIf { it.isNotBlank() }
+            lxItem == null -> songId?.toString()
+            else -> null
+        }
+        if (!neteaseId.isNullOrBlank()) {
+            runCatching {
+                val json = get("/song/detail?ids=$neteaseId")
+                json.optJSONArray("songs")?.optJSONObject(0)
+                    ?.optJSONObject("al")?.optString("picUrl")
+            }.getOrNull()?.takeIf { it.isNotBlank() }?.let { return@withContext it }
+        }
+        // 4) 跨平台按「歌手|标题」补封面（酷狗/汽水等接口没有 Image 时尤其需要）。
+        val title = lxItem?.title?.takeIf { it.isNotBlank() } ?: fallbackTitle
+        val artist = lxItem?.artist?.takeIf { it.isNotBlank() } ?: fallbackArtist
+        if (title.isNotBlank()) LocalCoverResolver.coverFor(context, title, artist) else null
     }
 
 

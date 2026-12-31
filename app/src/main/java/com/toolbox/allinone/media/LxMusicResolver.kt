@@ -272,14 +272,39 @@ object LxMusicResolver {
     suspend fun resolvePic(engine: LxJsEngine, sourceId: String, item: LxSearchItem): String? =
         engine.invokeSourceAction(sourceId, "pic", toLxMusicInfo(item), "music")
 
+    /** QQ 取链结果：url 为空时 failure 带具体失败阶段/原因，供播放日志定位。 */
+    data class QqPlaybackResult(
+        val url: String? = null,
+        val quality: String = "",
+        val failure: String = "",
+    )
+
+    /** 从 QQ 返回的 filename / purl 前缀推断实际文件档位；识别不了返回 null，由调用方回退请求档位。 */
+    private fun qqQualityFromFile(purl: String, apiFilename: String): String? {
+        val names = listOf(apiFilename, purl.substringBefore('?').substringAfterLast('/'))
+        for (raw in names) {
+            val base = raw.substringBefore('?').substringAfterLast('/').uppercase(java.util.Locale.ROOT)
+            if (base.isBlank()) continue
+            when {
+                base.startsWith("F000") || base.endsWith(".FLAC") -> return "flac"
+                base.startsWith("M800") || base.startsWith("O800") -> return "320k"
+                base.startsWith("O600") || base.startsWith("C600") -> return "192k"
+                base.startsWith("M500") || base.startsWith("C400") -> return "128k"
+            }
+        }
+        return null
+    }
+
     /**
      * QQ 官方取链：GetVkeyServer 拿真实播放地址（purl）。
      * 已登录 QQ 音乐账号时携带 Cookie + 真实 uin 并声明 filename，会员曲目按账号权益返回 purl；
      * 账号链路失败（或未登录）自动回退游客请求。游客/VIP 受限（result=104003）返回 null，由上层回退其它音源。
+     * 详细版额外返回实际档位与失败原因，避免上层把请求档位当实际音质展示。
      */
-    suspend fun qqPlayUrl(songmid: String, quality: String = "128k", accountCookie: String? = null): String? =
+    suspend fun qqPlayUrlDetailed(songmid: String, quality: String = "128k", accountCookie: String? = null): QqPlaybackResult =
         withContext(Dispatchers.IO) {
-            suspend fun request(cookie: String?, withFilename: Boolean): String? = runCatching {
+            suspend fun request(cookie: String?, withFilename: Boolean): QqPlaybackResult {
+                return try {
                 val guid = java.util.UUID.randomUUID().toString().replace("-", "").take(32)
                 val cookieUin = cookie?.let { raw ->
                     Regex("(?:^|;\\s*)(?:uin|wxuin)=([^;]+)", RegexOption.IGNORE_CASE)
@@ -318,21 +343,54 @@ object LxMusicResolver {
                 if (!cookie.isNullOrBlank()) conn.setRequestProperty("Cookie", cookie)
                 val text = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
                 // keep-alive 复用，不 disconnect
-                val data = JSONObject(text).optJSONObject("req")?.optJSONObject("data")
-                    ?: return@runCatching null
-                val info = data.optJSONArray("midurlinfo")?.optJSONObject(0) ?: return@runCatching null
-                val purl = info.optString("purl").ifBlank { return@runCatching null }
-                val sip = data.optJSONArray("sip")?.optString(0) ?: return@runCatching null
+                val reqObj = JSONObject(text).optJSONObject("req")
+                val reqCode = reqObj?.optInt("code", 0) ?: 0
+                val data = reqObj?.optJSONObject("data")
+                    ?: return QqPlaybackResult(failure = "no_data code=$reqCode")
+                val info = data.optJSONArray("midurlinfo")?.optJSONObject(0)
+                    ?: return QqPlaybackResult(failure = "no_midurlinfo code=$reqCode")
+                val purl = info.optString("purl")
+                if (purl.isBlank()) {
+                    val resultCode = info.optInt("result", 0)
+                    val errType = info.optString("errtype").take(48)
+                    return QqPlaybackResult(failure = "purl_empty result=$resultCode errtype=$errType")
+                }
+                val sip = data.optJSONArray("sip")?.optString(0).orEmpty()
+                if (sip.isBlank()) return QqPlaybackResult(failure = "sip_empty")
                 // sip 末尾已带 /，purl 是相对路径（如 C400xxx.m4a?vkey=...）
-                sip.trimEnd('/') + "/" + purl
-            }.getOrNull()
+                val actualQuality = qqQualityFromFile(purl, info.optString("filename")) ?: quality
+                QqPlaybackResult(url = sip.trimEnd('/') + "/" + purl, quality = actualQuality)
+            } catch (error: kotlinx.coroutines.CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                QqPlaybackResult(failure = "${error.javaClass.simpleName}: ${error.message.orEmpty().take(120)}")
+            }
+            }
 
             val cookie = accountCookie?.trim()?.takeIf { it.isNotBlank() }
+            val failures = mutableListOf<String>()
             if (cookie != null) {
-                request(cookie, withFilename = true)?.let { return@withContext it }
+                val account = request(cookie, withFilename = true)
+                if (account.url != null) return@withContext account
+                failures += "account:${account.failure}"
+                // 账号请求失败时继续尝试游客，但记录账号失败原因。
             }
-            request(null, withFilename = false)
+            // 游客默认不声明 filename 拿默认档；只有明确请求 320k/无损时才先试目标 filename，
+            // 避免 AUTO/高品档每次都多发一次注定拿不到高码率的请求。
+            val tryTargetedGuest = quality.equals("flac", ignoreCase = true) || quality.equals("320k", ignoreCase = true)
+            if (tryTargetedGuest) {
+                val targeted = request(null, withFilename = true)
+                if (targeted.url != null) return@withContext targeted
+                failures += "guest_filename:${targeted.failure}"
+            }
+            val guest = request(null, withFilename = false)
+            if (guest.url != null) return@withContext guest
+            failures += "guest:${guest.failure}"
+            QqPlaybackResult(failure = failures.joinToString(" | ").take(260))
         }
+
+    suspend fun qqPlayUrl(songmid: String, quality: String = "128k", accountCookie: String? = null): String? =
+        qqPlayUrlDetailed(songmid, quality, accountCookie).url
 
     /**
      * 酷我取链：antiserver 转链（实测返回真实 mp3 直链，替代失效节点）。

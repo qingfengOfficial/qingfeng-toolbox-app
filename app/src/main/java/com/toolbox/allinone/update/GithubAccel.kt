@@ -74,7 +74,7 @@ object GithubAccel {
 
     /**
      * 探活并按最快优先排序。**[force] = false 时命中缓存（10 分钟）就直接返回**，
-     * 避免每次下拉刷新、每次切面板都重新打 7 个请求。
+     * 避免每次下拉刷新、每次切面板都把全部候选线路重新打一遍。
      */
     suspend fun rank(rawUrl: String, force: Boolean = false): List<AccelRoute> = withContext(Dispatchers.IO) {
         if (rawUrl.isBlank()) return@withContext emptyList()
@@ -99,7 +99,7 @@ object GithubAccel {
 
     /**
      * 只读缓存里的排序（不发起探活）。
-     * 给 GitHub API 这类「限额敏感」的地址用：探活一次要打 7 个请求，60 次/小时 的未认证限额经不起。
+     * 给 GitHub API 这类「限额敏感」的地址用：探活一次要给每条候选线路各打 1 个请求，60 次/小时的未认证限额经不起。
      */
     fun cachedOrder(rawUrl: String): List<String>? {
         val hit = cache[rawUrl] ?: return null

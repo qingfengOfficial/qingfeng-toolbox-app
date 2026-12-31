@@ -4,6 +4,8 @@ package com.toolbox.allinone.media
 
 import android.app.Activity
 import android.content.Context
+import android.content.res.Configuration
+import android.content.pm.ActivityInfo
 import android.content.ContextWrapper
 import android.net.Uri
 import android.media.AudioManager
@@ -58,6 +60,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -75,6 +78,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.FastRewind
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
@@ -298,6 +302,8 @@ internal data class VideoImportPayload(
     val sources: List<VideoApiSource>,
     val servers: List<VideoServerProfile> = emptyList(),
     val posterDensity: String = "标准",
+    val pythonScript: String? = null,
+    val pythonFileName: String = "",
 )
 
 internal data class VideoApiSource(
@@ -1238,45 +1244,103 @@ fun VideoCenterScreen(navController: NavController) {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(payload.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text("将合并 ${payload.sources.size} 个 JSON 目录源、${payload.servers.size} 个媒体服务器配置，并设置海报密度为「${payload.posterDensity}」。", style = MaterialTheme.typography.bodyMedium)
-                    val targetUrls = payload.sources.map { it.endpoint } + payload.servers.map { it.baseUrl }
-                    val targetHosts = targetUrls.mapNotNull { raw -> runCatching { Uri.parse(raw).host?.lowercase() }.getOrNull() }.distinct()
-                    Text("配置目标主机：${targetHosts.take(12).joinToString("、").ifBlank { "无有效网络目标" }}${if (targetHosts.size > 12) " 等 ${targetHosts.size} 个主机" else ""}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (targetUrls.any { it.startsWith("http://", true) }) Text("注意：此配置含未加密的局域网 HTTP 目标。请只对可信的本机或家庭网络地址继续。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                    Text("导入前会保存当前配置快照。OVP 导出使用保守查询参数白名单、去除 URL 用户信息并剥离请求头；公开 HTTP 地址会被拒绝。导入时不会自动请求上述主机，服务器凭据需重新录入。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("安全提示：当前 OVP v1 尚无数字签名信任验证，来源主机显示仅供核对，不能把未知配置视为可信。此客户端只接受声明式 JSON 字段映射，不会执行配置内的 JavaScript 或脚本。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    if (payload.pythonScript != null) {
+                        Text(
+                            "将导入本地 Python 影视源「${payload.pythonFileName.ifBlank { payload.name }}」（${(payload.pythonScript.length + 1023) / 1024} KB），导入后会保存到本机脚本目录并设为主源。",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Text(
+                            "警告：Python 脚本具备执行与联网能力，运行时会加载并执行其中的代码。请只导入你信任的来源；仅用于你有权访问的公开内容。导入后可在「已保存的接口」中测试可用性或删除。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    } else {
+                        Text("将合并 ${payload.sources.size} 个 JSON 目录源、${payload.servers.size} 个媒体服务器配置，并设置海报密度为「${payload.posterDensity}」。", style = MaterialTheme.typography.bodyMedium)
+                        val targetUrls = payload.sources.map { it.endpoint } + payload.servers.map { it.baseUrl }
+                        val targetHosts = targetUrls.mapNotNull { raw -> runCatching { Uri.parse(raw).host?.lowercase() }.getOrNull() }.distinct()
+                        Text("配置目标主机：${targetHosts.take(12).joinToString("、").ifBlank { "无有效网络目标" }}${if (targetHosts.size > 12) " 等 ${targetHosts.size} 个主机" else ""}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (targetUrls.any { it.startsWith("http://", true) }) Text("注意：此配置含未加密的局域网 HTTP 目标。请只对可信的本机或家庭网络地址继续。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                        Text("导入前会保存当前配置快照。OVP 导出使用保守查询参数白名单、去除 URL 用户信息并剥离请求头；公开 HTTP 地址会被拒绝。导入时不会自动请求上述主机，服务器凭据需重新录入。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("安全提示：当前 OVP v1 尚无数字签名信任验证，来源主机显示仅供核对，不能把未知配置视为可信。此客户端只接受声明式 JSON 字段映射，不会执行配置内的 JavaScript 或脚本。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    }
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
                     val importPayload = pendingImport
-                    if (importPayload != null) {
-                        VideoCenterStore.saveImportRollback(context, sources, servers)
-                        val mergedSources = sources.toMutableList()
-                        importPayload.sources.forEach { incoming ->
-                            val index = mergedSources.indexOfFirst { it.id == incoming.id }
-                            if (index >= 0) mergedSources[index] = incoming.copy(headersJson = "{}")
-                            else if (mergedSources.size < 30) mergedSources.add(incoming.copy(headersJson = "{}"))
+                    val pyScript = importPayload?.pythonScript
+                    if (importPayload != null && pyScript != null) {
+                        val scriptName = importPayload.pythonFileName.ifBlank { importPayload.name }
+                        val scriptText: String = pyScript
+                        showImportPreview = false
+                        pendingImport = null
+                        statusIsError = false
+                        statusMessage = "正在导入本地 Python 视频源「$scriptName」…"
+                        scope.launch {
+                            VideoCloudSources.importLocalScript(context, scriptName, scriptText)
+                                .onSuccess { cloud ->
+                                    sources = mergeCloudSource(context, sources)
+                                    cloudCatalog = runCatching { VideoCloudSources.loadCatalog(context) }.getOrNull()
+                                    statusIsError = false
+                                    statusMessage = "已导入本地 Python 视频源「${cloud.name}」并设为主源；可在「已保存的接口」中测试或删除。"
+                                }
+                                .onFailure { error ->
+                                    statusIsError = true
+                                    statusMessage = "导入 Python 视频源失败：${error.message ?: "格式不正确"}"
+                                }
                         }
+                    } else if (importPayload != null) {
+                        VideoCenterStore.saveImportRollback(context, sources, servers)
+                        val cloudSources = sources.filter { VideoCloudSources.isCloudSource(it) }
+                        val mergedUser = sources.filterNot { VideoCloudSources.isCloudSource(it) }.toMutableList()
+                        var addedSources = 0
+                        var updatedSources = 0
+                        var skippedSources = 0
+                        importPayload.sources
+                            .filterNot { VideoCloudSources.isCloudSource(it) || it.endpoint.isBlank() }
+                            .forEach { incoming ->
+                                val incomingKey = incoming.endpoint.trimEnd('/').lowercase()
+                                val index = mergedUser.indexOfFirst {
+                                    it.id == incoming.id || it.endpoint.trimEnd('/').lowercase() == incomingKey
+                                }
+                                if (index >= 0) {
+                                    mergedUser[index] = incoming.copy(id = mergedUser[index].id, headersJson = "{}")
+                                    updatedSources++
+                                } else if (mergedUser.size < 30) {
+                                    mergedUser.add(incoming.copy(headersJson = "{}"))
+                                    addedSources++
+                                } else {
+                                    skippedSources++
+                                }
+                            }
+                        val mergedSources = (mergedUser + cloudSources).distinctBy { it.id }
                         val mergedServers = servers.toMutableList()
+                        var skippedServers = 0
                         importPayload.servers.forEach { incoming ->
                             val index = mergedServers.indexOfFirst { it.id == incoming.id }
-                            if (index >= 0) mergedServers[index] = incoming else if (mergedServers.size < 20) mergedServers.add(incoming)
+                            if (index >= 0) mergedServers[index] = incoming
+                            else if (mergedServers.size < 20) mergedServers.add(incoming)
+                            else skippedServers++
                             // Never silently reuse a locally stored token when an imported profile reuses the same ID.
                             SecureVaultStore.remove(context, "video_server_key_${incoming.id}")
                         }
-                        sources = mergedSources
+                        sources = mergeCloudSource(context, mergedSources)
                         servers = mergedServers
                         persistUserSources(context, sources)
                         VideoCenterStore.saveServers(context, servers)
                         posterDensity = importPayload.posterDensity
                         VideoCenterStore.setPosterDensity(context, posterDensity)
                         statusIsError = false
-                        statusMessage = "已导入配置：目录源 ${importPayload.sources.size} 个、服务器 ${importPayload.servers.size} 个；海报密度已应用。服务器密钥需重新配置。"
+                        statusMessage = "已导入配置：新增 $addedSources 个、更新 $updatedSources 个目录源（本机用户接口 ${mergedUser.size}/30）" +
+                            (if (skippedSources > 0) "，$skippedSources 个因超过 30 个上限未加入" else "") +
+                            "；服务器 ${mergedServers.size} 个、海报密度已应用。服务器密钥需重新配置。" +
+                            (if (skippedServers > 0) "（${skippedServers} 个服务器超过 20 个上限未加入）" else "")
                     }
-                    showImportPreview = false
-                    pendingImport = null
-                }) { Text("确认导入") }
+                    if (pyScript == null) {
+                        showImportPreview = false
+                        pendingImport = null
+                    }
+                }) { Text(if (payload.pythonScript != null) "导入并启用" else "确认导入") }
             },
             dismissButton = { TextButton(onClick = { showImportPreview = false; pendingImport = null }) { Text("取消") } },
         )
@@ -1471,19 +1535,34 @@ fun VideoCenterScreen(navController: NavController) {
 
     if (showBulkImport) {
         MaterialTheme(colorScheme = videoColorScheme(cinemaDark)) {
+            val cloudSources = sources.filter { VideoCloudSources.isCloudSource(it) }
+            val userSources = sources.filterNot { VideoCloudSources.isCloudSource(it) }
             VideoApiBulkImportDialog(
                 existingEndpoints = sources.map { it.endpoint }.toSet(),
-                maxNew = (30 - sources.size).coerceAtLeast(0),
+                maxNew = (30 - userSources.size).coerceAtLeast(0),
                 onDismiss = { showBulkImport = false },
+                onImportPython = { name, text ->
+                    showBulkImport = false
+                    pendingImport = VideoImportPayload(
+                        name = name,
+                        sources = emptyList(),
+                        pythonScript = text,
+                        pythonFileName = name,
+                    )
+                    showImportPreview = true
+                },
                 onImport = { imported ->
-                    val merged = (sources + imported).distinctBy { it.endpoint.trimEnd('/').lowercase() }.take(30)
+                    val mergedUser = (userSources + imported)
+                        .distinctBy { it.endpoint.trimEnd('/').lowercase() }
+                        .take(30)
+                    val merged = (mergedUser + cloudSources).distinctBy { it.id }
                     sources = merged
                     persistUserSources(context, sources)
                     imported.forEach { source -> sourceStatuses = VideoCenterStore.removeSourceStatus(context, source.id) }
-                    if (selectedSourceId.isBlank()) selectedSourceId = merged.firstOrNull()?.id.orEmpty()
+                    if (selectedSourceId.isBlank()) selectedSourceId = mergedUser.firstOrNull()?.id ?: merged.firstOrNull()?.id.orEmpty()
                     showBulkImport = false
                     statusIsError = false
-                    statusMessage = "已批量导入 ${imported.size} 个视频接口；可在首页查看类型、地址与测试状态。"
+                    statusMessage = "已批量导入 ${imported.size} 个视频接口（本机共 ${mergedUser.size} 个用户接口）；可在首页查看类型、地址与测试状态。"
                 },
             )
         }
@@ -1495,16 +1574,25 @@ fun VideoCenterScreen(navController: NavController) {
             initial = sourceToEdit,
             onDismiss = { showSourceEditor = false; sourceToEdit = null },
             onSave = { source ->
-                val updated = if (sources.any { it.id == source.id }) sources.map { if (it.id == source.id) source else it }
-                else (sources + source).take(30)
-                sources = updated
-                persistUserSources(context, sources)
-                sourceStatuses = VideoCenterStore.removeSourceStatus(context, source.id)
-                if (selectedSourceId.isBlank()) selectedSourceId = source.id
+                val cloudSources = sources.filter { VideoCloudSources.isCloudSource(it) }
+                val userSources = sources.filterNot { VideoCloudSources.isCloudSource(it) }
+                val isUpdate = userSources.any { it.id == source.id }
+                if (!isUpdate && userSources.size >= 30) {
+                    statusIsError = true
+                    statusMessage = "本机视频接口已达 30 个上限，请先删除不用的接口再添加；云端影视源不占这个名额。"
+                } else {
+                    val updatedUser = if (isUpdate) userSources.map { if (it.id == source.id) source else it }
+                    else userSources + source
+                    val updated = (updatedUser + cloudSources).distinctBy { it.id }
+                    sources = updated
+                    persistUserSources(context, sources)
+                    sourceStatuses = VideoCenterStore.removeSourceStatus(context, source.id)
+                    if (selectedSourceId.isBlank()) selectedSourceId = source.id
+                    statusIsError = false
+                    statusMessage = if (isUpdate) "接口「${source.name}」已更新到本机。" else "接口「${source.name}」已保存到本机。"
+                }
                 showSourceEditor = false
                 sourceToEdit = null
-                statusIsError = false
-                statusMessage = "接口「${source.name}」已保存到本机。"
             }
         )
         }
@@ -1514,16 +1602,30 @@ fun VideoCenterScreen(navController: NavController) {
         AlertDialog(
             onDismissRequest = { sourceToDelete = null },
             title = { Text("删除视频接口？") },
-            text = { Text("将移除「${sourceToDelete?.name}」的本地配置，不会删除视频文件。") },
+            text = {
+                val isCloud = VideoCloudSources.isCloudSource(sourceToDelete)
+                Text(
+                    if (isCloud) "将删除本机保存的「${sourceToDelete?.name}」脚本与来源记录；云端仓库不受影响，可重新获取。"
+                    else "将移除「${sourceToDelete?.name}」的本地配置，不会删除视频文件。"
+                )
+            },
             confirmButton = {
                 TextButton(onClick = {
                     val deleting = sourceToDelete
-                    deleting?.let {
-                        SecureVaultStore.remove(context, "video_source_headers_${it.id}")
-                        SecureVaultStore.remove(context, "video_source_endpoint_${it.id}")
+                    if (deleting != null && VideoCloudSources.isCloudSource(deleting)) {
+                        val cloudId = VideoCloudSources.cloudIdFromSource(deleting).orEmpty()
+                        VideoCloudSources.installedCloud(context, cloudId)?.let { cloud ->
+                            VideoCloudSources.removeInstalled(context, cloud)
+                        }
+                        sources = mergeCloudSource(context, sources.filterNot { it.id == deleting.id })
+                    } else {
+                        deleting?.let {
+                            SecureVaultStore.remove(context, "video_source_headers_${it.id}")
+                            SecureVaultStore.remove(context, "video_source_endpoint_${it.id}")
+                        }
+                        sources = sources.filterNot { it.id == deleting?.id }
+                        persistUserSources(context, sources)
                     }
-                    sources = sources.filterNot { it.id == deleting?.id }
-                    persistUserSources(context, sources)
                     deleting?.let { sourceStatuses = VideoCenterStore.removeSourceStatus(context, it.id) }
                     if (selectedSourceId == deleting?.id) selectedSourceId = sources.firstOrNull()?.id.orEmpty()
                     sourceToDelete = null
@@ -2423,7 +2525,7 @@ fun VideoCenterScreen(navController: NavController) {
                                     onClick = { importOvpLauncher.launch(arrayOf("application/zip", "application/octet-stream", "application/json", "*/*")) },
                                     modifier = Modifier.weight(1f),
                                     shape = RoundedCornerShape(13.dp),
-                                ) { Icon(Icons.Default.Restore, null, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(5.dp)); Text("导入 .ovp") }
+                                ) { Icon(Icons.Default.Restore, null, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(5.dp)); Text("本地导入") }
                             }
                         }
                         videoCloudSourcesItems(
@@ -2471,6 +2573,20 @@ fun VideoCenterScreen(navController: NavController) {
                                 }
                             },
                             onRemove = { cloud -> cloudSourceToRemove = cloud },
+                            statusFor = { cloud ->
+                                sourceStatuses.firstOrNull { it.sourceId == VideoCloudSources.sourceIdFor(cloud.id) }
+                            },
+                            testingId = testingSourceId,
+                            onTest = { cloud ->
+                                val api = VideoCloudSources.installedApiSources(context)
+                                    .firstOrNull { it.id == VideoCloudSources.sourceIdFor(cloud.id) }
+                                if (api != null) {
+                                    testInterface(api, openResults = false, keyword = "庆余年")
+                                } else {
+                                    statusIsError = true
+                                    statusMessage = "请先获取「${cloud.name}」脚本后再检测可用性"
+                                }
+                            },
                         )
                         item {
                             VideoMetricStrip(
@@ -3087,18 +3203,35 @@ private fun VideoSourceCard(
                 }
                 Column(Modifier.weight(1f).padding(start = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(source.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(sourceEndpointLabel(source.endpoint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        if (VideoCloudSources.isCloudSource(source) && VideoCloudSources.cloudIdFromSource(source).orEmpty().startsWith("local_")) {
+                            "本地导入的 Python 影视源脚本 · 可在本机测试或删除"
+                        } else {
+                            sourceEndpointLabel(source.endpoint)
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
                 if (!VideoCloudSources.isCloudSource(source)) {
                     IconButton(onClick = onEdit) { Icon(Icons.Default.Edit, contentDescription = "编辑接口") }
-                    IconButton(onClick = onDelete) { Icon(Icons.Default.Delete, contentDescription = "删除接口", tint = MaterialTheme.colorScheme.error) }
                 }
+                IconButton(onClick = onDelete) { Icon(Icons.Default.Delete, contentDescription = "删除接口", tint = MaterialTheme.colorScheme.error) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (VideoCloudSources.isCloudSource(source)) {
-                    SourceTag("云端脚本")
-                    SourceTag("9 源聚合")
-                    SourceTag("内容哈希更新")
+                    val cloudId = VideoCloudSources.cloudIdFromSource(source).orEmpty()
+                    if (cloudId.startsWith("local_")) {
+                        SourceTag("本地 Python")
+                        SourceTag("本地导入")
+                        SourceTag("可测试/删除")
+                    } else {
+                        SourceTag("云端脚本")
+                        SourceTag("9 源聚合")
+                        SourceTag("内容哈希更新")
+                    }
                 } else {
                     SourceTag(source.method.uppercase())
                     SourceTag(when (source.kind) { "CMS" -> "CMS V10"; "HTML" -> "HTML 规则源"; else -> "JSON" })
@@ -3708,12 +3841,23 @@ private fun VideoPlayerPage(
     val originalScreenBrightness = remember(entry.url) {
         hostActivity?.window?.attributes?.screenBrightness ?: -1f
     }
-    DisposableEffect(isFullscreen) {
+    val originalOrientation = remember(hostActivity) {
+        hostActivity?.requestedOrientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+    }
+    DisposableEffect(isFullscreen, hostActivity) {
         val window = hostActivity?.window
         val controller = window?.let { WindowInsetsControllerCompat(it, it.decorView) }
-        if (isFullscreen) controller?.hide(WindowInsetsCompat.Type.systemBars()) else controller?.show(WindowInsetsCompat.Type.systemBars())
+        if (isFullscreen) {
+            controller?.hide(WindowInsetsCompat.Type.systemBars())
+            // 全屏锁定横屏沉浸：旧实现只隐藏系统栏，竖屏点全屏后仍是竖屏黑边+控件挤在上下，画面很小。
+            runCatching { hostActivity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE }
+        } else {
+            controller?.show(WindowInsetsCompat.Type.systemBars())
+            runCatching { hostActivity?.requestedOrientation = originalOrientation }
+        }
         onDispose {
             controller?.show(WindowInsetsCompat.Type.systemBars())
+            runCatching { hostActivity?.requestedOrientation = originalOrientation }
             window?.let { targetWindow ->
                 val attributes = targetWindow.attributes
                 attributes.screenBrightness = originalScreenBrightness
@@ -3963,6 +4107,41 @@ private fun VideoPlayerPage(
         )
     }
 
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    fun seekRelative(deltaMs: Long) {
+        val duration = player.duration
+        val target = (player.currentPosition + deltaMs).let {
+            if (duration > 0L) it.coerceIn(0L, duration) else it.coerceAtLeast(0L)
+        }
+        player.seekTo(target)
+    }
+    fun togglePlayback() {
+        if (player.isPlaying) player.pause() else player.play()
+    }
+    // 把原来横向滚动的一长排胶囊改成两列网格：窄屏不用来回横滑，也避免 6 个图标挤在一条播放控制栏。
+    val playerSettingsActions: List<Pair<String, () -> Unit>> = buildList {
+        add("倍速 ${playbackSpeed}×" to { showSpeedPicker = true })
+        add("画质" to { showVideoQuality = true })
+        add("音轨" to { showAudioTracks = true })
+        add("内嵌字幕" to { showSubtitleTracks = true })
+        add("加载字幕" to onPickSubtitle)
+        add("字幕样式" to { showSubtitleAppearance = true })
+        add("画面比例" to { showAspectMenu = true })
+        add("小窗播放" to onEnterFloatingWindow)
+        if (!entry.local) {
+            add("投屏到电视" to onCast)
+            add("下载到本机" to onDownload)
+        }
+        if (apiSource != null) add("接口信息" to onShowSourceInfo)
+        if (entry.cmsLines.isNotEmpty()) add("选集" to onShowEpisodes)
+    }
+    val playDuration = liveDurationMs.takeIf { it > 0L } ?: entry.durationMs.takeIf { it > 0L } ?: player.duration
+    val onRetryPlayback: () -> Unit = {
+        onClearStatus()
+        player.prepare()
+        player.playWhenReady = true
+    }
+
     if (isFullscreen) {
         Box(
             Modifier.fillMaxSize().background(Color.Black)
@@ -4101,7 +4280,7 @@ private fun VideoPlayerPage(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Surface(onClick = onToggleFullscreen, shape = CircleShape, color = Color.Black.copy(alpha = 0.62f), modifier = Modifier.size(44.dp)) {
-                        Box(contentAlignment = Alignment.Center) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "退出全屏", tint = Color.White) }
+                        Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.FullscreenExit, contentDescription = "退出全屏", tint = Color.White) }
                     }
                     Column(Modifier.weight(1f)) {
                         Text("正在播放", color = Color.White.copy(alpha = 0.72f), style = MaterialTheme.typography.labelSmall)
@@ -4136,70 +4315,251 @@ private fun VideoPlayerPage(
                 exit = if (motionEnabled) fadeOut(tween((120 * motionScale).toInt().coerceAtLeast(1))) + slideOutVertically(tween((150 * motionScale).toInt().coerceAtLeast(1))) { it / 5 } else ExitTransition.None,
                 modifier = Modifier.align(Alignment.BottomCenter),
             ) {
-                val duration = liveDurationMs.coerceAtLeast(0L)
-                val actualProgress = if (duration > 0L) (livePositionMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f) else 0f
-                Column(
-                    Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp, vertical = 12.dp)
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(Color(0xCC101014))
-                        .border(BorderStroke(1.dp, Color.White.copy(alpha = 0.15f)), RoundedCornerShape(22.dp))
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                Box(
+                    Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(formatVideoTime(livePositionMs), color = Color.White.copy(alpha = 0.86f), style = MaterialTheme.typography.labelSmall)
-                        QfSlider(
-                            value = scrubProgress ?: actualProgress,
-                            onValueChange = { value ->
-                                scrubProgress = value
-                                revealFullscreenControls()
-                            },
-                            onValueChangeFinished = {
-                                scrubProgress?.let { progress ->
-                                    if (duration > 0L) player.seekTo((duration * progress).toLong().coerceIn(0L, duration))
-                                }
-                                scrubProgress = null
-                                revealFullscreenControls()
-                            },
-                            enabled = duration > 0L,
-                            modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
-                        )
-                        Text(formatVideoTime(duration), color = Color.White.copy(alpha = 0.86f), style = MaterialTheme.typography.labelSmall)
-                    }
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceEvenly,
+                    val duration = liveDurationMs.coerceAtLeast(0L)
+                    val actualProgress = if (duration > 0L) (livePositionMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f) else 0f
+                    Column(
+                        Modifier.fillMaxWidth().widthIn(max = 720.dp)
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(Color(0xCC101014))
+                            .border(BorderStroke(1.dp, Color.White.copy(alpha = 0.15f)), RoundedCornerShape(22.dp))
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        IconButton(onClick = { onPlayPrevious(); revealFullscreenControls() }) {
-                            Icon(Icons.Default.KeyboardArrowLeft, contentDescription = "上一条", tint = Color.White, modifier = Modifier.size(30.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(formatVideoTime(livePositionMs), color = Color.White.copy(alpha = 0.86f), style = MaterialTheme.typography.labelSmall)
+                            QfSlider(
+                                value = scrubProgress ?: actualProgress,
+                                onValueChange = { value ->
+                                    scrubProgress = value
+                                    revealFullscreenControls()
+                                },
+                                onValueChangeFinished = {
+                                    scrubProgress?.let { progress ->
+                                        if (duration > 0L) player.seekTo((duration * progress).toLong().coerceIn(0L, duration))
+                                    }
+                                    scrubProgress = null
+                                    revealFullscreenControls()
+                                },
+                                enabled = duration > 0L,
+                                modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+                            )
+                            Text(formatVideoTime(duration), color = Color.White.copy(alpha = 0.86f), style = MaterialTheme.typography.labelSmall)
                         }
-                        Surface(
-                            onClick = {
-                                if (player.isPlaying) player.pause() else player.play()
-                                revealFullscreenControls()
-                            },
-                            shape = CircleShape,
-                            color = Color.White,
-                            modifier = Modifier.size(54.dp),
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, contentDescription = if (isPlaying) "暂停" else "播放", tint = Color(0xFF15151A), modifier = Modifier.size(30.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconButton(onClick = { onPlayPrevious(); revealFullscreenControls() }, modifier = Modifier.size(46.dp)) {
+                                    Icon(Icons.Default.KeyboardArrowLeft, contentDescription = "上一条", tint = Color.White, modifier = Modifier.size(28.dp))
+                                }
+                                IconButton(onClick = { seekRelative(-10_000L); revealFullscreenControls() }, modifier = Modifier.size(46.dp)) {
+                                    Icon(Icons.Default.FastRewind, contentDescription = "后退十秒", tint = Color.White, modifier = Modifier.size(24.dp))
+                                }
+                                Surface(
+                                    onClick = {
+                                        togglePlayback()
+                                        revealFullscreenControls()
+                                    },
+                                    shape = CircleShape,
+                                    color = Color.White,
+                                    modifier = Modifier.padding(horizontal = 6.dp).size(54.dp),
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, contentDescription = if (isPlaying) "暂停" else "播放", tint = Color(0xFF15151A), modifier = Modifier.size(30.dp))
+                                    }
+                                }
+                                IconButton(onClick = { seekRelative(10_000L); revealFullscreenControls() }, modifier = Modifier.size(46.dp)) {
+                                    Icon(Icons.Default.FastForward, contentDescription = "前进十秒", tint = Color.White, modifier = Modifier.size(24.dp))
+                                }
+                                IconButton(onClick = { onPlayNext(); revealFullscreenControls() }, modifier = Modifier.size(46.dp)) {
+                                    Icon(Icons.Default.KeyboardArrowRight, contentDescription = "下一条", tint = Color.White, modifier = Modifier.size(28.dp))
+                                }
                             }
-                        }
-                        IconButton(onClick = { onPlayNext(); revealFullscreenControls() }) {
-                            Icon(Icons.Default.KeyboardArrowRight, contentDescription = "下一条", tint = Color.White, modifier = Modifier.size(30.dp))
-                        }
-                        if (entry.cmsLines.isNotEmpty()) {
-                            IconButton(onClick = { onShowEpisodes(); revealFullscreenControls() }) {
-                                Icon(Icons.Default.VideoLibrary, contentDescription = "选集", tint = Color.White, modifier = Modifier.size(27.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (entry.cmsLines.isNotEmpty()) {
+                                    IconButton(onClick = { onShowEpisodes(); revealFullscreenControls() }, modifier = Modifier.size(46.dp)) {
+                                        Icon(Icons.Default.VideoLibrary, contentDescription = "选集", tint = Color.White, modifier = Modifier.size(24.dp))
+                                    }
+                                }
+                                IconButton(onClick = { onEnterFloatingWindow(); revealFullscreenControls() }, modifier = Modifier.size(46.dp)) {
+                                    Icon(Icons.Default.PictureInPictureAlt, contentDescription = VIDEO_FLOATING_WINDOW_TITLE, tint = Color.White, modifier = Modifier.size(24.dp))
+                                }
                             }
-                        }
-                        IconButton(onClick = { onEnterFloatingWindow(); revealFullscreenControls() }) {
-                            Icon(Icons.Default.PictureInPictureAlt, contentDescription = VIDEO_FLOATING_WINDOW_TITLE, tint = Color.White, modifier = Modifier.size(27.dp))
                         }
                     }
                 }
+            }
+        }
+    } else if (isLandscape) {
+        // 横屏（未全屏）：左侧视频按可用高度铺满，右侧信息/设置独立滚动；不再用 16:9 整宽把屏幕高度吃光。
+        Row(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            Box(
+                Modifier.weight(0.58f).fillMaxHeight().background(Color.Black),
+            ) {
+                AndroidView(
+                    modifier = Modifier.fillMaxSize(),
+                    factory = { viewContext ->
+                        PlayerView(viewContext).apply {
+                            this.player = player
+                            useController = true
+                            controllerShowTimeoutMs = 5_000
+                            this.resizeMode = resizeMode
+                            keepScreenOn = true
+                            setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
+                            applySubtitleAppearance(this)
+                        }
+                    },
+                    update = {
+                        it.resizeMode = resizeMode
+                        it.controllerShowTimeoutMs = 5_000
+                        it.setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
+                        applySubtitleAppearance(it)
+                    },
+                )
+            }
+            Column(
+                Modifier.weight(0.42f).fillMaxHeight().statusBarsPadding().navigationBarsPadding()
+                    .verticalScroll(androidx.compose.foundation.rememberScrollState())
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onBack, modifier = Modifier.size(44.dp)) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+                    }
+                    Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
+                        Text("正在播放", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                        Text(entry.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                    IconButton(onClick = onToggleFullscreen, modifier = Modifier.size(44.dp)) {
+                        Icon(Icons.Default.Fullscreen, contentDescription = "全屏播放", tint = MaterialTheme.colorScheme.primary)
+                    }
+                }
+                VideoPlayerStatusBlock(
+                    message = statusMessage,
+                    isError = statusIsError,
+                    motionEnabled = motionEnabled,
+                    motionScale = motionScale,
+                    onClear = onClearStatus,
+                    onRetry = onRetryPlayback,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SourceTag(if (entry.local) "本地视频" else "网络媒体")
+                    if (entry.sourceLabel.isNotBlank()) {
+                        if (apiSource != null) {
+                            Surface(
+                                onClick = onShowSourceInfo,
+                                shape = RoundedCornerShape(8.dp),
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                            ) {
+                                Text(
+                                    "接口 · ${entry.sourceLabel}",
+                                    Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        } else SourceTag(entry.sourceLabel)
+                    } else if (entry.sourceId.isNotBlank()) SourceTag("来源已绑定")
+                    if (playDuration > 0L) SourceTag("${formatVideoTime(livePositionMs)} / ${formatVideoTime(playDuration)}")
+                    if (queuePositionLabel.isNotBlank()) SourceTag(queuePositionLabel)
+                }
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        if (playDuration > 0L) {
+                            VideoPlaybackProgress(
+                                positionMs = livePositionMs,
+                                durationMs = playDuration,
+                                motionEnabled = motionEnabled,
+                                motionScale = motionScale,
+                                modifier = Modifier.padding(horizontal = 8.dp),
+                            )
+                        }
+                        VideoTransportButtons(
+                            isPlaying = isPlaying,
+                            playInteraction = primaryPlayInteraction,
+                            playScale = primaryPlayScale,
+                            onPrevious = onPlayPrevious,
+                            onRewind = { seekRelative(-10_000L) },
+                            onPlayPause = { togglePlayback() },
+                            onForward = { seekRelative(10_000L) },
+                            onNext = onPlayNext,
+                            compact = true,
+                        )
+                    }
+                }
+                AnimatedVisibility(
+                    visible = timerNotice.isNotBlank(),
+                    enter = if (motionEnabled) fadeIn(tween((180 * motionScale).toInt().coerceAtLeast(1))) +
+                        slideInVertically(animationSpec = tween((180 * motionScale).toInt().coerceAtLeast(1))) { it / 5 }
+                        else EnterTransition.None,
+                    exit = if (motionEnabled) fadeOut(tween((120 * motionScale).toInt().coerceAtLeast(1))) +
+                        slideOutVertically(animationSpec = tween((130 * motionScale).toInt().coerceAtLeast(1))) { it / 6 }
+                        else ExitTransition.None,
+                ) {
+                    Text(timerNotice, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("播放设置", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Text("点按调整", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    VideoSettingsActionGrid(playerSettingsActions)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("自动播放下一条", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
+                            Text(if (autoPlayNext) "播放结束后自动继续" else "播放结束后停留当前视频", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        QfSwitch(
+                            checked = autoPlayNext,
+                            onCheckedChange = {
+                                autoPlayNext = it
+                                playbackPreferences.edit().putBoolean("auto_play_next", it).apply()
+                            },
+                        )
+                    }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("定时关闭", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
+                            Text(
+                                if (sleepTimerEndMs > 0L) "约 ${(((sleepTimerEndMs - nowMs).coerceAtLeast(0L) + 59_999L) / 60_000L)} 分钟后暂停" else "适合睡前观看",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        OutlinedButton(onClick = { showSleepTimer = true }, shape = RoundedCornerShape(12.dp)) { Text(if (sleepTimerEndMs > 0L) "调整" else "设置") }
+                    }
+                }
+                if (entry.description.isNotBlank()) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.48f),
+                    ) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("简介", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            Text(entry.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+                TextButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("返回媒体列表") }
             }
         }
     } else {
@@ -4208,15 +4568,15 @@ private fun VideoPlayerPage(
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            // Compact title bar; keep the video itself as the visual focus.
+            // 竖屏顶栏只保留返回/标题/全屏，其它操作收进下方两列设置网格，避免窄屏图标挤成一排。
             Row(
-                Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp),
+                Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onBack) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
                 }
-                Column(Modifier.weight(1f).padding(horizontal = 5.dp)) {
+                Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
                     Text(
                         "正在播放",
                         style = MaterialTheme.typography.labelSmall,
@@ -4232,30 +4592,17 @@ private fun VideoPlayerPage(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                if (apiSource != null) {
-                    IconButton(onClick = onShowSourceInfo) {
-                        Icon(Icons.Default.SettingsEthernet, contentDescription = "接口信息", tint = MaterialTheme.colorScheme.primary)
-                    }
-                }
-                IconButton(onClick = onCast) {
-                    Icon(Icons.Default.Tv, contentDescription = "投屏到电视", tint = MaterialTheme.colorScheme.primary)
-                }
-                if (entry.cmsLines.isNotEmpty()) {
-                    IconButton(onClick = onShowEpisodes) {
-                        Icon(Icons.Default.VideoLibrary, contentDescription = "选集", tint = MaterialTheme.colorScheme.primary)
-                    }
-                }
                 IconButton(onClick = onToggleFullscreen) {
-                    Icon(Icons.Default.Fullscreen, contentDescription = "全屏播放")
+                    Icon(Icons.Default.Fullscreen, contentDescription = "全屏播放", tint = MaterialTheme.colorScheme.primary)
                 }
             }
 
-            // A dedicated cinema frame with a stable 16:9 ratio and rounded edges.
+            // 稳定的 16:9 银幕，竖屏下优先保证视频面积。
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 10.dp)
-                    .clip(RoundedCornerShape(18.dp))
+                    .padding(horizontal = 8.dp)
+                    .clip(RoundedCornerShape(16.dp))
                     .background(Color.Black)
                     .aspectRatio(16f / 9f)
             ) {
@@ -4286,16 +4633,24 @@ private fun VideoPlayerPage(
                     .fillMaxWidth()
                     .weight(1f, fill = true)
                     .verticalScroll(androidx.compose.foundation.rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                    .navigationBarsPadding()
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                // Title and source metadata are grouped into one clear hierarchy.
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                VideoPlayerStatusBlock(
+                    message = statusMessage,
+                    isError = statusIsError,
+                    motionEnabled = motionEnabled,
+                    motionScale = motionScale,
+                    onClear = onClearStatus,
+                    onRetry = onRetryPlayback,
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Text(
                         entry.title,
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        lineHeight = 30.sp,
+                        lineHeight = 28.sp,
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
@@ -4321,132 +4676,58 @@ private fun VideoPlayerPage(
                                 }
                             } else SourceTag(entry.sourceLabel)
                         } else if (entry.sourceId.isNotBlank()) SourceTag("来源已绑定")
-                        val duration = liveDurationMs.takeIf { it > 0L } ?: entry.durationMs.takeIf { it > 0L } ?: player.duration
-                        if (duration > 0L) SourceTag("${formatVideoTime(livePositionMs)} / ${formatVideoTime(duration)}")
+                        if (playDuration > 0L) SourceTag("${formatVideoTime(livePositionMs)} / ${formatVideoTime(playDuration)}")
                         if (queuePositionLabel.isNotBlank()) SourceTag(queuePositionLabel)
                     }
                 }
 
-                // Compact transport controls: clear primary action, consistent hit targets.
+                // 进度条与播放控制合并为一张卡，主操作只保留 5 个核心按钮；其余入口进下方设置网格。
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
                 ) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        IconButton(onClick = onPlayPrevious, modifier = Modifier.size(48.dp)) {
-                            Icon(Icons.Default.KeyboardArrowLeft, contentDescription = "上一条", tint = MaterialTheme.colorScheme.onSurface)
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        if (playDuration > 0L) {
+                            VideoPlaybackProgress(
+                                positionMs = livePositionMs,
+                                durationMs = playDuration,
+                                motionEnabled = motionEnabled,
+                                motionScale = motionScale,
+                            )
                         }
-                        IconButton(onClick = { player.seekTo((player.currentPosition - 10_000L).coerceAtLeast(0L)) }, modifier = Modifier.size(48.dp)) {
-                            Icon(Icons.Default.FastRewind, contentDescription = "后退十秒", tint = MaterialTheme.colorScheme.onSurface)
-                        }
-                        Surface(
-                            onClick = { if (player.isPlaying) player.pause() else player.play() },
-                            interactionSource = primaryPlayInteraction,
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(58.dp).graphicsLayer {
-                                scaleX = primaryPlayScale
-                                scaleY = primaryPlayScale
-                            },
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    if (player.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                    contentDescription = if (player.isPlaying) "暂停" else "播放",
-                                    tint = MaterialTheme.colorScheme.onPrimary,
-                                    modifier = Modifier.size(32.dp),
-                                )
-                            }
-                        }
-                        IconButton(
-                            onClick = { player.seekTo((player.currentPosition + 10_000L).coerceAtMost(if (player.duration > 0L) player.duration else Long.MAX_VALUE)) },
-                            modifier = Modifier.size(48.dp),
-                        ) {
-                            Icon(Icons.Default.FastForward, contentDescription = "前进十秒", tint = MaterialTheme.colorScheme.onSurface)
-                        }
-                        IconButton(onClick = onPlayNext, modifier = Modifier.size(48.dp)) {
-                            Icon(Icons.Default.KeyboardArrowRight, contentDescription = "下一条", tint = MaterialTheme.colorScheme.onSurface)
-                        }
-                        IconButton(onClick = onEnterFloatingWindow, modifier = Modifier.size(48.dp)) {
-                            Icon(Icons.Default.PictureInPictureAlt, contentDescription = VIDEO_FLOATING_WINDOW_TITLE, tint = MaterialTheme.colorScheme.onSurface)
-                        }
-                    }
-                }
-
-                if (entry.durationMs > 0L || player.duration > 0L) {
-                    val duration = liveDurationMs.takeIf { it > 0L } ?: entry.durationMs.takeIf { it > 0L } ?: player.duration
-                    val progress = if (duration > 0L) (livePositionMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f) else 0f
-                    val animatedProgress by animateFloatAsState(
-                        targetValue = progress,
-                        animationSpec = tween(durationMillis = if (motionEnabled) (240 * motionScale).toInt().coerceAtLeast(1) else 0),
-                        label = "video_playback_progress",
-                    )
-                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        LinearProgressIndicator(
-                            progress = animatedProgress,
-                            modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape),
-                            color = MaterialTheme.colorScheme.primary,
-                            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                        VideoTransportButtons(
+                            isPlaying = isPlaying,
+                            playInteraction = primaryPlayInteraction,
+                            playScale = primaryPlayScale,
+                            onPrevious = onPlayPrevious,
+                            onRewind = { seekRelative(-10_000L) },
+                            onPlayPause = { togglePlayback() },
+                            onForward = { seekRelative(10_000L) },
+                            onNext = onPlayNext,
                         )
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(formatVideoTime(livePositionMs), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(formatVideoTime(duration), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
                     }
                 }
 
-                if (entry.description.isNotBlank()) {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.48f),
-                    ) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text("简介", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                            Text(entry.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
+                AnimatedVisibility(
+                    visible = timerNotice.isNotBlank(),
+                    enter = if (motionEnabled) fadeIn(tween((180 * motionScale).toInt().coerceAtLeast(1))) +
+                        slideInVertically(animationSpec = tween((180 * motionScale).toInt().coerceAtLeast(1))) { it / 5 }
+                        else EnterTransition.None,
+                    exit = if (motionEnabled) fadeOut(tween((120 * motionScale).toInt().coerceAtLeast(1))) +
+                        slideOutVertically(animationSpec = tween((130 * motionScale).toInt().coerceAtLeast(1))) { it / 6 }
+                        else ExitTransition.None,
+                ) {
+                    Text(timerNotice, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
 
-                // Settings are grouped by task and scroll horizontally on narrow phones instead of squeezing labels.
                 Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text("播放设置", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                         Text("点按调整", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { showSpeedPicker = true }, shape = RoundedCornerShape(13.dp), contentPadding = PaddingValues(horizontal = 13.dp, vertical = 9.dp)) {
-                            Icon(Icons.Default.Speed, null, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(5.dp)); Text("倍速 ${playbackSpeed}×")
-                        }
-                        OutlinedButton(onClick = { showVideoQuality = true }, shape = RoundedCornerShape(13.dp), contentPadding = PaddingValues(horizontal = 13.dp, vertical = 9.dp)) { Text("画质") }
-                        OutlinedButton(onClick = { showAudioTracks = true }, shape = RoundedCornerShape(13.dp), contentPadding = PaddingValues(horizontal = 13.dp, vertical = 9.dp)) {
-                            Icon(Icons.Default.GraphicEq, null, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(5.dp)); Text("音轨")
-                        }
-                        OutlinedButton(onClick = { showSubtitleTracks = true }, shape = RoundedCornerShape(13.dp), contentPadding = PaddingValues(horizontal = 13.dp, vertical = 9.dp)) {
-                            Icon(Icons.Default.Subtitles, null, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(5.dp)); Text("内嵌字幕")
-                        }
-                        OutlinedButton(onClick = onPickSubtitle, shape = RoundedCornerShape(13.dp), contentPadding = PaddingValues(horizontal = 13.dp, vertical = 9.dp)) { Text("加载字幕") }
-                        OutlinedButton(onClick = { showSubtitleAppearance = true }, shape = RoundedCornerShape(13.dp), contentPadding = PaddingValues(horizontal = 13.dp, vertical = 9.dp)) { Text("字幕样式") }
-                        OutlinedButton(onClick = { showAspectMenu = true }, shape = RoundedCornerShape(13.dp), contentPadding = PaddingValues(horizontal = 13.dp, vertical = 9.dp)) { Text("画面比例") }
-                        if (!entry.local) {
-                            OutlinedButton(onClick = onCast, shape = RoundedCornerShape(13.dp), contentPadding = PaddingValues(horizontal = 13.dp, vertical = 9.dp)) {
-                                Icon(Icons.Default.Tv, contentDescription = null, modifier = Modifier.size(17.dp))
-                                Spacer(Modifier.width(5.dp))
-                                Text("投屏到电视")
-                            }
-                            OutlinedButton(onClick = onDownload, shape = RoundedCornerShape(13.dp), contentPadding = PaddingValues(horizontal = 13.dp, vertical = 9.dp)) {
-                                Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(17.dp))
-                                Spacer(Modifier.width(5.dp))
-                                Text("下载到本机")
-                            }
-                        }
-                    }
+                    VideoSettingsActionGrid(playerSettingsActions)
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text("自动播放下一条", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
@@ -4473,45 +4754,153 @@ private fun VideoPlayerPage(
                     }
                 }
 
-                AnimatedVisibility(
-                    visible = timerNotice.isNotBlank(),
-                    enter = if (motionEnabled) fadeIn(tween((180 * motionScale).toInt().coerceAtLeast(1))) +
-                        slideInVertically(animationSpec = tween((180 * motionScale).toInt().coerceAtLeast(1))) { it / 5 }
-                        else EnterTransition.None,
-                    exit = if (motionEnabled) fadeOut(tween((120 * motionScale).toInt().coerceAtLeast(1))) +
-                        slideOutVertically(animationSpec = tween((130 * motionScale).toInt().coerceAtLeast(1))) { it / 6 }
-                        else ExitTransition.None,
-                ) {
-                    Text(timerNotice, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                AnimatedVisibility(
-                    visible = statusMessage.isNotBlank(),
-                    enter = if (motionEnabled) fadeIn(tween((180 * motionScale).toInt().coerceAtLeast(1))) +
-                        expandVertically(animationSpec = tween((190 * motionScale).toInt().coerceAtLeast(1)))
-                        else EnterTransition.None,
-                    exit = if (motionEnabled) fadeOut(tween((120 * motionScale).toInt().coerceAtLeast(1))) +
-                        shrinkVertically(animationSpec = tween((150 * motionScale).toInt().coerceAtLeast(1)))
-                        else ExitTransition.None,
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        VideoStatusCard(statusMessage, warning = statusIsError)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            if (statusIsError) {
-                                OutlinedButton(
-                                    onClick = {
-                                        onClearStatus()
-                                        player.prepare()
-                                        player.playWhenReady = true
-                                    },
-                                    modifier = Modifier.weight(1f),
-                                    shape = RoundedCornerShape(12.dp),
-                                ) { Text("重试播放") }
-                            }
-                            TextButton(onClick = onClearStatus, modifier = Modifier.weight(1f)) { Text("知道了") }
+                if (entry.description.isNotBlank()) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.48f),
+                    ) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text("简介", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            Text(entry.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
                 TextButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("返回媒体列表") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VideoSettingsActionGrid(actions: List<Pair<String, () -> Unit>>) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        actions.chunked(2).forEach { rowActions ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                rowActions.forEach { (label, onClick) ->
+                    OutlinedButton(
+                        onClick = onClick,
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 9.dp),
+                    ) {
+                        Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
+                    }
+                }
+                if (rowActions.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun VideoTransportButtons(
+    isPlaying: Boolean,
+    playInteraction: MutableInteractionSource,
+    playScale: Float,
+    onPrevious: () -> Unit,
+    onRewind: () -> Unit,
+    onPlayPause: () -> Unit,
+    onForward: () -> Unit,
+    onNext: () -> Unit,
+    compact: Boolean = false,
+) {
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 2.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = onPrevious, modifier = Modifier.size(48.dp)) {
+            Icon(Icons.Default.KeyboardArrowLeft, contentDescription = "上一条", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(28.dp))
+        }
+        IconButton(onClick = onRewind, modifier = Modifier.size(48.dp)) {
+            Icon(Icons.Default.FastRewind, contentDescription = "后退十秒", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
+        }
+        Surface(
+            onClick = onPlayPause,
+            interactionSource = playInteraction,
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(if (compact) 54.dp else 60.dp).graphicsLayer {
+                scaleX = playScale
+                scaleY = playScale
+            },
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                    contentDescription = if (isPlaying) "暂停" else "播放",
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(if (compact) 28.dp else 32.dp),
+                )
+            }
+        }
+        IconButton(onClick = onForward, modifier = Modifier.size(48.dp)) {
+            Icon(Icons.Default.FastForward, contentDescription = "前进十秒", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
+        }
+        IconButton(onClick = onNext, modifier = Modifier.size(48.dp)) {
+            Icon(Icons.Default.KeyboardArrowRight, contentDescription = "下一条", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(28.dp))
+        }
+    }
+}
+
+@Composable
+private fun VideoPlaybackProgress(
+    positionMs: Long,
+    durationMs: Long,
+    motionEnabled: Boolean,
+    motionScale: Float,
+    modifier: Modifier = Modifier,
+) {
+    val progress = if (durationMs > 0L) (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) else 0f
+    val animatedProgress by animateFloatAsState(
+        targetValue = progress,
+        animationSpec = tween(durationMillis = if (motionEnabled) (240 * motionScale).toInt().coerceAtLeast(1) else 0),
+        label = "video_playback_progress",
+    )
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        LinearProgressIndicator(
+            progress = animatedProgress,
+            modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape),
+            color = MaterialTheme.colorScheme.primary,
+            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(formatVideoTime(positionMs), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(formatVideoTime(durationMs), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun VideoPlayerStatusBlock(
+    message: String,
+    isError: Boolean,
+    motionEnabled: Boolean,
+    motionScale: Float,
+    onClear: () -> Unit,
+    onRetry: () -> Unit,
+) {
+    AnimatedVisibility(
+        visible = message.isNotBlank(),
+        enter = if (motionEnabled) fadeIn(tween((180 * motionScale).toInt().coerceAtLeast(1))) +
+            expandVertically(animationSpec = tween((190 * motionScale).toInt().coerceAtLeast(1)))
+            else EnterTransition.None,
+        exit = if (motionEnabled) fadeOut(tween((120 * motionScale).toInt().coerceAtLeast(1))) +
+            shrinkVertically(animationSpec = tween((150 * motionScale).toInt().coerceAtLeast(1)))
+            else ExitTransition.None,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            VideoStatusCard(message, warning = isError)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                if (isError) {
+                    OutlinedButton(
+                        onClick = onRetry,
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp),
+                    ) { Text("重试播放") }
+                }
+                TextButton(onClick = onClear, modifier = Modifier.weight(1f)) { Text("知道了") }
             }
         }
     }
@@ -4749,9 +5138,36 @@ private fun buildVideoOvpPackage(sources: List<VideoApiSource>, servers: List<Vi
     return output.toByteArray()
 }
 
+private fun decodeLocalImportText(bytes: ByteArray): String {
+    // 本地 JSON/TXT/PY 可能是 Windows 保存的 GBK/GB18030；UTF-8 解码出现较多替换符时回退 GB18030，避免 Python 中文注释/说明乱码。
+    val utf8 = String(bytes, StandardCharsets.UTF_8).removePrefix("\uFEFF")
+    return if (utf8.count { it == '\uFFFD' } > 2) {
+        runCatching { String(bytes, java.nio.charset.Charset.forName("GB18030")).removePrefix("\uFEFF") }.getOrDefault(utf8)
+    } else {
+        utf8
+    }
+}
+
 private fun readVideoImportPayload(context: Context, bytes: ByteArray, fallbackName: String): VideoImportPayload {
     require(bytes.isNotEmpty()) { "文件为空" }
-    val jsonText = String(bytes, StandardCharsets.UTF_8).removePrefix("\uFEFF")
+    val jsonText = decodeLocalImportText(bytes)
+    val lowerName = fallbackName.lowercase()
+    val isZip = bytes.size >= 4 && bytes[0] == 0x50.toByte() && bytes[1] == 0x4B.toByte()
+    // .py 本地 Python 影视源（TVBox Spider）：单独走本地脚本导入预览，不按 OVP/JSON 解析。
+    if (!isZip && (lowerName.endsWith(".py") || jsonText.contains("class Spider") || jsonText.contains("def searchContent"))) {
+        val text = jsonText.trim()
+        require(text.isNotEmpty()) { "Python 脚本为空" }
+        require(text.contains("class Spider") || text.contains("def searchContent")) {
+            "不是可用的 TVBox Spider 脚本（需包含 class Spider 或 def searchContent）"
+        }
+        return VideoImportPayload(
+            name = fallbackName,
+            sources = emptyList(),
+            posterDensity = "标准",
+            pythonScript = text,
+            pythonFileName = fallbackName,
+        )
+    }
     val first = jsonText.firstOrNull { !it.isWhitespace() }
     if (first == '{' || first == '[') {
         val text = jsonText.trimStart()
@@ -4759,12 +5175,39 @@ private fun readVideoImportPayload(context: Context, bytes: ByteArray, fallbackN
         val sourceArray = root.optJSONArray("sources") ?: root.optJSONArray("video_sources") ?: JSONArray().apply {
             if (root.has("endpoint") && root.has("name")) put(root)
         }
-        val sources = VideoCenterStore.parseSources(context, sourceArray.toString(), loadSecureHeaders = false)
+        var sources = VideoCenterStore.parseSources(context, sourceArray.toString(), loadSecureHeaders = false)
             .map { it.copy(endpoint = sanitizeVideoUrl(it.endpoint), headersJson = "{}") }
+            .filter { it.endpoint.isNotBlank() }
         val servers = VideoCenterStore.parseServers(root.optJSONArray("servers")?.toString().orEmpty())
+        if (sources.isEmpty() && servers.isEmpty()) {
+            // 兼容用户手里的常见 JSON 接口清单（name/url/api/sites 等），复用批量导入解析器。
+            val bulk = parseVideoApiBulkImport(jsonText, emptySet(), maxNew = 30)
+            sources = bulk.sources
+                .map { it.copy(endpoint = sanitizeVideoUrl(it.endpoint), headersJson = "{}") }
+                .filter { it.endpoint.isNotBlank() }
+            if (sources.isEmpty()) {
+                val hint = bulk.invalid.firstOrNull()?.takeIf { it.isNotBlank() }
+                error(hint ?: "JSON 中没有有效的目录源或媒体服务器配置")
+            }
+        }
         require(sources.isNotEmpty() || servers.isNotEmpty()) { "JSON 中没有有效的目录源或媒体服务器配置" }
         val layoutDensity = normalizePosterDensity(root.optJSONObject("layout")?.optString("posterDensity", "标准") ?: "标准")
         return VideoImportPayload(root.optString("name", fallbackName), sources, servers, layoutDensity)
+    }
+
+    if (!isZip) {
+        // 本地文本/JSON 行清单（.txt / .js 中的接口列表等）：复用批量导入解析器。
+        val bulk = parseVideoApiBulkImport(jsonText, emptySet(), maxNew = 30)
+        if (bulk.sources.isNotEmpty()) {
+            val sources = bulk.sources
+                .map { it.copy(endpoint = sanitizeVideoUrl(it.endpoint), headersJson = "{}") }
+                .filter { it.endpoint.isNotBlank() }
+            if (sources.isNotEmpty()) {
+                return VideoImportPayload(fallbackName, sources, emptyList(), "标准")
+            }
+        }
+        val hint = bulk.invalid.firstOrNull()?.takeIf { it.isNotBlank() }
+        error(hint ?: "文件不是 OVP 配置包，也没有找到可导入的 JSON/TXT 接口或 Python 脚本")
     }
 
     val entries = linkedMapOf<String, ByteArray>()

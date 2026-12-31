@@ -713,14 +713,14 @@ fun MusicVoyageAlbumSleeve(
             .graphicsLayer { scaleX = sleeveScale; scaleY = sleeveScale }
             .shadow(
                 elevation = 26.dp,
-                shape = RoundedCornerShape(26.dp),
+                shape = RoundedCornerShape(34.dp),
                 clip = false,
                 ambientColor = coverColors.first.copy(alpha = 0.45f),
                 spotColor = coverColors.first.copy(alpha = 0.55f),
             )
-            .clip(RoundedCornerShape(26.dp))
+            .clip(RoundedCornerShape(34.dp))
             .background(Brush.linearGradient(listOf(coverColors.second, coverColors.first, coverColors.second)))
-            .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(26.dp)),
+            .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(34.dp)),
         contentAlignment = Alignment.Center,
     ) {
         content()
@@ -887,12 +887,18 @@ fun MusicVoyageActionDock(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 2.dp)
+            .clip(RoundedCornerShape(28.dp))
+            .background(MusicVoyage.Cream.copy(alpha = 0.06f))
+            .border(1.dp, MusicVoyage.Cream.copy(alpha = 0.10f), RoundedCornerShape(28.dp))
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         actions.forEach { action ->
-            val shape = RoundedCornerShape(16.dp)
+            val shape = RoundedCornerShape(24.dp)
             val tint = if (action.active) MusicVoyage.ClayLight else MusicVoyage.Cream.copy(alpha = 0.86f)
             Column(
                 modifier = Modifier
@@ -900,20 +906,14 @@ fun MusicVoyageActionDock(
                     .clip(shape)
                     .background(
                         if (action.active) MusicVoyage.ClayLight.copy(alpha = 0.16f)
-                        else MusicVoyage.Cream.copy(alpha = 0.06f)
-                    )
-                    .border(
-                        1.dp,
-                        if (action.active) MusicVoyage.ClayLight.copy(alpha = 0.34f)
-                        else MusicVoyage.Cream.copy(alpha = 0.10f),
-                        shape,
+                        else androidx.compose.ui.graphics.Color.Transparent
                     )
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                         onClick = action.onClick,
                     )
-                    .padding(vertical = 9.dp),
+                    .padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Icon(action.icon, action.label, tint = tint, modifier = Modifier.size(18.dp))
@@ -985,7 +985,7 @@ fun MusicVoyageProfileHeader(
             Spacer(Modifier.width(13.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    "LISTENER PROFILE",
+                    "MUSIC ACCOUNT",
                     color = musicUiAccent(dark),
                     fontSize = 8.sp,
                     fontWeight = FontWeight.Bold,
@@ -1012,7 +1012,7 @@ fun MusicVoyageProfileHeader(
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "ID · $userId",
+                    "本机 ID · $userId",
                     color = musicUiMuted(dark).copy(alpha = 0.72f),
                     fontSize = 8.5.sp,
                     letterSpacing = 0.8.sp,

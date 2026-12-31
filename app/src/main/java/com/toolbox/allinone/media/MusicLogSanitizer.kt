@@ -33,7 +33,8 @@ internal object MusicLogSanitizer {
         output = Regex("(?i)https?://[^\\s\\\"'<>]+")
             .replace(output) { safeUrl(it.value) }
         val secretKey = "(?:access[_-]?token|refresh[_-]?token|token|api[_-]?key|key|sign|signature|sig|eid|secret|authorization|proxy-authorization|cookie|set-cookie|password|passwd|session)"
-        val keyValue = Regex("(?i)([\\\"']?$secretKey[\\\"']?\\s*[:=]\\s*[\\\"']?)([^\\\"'\\s,;&}]+)")
+        // 键名必须从词边界开始，避免 eid 命中 sourceId 后缀（此前把 sourceId=... 整段误脱敏成 <redacted>）。
+        val keyValue = Regex("(?i)(?<![A-Za-z0-9_])([\\\"']?$secretKey[\\\"']?\\s*[:=]\\s*[\\\"']?)([^\\\"'\\s,;&}]+)")
         output = keyValue.replace(output) { it.groupValues[1] + "<redacted>" }
         output = Regex("(?i)\\b(Bearer|Basic)\\s+[A-Za-z0-9._~+/=-]+")
             .replace(output) { "${it.groupValues[1]} <redacted>" }

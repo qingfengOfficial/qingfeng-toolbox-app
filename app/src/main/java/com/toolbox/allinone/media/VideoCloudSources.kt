@@ -4,8 +4,10 @@ import android.content.Context
 import android.util.LruCache
 import com.toolbox.allinone.update.AccelRoute
 import com.toolbox.allinone.update.GithubAccel
+import com.toolbox.allinone.update.GithubAccelProbeCancelledException
 import com.toolbox.allinone.update.GithubAccelProbeHub
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -348,7 +350,7 @@ internal object VideoCloudSources {
 
         fun toApiSource(): VideoApiSource = VideoApiSource(
             id = sourceIdFor(id),
-            name = "云端·" + name,
+            name = (if (id.startsWith("local_")) "本地·" else "云端·") + name,
             kind = KIND,
             endpoint = "$SCHEME://$id",
             listPath = "list",
@@ -577,11 +579,15 @@ internal object VideoCloudSources {
             if (GithubAccel.isAccelerable(raw)) {
                 val current = template
                 val routes = if (current == null) {
-                    GithubAccelProbeHub.probeWithDialog(
-                        rawUrl = raw,
-                        title = "云端影视源加速线路",
-                        subtitle = "获取「${cloud.name}」前先探测各加速地址延迟，自动选择最低延迟线路",
-                    ).also { template = it }
+                    try {
+                        GithubAccelProbeHub.probeWithDialog(
+                            rawUrl = raw,
+                            title = "云端影视源加速线路",
+                            subtitle = "获取「${cloud.name}」前先探测各加速地址延迟，自动选择最低延迟线路",
+                        ).also { template = it }
+                    } catch (cancelled: GithubAccelProbeCancelledException) {
+                        return@withContext Result.failure(IllegalStateException("已取消从云端获取"))
+                    }
                 } else {
                     GithubAccel.applyRanking(raw, current)
                 }
@@ -591,7 +597,9 @@ internal object VideoCloudSources {
             }
         }
         for (url in ordered.distinct()) {
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
             val fetched = MusicSourceStore.fetchUrlText(url)
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
             val text = fetched.text
             if (text.isNullOrBlank()) {
                 errors += (fetched.error ?: "空内容") + " @ " + hostOf(url)
@@ -631,6 +639,41 @@ internal object VideoCloudSources {
         }
         val detail = errors.take(3).joinToString("；")
         Result.failure(IllegalStateException("云端获取失败（已试 ${ordered.distinct().size} 条线路）：$detail"))
+    }
+
+    /**
+     * 导入本地 Python 影视源脚本（TVBox Spider 格式：class Spider / def searchContent）。
+     * 只保存到应用私有目录并登记为本机来源，不联网；导入后可选设为主源，可在「已保存的接口」中测试或删除。
+     */
+    suspend fun importLocalScript(
+        context: Context,
+        displayName: String,
+        scriptText: String,
+        activateAfter: Boolean = true,
+    ): Result<VideoCloudSource> = withContext(Dispatchers.IO) {
+        val text = scriptText.trim().removePrefix("\uFEFF")
+        if (text.isBlank()) return@withContext Result.failure(IllegalStateException("Python 脚本内容为空"))
+        if (text.length > 4 * 1024 * 1024) return@withContext Result.failure(IllegalStateException("Python 脚本超过 4 MB 上限"))
+        if (!text.contains("class Spider") && !text.contains("def searchContent")) {
+            return@withContext Result.failure(IllegalStateException("不是可用的 TVBox Spider 脚本（需包含 class Spider 或 def searchContent）"))
+        }
+        val cleanName = displayName.substringBeforeLast('.').trim().ifBlank { "本地 Python 影视源" }.take(60)
+        val id = "local_" + System.currentTimeMillis().toString(36) + "_" + kotlin.random.Random.nextInt(1000, 9999)
+        val sha = sha256Hex(text)
+        val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.CHINA).format(java.util.Date())
+        runCatching { scriptFile(context, id).writeText(text, Charsets.UTF_8) }
+            .onFailure { return@withContext Result.failure(IllegalStateException("保存脚本失败：${it.message ?: "无法写入文件"}")) }
+        val meta = InstalledMeta(
+            id = id, name = cleanName, version = "本地导入", date = today, added = today,
+            author = "本地导入", license = "用户本地脚本", note = "从本机导入的 Python 影视源脚本",
+            sourceTags = listOf("本地导入"), urls = emptyList(), sha256 = sha,
+            installedAt = System.currentTimeMillis(),
+            risk = "本地 Python 脚本具备执行与联网能力，请确认来源可信并仅访问你有权使用的内容",
+        )
+        upsertInstalledMeta(context, meta)
+        if (activateAfter) prefs(context).edit().putString(KEY_ACTIVE_ID, id).apply()
+        KishutoVideoRuntime.invalidate()
+        Result.success(meta.toCloudSource())
     }
 
     /** 回滚到代码内置兜底条目（同音乐 rollbackToFallback）：云端清单被改坏或被升级到异常内容时的退路。 */

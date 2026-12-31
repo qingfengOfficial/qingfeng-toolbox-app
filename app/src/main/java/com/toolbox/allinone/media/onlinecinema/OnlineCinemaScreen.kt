@@ -1,5 +1,6 @@
 package com.toolbox.allinone.media.onlinecinema
 
+import android.content.ClipboardManager
 import android.content.Context
 import android.net.Uri
 import android.util.Base64
@@ -75,6 +76,7 @@ import java.util.Locale
 import java.util.UUID
 import com.toolbox.allinone.ui.theme.QfButton as Button
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
+import com.toolbox.allinone.ui.theme.QfLinearProgressIndicator as LinearProgressIndicator
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
 import ui.feice.mochi.basic.MochiTextField
 import com.toolbox.allinone.ui.theme.QfPopupDefaults
@@ -113,6 +115,10 @@ fun OnlineCinemaScreen(
     embeddedContentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val context = LocalContext.current
+    val readClipboardText: () -> String = {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        clipboard?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
+    }
     val scope = rememberCoroutineScope()
     val iptvStore = remember(context) { IptvStore(context) }
     val favoriteStore = remember(context) { CinemaFavoriteStore(context) }
@@ -702,25 +708,34 @@ fun OnlineCinemaScreen(
     }
 
     fun importPlaylistText(text: String, nameHint: String, sourceUrl: String) {
-        if (text.isBlank()) {
+        val cleaned = text.trim().removePrefix("\uFEFF")
+        if (cleaned.isBlank()) {
             statusIsError = true
             status = "播放列表内容为空"
             return
         }
-        if (text.length > 8 * 1024 * 1024) {
+        if (cleaned.length > 8 * 1024 * 1024) {
             statusIsError = true
             status = "播放列表超过 8 MB，已拒绝导入"
             return
         }
+        if (OnlineCinemaRepository.isHlsMediaText(cleaned)) {
+            statusIsError = true
+            status = "这是 HLS 视频流内容，不是频道列表；请用「链接导入」填写该视频地址"
+            return
+        }
+        if (importBusy) return
         importBusy = true
+        statusIsError = false
+        status = "正在解析播放列表…"
         scope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     val id = UUID.randomUUID().toString().take(8)
-                    val parsed = OnlineCinemaRepository.parseM3u(text, id)
-                    check(parsed.isNotEmpty()) { "没有解析到 http/https 频道，请检查 M3U 格式" }
+                    val parsed = OnlineCinemaRepository.parseM3u(cleaned, id)
+                    check(parsed.isNotEmpty()) { "没有解析到 http/https 频道或链接，请检查 M3U / 链接列表格式" }
                     val name = importName.trim().ifBlank {
-                        OnlineCinemaRepository.parsePlaylistName(text, nameHint).ifBlank { "我的直播源" }
+                        OnlineCinemaRepository.parsePlaylistName(cleaned, nameHint).ifBlank { "我的直播源" }
                     }
                     IptvPlaylist(id = id, name = name, sourceUrl = sourceUrl, channels = parsed)
                 }
@@ -738,48 +753,86 @@ fun OnlineCinemaScreen(
                 status = "已导入「${playlist.name}」：${playlist.channels.size} 个频道"
             }.onFailure {
                 statusIsError = true
-                status = "导入失败：${it.message.orEmpty()}"
+                status = "导入失败：${it.message.orEmpty().ifBlank { "格式不正确" }}"
             }
         }
     }
 
     fun importPlaylistUrl(url: String) {
-        if (url.isBlank()) {
+        val cleanedUrl = url.trim()
+        if (cleanedUrl.isBlank()) {
             statusIsError = true
-            status = "请先填写 M3U / M3U8 播放列表地址"
+            status = "请先填写 M3U / M3U8 播放列表地址，或单个视频流链接"
+            return
+        }
+        if (!OnlineCinemaRepository.isHttpUrl(cleanedUrl)) {
+            statusIsError = true
+            status = "链接必须是有效的 http:// 或 https:// 地址"
             return
         }
         if (importBusy) return
         importBusy = true
-        status = ""
+        statusIsError = false
+        status = "正在读取视频链接…"
         scope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
-                    val text = OnlineCinemaRepository.fetchPlaylist(url)
-                    val fallback = runCatching { Uri.parse(url).host }.getOrNull()?.take(60) ?: "网络直播源"
                     val id = UUID.randomUUID().toString().take(8)
-                    val parsed = OnlineCinemaRepository.parseM3u(text, id)
-                    check(parsed.isNotEmpty()) { "没有解析到频道，请确认地址返回 M3U/M3U8 文本" }
-                    IptvPlaylist(
-                        id = id,
-                        name = importName.trim().ifBlank { OnlineCinemaRepository.parsePlaylistName(text, fallback) },
-                        sourceUrl = url.take(2048),
-                        channels = parsed,
-                    )
+                    val hostFallback = runCatching { Uri.parse(cleanedUrl).host }.getOrNull()?.take(60) ?: "网络直播源"
+                    val preferredName = importName.trim()
+                    fun singleChannelPlaylist(): IptvPlaylist {
+                        val channelName = OnlineCinemaRepository.defaultChannelName(cleanedUrl, preferredName.ifBlank { hostFallback })
+                        val channel = IptvChannel(
+                            id = OnlineCinemaRepository.channelId(cleanedUrl),
+                            name = channelName,
+                            url = cleanedUrl.take(2048),
+                            group = "直播链接",
+                        )
+                        return IptvPlaylist(
+                            id = id,
+                            name = preferredName.ifBlank { channelName },
+                            sourceUrl = "",
+                            channels = listOf(channel),
+                        )
+                    }
+                    if (OnlineCinemaRepository.isDirectStreamUrl(cleanedUrl)) {
+                        singleChannelPlaylist()
+                    } else {
+                        val text = OnlineCinemaRepository.fetchPlaylist(cleanedUrl)
+                        if (OnlineCinemaRepository.isHlsMediaText(text)) {
+                            singleChannelPlaylist()
+                        } else {
+                            val parsed = OnlineCinemaRepository.parseM3u(text, id)
+                            check(parsed.isNotEmpty()) { "没有解析到频道：地址既不是 M3U 频道列表也不是 HLS 视频流，请检查链接" }
+                            IptvPlaylist(
+                                id = id,
+                                name = preferredName.ifBlank { OnlineCinemaRepository.parsePlaylistName(text, hostFallback) },
+                                sourceUrl = cleanedUrl.take(2048),
+                                channels = parsed,
+                            )
+                        }
+                    }
                 }
             }
             importBusy = false
             result.onSuccess { playlist ->
                 iptvStore.savePlaylist(playlist)
                 refreshIptv()
+                val isSingleLink = playlist.channels.size == 1 && playlist.channels.firstOrNull()?.url == cleanedUrl
                 showUrlDialog = false
+                showPasteDialog = false
                 importUrl = ""
                 importName = ""
+                pasteText = ""
                 statusIsError = false
-                status = "已导入「${playlist.name}」：${playlist.channels.size} 个频道"
+                status = if (isSingleLink) {
+                    "已导入直播链接「${playlist.name}」，可在直播频道列表直接播放"
+                } else {
+                    "已导入「${playlist.name}」：${playlist.channels.size} 个频道"
+                }
             }.onFailure {
                 statusIsError = true
-                status = "导入失败：${it.message.orEmpty()}"
+                status = "导入失败：${it.message.orEmpty().ifBlank { "无法读取该链接" }}"
             }
         }
     }
@@ -791,7 +844,7 @@ fun OnlineCinemaScreen(
         scope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
-                    val text = context.contentResolver.openInputStream(uri)?.use { input ->
+                    val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
                         val buffer = ByteArray(16 * 1024)
                         val output = java.io.ByteArrayOutputStream()
                         var total = 0
@@ -802,11 +855,13 @@ fun OnlineCinemaScreen(
                             require(total <= 8 * 1024 * 1024) { "文件超过 8 MB" }
                             output.write(buffer, 0, read)
                         }
-                        String(output.toByteArray(), Charsets.UTF_8)
+                        output.toByteArray()
                     } ?: error("无法读取所选文件")
+                    val text = OnlineCinemaRepository.decodePlaylistBytes(bytes)
+                    check(!OnlineCinemaRepository.isHlsMediaText(text)) { "这是 HLS 视频流文件，不是频道列表；请直接导入该视频链接" }
                     val id = UUID.randomUUID().toString().take(8)
                     val parsed = OnlineCinemaRepository.parseM3u(text, id)
-                    check(parsed.isNotEmpty()) { "文件里没有解析到 http/https 频道" }
+                    check(parsed.isNotEmpty()) { "文件里没有解析到 http/https 频道或链接" }
                     IptvPlaylist(
                         id = id,
                         name = importName.trim().ifBlank {
@@ -1211,9 +1266,9 @@ fun OnlineCinemaScreen(
                         item {
                             QfEmptyPanel(
                                 title = "还没有直播源",
-                                message = "从 URL、M3U 文本或本地文件导入你有权访问的片单；片单只保存在本机。",
+                                message = "从链接导入、粘贴 M3U / 链接清单，或选本地文件导入你有权访问的片单；片单只保存在本机。",
                                 icon = Icons.Default.LiveTv,
-                                actionLabel = "URL 导入",
+                                actionLabel = "链接导入",
                                 onAction = { showUrlDialog = true },
                             )
                         }
@@ -1354,7 +1409,7 @@ fun OnlineCinemaScreen(
                     if (showPasteDialog) {
                         AlertDialog(
                             onDismissRequest = { if (!importBusy) showPasteDialog = false },
-                            title = { Text("粘贴 M3U / M3U8") },
+                            title = { Text("粘贴 M3U / 链接列表") },
                             text = {
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     MochiTextField(
@@ -1364,18 +1419,26 @@ fun OnlineCinemaScreen(
                                         placeholder = "片单名称（可选）",
                                         singleLine = true,
                                     )
+                                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        TextButton(onClick = { pasteText = readClipboardText() }, enabled = !importBusy) { Text("粘贴剪贴板") }
+                                        TextButton(onClick = { pasteText = "" }, enabled = !importBusy) { Text("清空") }
+                                    }
                                     MochiTextField(
                                         value = pasteText,
                                         onValueChange = { pasteText = it },
                                         modifier = Modifier.fillMaxWidth().heightIn(min = 160.dp, max = 300.dp),
-                                        placeholder = "M3U 内容",
+                                        placeholder = "M3U / M3U8 内容，或每行一个 http/https 直播链接\n也支持：频道名,http://... 或 频道名|http://...",
                                         singleLine = false,
                                         textStyle = androidx.compose.ui.text.TextStyle(fontSize = 11.sp),
                                     )
+                                    if (importBusy) {
+                                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50)))
+                                        Text("正在解析并导入，请稍候…", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                    }
                                 }
                             },
                             confirmButton = {
-                                TextButton(onClick = { importPlaylistText(pasteText, "粘贴直播源", "") }, enabled = !importBusy) { Text("导入") }
+                                TextButton(onClick = { importPlaylistText(pasteText, "我的直播源", "") }, enabled = !importBusy) { Text(if (importBusy) "导入中…" else "导入") }
                             },
                             dismissButton = { TextButton(onClick = { showPasteDialog = false }, enabled = !importBusy) { Text("取消") } },
                         )
@@ -1383,28 +1446,37 @@ fun OnlineCinemaScreen(
                     if (showUrlDialog) {
                         AlertDialog(
                             onDismissRequest = { if (!importBusy) showUrlDialog = false },
-                            title = { Text("从 URL 导入直播源") },
+                            title = { Text("链接导入直播源") },
                             text = {
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     MochiTextField(
                                         value = importName,
                                         onValueChange = { importName = it },
                                         modifier = Modifier.fillMaxWidth(),
-                                        placeholder = "片单名称（可选）",
+                                        placeholder = "片单 / 频道名称（可选）",
                                         singleLine = true,
                                     )
+                                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        TextButton(onClick = { importUrl = readClipboardText() }, enabled = !importBusy) { Text("粘贴剪贴板") }
+                                        TextButton(onClick = { importUrl = "" }, enabled = !importBusy) { Text("清空") }
+                                    }
                                     MochiTextField(
                                         value = importUrl,
                                         onValueChange = { importUrl = it },
                                         modifier = Modifier.fillMaxWidth(),
-                                        placeholder = "https://example.com/playlist.m3u",
-                                        singleLine = true,
+                                        placeholder = "https://example.com/playlist.m3u\n或 https://example.com/live/stream.m3u8",
+                                        singleLine = false,
+                                        maxLines = 3,
                                     )
-                                    Text("仅支持 http/https，最大 8 MB；只导入你有权访问的直播源。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+                                    Text("支持 M3U / M3U8 频道列表、每行一个链接的清单，或直接粘贴单个视频流（.m3u8 / .mp4 等直链）；仅 http/https，最大 8 MB。只导入你有权访问的直播源。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+                                    if (importBusy) {
+                                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50)))
+                                        Text("正在读取并解析链接，请稍候…", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                    }
                                 }
                             },
                             confirmButton = {
-                                TextButton(onClick = { importPlaylistUrl(importUrl) }, enabled = !importBusy) { Text("导入") }
+                                TextButton(onClick = { importPlaylistUrl(importUrl) }, enabled = !importBusy) { Text(if (importBusy) "导入中…" else "导入") }
                             },
                             dismissButton = { TextButton(onClick = { showUrlDialog = false }, enabled = !importBusy) { Text("取消") } },
                         )

@@ -771,7 +771,7 @@ fun MediaPlayerScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // 左右工具区等宽，标题保持屏幕几何居中；歌曲信息与分享不挤压标题。
-                Box(Modifier.width(96.dp), contentAlignment = Alignment.CenterStart) {
+                Box(Modifier.width(104.dp), contentAlignment = Alignment.CenterStart) {
                     PlayerCircleIconButton(
                         icon = Icons.Default.KeyboardArrowDown,
                         description = "收起",
@@ -809,7 +809,7 @@ fun MediaPlayerScreen(
                     )
                 }
                 Row(
-                    Modifier.width(96.dp),
+                    Modifier.width(104.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -825,16 +825,7 @@ fun MediaPlayerScreen(
                         description = "分享",
                         background = chromeBg,
                         tint = chromeTint,
-                        onClick = {
-                            runCatching {
-                                val send = Intent(Intent.ACTION_SEND).apply {
-                                    type = state.mimeType.ifBlank { "*/*" }
-                                    putExtra(Intent.EXTRA_STREAM, state.uri)
-                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                }
-                                context.startActivity(Intent.createChooser(send, "分享文件"))
-                            }
-                        },
+                        onClick = { shareNowPlayingTrack(context, state, isVideo = isVideo) },
                     )
                 }
             }
@@ -889,16 +880,7 @@ fun MediaPlayerScreen(
                     onShowQueue = { showQueue = true },
                     gestureFeedback = gestureFeedback,
                     onGestureFeedback = { gestureFeedback = it },
-                    onShare = {
-                        runCatching {
-                            val send = Intent(Intent.ACTION_SEND).apply {
-                                type = state.mimeType.ifBlank { "*/*" }
-                                putExtra(Intent.EXTRA_STREAM, state.uri)
-                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            }
-                            context.startActivity(Intent.createChooser(send, "分享文件"))
-                        }
-                    },
+                    onShare = { shareNowPlayingTrack(context, state) },
                         onShowAdjust = { showAdjust = true },
                         onShowSourceQuality = { showSourceQuality = true },
                     )
@@ -1104,6 +1086,7 @@ fun MediaPlayerScreen(
         } else {
             val previousQuality = qualityName
             qualityName = name
+            MusicLog.i("play", "用户切换音质 song=$songId from=$previousQuality to=$name source=$sourceName br=${MusicPlaybackPreferences.effectiveBr(context, name)}")
             switchingKind = "音质"
             switchNotice = "正在切换音质：${MusicPlaybackPreferences.qualityDisplayName(name)}…"
             switchNoticeError = false
@@ -1147,9 +1130,11 @@ fun MediaPlayerScreen(
                             "已切换音质：$actualLabel（所选 $requestedLabel 当前音源不提供，已自动取可用档位）"
                         else -> "已切换音质：$actualLabel"
                     }
+                    MusicLog.i("play", "切换音质成功 song=$songId requested=$name actual=${resolved.quality} source=${resolved.source} urlChanged=${resolved.url != targetUri}")
                     publishSwitchNotice(switchMessage, false, 4500)
                 } else {
                     if (qualityName == name) qualityName = previousQuality
+                    MusicLog.w("play", "切换音质失败 song=$songId requested=$name source=$sourceName")
                     publishSwitchNotice(
                         "切换音质失败：暂时无法获取「${MusicPlaybackPreferences.qualityDisplayName(name)}」的播放地址，已保持原音质与当前播放",
                         true,
@@ -1363,7 +1348,7 @@ private fun TrackInfoSheet(
     }
     val quality = state.playbackQuality.ifBlank {
         if (isOnline) "音质未记录" else "本地音频"
-    }
+    }.let { if (isOnline) MusicPlaybackPreferences.qualityDisplayName(it) else it }
     val phase = when (state.phase) {
         MusicPlaybackPhase.IDLE -> "待机"
         MusicPlaybackPhase.PREPARING -> "准备播放"
@@ -1531,7 +1516,7 @@ private fun TrackInfoSheet(
                 "音质" -> {
                     TrackInfoCard("实际播放") {
                         TrackInfoRow("实际音质", quality)
-                        TrackInfoRow("请求音质", state.requestedQuality.ifBlank { "未记录" })
+                        TrackInfoRow("请求音质", MusicPlaybackPreferences.qualityDisplayName(state.requestedQuality.ifBlank { "未记录" }))
                         TrackInfoRow("回退原因", state.qualityFallbackReason.ifBlank { "未发生音质回退" })
                         TrackInfoRow("实测码率", bitrateText())
                         TrackInfoRow("采样率", sampleText())
@@ -1851,6 +1836,35 @@ private fun androidx.compose.foundation.layout.ColumnScope.VideoSection(
     Spacer(Modifier.height(20.dp))
 }
 
+/** 分享当前歌曲：在线歌曲分享文字+播放地址；本地歌曲同时附加带读取授权的音频文件，避免接收方打不开。 */
+private fun shareNowPlayingTrack(context: Context, state: MediaPlaybackState, isVideo: Boolean = false) {
+    val title = state.title.ifBlank { "未命名音乐" }
+    val artist = state.artist.ifBlank { "未知歌手" }
+    val uri = state.uri
+    val online = uri?.scheme.equals("http", ignoreCase = true) || uri?.scheme.equals("https", ignoreCase = true)
+    val isVideoShare = isVideo || state.mimeType.startsWith("video/", ignoreCase = true) || state.mimeType.startsWith("video", ignoreCase = true)
+    val kindLabel = if (isVideoShare) "视频" else "歌曲"
+    val shareText = buildString {
+        append("《").append(title).append("》 - ").append(artist)
+        state.playbackSource.takeIf { it.isNotBlank() }?.let { append("\n来源：").append(it) }
+        if (online && uri != null) append("\n").append(uri.toString())
+    }
+    val send = Intent(Intent.ACTION_SEND).apply {
+        putExtra(Intent.EXTRA_SUBJECT, "分享${kindLabel}：$title")
+        putExtra(Intent.EXTRA_TEXT, shareText)
+        if (online || uri == null) {
+            type = "text/plain"
+        } else {
+            val mime = state.mimeType.takeIf { it.isNotBlank() && !it.endsWith("/*") } ?: if (isVideoShare) "video/*" else "audio/*"
+            type = mime
+            putExtra(Intent.EXTRA_STREAM, uri)
+            clipData = android.content.ClipData.newRawUri(kindLabel, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+    }
+    runCatching { context.startActivity(Intent.createChooser(send, "分享${kindLabel}")) }
+}
+
 // ===== 音频区：旋转封面 + 控制 =====
 @Composable
 private fun AudioSection(
@@ -1892,7 +1906,7 @@ private fun AudioSection(
                     context,
                     target,
                     quickCover ?: runCatching {
-                        com.toolbox.allinone.media.MusicApiClient.coverUrlFor(context, target.toString())
+                        com.toolbox.allinone.media.MusicApiClient.coverUrlFor(context, target.toString(), state.title, state.artist)
                     }.getOrNull(),
                 )
                 // 【B3】本地歌封面兜底：读内嵌封面失败、无在线 coverUrl 时，
@@ -2042,7 +2056,7 @@ private fun AudioSection(
                         },
                         title = state.title,
                         modifier = Modifier.fillMaxSize(),
-                        corner = 26.dp,
+                        corner = 34.dp,
                     )
                 } else {
                     Box(
@@ -2150,7 +2164,10 @@ private fun AudioSection(
             ?: "在线音源"
         metaChips += sourceLabel to (state.phase == MusicPlaybackPhase.PLAYING)
         // 只展示取链实际写入的音质；拿不到就不摆“自动音质”这种伪标签。
-        state.playbackQuality.takeIf { it.isNotBlank() }?.let { metaChips += it to false }
+        // 统一转成“高品 192k / 极高 320k / 无损 FLAC”这类可读档位，而不是裸的 192k/flac。
+        state.playbackQuality.takeIf { it.isNotBlank() }?.let {
+            metaChips += MusicPlaybackPreferences.qualityDisplayName(it) to false
+        }
     }
     if (state.speed != 1f) {
         metaChips += String.format(Locale.getDefault(), "%.1fx", state.speed) to true
@@ -2403,48 +2420,59 @@ private fun AudioSection(
     }
 
     Spacer(Modifier.height(8.dp))
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    // 操作区收进一整条胶囊玻璃坞：不再是四个方块卡片，各按钮内部透明、仅激活项带圆润胶囊底色。
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 2.dp)
+            .clip(RoundedCornerShape(28.dp))
+            .background(tileBg)
+            .border(0.7.dp, tileLine, RoundedCornerShape(28.dp))
+            .padding(horizontal = 4.dp, vertical = 4.dp)
     ) {
-        PlayerActionTile(
-            modifier = Modifier.weight(1f),
-            icon = Icons.Default.Notes,
-            label = "歌词",
-            mutedInk = mutedInk,
-            accent = accent,
-            surface = tileBg,
-            line = tileLine,
-        ) { onShowLyrics() }
-        PlayerActionTile(
-            modifier = Modifier.weight(1f),
-            icon = Icons.Default.Bedtime,
-            label = if (sleepActiveMinutes > 0) "定时 $sleepActiveMinutes" else "定时",
-            mutedInk = mutedInk,
-            accent = accent,
-            surface = tileBg,
-            line = tileLine,
-            active = sleepActiveMinutes > 0,
-        ) { onShowTimer() }
-        PlayerActionTile(
-            modifier = Modifier.weight(1f),
-            icon = Icons.Default.QueueMusic,
-            label = if (state.queue.isEmpty()) "队列" else "队列 ${state.queue.size}",
-            mutedInk = mutedInk,
-            accent = accent,
-            surface = tileBg,
-            line = tileLine,
-        ) { onShowQueue() }
-        PlayerActionTile(
-            modifier = Modifier.weight(1f),
-            icon = Icons.Default.MoreVert,
-            label = "更多",
-            mutedInk = mutedInk,
-            accent = accent,
-            surface = tileBg,
-            line = tileLine,
-        ) { onShowAdjust() }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            PlayerActionTile(
+                modifier = Modifier.weight(1f),
+                icon = Icons.Default.Notes,
+                label = "歌词",
+                mutedInk = mutedInk,
+                accent = accent,
+                surface = Color.Transparent,
+                line = Color.Transparent,
+            ) { onShowLyrics() }
+            PlayerActionTile(
+                modifier = Modifier.weight(1f),
+                icon = Icons.Default.Bedtime,
+                label = if (sleepActiveMinutes > 0) "定时 $sleepActiveMinutes" else "定时",
+                mutedInk = mutedInk,
+                accent = accent,
+                surface = Color.Transparent,
+                line = Color.Transparent,
+                active = sleepActiveMinutes > 0,
+            ) { onShowTimer() }
+            PlayerActionTile(
+                modifier = Modifier.weight(1f),
+                icon = Icons.Default.QueueMusic,
+                label = if (state.queue.isEmpty()) "队列" else "队列 ${state.queue.size}",
+                mutedInk = mutedInk,
+                accent = accent,
+                surface = Color.Transparent,
+                line = Color.Transparent,
+            ) { onShowQueue() }
+            PlayerActionTile(
+                modifier = Modifier.weight(1f),
+                icon = Icons.Default.MoreVert,
+                label = "更多",
+                mutedInk = mutedInk,
+                accent = accent,
+                surface = Color.Transparent,
+                line = Color.Transparent,
+            ) { onShowAdjust() }
+        }
     }
 
     }
@@ -2715,6 +2743,7 @@ private fun LyricsPage(
         }
         MusicLyricsColorSource.CUSTOM -> Color(lyricStyle.customColorArgb)
     }
+    val lyricKaraokeColor: Color = Color(lyricStyle.karaokeColorArgb)
     val lyricGlow: Shadow? = if (lyricStyle.glowEnabled) {
         Shadow(
             color = lyricBaseColor.copy(alpha = 0.75f),
@@ -3082,6 +3111,63 @@ private fun LyricsPage(
             }
 
             if (displayedLyrics.isNotEmpty() && !lyricStyle.simplePage) {
+                // 歌词快捷自定义：字号 A-/A+ 与逐字播放颜色色点，直接生效并持久化到歌词样式。
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .clickable {
+                                applyLyricStyle(
+                                    lyricStyle.copy(
+                                        fontSize = (lyricStyle.fontSize - 1)
+                                            .coerceAtLeast(MusicLyricsRules.MIN_FONT_SIZE)
+                                    )
+                                )
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) { Text("A-", color = Color.White.copy(alpha = 0.78f), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold) }
+                    Text(
+                        "字号 ${lyricStyle.fontSize}",
+                        color = Color.White.copy(alpha = 0.64f),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .clickable {
+                                applyLyricStyle(
+                                    lyricStyle.copy(
+                                        fontSize = (lyricStyle.fontSize + 1)
+                                            .coerceAtMost(MusicLyricsRules.MAX_FONT_SIZE)
+                                    )
+                                )
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) { Text("A+", color = Color.White.copy(alpha = 0.78f), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold) }
+                    Spacer(Modifier.width(6.dp))
+                    MusicLyricsRules.KARAOKE_COLORS.forEach { argb ->
+                        val selected = lyricStyle.karaokeColorArgb == argb
+                        Box(
+                            Modifier
+                                .padding(horizontal = 2.dp)
+                                .size(18.dp)
+                                .clip(CircleShape)
+                                .background(Color(argb))
+                                .border(
+                                    width = if (selected) 2.dp else 1.dp,
+                                    color = if (selected) Color.White else Color.White.copy(alpha = 0.28f),
+                                    shape = CircleShape,
+                                )
+                                .clickable { applyLyricStyle(lyricStyle.copy(karaokeColorArgb = argb)) }
+                        )
+                    }
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                     horizontalArrangement = Arrangement.Center,
@@ -3283,7 +3369,7 @@ private fun LyricsPage(
                                         words = line.words,
                                         progress = wordProgressState,
                                         baseColor = lyricBaseColor.copy(alpha = 0.38f),
-                                        sungColor = lyricBaseColor,
+                                        sungColor = lyricKaraokeColor,
                                         fontSize = lyricActiveSize,
                                         fontWeight = lyricStyleWeight,
                                         fontFamily = lyricFontFamily,
@@ -4088,14 +4174,15 @@ private fun PlayerActionTile(
     active: Boolean = false,
     onClick: () -> Unit,
 ) {
+    val tileShape = RoundedCornerShape(24.dp)
     Column(
         modifier = modifier
-            .heightIn(min = 54.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(if (active) accent.copy(alpha = 0.14f) else surface)
-            .border(0.7.dp, if (active) accent.copy(alpha = 0.36f) else line, RoundedCornerShape(16.dp))
+            .heightIn(min = 50.dp)
+            .clip(tileShape)
+            .background(if (active) accent.copy(alpha = 0.16f) else surface)
+            .border(0.7.dp, if (active) accent.copy(alpha = 0.34f) else line, tileShape)
             .clickable(onClick = onClick)
-            .padding(vertical = 8.dp),
+            .padding(vertical = 8.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -4126,9 +4213,24 @@ private fun PlayerCircleIconButton(
     iconSize: androidx.compose.ui.unit.Dp = 18.dp,
     onClick: () -> Unit,
 ) {
-    IconButton(onClick = onClick, modifier = Modifier.size(46.dp)) {
+    // 48dp 触控热区 + 38dp 圆形视觉；用 Box.clickable 避免 M3 IconButton 最小尺寸覆盖导致顶部按钮被挤压/点不到。
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
         Box(
-            modifier = Modifier.size(34.dp).clip(CircleShape).background(background),
+            modifier = Modifier
+                .size(38.dp)
+                .clip(CircleShape)
+                .background(background),
             contentAlignment = Alignment.Center,
         ) {
             Icon(icon, description, modifier = Modifier.size(iconSize), tint = tint)

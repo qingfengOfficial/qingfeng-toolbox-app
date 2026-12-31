@@ -280,6 +280,35 @@ fun MusicLyricsSheet(
                 }
             }
 
+            Spacer(Modifier.height(10.dp))
+            Text(
+                "逐字播放颜色",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                MusicLyricsRules.KARAOKE_COLORS.forEach { argb ->
+                    val selected = style.karaokeColorArgb == argb
+                    Surface(
+                        onClick = { commit(style.copy(karaokeColorArgb = argb)) },
+                        shape = CircleShape,
+                        color = Color(argb),
+                        border = BorderStroke(
+                            if (selected) 3.dp else 1.dp,
+                            if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant,
+                        ),
+                        modifier = Modifier.size(30.dp),
+                    ) {}
+                }
+            }
+            Text(
+                "歌词逐字播放时，已唱部分使用该颜色，未唱部分保持当前文字颜色；歌词大小可在歌词样式面板的「字号」滑块或歌词页顶部 A- / A+ 快速调整。",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+
             Spacer(Modifier.height(8.dp))
             LyricsSectionTitle(MusicLyricsText.SECTION_FONT)
             val fontChoices = buildList {

@@ -16,7 +16,7 @@ checks = [
     ("List and grid book progress are clamped", reader.count("book.progress.coerceIn(0, 100) / 100f") >= 2),
     ("Video cover art fills poster ratio instead of letterboxing", "contentScale = ContentScale.Crop" in video[video.index("private fun VideoPosterCard"):video.index("private fun VideoEntryCard")]),
     ("Video poster controls receive contrast scrim", "A subtle bottom scrim" in video and "Color.Black.copy(alpha = 0.64f)" in video),
-    ("Video local/online origin label stays visible", 'text = if (entry.local) "本地" else "在线"' in video),
+    ("Video local/online origin label stays visible", 'entry.local -> "本地"' in video and 'else -> "在线"' in video),
     ("Playback progress is clamped before display", "coerceIn(0.0, 1.0).toFloat()" in video and "progress = watchProgress" in video),
     ("Poster title occupies a consistent two-line slot", "minLines = 2" in video[video.index("private fun VideoPosterCard"):video.index("private fun VideoEntryCard")]),
 ]

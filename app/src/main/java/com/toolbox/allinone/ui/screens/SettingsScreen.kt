@@ -539,82 +539,123 @@ fun SettingsScreen(
         if (currentPage == SettingsPage.ABOUT) {
         item { SettingsSection("关于清风工具箱", "产品介绍、版本信息与项目资料") }
         item {
-            // 使用设计系统的卡片表面，避免原生 ElevatedCard 在液态玻璃主题下与毛玻璃外壳叠成双层卡片。
+            // 统一使用设计系统卡片表面，避免原生 ElevatedCard 在液态玻璃主题下与毛玻璃外壳叠成双层卡片。
             QfSurface(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-                Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+                Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Surface(shape = RoundedCornerShape(21.dp), color = MaterialTheme.colorScheme.surfaceVariant, shadowElevation = 2.dp) {
+                        Surface(shape = RoundedCornerShape(23.dp), color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f), shadowElevation = 2.dp) {
                             Image(
                                 painter = painterResource(id = com.toolbox.allinone.R.drawable.ic_app_mark),
                                 contentDescription = "清风工具箱图标",
-                                modifier = Modifier.size(76.dp).padding(5.dp).clip(RoundedCornerShape(17.dp)),
+                                modifier = Modifier.size(78.dp).padding(6.dp).clip(RoundedCornerShape(18.dp)),
                             )
                         }
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Text("清风工具箱", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                            Text("v$currentVersion · versionCode $currentVersionCode", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)) {
+                                    Text(
+                                        "v$currentVersion · $currentVersionCode",
+                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                    )
+                                }
+                                Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)) {
+                                    Text(
+                                        buildType,
+                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
                             Text("本地优先的一站式 Android 工具应用", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("产品介绍", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                        Text(
-                            "清风工具箱把日常工具、文件管理、阅读、音乐、视频、天气和生活辅助功能整合在一个应用中。常用数据优先保存在本机；需要联网的服务由对应功能按需访问。",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                    Text(
+                        "清风工具箱把日常工具、文件管理、阅读、音乐、视频、天气和生活辅助功能整合在一个应用中。常用数据优先保存在本机；需要联网的服务由对应功能按需访问。",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AboutMetricTile(label = "当前版本", value = "v$currentVersion", modifier = Modifier.weight(1f))
+                        AboutMetricTile(label = "开源许可", value = "AGPL-3.0", modifier = Modifier.weight(1f))
+                        AboutMetricTile(label = "系统要求", value = "Android 10+", modifier = Modifier.weight(1f))
                     }
-                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text("功能组成", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                        AboutFeatureLine("文件与传输", "万能文件打开、预览、格式转换、清风快传和云枢局域网共享")
-                        AboutFeatureLine("阅读与媒体", "本地/在线阅读、书源管理、独立音乐播放器和视频中心")
-                        AboutFeatureLine("日常工具", "天气、时钟、日历、计算、文本、健康与设备工具")
-                        AboutFeatureLine("个性化", "原生、iOS、液态玻璃主题，独立壁纸层与桌面小组件")
+                    Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth()) {
+                        Button(
+                            onClick = { showSoftwareUpdate = true },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(50),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                        ) {
+                            Icon(Icons.Default.SystemUpdate, null, modifier = Modifier.size(17.dp))
+                            Spacer(Modifier.width(5.dp))
+                            Text("软件更新", maxLines = 1, softWrap = false, fontSize = 13.sp)
+                        }
+                        OutlinedButton(
+                            onClick = { showAnnouncement = true },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(50),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                        ) {
+                            Icon(Icons.Default.Campaign, null, modifier = Modifier.size(17.dp))
+                            Spacer(Modifier.width(5.dp))
+                            Text("版本公告", maxLines = 1, softWrap = false, fontSize = 13.sp)
+                        }
                     }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
-                    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Text("应用信息", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                        AboutInfoLine("应用包名", "com.toolbox.allinone")
-                        AboutInfoLine("版本号", "$currentVersion（$currentVersionCode）· $buildType")
-                        AboutInfoLine("系统要求", "Android 10（API 29）及以上")
-                        AboutInfoLine("设备架构", deviceAbis)
-                        AboutInfoLine("技术架构", "Kotlin · Jetpack Compose · MVVM · Room · WorkManager")
-                        AboutInfoLine("项目许可", "AGPL-3.0；第三方组件遵循各自许可")
-                        AboutInfoLine("开源参考", "上游项目、许可证与移植范围", onClick = onOpenOpenSource)
-                        AboutInfoLine("更新通道", "GitHub Releases 检查 · 应用内下载校验安装 · 下载前自动选最低延迟线路")
-                        AboutInfoLine("加速下载", "6 条公开 gh-proxy 线路 + 官方直连 · 并发探活按最快排序 · 缓存 10 分钟")
-                        AboutInfoLine("数据原则", "本地优先；不接入统计 SDK，联网按需")
-                        AboutInfoLine("项目仓库", "github.com/qingfengOfficial/qingfeng-toolbox-app", onClick = { openProjectPage(context) })
-                    }
+                }
+            }
+        }
+
+        item { SettingsSection("功能组成", "一个应用覆盖日常工具、阅读、音乐与视频") }
+        item {
+            QfSurface(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    AboutFeatureLine("文件与传输", "万能文件打开、预览、格式转换、清风快传和云枢局域网共享")
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                    AboutFeatureLine("阅读与媒体", "本地/在线阅读、书源管理、独立音乐播放器和视频中心")
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                    AboutFeatureLine("日常工具", "天气、时钟、日历、计算、文本、健康与设备工具")
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                    AboutFeatureLine("个性化", "原生、iOS、液态玻璃主题，独立壁纸层与桌面小组件")
+                }
+            }
+        }
+
+        item { SettingsSection("应用信息", "版本、构建、开源许可与更新通道") }
+        item {
+            QfSurface(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    AboutGroupHeader("版本与构建")
+                    AboutInfoLine("应用包名", "com.toolbox.allinone")
+                    AboutInfoLine("版本号", "$currentVersion（$currentVersionCode）· $buildType")
+                    AboutInfoLine("系统要求", "Android 10（API 29）及以上")
+                    AboutInfoLine("设备架构", deviceAbis)
+                    AboutInfoLine("技术架构", "Kotlin · Jetpack Compose · MVVM · Room · WorkManager")
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f), modifier = Modifier.padding(vertical = 7.dp))
+                    AboutGroupHeader("开源与更新")
+                    AboutInfoLine("项目许可", "AGPL-3.0；第三方组件遵循各自许可")
+                    AboutInfoLine("开源参考", "上游项目、许可证与移植范围", onClick = onOpenOpenSource)
+                    AboutInfoLine("更新通道", "GitHub Releases 检查 · 应用内下载校验安装 · 下载前自动选最低延迟线路")
+                    AboutInfoLine("加速下载", "${com.toolbox.allinone.update.Updater.ACCEL_MIRRORS.size} 条公开 GitHub 加速线路 + 官方直连 · 并发探活按最快排序 · 缓存 10 分钟")
+                    AboutInfoLine("项目仓库", "github.com/qingfengOfficial/qingfeng-toolbox-app", onClick = { openProjectPage(context) })
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f), modifier = Modifier.padding(vertical = 7.dp))
+                    AboutGroupHeader("数据与隐私")
+                    AboutInfoLine("数据原则", "本地优先；不接入统计 SDK，联网按需")
                     OutlinedButton(
                         onClick = onOpenOpenSource,
-                        modifier = Modifier.fillMaxWidth(),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                        shape = RoundedCornerShape(50),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 9.dp),
                     ) {
                         Icon(Icons.Default.Code, null, modifier = Modifier.size(17.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("源码参考与使用", maxLines = 1, softWrap = false)
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth()) {
-                        OutlinedButton(
-                            onClick = { showAnnouncement = true },
-                            modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                        ) {
-                            Icon(Icons.Default.Campaign, null, modifier = Modifier.size(17.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("版本公告", maxLines = 1, softWrap = false)
-                        }
-                        Button(
-                            onClick = { showSoftwareUpdate = true },
-                            modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                        ) {
-                            Icon(Icons.Default.SystemUpdate, null, modifier = Modifier.size(17.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("软件更新", maxLines = 1, softWrap = false)
-                        }
                     }
                 }
             }
@@ -623,16 +664,23 @@ fun SettingsScreen(
         item { SettingsSection("作者", "作者资料与项目主页") }
         item {
             QfSurface(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-                Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         Image(
                             painter = painterResource(id = com.toolbox.allinone.R.drawable.author_avatar),
                             contentDescription = "作者头像",
-                            modifier = Modifier.size(72.dp).clip(CircleShape).border(2.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
+                            modifier = Modifier.size(68.dp).clip(CircleShape).border(2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f), CircleShape),
                         )
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(AUTHOR_NAME, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                            Text("清风工具箱项目作者", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primary.copy(alpha = 0.11f)) {
+                                Text(
+                                    "清风工具箱项目作者",
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
                             Text("欢迎通过项目主页反馈问题与建议。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
@@ -640,19 +688,21 @@ fun SettingsScreen(
                         OutlinedButton(
                             onClick = { openAuthorPage(context) },
                             modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            shape = RoundedCornerShape(50),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                         ) {
                             Icon(Icons.Default.Person, null, modifier = Modifier.size(17.dp))
-                            Spacer(Modifier.width(4.dp))
+                            Spacer(Modifier.width(5.dp))
                             Text("作者主页", maxLines = 1, softWrap = false, fontSize = 13.sp)
                         }
                         OutlinedButton(
                             onClick = { openGitHub(context) },
                             modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            shape = RoundedCornerShape(50),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                         ) {
                             Icon(Icons.Default.Code, null, modifier = Modifier.size(17.dp))
-                            Spacer(Modifier.width(4.dp))
+                            Spacer(Modifier.width(5.dp))
                             Text("GitHub 主页", maxLines = 1, softWrap = false, fontSize = 13.sp)
                         }
                     }
@@ -1231,6 +1281,33 @@ private fun AboutInfoLine(label: String, value: String, onClick: (() -> Unit)? =
                 modifier = Modifier.padding(top = 2.dp, start = 4.dp).size(15.dp),
             )
         }
+    }
+}
+
+@Composable
+private fun AboutMetricTile(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f))
+            .padding(horizontal = 6.dp, vertical = 9.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(value, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary, maxLines = 1)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+    }
+}
+
+@Composable
+private fun AboutGroupHeader(title: String) {
+    Row(
+        modifier = Modifier.padding(top = 2.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primary, modifier = Modifier.width(3.dp).height(14.dp)) {}
+        Spacer(Modifier.width(7.dp))
+        Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
     }
 }
 

@@ -4,7 +4,9 @@ import android.content.Context
 import android.util.LruCache
 import com.toolbox.allinone.update.AccelRoute
 import com.toolbox.allinone.update.GithubAccel
+import com.toolbox.allinone.update.GithubAccelProbeCancelledException
 import com.toolbox.allinone.update.GithubAccelProbeHub
+import kotlinx.coroutines.ensureActive
 import org.json.JSONObject
 import java.security.MessageDigest
 
@@ -692,11 +694,15 @@ object MusicCloudSources {
         for (raw in cloud.urls) {
             if (GithubAccel.isAccelerable(raw)) {
                 val routes = if (template == null) {
-                    GithubAccelProbeHub.probeWithDialog(
-                        rawUrl = raw,
-                        title = "云端音源加速线路",
-                        subtitle = "下载「${cloud.displayName}」前先探测各加速地址延迟，自动选择最低延迟线路",
-                    ).also { template = it }
+                    try {
+                        GithubAccelProbeHub.probeWithDialog(
+                            rawUrl = raw,
+                            title = "云端音源加速线路",
+                            subtitle = "下载「${cloud.displayName}」前先探测各加速地址延迟，自动选择最低延迟线路",
+                        ).also { template = it }
+                    } catch (cancelled: GithubAccelProbeCancelledException) {
+                        return Result.failure(IllegalStateException("已取消从云端获取"))
+                    }
                 } else {
                     GithubAccel.applyRanking(raw, template)
                 }
@@ -707,7 +713,9 @@ object MusicCloudSources {
         }
         val candidates = ordered.distinct()
         for (url in candidates) {
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
             val fetched = MusicSourceStore.fetchUrlText(url)
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
             val text = fetched.text
             if (text.isNullOrBlank()) {
                 errors += (fetched.error ?: "空内容") + " @ " + hostOf(url)

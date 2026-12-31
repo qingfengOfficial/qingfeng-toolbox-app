@@ -36,6 +36,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.toolbox.allinone.ui.theme.QfPopupDefaults
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
+import com.toolbox.allinone.update.GithubAccelProbeCancelledException
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,6 +50,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /** 来源管理页的云端影视源分区（独立成 LazyListScope 扩展，避免把主页面 Composable 撑得过大）。 */
@@ -61,6 +63,9 @@ internal fun LazyListScope.videoCloudSourcesItems(
     onInstall: (VideoCloudSource) -> Unit,
     onActivate: (VideoCloudSource) -> Unit,
     onRemove: (VideoCloudSource) -> Unit,
+    statusFor: (VideoCloudSource) -> VideoCenterStore.SourceStatus? = { null },
+    testingId: String? = null,
+    onTest: (VideoCloudSource) -> Unit = {},
 ) {
     item {
         SectionHeading("云端影视源", "清单来自 GitHub，按日期排序；可同时获取多条，选一条设为主源，其余已获取源仍参与聚合搜索") {
@@ -74,7 +79,8 @@ internal fun LazyListScope.videoCloudSourcesItems(
     }
     if (catalog != null) {
         item {
-            val installedCount = VideoCloudSources.installedClouds(context).size
+            val catalogIds = remember(catalog) { catalog.sources.map { it.id }.toSet() }
+            val installedCount = VideoCloudSources.installedClouds(context).count { it.id in catalogIds }
             Text(
                 VideoCloudSources.catalogLine(catalog) +
                     (catalog.message?.let { " · $it" } ?: "") +
@@ -89,6 +95,9 @@ internal fun LazyListScope.videoCloudSourcesItems(
                 state = VideoCloudSources.stateOf(context, cloud),
                 active = VideoCloudSources.isActive(context, cloud),
                 busy = busyId == cloud.id,
+                status = statusFor(cloud),
+                testing = testingId == VideoCloudSources.sourceIdFor(cloud.id),
+                onTest = { onTest(cloud) },
                 onInstall = { onInstall(cloud) },
                 onActivate = { onActivate(cloud) },
                 onRemove = { onRemove(cloud) },
@@ -131,6 +140,7 @@ internal fun VideoSourcePromptDialog(
     val chosen = ordered.filter { selected.contains(it.id) }
 
     AlertDialog(
+        // 获取中不允许点外部/返回键关闭：避免误触把正在进行的云端获取直接终止。获取完成后再点“稍后”关闭。
         onDismissRequest = { if (!busy) onDismiss() },
         shape = QfPopupDefaults.dialogShape,
         containerColor = MaterialTheme.colorScheme.surface,
@@ -201,6 +211,16 @@ internal fun VideoSourcePromptDialog(
                         Spacer(Modifier.width(8.dp))
                         Text("正在读取云端影视源清单…", style = MaterialTheme.typography.bodySmall)
                     }
+                } else if (busy) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 14.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(8.dp))
+                        Text("正在从云端获取，请稍候…", style = MaterialTheme.typography.bodySmall)
+                    }
                 } else {
                     Column(
                         Modifier.fillMaxWidth().heightIn(max = 310.dp).verticalScroll(rememberScrollState()),
@@ -225,28 +245,38 @@ internal fun VideoSourcePromptDialog(
             TextButton(
                 enabled = !busy && !loading && chosen.isNotEmpty(),
                 onClick = {
-                    if (busy) return@TextButton
-                    busy = true
-                    result = null
-                    scope.launch {
-                        var ok = 0
-                        var lastError: String? = null
-                        val template = VideoCloudSources.probeTemplateFor(
-                            chosen,
-                            title = "云端影视源加速线路",
-                            subtitle = "获取选中 ${chosen.size} 个影视源前探测各加速地址延迟，自动选择最低延迟线路",
-                        )
-                        for (source in chosen) {
-                            VideoCloudSources.install(context, source, template)
-                                .onSuccess { ok++ }
-                                .onFailure { lastError = it.message }
+                    if (!busy) {
+                        busy = true
+                        result = null
+                        scope.launch {
+                            var ok = 0
+                            var lastError: String? = null
+                            try {
+                                val template = VideoCloudSources.probeTemplateFor(
+                                    chosen,
+                                    title = "云端影视源加速线路",
+                                    subtitle = "获取选中 ${chosen.size} 个影视源前探测各加速地址延迟，自动选择最低延迟线路",
+                                )
+                                for (source in chosen) {
+                                    VideoCloudSources.install(context, source, template)
+                                        .onSuccess { ok++ }
+                                        .onFailure { lastError = it.message }
+                                }
+                                result = when {
+                                    ok > 0 -> "已获取 $ok 个影视源，可在「云端影视源」里设为主源或切换；多个已获取脚本会一起参与聚合搜索"
+                                    else -> "获取失败：" + (lastError ?: "网络异常，可稍后重试")
+                                }
+                                if (ok > 0) onImported()
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (cancelled: GithubAccelProbeCancelledException) {
+                                result = "云端获取已被中断"
+                            } catch (error: Exception) {
+                                result = "获取失败：" + (error.message ?: "网络异常，可稍后重试")
+                            } finally {
+                                busy = false
+                            }
                         }
-                        busy = false
-                        result = when {
-                            ok > 0 -> "已获取 $ok 个影视源，可在「云端影视源」里设为主源或切换；多个已获取脚本会一起参与聚合搜索"
-                            else -> "获取失败：" + (lastError ?: "网络异常，可稍后重试")
-                        }
-                        if (ok > 0) onImported()
                     }
                 },
             ) {
@@ -343,6 +373,9 @@ internal fun VideoCloudSourceCard(
     state: VideoCloudState,
     active: Boolean,
     busy: Boolean,
+    status: VideoCenterStore.SourceStatus? = null,
+    testing: Boolean = false,
+    onTest: (() -> Unit)? = null,
     onInstall: () -> Unit,
     onActivate: () -> Unit,
     onRemove: () -> Unit,
@@ -421,6 +454,25 @@ internal fun VideoCloudSourceCard(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            if (state != VideoCloudState.NOT_INSTALLED && (testing || status != null)) {
+                val ok = status?.ok == true
+                Text(
+                    when {
+                        testing -> "正在检测脚本可用性…"
+                        status == null -> "尚未检测"
+                        ok -> "可用 · ${status.itemCount} 条 · ${status.latencyMs} ms" + (status.message.takeIf { it.isNotBlank() }?.let { " · $it" } ?: "")
+                        else -> "不可用 · " + status.message.ifBlank { "请检查脚本或网络" }.take(56)
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = when {
+                        testing -> MaterialTheme.colorScheme.primary
+                        ok -> MaterialTheme.colorScheme.primary
+                        else -> MaterialTheme.colorScheme.error
+                    },
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 when {
                     state == VideoCloudState.CONTENT_CHANGED -> {
@@ -436,6 +488,9 @@ internal fun VideoCloudSourceCard(
                                 Text("设为主源")
                             }
                         }
+                        if (onTest != null) {
+                            TextButton(onClick = onTest, enabled = !busy && !testing) { Text(if (testing) "检测中" else "检测") }
+                        }
                         TextButton(onClick = onRemove, enabled = !busy) { Text("移除") }
                     }
                     state == VideoCloudState.NOT_INSTALLED -> {
@@ -446,6 +501,9 @@ internal fun VideoCloudSourceCard(
                         }
                     }
                     active -> {
+                        if (onTest != null) {
+                            TextButton(onClick = onTest, enabled = !busy && !testing) { Text(if (testing) "检测中" else "检测") }
+                        }
                         TextButton(onClick = onRemove, enabled = !busy, modifier = Modifier.weight(1f)) {
                             Icon(Icons.Default.Delete, null, modifier = Modifier.size(15.dp))
                             Spacer(Modifier.width(4.dp))
@@ -457,6 +515,9 @@ internal fun VideoCloudSourceCard(
                             Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
                             Text("设为主源")
+                        }
+                        if (onTest != null) {
+                            TextButton(onClick = onTest, enabled = !busy && !testing) { Text(if (testing) "检测中" else "检测") }
                         }
                         TextButton(onClick = onRemove, enabled = !busy) { Text("移除") }
                     }

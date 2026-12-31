@@ -134,54 +134,106 @@ object OnlineCinemaRepository {
         getText(url, MAX_EPG_BYTES, accept = "application/xml, text/xml, application/xhtml+xml, */*")
     }
 
+    private val DIRECT_MEDIA_EXTENSIONS = listOf(".m3u8", ".mp4", ".flv", ".ts", ".mkv", ".webm", ".mov", ".mpd")
+
+    /** 直接可播的媒体流（而不是频道清单）：链接导入时无需先下载整份列表。 */
+    fun isDirectStreamUrl(url: String): Boolean {
+        val path = runCatching { Uri.parse(url.trim()).path?.lowercase(Locale.ROOT).orEmpty() }.getOrDefault("")
+        return DIRECT_MEDIA_EXTENSIONS.any { path.endsWith(it) }
+    }
+
+    /** HLS 媒体/主播放列表文本带有 #EXT-X- 标签，它本身是视频流而不是 IPTV 频道清单。 */
+    fun isHlsMediaText(text: String): Boolean {
+        val head = text.trimStart('\uFEFF', ' ', '\t', '\r', '\n')
+        return head.startsWith("#EXTM3U", ignoreCase = true) && Regex("(?im)^#EXT-X-").containsMatchIn(text)
+    }
+
+    fun defaultChannelName(url: String, fallback: String = ""): String {
+        if (fallback.isNotBlank()) return fallback.trim().take(120)
+        val uri = runCatching { Uri.parse(url.trim()) }.getOrNull()
+        val file = uri?.path?.trim('/')?.substringAfterLast('/')?.substringBeforeLast('.')?.trim().orEmpty()
+        val host = uri?.host?.lowercase(Locale.ROOT)?.removePrefix("www.").orEmpty()
+        return file.ifBlank { host }.ifBlank { "直播链接" }.take(120)
+    }
+
+    /**
+     * 同时接受标准 #EXTINF M3U 和更简单的链接清单：
+     * - 纯链接：每行一个 http/https 直播流；
+     * - `频道名,http://...`、`频道名|http://...`；
+     * - Kodi 风格 `http://...|User-Agent=...` 后缀会自动去掉（不保存请求头）。
+     */
     fun parseM3u(text: String, playlistId: String): List<IptvChannel> {
         val pending = ArrayList<IptvChannel>(64)
         var current: PendingChannel? = null
-        text.lineSequence().forEach { rawLine ->
+        for (rawLine in text.lineSequence()) {
             val line = rawLine.trim().removePrefix("\uFEFF")
+            if (line.isEmpty()) continue
             when {
                 line.startsWith("#EXTINF", ignoreCase = true) -> {
                     current = parseExtInf(line)
+                    continue
                 }
                 line.startsWith("#EXTGRP", ignoreCase = true) -> {
                     current?.let { info ->
                         val group = line.substringAfter(':', "").trim()
                         if (group.isNotBlank()) info.group = group.take(60)
                     }
+                    continue
                 }
-                line.isBlank() || line.startsWith("#") -> Unit
-                current != null && isHttpUrl(line) -> {
-                    val info = current
-                    val name = info.name.ifBlank { info.tvgName }.ifBlank { "未命名频道" }.take(120)
-                    val channel = IptvChannel(
-                        id = channelId(line),
-                        name = name,
-                        url = line.take(2048),
-                        group = info.group.ifBlank { "未分组" }.take(60),
-                        logo = info.logo.takeIf(::isHttpUrl).orEmpty().take(2048),
-                        tvgId = info.tvgId.take(120),
-                    )
-                    val existingIndex = pending.indexOfFirst { channelKey(it) == channelKey(channel) }
-                    if (existingIndex >= 0) {
-                        val existing = pending[existingIndex]
-                        val lines = (listOf(existing.url) + existing.backupUrls + channel.url)
-                            .filter(::isHttpUrl)
-                            .distinct()
-                            .take(MAX_CHANNEL_LINES)
-                        pending[existingIndex] = existing.copy(
-                            logo = existing.logo.ifBlank { channel.logo },
-                            backupUrls = lines.filterNot { it == existing.url },
-                        )
-                    } else {
-                        pending += channel
-                    }
-                    current = null
-                }
-                else -> Unit
+                line.startsWith("#") -> continue
             }
-            if (pending.size >= MAX_CHANNELS) return buildList { addAll(pending) }
+            val match = Regex("""https?://\S+""", RegexOption.IGNORE_CASE).find(line) ?: continue
+            // Kodi 链接可带 `|User-Agent=...` 等选项；导入只保留纯流地址，不保存额外请求头。
+            val streamUrl = line.substring(match.range.first).substringBefore('|').trim().trimEnd(',', '，', ';', '；', ')', '）', ']', '】')
+            if (streamUrl.isBlank() || !isHttpUrl(streamUrl)) continue
+            val prefix = line.substring(0, match.range.first).trim().trimEnd(',', '，', '|', ';', '；', '\t')
+            val info = current
+            val name = when {
+                info != null -> info.name.ifBlank { info.tvgName }.ifBlank { prefix }.ifBlank { defaultChannelName(streamUrl) }.take(120)
+                prefix.isNotBlank() -> prefix.take(120)
+                else -> defaultChannelName(streamUrl)
+            }
+            val channel = IptvChannel(
+                id = channelId(streamUrl),
+                name = name,
+                url = streamUrl.take(2048),
+                group = info?.group?.takeIf { it.isNotBlank() }?.take(60) ?: "未分组",
+                logo = info?.logo?.takeIf(::isHttpUrl).orEmpty().take(2048),
+                tvgId = info?.tvgId.orEmpty().take(120),
+            )
+            val existingIndex = pending.indexOfFirst { channelKey(it) == channelKey(channel) }
+            if (existingIndex >= 0) {
+                val existing = pending[existingIndex]
+                val lines = (listOf(existing.url) + existing.backupUrls + channel.url)
+                    .filter(::isHttpUrl)
+                    .distinct()
+                    .take(MAX_CHANNEL_LINES)
+                pending[existingIndex] = existing.copy(
+                    logo = existing.logo.ifBlank { channel.logo },
+                    backupUrls = lines.filterNot { it == existing.url },
+                )
+            } else if (pending.size < MAX_CHANNELS) {
+                pending += channel
+            }
+            current = null
+            if (pending.size >= MAX_CHANNELS) break
         }
-        return pending.take(MAX_CHANNELS)
+        return pending
+    }
+
+    /** Playlist files saved on Windows are often GBK/GB18030; decode UTF-8 strictly and fall back gracefully. */
+    fun decodePlaylistBytes(bytes: ByteArray): String {
+        if (bytes.isEmpty()) return ""
+        val b0 = bytes.getOrNull(0)?.toInt()?.and(0xff) ?: 0
+        val b1 = bytes.getOrNull(1)?.toInt()?.and(0xff) ?: 0
+        val b2 = bytes.getOrNull(2)?.toInt()?.and(0xff) ?: 0
+        if (b0 == 0xFF && b1 == 0xFE) return String(bytes, 2, bytes.size - 2, Charsets.UTF_16LE)
+        if (b0 == 0xFE && b1 == 0xFF) return String(bytes, 2, bytes.size - 2, Charsets.UTF_16BE)
+        val offset = if (b0 == 0xEF && b1 == 0xBB && b2 == 0xBF) 3 else 0
+        val utf8 = String(bytes, offset, bytes.size - offset, Charsets.UTF_8)
+        if ('\uFFFD' !in utf8) return utf8
+        val gb = runCatching { String(bytes, offset, bytes.size - offset, java.nio.charset.Charset.forName("GB18030")) }.getOrNull()
+        return if (gb != null && '\uFFFD' !in gb) gb else utf8
     }
 
     fun channelId(url: String): String = "ch_" + Integer.toHexString(url.hashCode())
@@ -196,6 +248,10 @@ object OnlineCinemaRepository {
     }
 
     fun parsePlaylistName(text: String, fallback: String): String {
+        val lines = text.lineSequence().map { it.trim().removePrefix("\uFEFF") }
+        val playlistHeader = lines.firstOrNull { it.startsWith("#PLAYLIST:", true) }
+            ?.substringAfter(':', "")?.trim().orEmpty()
+        if (playlistHeader.isNotBlank()) return playlistHeader.take(60)
         val firstInfo = text.lineSequence().firstOrNull { it.trim().startsWith("#EXTINF", true) }
         val tvgName = firstInfo?.let { parseExtInf(it).tvgName }.orEmpty()
         return tvgName.takeIf { it.isNotBlank() }?.take(60) ?: fallback.take(60)
@@ -239,10 +295,14 @@ object OnlineCinemaRepository {
     }
 
     private fun parseExtInf(line: String): PendingChannel {
-        val attributes = line.substringBefore(',').let { head ->
-            Regex("([A-Za-z0-9_-]+)=\"([^\"]*)\"").findAll(head).associate { it.groupValues[1].lowercase(Locale.ROOT) to it.groupValues[2] }
+        val comma = firstCommaOutsideQuotes(line)
+        val head = if (comma >= 0) line.substring(0, comma) else line
+        val attributes = mutableMapOf<String, String>()
+        Regex("""([A-Za-z0-9_-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s,]+))""").findAll(head).forEach { match ->
+            val value = match.groupValues[2].ifBlank { match.groupValues[3].ifBlank { match.groupValues[4] } }
+            attributes[match.groupValues[1].lowercase(Locale.ROOT)] = value
         }
-        val displayName = line.substringAfter(',', "").trim()
+        val displayName = if (comma >= 0) line.substring(comma + 1).trim() else ""
         return PendingChannel(
             name = displayName,
             tvgName = attributes["tvg-name"].orEmpty(),
@@ -250,6 +310,21 @@ object OnlineCinemaRepository {
             logo = attributes["tvg-logo"].orEmpty(),
             group = attributes["group-title"].orEmpty(),
         )
+    }
+
+    private fun firstCommaOutsideQuotes(line: String): Int {
+        var quote: Char? = null
+        for (index in line.indices) {
+            val c = line[index]
+            if (quote != null) {
+                if (c == quote) quote = null
+            } else if (c == '"' || c == '\'') {
+                quote = c
+            } else if (c == ',') {
+                return index
+            }
+        }
+        return -1
     }
 
     private fun isRecognizedOpenLicense(value: String): Boolean {
@@ -275,8 +350,8 @@ object OnlineCinemaRepository {
             val code = connection.responseCode
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
             val bytes = stream?.use { readBounded(it, maxBytes) } ?: ByteArray(0)
-            if (code !in 200..299) error("HTTP $code：${String(bytes, StandardCharsets.UTF_8).take(140)}")
-            String(bytes, StandardCharsets.UTF_8)
+            if (code !in 200..299) error("HTTP $code：${decodePlaylistBytes(bytes).take(140)}")
+            decodePlaylistBytes(bytes)
         } finally {
             connection.disconnect()
         }

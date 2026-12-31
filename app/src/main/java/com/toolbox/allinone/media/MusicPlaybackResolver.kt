@@ -191,6 +191,7 @@ object MusicPlaybackResolver {
         // ⓪ 已登录账号原生取链优先：仅当用户明确选择网易云/QQ 时，登录账号链路才排在最前。
         // AUTO 模式不再让账号原生取链抢跑 JS：网易云会员/非会员可能返回 30 秒试听链接，
         // 先试 JS 源才能优先拿到完整版；AUTO 下账号原生取链仍在 ② 原生层按顺序尝试。
+        val nativeNotes = mutableListOf<String>()
         val accountPriority = preferredSource == MusicPlaybackPreferences.NETEASE ||
             preferredSource == MusicPlaybackPreferences.QQ
         if (accountPriority && item != null && remainingMs() > 0 &&
@@ -201,19 +202,29 @@ object MusicPlaybackResolver {
                 !item.songmid.isNullOrBlank() && item.songmid.all(Char::isDigit)) {
                 accountNeteaseTried = true
                 withTimeoutOrNull(sliceMs(0.3f, 4_000L)) {
-                    runCatchingCancellable {
+                    val r = runCatchingCancellable {
                         NcmDirectClient.songUrlAccountOrGuest(item.songmid.toLong(), br, neteaseAccountCookie)
-                    }.getOrNull()?.let { accountCandidates += UrlCandidate(it, "网易云 · 登录账号", quality) }
+                    }
+                    val url = r.getOrNull()
+                    if (url != null) accountCandidates += UrlCandidate(url, "网易云 · 登录账号", quality)
+                    else nativeNotes += "netease_account=" + (r.exceptionOrNull()?.let { "${it.javaClass.simpleName}:${it.message.orEmpty().take(80)}" } ?: "empty")
                 }
             }
             if (wantQq && !qqAccountCookie.isNullOrBlank() && item.platform.equals("tx", true) && !item.songmid.isNullOrBlank()) {
                 accountQqTried = true
                 withTimeoutOrNull(sliceMs(0.3f, 4_000L)) {
-                    runCatchingCancellable { LxMusicResolver.qqPlayUrl(item.songmid, quality, qqAccountCookie) }
-                        .getOrNull()?.let { accountCandidates += UrlCandidate(it, "QQ · 登录账号", quality) }
+                    val r = runCatchingCancellable { LxMusicResolver.qqPlayUrlDetailed(item.songmid, quality, qqAccountCookie) }
+                    val qq = r.getOrNull()
+                    if (qq?.url != null) {
+                        accountCandidates += UrlCandidate(qq.url, "QQ · 登录账号", qq.quality.takeIf { it.isNotBlank() } ?: quality)
+                    } else {
+                        nativeNotes += "qq_account=" + (r.exceptionOrNull()?.let { "${it.javaClass.simpleName}:${it.message.orEmpty().take(80)}" } ?: qq?.failure?.take(140) ?: "null")
+                    }
                 }
             }
-            MusicLog.trace(traceId, "resolver.account", if (accountCandidates.isEmpty()) "empty" else "candidates", "count=${accountCandidates.size}")
+            val accountNotesText = if (nativeNotes.isEmpty()) "" else " notes=${nativeNotes.joinToString(";").take(600)}"
+            MusicLog.trace(traceId, "resolver.account", if (accountCandidates.isEmpty()) "empty" else "candidates", "count=${accountCandidates.size}$accountNotesText")
+            nativeNotes.clear()
             if (accountCandidates.isNotEmpty()) {
                 probeCandidates(accountCandidates)?.let { return@withContext it }
             }
@@ -225,23 +236,48 @@ object MusicPlaybackResolver {
         val nativeCandidates = mutableListOf<UrlCandidate>()
         if (item != null && remainingMs() > 0) withTimeoutOrNull(sliceMs(0.3f, 4_000L)) {
             if (wantKuwo && item.platform.equals("kw", true) && !item.hash.isNullOrBlank() && item.hash.all(Char::isDigit)) {
-                runCatchingCancellable { LxMusicResolver.kuwoPlayUrl(item.hash, "mp3") }
-                    .getOrNull()?.let { nativeCandidates += UrlCandidate(it, "酷我 · 原生", quality) }
+                val r = runCatchingCancellable { LxMusicResolver.kuwoPlayUrl(item.hash, "mp3") }
+                val url = r.getOrNull()
+                if (url != null) nativeCandidates += UrlCandidate(url, "酷我 · 原生", quality)
+                else nativeNotes += "kuwo=" + (r.exceptionOrNull()?.let { "${it.javaClass.simpleName}:${it.message.orEmpty().take(80)}" } ?: "empty")
             }
             if (wantQq && item.platform.equals("tx", true) && !item.songmid.isNullOrBlank() && !accountQqTried) {
-                runCatchingCancellable { LxMusicResolver.qqPlayUrl(item.songmid, quality, qqAccountCookie) }
-                    .getOrNull()?.let {
-                        nativeCandidates += UrlCandidate(it, if (!qqAccountCookie.isNullOrBlank()) "QQ · 登录账号" else "QQ · 原生", quality)
-                    }
+                val r = runCatchingCancellable { LxMusicResolver.qqPlayUrlDetailed(item.songmid, quality, qqAccountCookie) }
+                val qq = r.getOrNull()
+                if (qq?.url != null) {
+                    nativeCandidates += UrlCandidate(
+                        qq.url,
+                        if (!qqAccountCookie.isNullOrBlank()) "QQ · 登录账号" else "QQ · 原生",
+                        qq.quality.takeIf { it.isNotBlank() } ?: quality,
+                    )
+                } else {
+                    nativeNotes += "qq=" + (r.exceptionOrNull()?.let { "${it.javaClass.simpleName}:${it.message.orEmpty().take(80)}" } ?: qq?.failure?.take(140) ?: "null")
+                }
             }
             if (wantNetease && item.platform.equals("wy", true) && !item.songmid.isNullOrBlank() && item.songmid.all(Char::isDigit) && !accountNeteaseTried) {
-                runCatchingCancellable { NcmDirectClient.songUrlAccountOrGuest(item.songmid.toLong(), br, neteaseAccountCookie) }
-                    .getOrNull()?.let {
-                        nativeCandidates += UrlCandidate(it, if (!neteaseAccountCookie.isNullOrBlank()) "网易云 · 登录账号" else "网易云 · 原生", quality)
-                    }
+                val r = runCatchingCancellable { NcmDirectClient.songUrlAccountOrGuest(item.songmid.toLong(), br, neteaseAccountCookie) }
+                val url = r.getOrNull()
+                if (url != null) {
+                    nativeCandidates += UrlCandidate(url, if (!neteaseAccountCookie.isNullOrBlank()) "网易云 · 登录账号" else "网易云 · 原生", quality)
+                } else {
+                    nativeNotes += "netease=" + (r.exceptionOrNull()?.let { "${it.javaClass.simpleName}:${it.message.orEmpty().take(80)}" } ?: "empty")
+                }
+            }
+            if (nativeNotes.isEmpty()) {
+                // 仅记录为何“没有可尝试的原生链”（如 songmid/hash 缺失），避免原生层空结果成黑盒。
+                val missing = buildList {
+                    if (item.platform.isBlank()) add("platform_blank")
+                    if (wantQq && item.platform.equals("tx", true) && item.songmid.isNullOrBlank()) add("qq_songmid_blank")
+                    if (wantKuwo && item.platform.equals("kw", true) && (item.hash.isNullOrBlank() || !item.hash.all(Char::isDigit))) add("kuwo_hash_invalid")
+                    if (wantNetease && item.platform.equals("wy", true) && (item.songmid.isNullOrBlank() || !item.songmid.all(Char::isDigit))) add("netease_id_invalid")
+                    if (accountQqTried) add("qq_skipped_account_tried")
+                    if (accountNeteaseTried) add("netease_skipped_account_tried")
+                }
+                if (missing.isNotEmpty()) nativeNotes += missing.joinToString(",")
             }
         }
-        MusicLog.trace(traceId, "resolver.native", if (nativeCandidates.isEmpty()) "empty" else "candidates", "count=${nativeCandidates.size}")
+        val nativeNotesText = if (nativeNotes.isEmpty()) "" else " notes=${nativeNotes.joinToString(";").take(600)}"
+        MusicLog.trace(traceId, "resolver.native", if (nativeCandidates.isEmpty()) "empty" else "candidates", "count=${nativeCandidates.size}$nativeNotesText")
         if (remainingMs() > 0) {
             probeCandidates(nativeCandidates)?.let { return@withContext it }
         } else unprobed += nativeCandidates
@@ -350,9 +386,14 @@ object MusicPlaybackResolver {
                 if (bestQq != null && !bestQq.songmid.isNullOrBlank()) {
                     tasks += async {
                         withTimeoutOrNull(urlCapMs) {
-                            runCatchingCancellable { LxMusicResolver.qqPlayUrl(bestQq.songmid, quality, qqAccountCookie) }
-                                .getOrNull()?.let { listOf(UrlCandidate(it, "QQ · 同曲回退", quality)) }
-                                .orEmpty()
+                            val r = runCatchingCancellable { LxMusicResolver.qqPlayUrlDetailed(bestQq.songmid, quality, qqAccountCookie) }
+                            val qq = r.getOrNull()
+                            if (qq?.url != null) {
+                                listOf(UrlCandidate(qq.url, "QQ · 同曲回退", qq.quality.takeIf { it.isNotBlank() } ?: quality))
+                            } else {
+                                MusicLog.trace(traceId, "resolver.cross_source.qq", "empty", "reason=${(r.exceptionOrNull()?.let { "${it.javaClass.simpleName}:${it.message.orEmpty().take(60)}" } ?: qq?.failure.orEmpty()).take(180)}")
+                                emptyList()
+                            }
                         } ?: emptyList<UrlCandidate>()
                     }
                 }

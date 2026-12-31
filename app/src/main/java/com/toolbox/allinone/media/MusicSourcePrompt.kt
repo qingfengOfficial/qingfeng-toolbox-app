@@ -39,6 +39,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.toolbox.allinone.ui.theme.QfPopupDefaults
+import com.toolbox.allinone.update.GithubAccelProbeCancelledException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
@@ -83,6 +85,7 @@ fun MusicSourcePromptDialog(
     val chosen = ordered.filter { selected.contains(it.id) }
 
     AlertDialog(
+        // 获取中不允许点外部/返回键关闭：避免误触把正在进行的云端获取直接终止。获取完成后再点“稍后”关闭。
         onDismissRequest = { if (!busy) onDismiss() },
         shape = QfPopupDefaults.dialogShape,
         containerColor = MaterialTheme.colorScheme.surface,
@@ -180,7 +183,7 @@ fun MusicSourcePromptDialog(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.width(8.dp))
-                        Text("正在从云端获取…", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("正在从云端获取，请稍候…", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -189,30 +192,41 @@ fun MusicSourcePromptDialog(
             TextButton(
                 enabled = !busy && !loading && chosen.isNotEmpty(),
                 onClick = {
-                    scope.launch {
+                    if (!busy) {
                         busy = true
                         result = null
-                        var ok = 0
-                        var lastError: String? = null
-                        // 批量获取前只弹一次加速探活弹窗并显示各线路延迟；后续脚本复用同一份线路顺序。
-                        val template = MusicCloudSources.probeTemplateFor(
-                            chosen,
-                            title = "云端音源加速线路",
-                            subtitle = "获取选中 ${chosen.size} 个音源前探测各加速地址延迟，自动选择最低延迟线路",
-                        )
-                        // 串行装：复用同一探活顺序，串行还能让第一条先可用。
-                        chosen.forEach { source ->
-                            MusicCloudSources.install(context, source, template)
-                                .onSuccess { ok++ }
-                                .onFailure { lastError = it.message }
+                        scope.launch {
+                            var ok = 0
+                            var lastError: String? = null
+                            try {
+                                // 批量获取前只弹一次加速探活弹窗并显示各线路延迟；后续脚本复用同一份线路顺序。
+                                val template = MusicCloudSources.probeTemplateFor(
+                                    chosen,
+                                    title = "云端音源加速线路",
+                                    subtitle = "获取选中 ${chosen.size} 个音源前探测各加速地址延迟，自动选择最低延迟线路",
+                                )
+                                // 串行装：复用同一探活顺序，串行还能让第一条先可用。
+                                chosen.forEach { source ->
+                                    MusicCloudSources.install(context, source, template)
+                                        .onSuccess { ok++ }
+                                        .onFailure { lastError = it.message }
+                                }
+                                result = when {
+                                    ok > 0 -> "已获取 $ok 个音源，可在「音源生态」里切换主音源"
+                                    chosen.isEmpty() -> "没有勾选任何音源"
+                                    else -> "获取失败：" + (lastError ?: "网络异常，可稍后重试或手动导入")
+                                }
+                                if (ok > 0) onImported()
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (cancelled: GithubAccelProbeCancelledException) {
+                                result = "云端获取已被中断"
+                            } catch (error: Exception) {
+                                result = "获取失败：" + (error.message ?: "网络异常，可稍后重试或手动导入")
+                            } finally {
+                                busy = false
+                            }
                         }
-                        busy = false
-                        result = when {
-                            ok > 0 -> "已获取 $ok 个音源，可在「音源生态」里切换主音源"
-                            chosen.isEmpty() -> "没有勾选任何音源"
-                            else -> "获取失败：" + (lastError ?: "网络异常，可稍后重试或手动导入")
-                        }
-                        if (ok > 0) onImported()
                     }
                 },
             ) {

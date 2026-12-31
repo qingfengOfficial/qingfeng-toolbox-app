@@ -1,6 +1,7 @@
 package com.toolbox.allinone.media
 import com.toolbox.allinone.ui.theme.LocalThemeDark
 import android.content.Context
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -85,7 +86,7 @@ object MusicProfile {
     private const val KEY_ID = "user_id"
 
     fun nickname(context: Context): String =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_NAME, "音乐爱好者").orEmpty()
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_NAME, "音乐账号").orEmpty()
 
     fun setNickname(context: Context, name: String) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_NAME, name).apply()
@@ -165,6 +166,16 @@ private fun MusicMineScreenContent(
     var showLog by remember { mutableStateOf(false) }
     var showDiagnostics by remember { mutableStateOf(false) }
     var showPlatformAccounts by remember { mutableStateOf(false) }
+    var accountTarget by remember { mutableStateOf<MusicAccountPlatform?>(null) }
+    var accountRefreshTick by remember { mutableStateOf(0) }
+    val loggedInPlatforms = remember(accountRefreshTick) {
+        MusicAccountPlatform.entries.filter { MusicAccountRepository.isLoggedIn(context, it) }
+    }
+    val accountProfiles = remember(accountRefreshTick) {
+        loggedInPlatforms.mapNotNull { platform ->
+            MusicAccountRepository.cachedProfile(context, platform)?.let { platform to it }
+        }.toMap()
+    }
     var showReminders by remember { mutableStateOf(false) }
     var reminderCount by remember { mutableStateOf(MusicReminderStore.active(context).size) }
     var showImport by remember { mutableStateOf(false) }
@@ -221,6 +232,14 @@ private fun MusicMineScreenContent(
                 )
             }
             item {
+                MusicMinePlatformAccountsCard(
+                    loggedInPlatforms = loggedInPlatforms,
+                    profiles = accountProfiles,
+                    onOpenAll = { accountTarget = null; showPlatformAccounts = true },
+                    onPlatformClick = { platform -> accountTarget = platform; showPlatformAccounts = true },
+                )
+            }
+            item {
                 MusicVoyageStatStrip(
                     stats = listOf(
                         MusicVoyageStat("收藏", favorites.toString(), Icons.Default.Favorite) { onOpenFavorites() },
@@ -273,7 +292,10 @@ private fun MusicMineScreenContent(
                             Icons.Default.Favorite,
                         ) { navController.navigateTyped(QfTypedRoute.MusicProfile) },
                         MusicVoyageEntry("收藏歌曲", "${favorites} 首收藏歌曲", Icons.Default.Favorite) { onOpenFavorites() },
-                        MusicVoyageEntry("平台账号与歌单", "登录多平台账号并同步歌单", Icons.Default.QueueMusic) { showPlatformAccounts = true },
+                        MusicVoyageEntry("平台账号与歌单", "登录多平台账号并同步歌单", Icons.Default.QueueMusic) {
+                            accountTarget = null
+                            showPlatformAccounts = true
+                        },
                         MusicVoyageEntry(MusicImportText.TITLE, "从分享链接或歌单编号导入其他平台歌单", Icons.Default.QueueMusic) { showImport = true },
                         MusicVoyageEntry("最近播放", "$historyCount 条播放记录", Icons.Default.History) {
                             navController.navigateTyped(QfTypedRoute.MusicHistory) { launchSingleTop = true }
@@ -491,8 +513,111 @@ private fun MusicMineScreenContent(
         MusicAccountCenterSheet(
             navController = navController,
             container = container,
-            onDismiss = { showPlatformAccounts = false },
+            initialPlatform = accountTarget,
+            onDismiss = {
+                showPlatformAccounts = false
+                accountTarget = null
+                accountRefreshTick++
+            },
         )
+    }
+}
+
+/** 我的页平台账号区：替代原“音乐爱好者”静态账号字样，展示各平台真实登录状态与昵称，点卡片直接登录/管理。 */
+@Composable
+private fun MusicMinePlatformAccountsCard(
+    loggedInPlatforms: List<MusicAccountPlatform>,
+    profiles: Map<MusicAccountPlatform, MusicAccountProfile>,
+    onOpenAll: () -> Unit,
+    onPlatformClick: (MusicAccountPlatform) -> Unit,
+) {
+    val loggedSet = remember(loggedInPlatforms) { loggedInPlatforms.toSet() }
+    val shape = RoundedCornerShape(26.dp)
+    Surface(
+        shape = shape,
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.86f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+    ) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 13.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("平台账号", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(
+                        if (loggedInPlatforms.isEmpty()) "还没有登录平台账号，点下方平台即可登录并显示账号信息"
+                        else "已连接 ${loggedInPlatforms.size}/${MusicAccountPlatform.entries.size} 个平台 · 点卡片登录或管理账号",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                TextButton(onClick = onOpenAll) { Text("管理全部") }
+            }
+            MusicAccountPlatform.entries.chunked(2).forEach { rowPlatforms ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    rowPlatforms.forEach { platform ->
+                        val loggedIn = platform in loggedSet
+                        val profile = profiles[platform]
+                        Surface(
+                            onClick = { onPlatformClick(platform) },
+                            shape = RoundedCornerShape(18.dp),
+                            color = if (loggedIn) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f)
+                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.36f),
+                            border = BorderStroke(
+                                1.dp,
+                                if (loggedIn) MaterialTheme.colorScheme.primary.copy(alpha = 0.32f)
+                                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                            ),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Row(
+                                Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                MusicAccountBrandAvatar(
+                                    platform = platform,
+                                    profile = profile,
+                                    loggedIn = loggedIn,
+                                    size = 34.dp,
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                    Text(
+                                        platform.title,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        if (loggedIn) {
+                                            profile?.nickname?.takeIf { it.isNotBlank() } ?: "已登录 · 点击查看"
+                                        } else {
+                                            "未登录 · 点击登录"
+                                        },
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (loggedIn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    if (loggedIn && profile?.vip == true) {
+                                        Text(
+                                            profile.vipLabel.ifBlank { "会员账号" },
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (rowPlatforms.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        }
     }
 }
 @Composable

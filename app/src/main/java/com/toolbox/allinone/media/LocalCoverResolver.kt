@@ -9,7 +9,8 @@ import java.util.concurrent.ConcurrentHashMap
 import org.json.JSONObject
 
 /**
- * 本地歌曲封面补全：无内嵌封面时按「歌手|标题」走 QQ 音乐搜索拿封面（album.mid → y.gtimg.cn 拼图）。
+ * 歌曲封面补全：无封面或封面地址缺失时按「歌手|标题」依次查询 QQ 音乐、网易云音乐、iTunes Search。
+ * 酷狗/汽水等平台接口没有返回封面时，也能通过其它平台补到封面。
  * 双层缓存：进程内存 + SharedPreferences 持久化，避免列表滚动反复网络搜索。
  */
 object LocalCoverResolver {
@@ -26,10 +27,71 @@ object LocalCoverResolver {
             memCache[key] = it
             return@withContext it.ifBlank { null }
         }
-        val cover = runCatching { searchQqCover(title, artist) }.getOrNull()
+        // 已缓存封面离线也能用；未命中缓存时遵守应用的联网策略，离线/省流模式不发起封面搜索。
+        if (!MusicNetworkPolicy.canUseOnline(context)) return@withContext null
+        var cover: String? = null
+        val providers: List<(String, String) -> String?> = listOf(
+            { t, a -> searchQqCover(t, a) },
+            { t, a -> searchNeteaseCover(t, a) },
+            { t, a -> searchItunesCover(t, a) },
+        )
+        for (provider in providers) {
+            cover = runCatching { provider(title, artist) }.getOrNull()?.takeIf { it.startsWith("http", true) }
+            if (cover != null) break
+        }
         memCache[key] = cover ?: ""
         savePrefs(context, key, cover ?: "")
         cover
+    }
+
+    private fun queryText(title: String, artist: String): String =
+        if (artist.isNotBlank() && !artist.equals("未知歌手", true)) "$artist $title" else title
+
+    private fun getJson(url: String, headers: Map<String, String>): JSONObject? {
+        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 8_000
+            readTimeout = 10_000
+            setRequestProperty("Accept", "application/json")
+            headers.forEach { (k, v) -> setRequestProperty(k, v) }
+        }
+        return runCatching {
+            val code = conn.responseCode
+            if (code !in 200..299) return@runCatching null
+            JSONObject(conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+        }.getOrNull().also { conn.disconnect() }
+    }
+
+    /** 网易云音乐公开搜索：result.songs[].al.picUrl，补到其它平台缺失的封面。 */
+    private fun searchNeteaseCover(title: String, artist: String): String? {
+        val enc = java.net.URLEncoder.encode(queryText(title, artist), "UTF-8")
+        val url = "https://music.163.com/api/search/get/web?csrf_token=&s=$enc&type=1&offset=0&total=true&limit=5"
+        val json = getJson(url, mapOf(
+            "User-Agent" to "Mozilla/5.0 (Linux; Android 13)",
+            "Referer" to "https://music.163.com/",
+        )) ?: return null
+        val songs = json.optJSONObject("result")?.optJSONArray("songs") ?: return null
+        val pick = songs.optJSONObject(0) ?: return null
+        val pic = pick.optJSONObject("al")?.optString("picUrl").orEmpty()
+            .ifBlank { pick.optJSONObject("album")?.optString("picUrl").orEmpty() }
+        if (pic.isBlank()) return null
+        val secure = pic.replaceFirst(Regex("^http://", RegexOption.IGNORE_CASE), "https://")
+        return if (secure.contains("?")) secure else "$secure?param=300y300"
+    }
+
+    /** iTunes Search 公开接口：不绑定账号、无需 Cookie，作为 QQ/网易云之外的第三个封面源。 */
+    private fun searchItunesCover(title: String, artist: String): String? {
+        val enc = java.net.URLEncoder.encode(queryText(title, artist), "UTF-8")
+        val url = "https://itunes.apple.com/search?term=$enc&media=music&entity=song&limit=5&country=CN"
+        val json = getJson(url, mapOf("User-Agent" to "Mozilla/5.0 (Linux; Android 13)")) ?: return null
+        val results = json.optJSONArray("results") ?: return null
+        for (i in 0 until results.length()) {
+            val item = results.optJSONObject(i) ?: continue
+            val raw = item.optString("artworkUrl100").ifBlank { item.optString("artworkUrl60") }
+            if (raw.isNotBlank()) {
+                return raw.replace("100x100bb", "300x300bb").replace("60x60bb", "300x300bb")
+            }
+        }
+        return null
     }
 
     /** QQ musicu.fcg 搜索第一首，取 album.mid 拼封面。 */

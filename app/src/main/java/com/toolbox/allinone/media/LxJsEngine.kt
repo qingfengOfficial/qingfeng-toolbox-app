@@ -72,6 +72,10 @@ class LxJsEngine : AutoCloseable {
     private val engineLock = Mutex()
     /** Serialize action lifetimes per engine so JS async continuations keep the correct trace context. */
     private val sourceActionLock = Mutex()
+    /** 当前持有 sourceActionLock 的取链请求，用于日志定位“谁把锁占满了 6-8 秒”。 */
+    @Volatile private var actionOwnerTrace: String? = null
+    @Volatile private var actionOwnerAction: String? = null
+    @Volatile private var actionOwnerSince: Long = 0L
     private val lastOutcomes = ConcurrentHashMap<String, String>()
     /** 引擎级协程作用域（替代 GlobalScope，随 close 取消，防泄漏） */
     private val engineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -1150,14 +1154,38 @@ class LxJsEngine : AutoCloseable {
         traceId: String? = null,
     ): String? {
         val queuedAt = SystemClock.elapsedRealtime()
+        val holderTraceAtQueue = actionOwnerTrace ?: "-"
+        val holderActionAtQueue = actionOwnerAction ?: "-"
+        val holderHeldAtQueueMs = if (actionOwnerSince > 0L) (queuedAt - actionOwnerSince).coerceAtLeast(0L) else 0L
+        if (sourceActionLock.isLocked) {
+            MusicLog.trace(
+                traceId, "lx.action.lock", "waiting",
+                "sourceId=$sourceId action=$action holder=$holderTraceAtQueue holderAction=$holderActionAtQueue holderHeldMs=${holderHeldAtQueueMs}ms",
+            )
+        }
         return try {
             sourceActionLock.withLock {
                 val waitMs = SystemClock.elapsedRealtime() - queuedAt
-                MusicLog.trace(traceId, "lx.action.lock", "acquired", "sourceId=$sourceId action=$action wait=${waitMs}ms")
-                invokeSourceActionLocked(sourceId, action, musicInfo, type, traceId)
+                actionOwnerTrace = traceId ?: "-"
+                actionOwnerAction = action
+                actionOwnerSince = SystemClock.elapsedRealtime()
+                MusicLog.trace(
+                    traceId, "lx.action.lock", "acquired",
+                    "sourceId=$sourceId action=$action wait=${waitMs}ms holder=$holderTraceAtQueue holderAction=$holderActionAtQueue holderHeldMs=${holderHeldAtQueueMs}ms",
+                )
+                try {
+                    invokeSourceActionLocked(sourceId, action, musicInfo, type, traceId)
+                } finally {
+                    actionOwnerTrace = null
+                    actionOwnerAction = null
+                    actionOwnerSince = 0L
+                }
             }
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
-            MusicLog.trace(traceId, "lx.action.lock", "cancelled", "sourceId=$sourceId action=$action wait=${SystemClock.elapsedRealtime() - queuedAt}ms")
+            MusicLog.trace(
+                traceId, "lx.action.lock", "cancelled",
+                "sourceId=$sourceId action=$action wait=${SystemClock.elapsedRealtime() - queuedAt}ms holder=${actionOwnerTrace ?: "-"} holderAction=${actionOwnerAction ?: "-"}",
+            )
             throw cancelled
         }
     }

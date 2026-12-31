@@ -322,8 +322,14 @@ fun SongCoverImage(
         // 同步执行会抛 NetworkOnMainThreadException）。
         bitmap = withContext(Dispatchers.IO) {
             fetchCover(context, uri, coverUrl) ?: run {
-                // 本地歌曲封面补全：无内嵌封面且给了歌曲信息时，按「歌手|标题」网络搜封面
-                if (uri != null && title != null) {
+                // 封面补全：本地无内嵌封面/在线 coverUrl 为空或加载失败时，只要给了歌曲信息就按「歌手|标题」跨平台搜封面
+                if (!title.isNullOrBlank() && (uri != null || coverUrl.isNullOrBlank())) {
+                    val net = runCatching {
+                        LocalCoverResolver.coverFor(context, title, artist ?: "")
+                    }.getOrNull()
+                    net?.let { fetchCover(context, null, it) }
+                } else if (!title.isNullOrBlank() && coverUrl != null) {
+                    // 在线 coverUrl 存在但下载失败（酷狗接口失效等）：同样用歌名跨平台补一张
                     val net = runCatching {
                         LocalCoverResolver.coverFor(context, title, artist ?: "")
                     }.getOrNull()

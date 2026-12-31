@@ -54,23 +54,37 @@ object Updater {
     private const val USER_AGENT = "QingfengToolbox-Android"
 
     /**
-     * 2026-12-20 实测可用、基于开源 gh-proxy 协议的公开加速前缀。
-     * 仅用于本应用官方 Release 的 API 查询与 APK 下载；失败会按顺序切换，最后回退官方直连。
+     * 2026-12-31 实测可用的公开 GitHub 加速前缀（兼容开源 gh-proxy 的「前缀 + 原始 GitHub URL」协议）。
+     * 覆盖官方直连、gh-proxy 多节点与其它公开镜像；下载前会并发探活按延迟排序，失败自动换下一条，最后回退官方直连。
+     * 主要供本应用 Release 下载、云端音源/影视源脚本与清单拉取使用。
      * 上游参考：https://github.com/hunshcn/gh-proxy （MIT）
      */
     val ACCEL_MIRRORS: List<UpdateMirror> = listOf(
         UpdateMirror("gh-proxy.org", "https://gh-proxy.org/"),
         UpdateMirror("gh-proxy.com", "https://gh-proxy.com/"),
+        UpdateMirror("v4.gh-proxy.org", "https://v4.gh-proxy.org/"),
+        UpdateMirror("edgeone.gh-proxy.org", "https://edgeone.gh-proxy.org/"),
+        UpdateMirror("hk.gh-proxy.org", "https://hk.gh-proxy.org/"),
         UpdateMirror("gh.monlor.com", "https://gh.monlor.com/"),
-        UpdateMirror("ghfile.geekertao.top", "https://ghfile.geekertao.top/"),
         UpdateMirror("tvv.tw", "https://tvv.tw/"),
+        UpdateMirror("ghproxy.monkeyray.net", "https://ghproxy.monkeyray.net/"),
+        UpdateMirror("ghp.keleyaa.com", "https://ghp.keleyaa.com/"),
+        UpdateMirror("ghproxy.felicity.land", "https://ghproxy.felicity.land/"),
+        UpdateMirror("xsadwsd.kdns.fr", "https://xsadwsd.kdns.fr/"),
+        UpdateMirror("wget.la", "https://wget.la/"),
+        UpdateMirror("cdn.crashmc.com", "https://cdn.crashmc.com/"),
         UpdateMirror("ghproxy.net", "https://ghproxy.net/"),
+        UpdateMirror("ghfile.geekertao.top", "https://ghfile.geekertao.top/"),
     )
 
     private val API_ENDPOINTS: List<String> = buildList {
         add(API_LATEST)
         add("https://gh-proxy.org/$API_LATEST")
         add("https://gh-proxy.com/$API_LATEST")
+        add("https://edgeone.gh-proxy.org/$API_LATEST")
+        add("https://v4.gh-proxy.org/$API_LATEST")
+        add("https://hk.gh-proxy.org/$API_LATEST")
+        add("https://tvv.tw/$API_LATEST")
     }
 
     /** 下载线路（未探活，固定顺序）：公开加速前缀 → GitHub 官方直连。仅供展示与兜底。 */

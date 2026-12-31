@@ -553,7 +553,32 @@ class MediaPlaybackRepository(
         val uri = Uri.parse(uriString)
         val current = _state.value
         val index = exoPlayer.currentMediaItemIndex
-        if (current.uri == uri) return
+        val nextSource = playbackSource ?: current.playbackSource
+        val nextQuality = playbackQuality ?: current.playbackQuality
+        if (current.uri == uri) {
+            // 【切换音质显示不切换】音源未提供更高档位/目标 URL 与当前相同时，也必须更新“实际音源/实际音质/请求音质”。
+            // 旧实现直接 return，导致播放页顶部音源音质胶囊和“音源与音质”弹层的“当前实际播放”一直停在旧档；
+            // 这里不替换 ExoPlayer 媒体源（避免同地址重载断音），只同步状态、队列与回退提示。
+            val updatedQueue = if (current.queue.isNotEmpty() && index in current.queue.indices) {
+                current.queue.toMutableList().apply {
+                    this[index] = this[index].copy(
+                        playbackSource = nextSource,
+                        playbackQuality = nextQuality,
+                    )
+                }
+            } else current.queue
+            _state.value = current.copy(
+                queue = updatedQueue,
+                playbackSource = nextSource,
+                playbackQuality = nextQuality,
+                errorMessage = if (current.phase == MusicPlaybackPhase.ERROR) null else current.errorMessage,
+                requestedQuality = transitionRequestedQuality(uriString),
+                qualityFallbackReason = transitionFallbackReason(uriString, nextQuality),
+            )
+            if (updatedQueue !== current.queue) saveQueue(updatedQueue, index)
+            publish()
+            return
+        }
         if (current.queue.isNotEmpty() && index in current.queue.indices) {
             val updatedQueue = current.queue.toMutableList().apply {
                 this[index] = this[index].copy(

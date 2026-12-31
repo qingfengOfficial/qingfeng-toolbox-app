@@ -152,11 +152,15 @@ object UpdateDownloader {
         )
         // 下载前弹窗展示每条加速地址的真实延迟，自动选择最低延迟线路后继续（探活结果同时写入缓存）。
         val rawDownload = info.downloadUrl.orEmpty()
-        val probedRoutes = GithubAccelProbeHub.probeWithDialog(
-            rawUrl = rawDownload,
-            title = "软件更新加速线路",
-            subtitle = "下载 v${info.version} 前探测各加速地址延迟，自动选择最低延迟线路",
-        )
+        val probedRoutes = try {
+            GithubAccelProbeHub.probeWithDialog(
+                rawUrl = rawDownload,
+                title = "软件更新加速线路",
+                subtitle = "下载 v${info.version} 前探测各加速地址延迟，自动选择最低延迟线路",
+            )
+        } catch (cancelled: GithubAccelProbeCancelledException) {
+            throw UpdateDownloadException("已取消更新下载")
+        }
         val sources = probedRoutes.map {
             UpdateDownloadSource(
                 label = if (it.usable) "${it.label} · ${it.latencyMs}ms" else it.label,
