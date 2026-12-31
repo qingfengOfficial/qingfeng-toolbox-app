@@ -1,5 +1,6 @@
 package com.toolbox.allinone.reader
 import com.toolbox.allinone.feel.FeelDial
+import com.toolbox.allinone.feel.QfBookmarkToggleButton
 import kotlin.math.roundToInt
 import com.toolbox.allinone.ui.theme.QfPopupDefaults
 
@@ -75,7 +76,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.ArrowBackIos
 import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Palette
@@ -2589,15 +2589,14 @@ private fun ReaderScreenContent(
                                 onClick = { showToc = true },
                                 icon = { tint -> Icon(Icons.Default.List, null, tint = tint, modifier = Modifier.size(21.dp)) },
                             )
-                            ReaderChromeAction(
+                            QfBookmarkToggleButton(
+                                checked = currentBookmarked,
+                                onToggle = { saveScroll(scrollState.value) },
+                                modifier = Modifier.weight(1f),
                                 label = "书签",
                                 tint = fg,
-                                active = currentBookmarked,
-                                modifier = Modifier.weight(1f),
-                                onClick = { saveScroll(scrollState.value) },
-                                icon = { tint ->
-                                    Icon(if (currentBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder, null, tint = tint, modifier = Modifier.size(21.dp))
-                                },
+                                lift = 7.dp,
+                                durationMs = 320,
                             )
                             ReaderChromeAction(
                                 label = if (ttsSpeaking) "停止" else "朗读",

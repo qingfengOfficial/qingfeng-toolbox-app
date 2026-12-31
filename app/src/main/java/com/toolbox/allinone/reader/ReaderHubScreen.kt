@@ -1,6 +1,7 @@
 package com.toolbox.allinone.reader
 
 import com.toolbox.allinone.ui.theme.QfDropdownMenu
+import com.toolbox.allinone.feel.QfViewFlipButton
 import com.toolbox.allinone.core.AppContainer
 import org.json.JSONObject
 
@@ -2017,16 +2018,12 @@ private fun ShelfPage(
                                 )
                             }
                         }
-                        IconButton(
-                            onClick = { gridMode = !gridMode },
-                            modifier = Modifier.size(44.dp),
-                        ) {
-                            Icon(
-                                if (gridMode) Icons.Default.ViewList else Icons.Default.GridView,
-                                contentDescription = if (gridMode) "切换列表布局" else "切换网格布局",
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
-                        }
+                        QfViewFlipButton(
+                            gridMode = gridMode,
+                            onToggle = { gridMode = !gridMode },
+                            radius = 8.dp,
+                            durationMs = 320,
+                        )
                     }
                 }
             }
