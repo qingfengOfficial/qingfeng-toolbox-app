@@ -1,5 +1,6 @@
 package com.toolbox.allinone.ui.screens
 import com.toolbox.allinone.ui.LocalQfBottomChromeVisible
+import com.toolbox.allinone.ui.rememberQfBackAction
 import com.toolbox.allinone.ui.theme.QfSurface
 import com.toolbox.allinone.ui.theme.QfTopAppBar
 
@@ -50,6 +51,7 @@ import com.toolbox.allinone.ui.theme.QfHorizontalDivider as HorizontalDivider
 @Composable
 fun InfraredRemoteScreen(navController: NavController) {
     val context = LocalContext.current
+    val qfBack = rememberQfBackAction(navController)
     val scope = rememberCoroutineScope()
     val service = remember { (context.applicationContext as ToolboxApp).container.infrared }
     val prefs = remember { context.getSharedPreferences("toolbox_prefs", 0) }
@@ -132,7 +134,7 @@ fun InfraredRemoteScreen(navController: NavController) {
         topBar = {
             QfTopAppBar(
                 title = { Column { Text("红外遥控", fontWeight = FontWeight.Bold); Text(if (supported) "手机红外发射器已就绪" else "硬件不可用", fontSize = 11.sp) } },
-                navigationIcon = { IconButton(onClick = { navController.popBackStack() }) { Icon(Icons.Default.ArrowBack, "返回") } },
+                navigationIcon = { IconButton(onClick = qfBack) { Icon(Icons.Default.ArrowBack, "返回") } },
                 actions = {
                     if (supported) IconButton(onClick = { showOnline = true }) { Icon(Icons.Default.CloudDownload, "在线码库") }
                     IconButton(onClick = { showSettings = true }) { Icon(Icons.Default.Settings, "红外设置") }

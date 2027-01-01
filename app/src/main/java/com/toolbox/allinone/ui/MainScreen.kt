@@ -156,6 +156,55 @@ fun MainScreen(
         }
     }
     val bottomTabs = remember(navPreferenceRevision) { configuredBottomTabs(prefs) }
+    // 根 Tab 的访问历史：底部 Tab 之间切换不再一律 popUpTo(首页)，返回时按真实访问顺序回退。
+    // 例：首页 → 全部工具 → 记录，返回回到全部工具，再返回才回首页；工具页/详情页仍逐级 pop。
+    val rootTabRoutes = remember(bottomTabs) { bottomTabs.map { it.route }.toSet() + qfShellRootRoutes }
+    var tabHistory by remember { mutableStateOf<List<String>>(emptyList()) }
+    var pendingTabEntryRoute by remember { mutableStateOf<String?>(null) }
+    fun markRootTabEntry(route: String) {
+        pendingTabEntryRoute = route
+        val entry = navController.currentBackStackEntry
+        if (entry?.destination?.route == route) {
+            entry.savedStateHandle[QF_ROOT_TAB_ENTRY_KEY] = true
+            pendingTabEntryRoute = null
+        }
+    }
+    fun selectRootTab(route: String) {
+        val from = currentRoute
+        if (from == route) return
+        when {
+            route == QfTypedRoute.Home.route -> tabHistory = emptyList()
+            from != null && from in rootTabRoutes -> {
+                if (tabHistory.lastOrNull() != from) tabHistory = tabHistory + from
+            }
+        }
+        navigateToRootTab(navController, route)
+        markRootTabEntry(route)
+    }
+    fun navigateBackToRootTab(route: String) {
+        tabHistory = if (route == QfTypedRoute.Home.route) emptyList() else tabHistory.dropLast(1)
+        navigateToRootTab(navController, route)
+        markRootTabEntry(route)
+    }
+    val rootTabBackDispatcher: () -> Boolean = {
+        val entry = navController.currentBackStackEntry
+        val selectedByTab = entry?.savedStateHandle?.getBoolean(QF_ROOT_TAB_ENTRY_KEY, false) == true
+        val previousRoute = navController.previousBackStackEntry?.destination?.route
+        val target = tabHistory.lastOrNull()
+        if (selectedByTab && previousRoute == QfTypedRoute.Home.route && target != null) {
+            navigateBackToRootTab(target)
+            true
+        } else {
+            false
+        }
+    }
+    LaunchedEffect(currentRoute, pendingTabEntryRoute) {
+        val target = pendingTabEntryRoute ?: return@LaunchedEffect
+        if (currentRoute == target) {
+            navController.currentBackStackEntry?.savedStateHandle?.set(QF_ROOT_TAB_ENTRY_KEY, true)
+            pendingTabEntryRoute = null
+        }
+    }
     val motionEnabled = LocalMotionEnabled.current
     val motionScale = LocalMotionScale.current
     val motion = qfMotionLanguage()
@@ -207,8 +256,9 @@ fun MainScreen(
             if (toIndex > fromIndex) 1 else -1
         } else 0
     }
-    // 首页（起始页）双击返回退出；其余根 Tab 交给 NavHost 弹回首页，详情/工具页按各自栈返回。
-    // 子页面自己的 BackHandler 在 NavHost 内更晚注册，会优先处理（返回先关搜索/选集/编辑态）。
+    // 首页（起始页）双击返回退出；其余根 Tab 按访问历史回到上一个 Tab，详情/工具页按各自栈返回。
+    // 根 Tab 目的地的返回由 QfRootTabBackScope 在页面内容内注册，优先级高于 NavHost 默认 pop，
+    // 页面内部的临时态 BackHandler 更晚注册，仍优先处理（返回先关搜索/选集/编辑态）。
     var lastHomeBackAt by remember { mutableLongStateOf(0L) }
     LaunchedEffect(currentRoute) { lastHomeBackAt = 0L }
     BackHandler(enabled = currentRoute == QfTypedRoute.Home.route) {
@@ -220,7 +270,10 @@ fun MainScreen(
             android.widget.Toast.makeText(context, "再按一次退出清风工具箱", android.widget.Toast.LENGTH_SHORT).show()
         }
     }
-    CompositionLocalProvider(LocalQfBottomChromeVisible provides showBottomChrome) {
+    CompositionLocalProvider(
+        LocalQfBottomChromeVisible provides showBottomChrome,
+        LocalQfRootTabBackDispatcher provides rootTabBackDispatcher,
+    ) {
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
@@ -347,13 +400,13 @@ fun MainScreen(
             }
         ) {
             composable(QfTypedRoute.Home.route) { HomeScreen(navController) }
-            composable(QfTypedRoute.Weather.route) { WeatherScreenV3() }
-            composable(QfTypedRoute.Clock.route) { ClockScreen() }
-            composable(QfTypedRoute.Calendar.route) { CalendarScreen() }
+            composable(QfTypedRoute.Weather.route) { QfRootTabBackScope(navController) { WeatherScreenV3() } }
+            composable(QfTypedRoute.Clock.route) { QfRootTabBackScope(navController) { ClockScreen() } }
+            composable(QfTypedRoute.Calendar.route) { QfRootTabBackScope(navController) { CalendarScreen() } }
             composable(QfTypedRoute.Compass.route) { CompassScreen() }
-            composable(QfTypedRoute.Tools.route) { ToolsScreen(navController) }
+            composable(QfTypedRoute.Tools.route) { QfRootTabBackScope(navController) { ToolsScreen(navController) } }
             composable(QfTypedRoute.WidgetCenter.route) { com.toolbox.allinone.widget.WidgetCenterScreen(navController) }
-            composable(QfTypedRoute.Favorites.route) { FavoritesScreen(navController) }
+            composable(QfTypedRoute.Favorites.route) { QfRootTabBackScope(navController) { FavoritesScreen(navController) } }
             composable(QfTypedRoute.Workbench.route) { WorkbenchScreen(navController) }
             composable(QfTypedRoute.GlobalSearch.route) { entry ->
                 val initialQuery = remember(entry) {
@@ -362,8 +415,8 @@ fun MainScreen(
                 GlobalSearchScreen(navController, initialQuery = initialQuery)
             }
             composable(QfTypedRoute.BackupRestore.route) { BackupRestoreScreen(onBack = { navController.popBackStack() }) }
-            composable(QfTypedRoute.Statistics.route) { StatisticsScreen(navController) }
-            composable(QfTypedRoute.Records.route) { RecordsScreen(navController) }
+            composable(QfTypedRoute.Statistics.route) { QfRootTabBackScope(navController) { StatisticsScreen(navController) } }
+            composable(QfTypedRoute.Records.route) { QfRootTabBackScope(navController) { RecordsScreen(navController) } }
             composable(QfTypedRoute.LifeTools.route) { LifeToolsScreen(navController) }
             composable(QfTypedRoute.LifeWishCapsule.route) { WishCapsuleScreen(navController) }
             composable(QfTypedRoute.LifeDecision.route) { DecisionWeightScreen(navController) }
@@ -401,7 +454,7 @@ fun MainScreen(
                     navController.popBackStack()
                 }
             }
-            composable(QfTypedRoute.Infrared.route) { InfraredRemoteScreen(navController) }
+            composable(QfTypedRoute.Infrared.route) { QfRootTabBackScope(navController) { InfraredRemoteScreen(navController) } }
             composable(QfTypedRoute.ToolIndex.route) { ToolIndexScreen(navController) }
             composable(
                 route = QfTypedRoute.ToolHub.PATTERN,
@@ -423,7 +476,7 @@ fun MainScreen(
             composable(QfTypedRoute.ToolBazi.route) { BaziScreen(navController) }
             composable(QfTypedRoute.QuickTools.route) { QuickToolPickerScreen(navController) }
             composable(QfTypedRoute.ToolInfrared.route) { InfraredRemoteScreen(navController) }
-            composable(QfTypedRoute.Settings.route) { SettingsScreen(
+            composable(QfTypedRoute.Settings.route) { QfRootTabBackScope(navController) { SettingsScreen(
                 onOpenThemeStudio = { navController.navigateTyped(QfTypedRoute.ThemeStudio) },
                 onOpenLogs = { navController.navigateTyped(QfTypedRoute.SystemLogs) },
                 onOpenLogConsole = { navController.navigateTyped(QfTypedRoute.LogConsole) },
@@ -440,7 +493,7 @@ fun MainScreen(
                 onOpenDeviceInfo = { navController.navigateTyped(QfTypedRoute.ToolDevice) },
                 onOpenDataCenter = { navController.navigateTyped(QfTypedRoute.DataCenter) },
                 onOpenInfrared = { navController.navigateTyped(QfTypedRoute.ToolInfrared) },
-            ) }
+            ) } }
             composable(QfTypedRoute.DesignPreview.route) { DesignSystemPreviewScreen(onBack = { navController.popBackStack() }) }
             composable(QfTypedRoute.MochiGallery.route) { MochiGalleryScreen(onBack = { navController.popBackStack() }) }
             composable(QfTypedRoute.OpenSource.route) { OpenSourceScreen(onBack = { navController.popBackStack() }) }
@@ -450,8 +503,8 @@ fun MainScreen(
             composable(QfTypedRoute.SecretVault.route) { SecretVaultScreen(navController) }
             composable(QfTypedRoute.SystemLogs.route) { ErrorLogScreen(onBack = { navController.popBackStack() }) }
             composable(QfTypedRoute.LogConsole.route) { LogConsoleScreen(onBack = { navController.popBackStack() }) }
-            composable(QfTypedRoute.Automation.route) { com.toolbox.allinone.automation.AutomationScreen(navController) }
-            composable(QfTypedRoute.Calculator.route) { CalculatorScreen(navController) }
+            composable(QfTypedRoute.Automation.route) { QfRootTabBackScope(navController) { com.toolbox.allinone.automation.AutomationScreen(navController) } }
+            composable(QfTypedRoute.Calculator.route) { QfRootTabBackScope(navController) { CalculatorScreen(navController) } }
             composable(QfTypedRoute.ToolConverter.route) { ConverterScreen(navController) }
             composable(QfTypedRoute.ToolCurrency.route) { CurrencyScreen(navController) }
             composable(QfTypedRoute.ToolRandom.route) { RandomScreen(navController) }
@@ -706,19 +759,19 @@ fun MainScreen(
             composable(QfTypedRoute.FileInsights.route) { com.toolbox.allinone.filetools.FileInsightsScreen(navController) }
             composable(QfTypedRoute.ConversionTasks.route) { com.toolbox.allinone.filetools.ConversionTaskScreen(navController) }
             composable(QfTypedRoute.ToolPassword.route) { PasswordScreen(navController) }
-            composable(QfTypedRoute.Memo.route) { MemoScreen(navController) }
+            composable(QfTypedRoute.Memo.route) { QfRootTabBackScope(navController) { MemoScreen(navController) } }
             composable(QfTypedRoute.ToolQrcode.route) { QRCodeScreen(navController) }
             composable(QfTypedRoute.ToolLevel.route) { LevelScreen(navController) }
             composable(QfTypedRoute.ToolTimer.route) { TimerScreen(navController) }
             composable(QfTypedRoute.ToolFlash.route) { FlashScreen(navController) }
             composable(QfTypedRoute.ToolDate.route) { DateScreen(navController) }
             composable(QfTypedRoute.ToolMagnifier.route) { MagnifierScreen(navController) }
-            composable(QfTypedRoute.ToolDevice.route) { DeviceScreen(navController) }
+            composable(QfTypedRoute.ToolDevice.route) { QfRootTabBackScope(navController) { DeviceScreen(navController) } }
             composable(QfTypedRoute.AppSearch.route) { AppSearchScreen(navController) }
             composable(QfTypedRoute.ToolSpeed.route) { SpeedScreen(navController) }
             composable(QfTypedRoute.NetworkDiag.route) { NetworkDiagnosticsScreen(navController) }
             composable(QfTypedRoute.ReaderSourceCenter.route) { com.toolbox.allinone.reader.ReaderSourceCenterScreen(navController) }
-            composable(QfTypedRoute.ToolHealth.route) { HealthScreen(navController) }
+            composable(QfTypedRoute.ToolHealth.route) { QfRootTabBackScope(navController) { HealthScreen(navController) } }
         }
 
         // 主题签名层：只画不拦截输入；暖纸墨晕 / 玻璃扫光，iOS 与原生不额外叠加
@@ -770,7 +823,7 @@ fun MainScreen(
                                         if (hapticEnabled) {
                                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         }
-                                        navigateToRootTab(navController, target.route)
+                                        selectRootTab(target.route)
                                     }
                                 }
                                 totalDrag = 0f
@@ -800,15 +853,15 @@ fun MainScreen(
                     NavigationStyle.CAPSULE -> CapsuleNavigationBar(
                         currentDestination = currentDestination,
                         tabs = bottomTabs,
-                        onNavigate = { route -> navigateToRootTab(navController, route) }
+                        onNavigate = { route -> selectRootTab(route) }
                     )
                     NavigationStyle.GLASS -> LiquidCapsuleNav(
                         tabs = bottomTabs,
                         currentRoute = currentRoute,
-                        onNavigate = { route -> navigateToRootTab(navController, route) },
+                        onNavigate = { route -> selectRootTab(route) },
                         backdrop = qfGlassBackdrop,
                     )
-                    NavigationStyle.NATIVE -> NativeNavigationBar(currentDestination, navController, bottomTabs)
+                    NavigationStyle.NATIVE -> NativeNavigationBar(currentDestination, { route -> selectRootTab(route) }, bottomTabs)
                 }
             }
         }
@@ -923,7 +976,7 @@ private fun PopNavIcon(
 @Composable
 private fun NativeNavigationBar(
     currentDestination: androidx.navigation.NavDestination?,
-    navController: androidx.navigation.NavHostController,
+    onNavigate: (String) -> Unit,
     tabs: List<Screen>,
     transparent: Boolean = false
 ) {
@@ -956,7 +1009,7 @@ private fun NativeNavigationBar(
                     unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                 ),
-                onClick = { navigateToRootTab(navController, screen.route) }
+                onClick = { onNavigate(screen.route) }
             )
         }
     }

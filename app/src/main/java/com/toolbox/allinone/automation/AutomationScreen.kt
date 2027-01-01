@@ -1,5 +1,6 @@
 package com.toolbox.allinone.automation
 import com.toolbox.allinone.ui.LocalQfBottomChromeVisible
+import com.toolbox.allinone.ui.rememberQfBackAction
 
 import com.toolbox.allinone.ui.theme.QfTopAppBarBack
 
@@ -76,6 +77,7 @@ import ui.feice.mochi.basic.MochiTextField
 @Composable
 fun AutomationScreen(navController: NavController) {
     val context = LocalContext.current
+    val qfBack = rememberQfBackAction(navController)
     val repository = remember { AutomationRepository(context) }
     var rules by remember { mutableStateOf(repository.load()) }
     var editing by remember { mutableStateOf<AutomationRule?>(null) }
@@ -91,7 +93,7 @@ fun AutomationScreen(navController: NavController) {
     Scaffold(
         topBar = {
             QfTopAppBarBack(
-                onBack = { navController.popBackStack() },
+                onBack = qfBack,
                 title = "自动化",
                 actions = { IconButton(onClick = { editing = AutomationRule(repository.newId(), "新自动化") }) { Icon(Icons.Default.AddAlarm, "新建自动化") } }
             )

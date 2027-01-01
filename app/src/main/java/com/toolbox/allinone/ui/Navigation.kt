@@ -1,6 +1,9 @@
 package com.toolbox.allinone.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -43,6 +46,41 @@ sealed class Screen(
  * 避免悬浮胶囊盖住计算器键盘、备忘录 FAB 或列表最后一项。
  */
 val LocalQfBottomChromeVisible = staticCompositionLocalOf { false }
+
+/**
+ * 根 Tab 的访问历史返回入口：由 MainScreen 提供，根 Tab 页面在系统返回/顶栏返回时优先调用。
+ * 返回 true 表示已由 Tab 历史处理；返回 false 时调用方退回普通 popBackStack。
+ */
+val LocalQfRootTabBackDispatcher = staticCompositionLocalOf<(() -> Boolean)?> { null }
+
+/** NavBackStackEntry 上的标记：该根 Tab 是通过底部导航切换进入的（而不是从工具列表 push 的）。 */
+const val QF_ROOT_TAB_ENTRY_KEY = "qf_root_tab_entry"
+
+/**
+ * 根 Tab 目的地外层包装：把 BackHandler 注册在页面内容之前，页面内部的搜索/弹窗/子页
+ * BackHandler 仍会在更晚组合时优先；没有内部临时态时，由 Tab 历史或普通返回栈处理。
+ */
+@Composable
+fun QfRootTabBackScope(navController: NavController, content: @Composable () -> Unit) {
+    val dispatcher = LocalQfRootTabBackDispatcher.current
+    BackHandler(enabled = true) {
+        if (dispatcher?.invoke() != true) {
+            navController.popBackStack()
+        }
+    }
+    content()
+}
+
+/** 可自定义为底部 Tab 的功能页：顶栏返回也要遵循 Tab 访问历史，而不是直接 pop 回首页。 */
+@Composable
+fun rememberQfBackAction(navController: NavController): () -> Unit {
+    val dispatcher = LocalQfRootTabBackDispatcher.current
+    return {
+        if (dispatcher?.invoke() != true) {
+            navController.popBackStack()
+        }
+    }
+}
 
 /**
  * 固定壳层入口：即使被用户从底部导航移除，也保留底部导航以便离开/切换。

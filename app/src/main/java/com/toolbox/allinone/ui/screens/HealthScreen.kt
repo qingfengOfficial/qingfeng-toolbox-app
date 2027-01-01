@@ -1,5 +1,6 @@
 package com.toolbox.allinone.ui.screens
 import com.toolbox.allinone.ui.LocalQfBottomChromeVisible
+import com.toolbox.allinone.ui.rememberQfBackAction
 
 import com.toolbox.allinone.ui.theme.QfTopAppBar
 import com.toolbox.allinone.ui.theme.QfSegmentedTabs
@@ -49,6 +50,7 @@ import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProg
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HealthScreen(navController: NavController) {
+    val qfBack = rememberQfBackAction(navController)
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     val tabs = listOf("计步", "喝水", "睡眠", "BMI")
     val tabStateHolder = rememberSaveableStateHolder()
@@ -57,7 +59,7 @@ fun HealthScreen(navController: NavController) {
         topBar = {
             QfTopAppBar(
                 title = { Text("健康工具", fontWeight = FontWeight.SemiBold) },
-                navigationIcon = { IconButton(onClick = { navController.popBackStack() }) { Icon(Icons.Default.ArrowBack, "返回") } }
+                navigationIcon = { IconButton(onClick = qfBack) { Icon(Icons.Default.ArrowBack, "返回") } }
             )
         }
     ) { padding ->

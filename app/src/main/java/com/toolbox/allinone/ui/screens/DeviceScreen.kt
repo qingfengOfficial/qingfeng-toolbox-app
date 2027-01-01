@@ -1,5 +1,6 @@
 package com.toolbox.allinone.ui.screens
 import com.toolbox.allinone.ui.LocalQfBottomChromeVisible
+import com.toolbox.allinone.ui.rememberQfBackAction
 import com.toolbox.allinone.ui.theme.QfTopAppBar
 import com.toolbox.allinone.ui.theme.QfStatePanel
 
@@ -70,6 +71,7 @@ data class DeviceInfoItem(val label: String, val value: String, val icon: androi
 @Composable
 fun DeviceScreen(navController: NavController) {
     val context = LocalContext.current
+    val qfBack = rememberQfBackAction(navController)
     val scope = rememberCoroutineScope()
     var deviceItems by remember { mutableStateOf<List<DeviceInfoItem>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
@@ -108,7 +110,7 @@ fun DeviceScreen(navController: NavController) {
             QfTopAppBar(
                 title = { Text("设备信息") },
                 navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
+                    IconButton(onClick = qfBack) {
                         Icon(Icons.Default.ArrowBack, "返回")
                     }
                 },

@@ -1,5 +1,6 @@
 package com.toolbox.allinone.ui.screens
 import com.toolbox.allinone.ui.LocalQfBottomChromeVisible
+import com.toolbox.allinone.ui.rememberQfBackAction
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -88,6 +89,7 @@ fun CalculatorScreen(
     viewModel: CalculatorViewModel = viewModel()
 ) {
     val context = LocalContext.current
+    val qfBack = rememberQfBackAction(navController)
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
     val state = viewModel.state
     val preview = remember(state.expression, state.degrees, state.lastResult) { viewModel.preview() }
@@ -121,7 +123,7 @@ fun CalculatorScreen(
                     icon = Icons.Default.Calculate,
                     eyebrow = "效率工具",
                     trailing = {
-                        IconButton(onClick = { navController.popBackStack() }) {
+                        IconButton(onClick = qfBack) {
                             Icon(Icons.Default.ArrowBack, contentDescription = "返回")
                         }
                     }

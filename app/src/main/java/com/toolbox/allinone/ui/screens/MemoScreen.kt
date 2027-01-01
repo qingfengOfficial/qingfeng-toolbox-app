@@ -1,6 +1,7 @@
 package com.toolbox.allinone.ui.screens
 import androidx.activity.compose.BackHandler
 import com.toolbox.allinone.ui.LocalQfBottomChromeVisible
+import com.toolbox.allinone.ui.rememberQfBackAction
 import com.toolbox.allinone.ui.theme.QfDropdownMenu
 import com.toolbox.allinone.ui.theme.QfTopAppBar
 import com.toolbox.allinone.ui.theme.QfCapabilityPanel
@@ -105,6 +106,7 @@ val memoCategories = listOf("全部", "默认", "工作", "生活", "学习", "�
 @Composable
 fun MemoScreen(navController: NavController) {
     val context = LocalContext.current
+    val qfBack = rememberQfBackAction(navController)
     val prefs = remember { context.getSharedPreferences("toolbox_prefs", Context.MODE_PRIVATE) }
     val repository = remember { MemoRepository(context) }
     val scope = rememberCoroutineScope()
@@ -164,7 +166,7 @@ fun MemoScreen(navController: NavController) {
             showSearch = false
             searchQuery = ""
         } else {
-            navController.popBackStack()
+            qfBack()
         }
     }
     // 系统返回键与顶栏返回一致：搜索态先退搜索，列表态才离开备忘页。

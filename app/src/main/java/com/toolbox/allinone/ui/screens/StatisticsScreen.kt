@@ -1,5 +1,6 @@
 package com.toolbox.allinone.ui.screens
 import com.toolbox.allinone.ui.LocalQfBottomChromeVisible
+import com.toolbox.allinone.ui.rememberQfBackAction
 import com.toolbox.allinone.ui.theme.QfTopAppBar
 
 import android.widget.Toast
@@ -56,6 +57,7 @@ fun StatisticsScreen(
     providedViewModel: StatisticsViewModel? = null
 ) {
     val context = LocalContext.current
+    val qfBack = rememberQfBackAction(navController)
     val container = remember { (context.applicationContext as ToolboxApp).container }
     val injectedViewModel: StatisticsViewModel = viewModel(
         factory = remember(container.statistics) { StatisticsViewModel.Factory(container.statistics) }
@@ -68,7 +70,7 @@ fun StatisticsScreen(
         topBar = {
             QfTopAppBar(
                 title = { Text("数据统计") },
-                navigationIcon = { IconButton(onClick = { navController.popBackStack() }) { Icon(Icons.Default.ArrowBack, "返回") } },
+                navigationIcon = { IconButton(onClick = qfBack) { Icon(Icons.Default.ArrowBack, "返回") } },
                 actions = { IconButton(onClick = { activeViewModel.load(state.period) }) { Icon(Icons.Default.Refresh, "刷新统计") } }
             )
         }
