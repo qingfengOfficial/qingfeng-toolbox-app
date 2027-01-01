@@ -43,7 +43,7 @@ checks = {
         key in weather_service for key in ['put("feelsLike"', 'put("uvIndexMax"', 'o.optDouble("feelsLike"', 'o.optDouble("pm25"']
     ),
     # 可以打开的地图
-    "Weather map card exposes open-full-map action": "onOpenFullMap: (() -> Unit)? = null" in weather_card and '"全屏地图"' in weather_card,
+    "Weather home top-right exposes full-map action": "FullMapCornerButton" not in weather_card and "onOpenFullMap" not in weather_card and 'HeroCircleAction(onClick = onOpenFullMap)' in weather_screen and 'Icons.Default.Map, "全屏地图"' in weather_screen,
     "WeatherScreen wires full-screen map overlay": "showWeatherMapFull" in weather_screen and "WeatherMapFullScreenV3(" in weather_screen and "onOpenFullMap = { showWeatherMapFull = true }" in weather_screen,
     "Full-screen map supports zoom/pan/tap/province quick select": all(
         key in weather_full for key in [

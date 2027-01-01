@@ -62,8 +62,8 @@ check("背景调用为两参（kind + noAnim），不再传位图帧", 'WeatherB
 check("卫星云图辅助函数保留但带 FOG 分支且夜间星点位于场景底层", 'BackdropKind.FOG' in v3 and 'drawStarField(phase, w, h)' in v3 and v3.count('drawMoonScene(') == 1)
 # ---- v38r 追加：全屏地图右上角入口 + 音乐模块统一圆角三点菜单 ----
 map_card = (APP / "ui/screens/WeatherMapCardV3.kt").read_text(encoding="utf-8")
-check("全屏地图入口改为地图预览右上角悬浮胶囊", 'private fun FullMapCornerButton(' in map_card and 'Modifier.align(Alignment.TopEnd).padding(10.dp)' in map_card and 'trailing = fullMapAction' not in map_card and 'val fullMapAction' not in map_card)
-check("已加载地图与空态预览均提供右上角全屏入口", map_card.count('FullMapCornerButton(') >= 3)
+check("全屏地图入口已从地图卡移除", 'FullMapCornerButton' not in map_card and 'onOpenFullMap' not in map_card)
+check("全屏地图入口迁到天气主界面右上角动作组", 'HeroCircleAction(onClick = onOpenFullMap)' in v3 and 'Icons.Default.Map, "全屏地图"' in v3)
 menu_wrapper = (APP / "media/MusicDropdownMenu.kt").read_text(encoding="utf-8")
 check("音乐模块菜单封装走主题弹窗圆角", 'internal fun MusicDropdownMenu(' in menu_wrapper and 'shape = QfPopupDefaults.dialogShape' in menu_wrapper and 'surfaceContainerHigh' in menu_wrapper)
 media_files = ["MusicDailyScreen.kt", "MusicDiscoverScreen.kt", "MusicLibraryScreen.kt", "MusicSearchScreen.kt", "MusicVoyageComponents.kt"]

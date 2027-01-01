@@ -1876,6 +1876,7 @@ private fun WeatherScreenV3Content(previewData: WeatherData? = null, previewStar
                     noAnim = noAnim,
                     onCity = { citySheet = true },
                     onLocate = { locatePrecisely() },
+                    onOpenFullMap = { showWeatherMapFull = true },
                     onSettings = { settingsSheet = true },
                     locating = locating
                 )
@@ -1932,7 +1933,6 @@ private fun WeatherScreenV3Content(previewData: WeatherData? = null, previewStar
                         saveCity(target)
                         refresh(target)
                     },
-                    onOpenFullMap = { showWeatherMapFull = true },
                 )
             }
             item {
@@ -2250,6 +2250,7 @@ private fun WeatherHeroV3(
     noAnim: Boolean,
     onCity: () -> Unit,
     onLocate: () -> Unit,
+    onOpenFullMap: () -> Unit,
     onSettings: () -> Unit,
     locating: Boolean
 ) {
@@ -2271,7 +2272,9 @@ private fun WeatherHeroV3(
                         color = Color.White,
                         fontSize = 21.sp,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.2.sp
+                        letterSpacing = 0.2.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Spacer(Modifier.width(3.dp))
                     Icon(Icons.Default.KeyboardArrowDown, null, tint = Color.White.copy(.72f), modifier = Modifier.size(18.dp))
@@ -2290,6 +2293,10 @@ private fun WeatherHeroV3(
             Spacer(Modifier.width(7.dp))
             HeroCircleAction(onClick = { WeatherUnits.toggle(context) }) {
                 Text("°${WeatherUnits.unitMark()}", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.width(7.dp))
+            HeroCircleAction(onClick = onOpenFullMap) {
+                Icon(Icons.Default.Map, "全屏地图", tint = Color.White, modifier = Modifier.size(19.dp))
             }
             Spacer(Modifier.width(7.dp))
             HeroCircleAction(onClick = onSettings) {

@@ -258,7 +258,6 @@ fun WeatherMapCardV3(
     currentCity: CityInfo,
     onPickCity: (CityInfo) -> Unit,
     modifier: Modifier = Modifier,
-    onOpenFullMap: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -392,12 +391,6 @@ fun WeatherMapCardV3(
                             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp)
                         )
                     }
-                    if (onOpenFullMap != null) {
-                        FullMapCornerButton(
-                            onClick = { onOpenFullMap?.invoke() },
-                            modifier = Modifier.align(Alignment.TopEnd).padding(10.dp),
-                        )
-                    }
                 }
             } else {
                 val data = snapshot!!
@@ -502,12 +495,6 @@ fun WeatherMapCardV3(
                         fontSize = 8.sp,
                         modifier = Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 5.dp),
                     )
-                    if (onOpenFullMap != null) {
-                        FullMapCornerButton(
-                            onClick = { onOpenFullMap?.invoke() },
-                            modifier = Modifier.align(Alignment.TopEnd).padding(10.dp),
-                        )
-                    }
                 }
                 // 选中省份详情条
                 if (activePoint != null) {
@@ -620,40 +607,6 @@ fun WeatherMapCardV3(
                     }
                 }
             }
-        }
-    }
-}
-
-/** 地图右上角的「全屏地图」入口：深色半透胶囊，保证在各省填色与瓦片上都有足够对比度。 */
-@Composable
-private fun FullMapCornerButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(50),
-        color = Color(0xFF061522).copy(alpha = 0.82f),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.32f)),
-        modifier = modifier.height(44.dp),
-    ) {
-        Row(
-            Modifier.padding(horizontal = 11.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-        ) {
-            Icon(
-                Icons.Default.Map,
-                contentDescription = null,
-                tint = Color.White.copy(alpha = 0.94f),
-                modifier = Modifier.size(16.dp),
-            )
-            Text(
-                "全屏地图",
-                color = Color.White,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
         }
     }
 }
