@@ -182,7 +182,7 @@ adeef6215a53b3801b07994eaaf095cac072fc0bdafcf76e757f201905687e2b  ./.long-horizo
 0d9af670de8b580d697654c0db1e18b5083c61684a1e771752636ab4836193fd  ./ARCHITECTURE.md
 788cb50c7841fcee63382622d43e046b9e25af549c39381b4d0907ed53bba4d2  ./BUILD.md
 bea3f92321b00f79d10f2892201f256c8d55edc71c35a17ea50e2dac9afc7f85  ./CHANGELOG_v2.3.md
-100e323c5acd27ff76b9c55508fa28f95a1f731b6d5e02d3863472d3440e5862  ./CHANGELOG_v2.6.md
+8769142d9928cb9c5d7d4ea80a270d8fb1609775a9f91bd66fbc8b5d6937f883  ./CHANGELOG_v2.6.md
 d81648468c4869e95022906562968b8b62c2c531345bc1f8be023c763b6a4ba9  ./COPYING.md
 4df3c306dddaaf4baffdff5ca820cc679ac8cd6dc263c6a74517783e42fa7a3b  ./LICENSE
 7418fd4bc9136d75938f257902413891dae84b2db36e8a4848e6bf092d2e3efe  ./PRIVACY.md
@@ -1003,7 +1003,7 @@ ad8c2ca031d2a25a6a5afef0036d3d7a6b30a4288d1517f30b2d237262218429  ./app/src/main
 5b3765074573ec643ccfe315753c3711ea01130a1c1a726ca02f5d2650ba33e9  ./app/src/main/java/com/toolbox/allinone/ui/theme/ThemeProfileCodec.kt
 6ad948eec8fb652cbcf790b403049c132c61f02b76be885078cf09dc3a291f77  ./app/src/main/java/com/toolbox/allinone/ui/theme/ThemeProfileStore.kt
 3787599f4d3a7a7f343f0b265d00a1b52a6bf4d4e6f6698681e41a3d8b5665e0  ./app/src/main/java/com/toolbox/allinone/units/IndriyaCatalog.kt
-a310701e2a0ceb23588ee101ccdc742208f4e1d7588e80d33cc0830b7b29a700  ./app/src/main/java/com/toolbox/allinone/update/AutoUpdateDialog.kt
+754de80ab66bad719f11b1f8d52a5b03936dbb138c43c234d56540a2a61c24cc  ./app/src/main/java/com/toolbox/allinone/update/AutoUpdateDialog.kt
 2563dda5da93dc5b504da7f0bd94e680a13541755fd991aefad323550e00d1e4  ./app/src/main/java/com/toolbox/allinone/update/GithubAccel.kt
 81e844fd2d055f2734ecd904c90b5b204a1794280b680f065b60e0e025c68957  ./app/src/main/java/com/toolbox/allinone/update/GithubAccelProbe.kt
 53cc2d34565d59e513686f0a6a4adfa804269cbe817e697ac42c6437f59012e4  ./app/src/main/java/com/toolbox/allinone/update/LocalUpdate.kt
@@ -3221,8 +3221,8 @@ ebc86f08e0b998bab6ef1f470e0df080e46d2abfcfa957f988dc7595dc2c96f0  ./tools/test_r
 82460f890b9f5fe0be06c483edd82a7aae05daf3bd4aec9c4dd8db7a5a316c59  ./tools/test_round_v75_player_design.py
 5c44ed6ad4ff1a767cc5d8cdab6c7b67db4fe4ee20542f10dc62368366df9ac1  ./tools/test_round_v76_warm_paper_rounding.py
 ad3b9e023881d2874a4da9fdcdab6d029431ee32f2ad7fef7b4cf52f37527075  ./tools/test_round_v78_nav_indicator_center.py
-e7ab67654db90ea1c59d2c66380439970c7c4286aba11c4b6ea0a52c12ef5b9b  ./tools/test_round_v79_paper_update_logs.py
-33c6dabf73bcdfa7cde24f62ef412acfe503c2c9d022d0a181c11304102173ae  ./tools/test_round_v80_update_snooze_today.py
+e2cdfa58cef801d8512d94a0906fe037bf3a43fe05845d6a30a2c9db4f97090e  ./tools/test_round_v79_paper_update_logs.py
+76a49b9a09c3536727afcc3d5ef9d7a4279ffb8fab05e1eca0af2cb0dfc4ba84  ./tools/test_round_v80_update_snooze_today.py
 b8648976cfd3eb62c4c2b526f51e7b40f2af673f20039822fd562981667cb134  ./tools/test_round_v81_nextplayer_port.py
 0fefeb4cac546640834d1333e59162c7bd55906f16d2d9a30ac2e10df6bb950f  ./tools/test_round_v82_nav_back_logic.py
 556401ed84b1eef0676d04921d6c533e96b0defd6d62f4c32b32a73c9ca9c8b0  ./tools/test_round_v83_root_tab_back_history.py
