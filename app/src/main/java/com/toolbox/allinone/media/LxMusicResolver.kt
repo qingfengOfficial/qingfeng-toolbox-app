@@ -69,6 +69,8 @@ object LxMusicResolver {
         val trcUrl: String = "",
         val sourceSongId: String = "", // 平台原始数字 ID / songId
         val qualityTypes: List<LxQualityVariant> = emptyList(),
+        val playCount: Long = 0L,      // 平台真实播放量（仅有接口返回时非 0）
+        val popularity: Int = 0,       // 平台热度/拥有量，播放量缺失时作为排序兜底
     )
 
     /**
@@ -164,6 +166,8 @@ object LxMusicResolver {
                                     platform = mergePlatform(exist.platform, item.platform),
                                     hash = exist.hash ?: item.hash,
                                     songmid = exist.songmid ?: item.songmid,
+                                    playCount = maxOf(exist.playCount, item.playCount),
+                                    popularity = maxOf(exist.popularity, item.popularity),
                                 )
                             }
                         }
@@ -469,6 +473,8 @@ object LxMusicResolver {
                         platform = "kg",
                         albumId = s.optString("AlbumID"),
                         sourceSongId = s.optString("Audioid"),
+                        playCount = s.optLong("PlayCount", s.optLong("play_count", 0L)),
+                        popularity = s.optInt("OwnerCount", s.optInt("HeatLevel", 0)),
                         qualityTypes = listOf(
                             LxQualityVariant("128k", s.optString("FileSize"), s.optString("FileHash")),
                             LxQualityVariant("320k", s.optString("HQFileSize"), s.optString("HQFileHash")),
@@ -550,6 +556,8 @@ object LxMusicResolver {
                         platform = "kg",
                         albumId = s.optString("AlbumID"),
                         sourceSongId = s.optString("Audioid"),
+                        playCount = s.optLong("PlayCount", s.optLong("play_count", 0L)),
+                        popularity = s.optInt("OwnerCount", s.optInt("HeatLevel", 0)),
                         qualityTypes = listOf(
                             LxQualityVariant("128k", s.optString("FileSize"), s.optString("FileHash")),
                             LxQualityVariant("320k", s.optString("HQFileSize"), s.optString("HQFileHash")),
@@ -602,6 +610,8 @@ object LxMusicResolver {
                 // 与 IMG（http 版，https 直改失败）二选一，优先 hts_MVPIC
                 val covers = Regex("""(?m)^hts_MVPIC=(.*)$""").findAll(text).toList()
                     .ifEmpty { Regex("""(?m)^IMG=(.*)$""").findAll(text).toList() }
+                // 酷我搜索响应每个歌曲块自带 PLAYCNT（真实播放量），与其它字段按块顺序对齐。
+                val playCounts = Regex("""(?m)^PLAYCNT=(\d+)""").findAll(text).toList()
                 (0 until minOf(limit, ids.size)).mapNotNull { i ->
                     fun valAt(list: List<MatchResult>): String =
                         if (i < list.size) list[i].groupValues[1].trim().removePrefix("\"").removeSuffix("\"") else ""
@@ -617,6 +627,7 @@ object LxMusicResolver {
                         platform = "kw",
                         albumId = valAt(albumsId),
                         sourceSongId = id,
+                        playCount = valAt(playCounts).toLongOrNull() ?: 0L,
                     )
                 }
             }.getOrDefault(emptyList())
@@ -970,6 +981,8 @@ object LxMusicResolver {
                         durationMs = song.durationMs,
                         coverUrl = song.coverUrl,
                         platform = "wy",
+                        playCount = song.playCount,
+                        popularity = song.popularity,
                     )
                 }
             }.getOrDefault(emptyList())
@@ -1102,6 +1115,8 @@ object LxMusicResolver {
                         lrcUrl = s.optString("lyricUrl"),
                         sourceSongId = copyrightId,
                         qualityTypes = quality,
+                        playCount = s.optLong("playCount", s.optLong("play_count", 0L)),
+                        popularity = s.optInt("popularity", 0),
                     )
                 }
     }
@@ -1167,6 +1182,8 @@ object LxMusicResolver {
                         albumMid = albumInfo.optString("mid"),
                         sourceSongId = s.optString("id").takeIf { it.isNotBlank() } ?: mid,
                         qualityTypes = qualityVariants,
+                        playCount = s.optLong("play_count", s.optLong("playCount", s.optLong("listen_num", 0L))),
+                        popularity = s.optInt("popularity", 0),
                     )
                 }
             }.getOrDefault(emptyList())
@@ -1228,6 +1245,8 @@ object LxMusicResolver {
                         albumMid = albumMid,
                         sourceSongId = s.optString("songid").takeIf { it.isNotBlank() } ?: mid,
                         qualityTypes = qualityVariants,
+                        playCount = s.optLong("play_count", s.optLong("playCount", s.optLong("listen_num", 0L))),
+                        popularity = s.optInt("popularity", 0),
                     )
                 }
             }.getOrDefault(emptyList())
@@ -1559,6 +1578,8 @@ object LxMusicResolver {
             albumMid = albumMid,
             sourceSongId = track.optString("id").takeIf { it.isNotBlank() && it != "0" } ?: mid,
             qualityTypes = quality,
+            playCount = track.optLong("play_count", track.optLong("playCount", track.optLong("listen_num", 0L))),
+            popularity = track.optInt("popularity", 0),
         )
     }
 

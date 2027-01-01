@@ -62,6 +62,7 @@ object NcmDirectClient {
             },
             publishTime = optLong("publishTime", 0L),
             popularity = optInt("pop", optInt("popularity", 0)),
+            playCount = optLong("playCount", optLong("play_count", optLong("listenCount", 0L))),
             fee = optInt("fee", 0),
             mvId = optLong("mv", 0L),
             alias = (optJSONArray("alia") ?: optJSONArray("tns"))?.let { array ->

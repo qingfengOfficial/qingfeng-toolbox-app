@@ -249,12 +249,13 @@ object MusicApiClient {
             // 【多源】所有启用 JS 源并发搜索，去重合并（优先使用 JS 音源搜索）
             val lxResults = runCatching { LxRuntime.searchAll(ctx, keywords, limit) }.getOrNull()
             if (!lxResults.isNullOrEmpty()) {
-                return lxResults.mapIndexed { index, item ->
+                val mapped = lxResults.mapIndexed { index, item ->
                     // 用稳定的伪 id 关联缓存（hash 或 songmid 作为 Long id 的种子）
                     val pseudoId = stableLxId(item)
                     rememberLxItem(ctx, pseudoId, item)
                     item.toOnlineSong(pseudoId)
                 }
+                return MusicSearchRules.sortByPlayCount(mapped)
             }
             // LX 搜索无结果时回退原通道
         }
@@ -273,11 +274,12 @@ object MusicApiClient {
             if (key != null) {
                 val real = runCatching { LxMusicResolver.searchByPlatform(key, keywords, limit) }.getOrNull().orEmpty()
                 if (real.isNotEmpty()) {
-                    return real.mapIndexed { index, item ->
+                    val mapped = real.mapIndexed { index, item ->
                         val pseudoId = stableLxId(item)
                         rememberLxItem(ctx, pseudoId, item)
                         item.toOnlineSong(pseudoId)
                     }
+                    return MusicSearchRules.sortByPlayCount(mapped)
                 }
                 // 关键：QQ/酷狗/酷我/咪咕/聚合这些显式平台通道失败时必须返回空，
                 // 绝不能继续落到下面的网易云直连——否则界面选的是 QQ，列表却全是网易云歌曲。
@@ -288,13 +290,13 @@ object MusicApiClient {
         if (isDirectMode()) {
             // 新版 GET /api/cloudsearch/pc 优先；空结果也视为失败，继续走老 GET → weapi → 代理
             val modern = runCatching { NcmDirectClient.searchCloudGet(keywords, limit) }.getOrNull().orEmpty()
-            if (modern.isNotEmpty()) return modern
+            if (modern.isNotEmpty()) return MusicSearchRules.sortByPlayCount(modern)
             val legacy = runCatching { NcmDirectClient.searchGet(keywords, limit) }.getOrNull().orEmpty()
-            if (legacy.isNotEmpty()) return legacy
+            if (legacy.isNotEmpty()) return MusicSearchRules.sortByPlayCount(legacy)
             val weapi = runCatching { NcmDirectClient.search(keywords, limit) }.getOrNull().orEmpty()
-            if (weapi.isNotEmpty()) return weapi
+            if (weapi.isNotEmpty()) return MusicSearchRules.sortByPlayCount(weapi)
         }
-        return search(keywords, limit)
+        return MusicSearchRules.sortByPlayCount(search(keywords, limit))
     }
 
     /** 排行榜（按模式分派；GET 直连优先→weapi→代理）；offset 用于榜单翻页。 */
@@ -1912,6 +1914,7 @@ object MusicApiClient {
             },
             publishTime = obj.optLong("publishTime", 0L),
             popularity = obj.optInt("pop", obj.optInt("popularity", 0)),
+            playCount = obj.optLong("playCount", obj.optLong("play_count", obj.optLong("listenCount", 0L))),
             fee = obj.optInt("fee", 0),
             mvId = obj.optLong("mv", 0L),
             alias = (obj.optJSONArray("alia") ?: obj.optJSONArray("tns"))?.let { array ->
@@ -2056,6 +2059,8 @@ data class OnlineSong(
     val fee: Int = 0,
     val mvId: Long = 0L,
     val alias: String = "",
+    // 真实播放量（平台接口提供时写入；未提供保持 0，由 popularity 热度值兜底排序）
+    val playCount: Long = 0L,
 )
 /** 在线歌单 */
 @Immutable
@@ -2173,4 +2178,6 @@ fun LxMusicResolver.LxSearchItem.toOnlineSong(pseudoId: Long): OnlineSong =
         }.joinToString("/"),
         // 音质标来自 LX 搜索结果的 qualityTypes；拿不到就留空，不在 UI 上伪造
         qualityTag = musicQualityTagForVariants(qualityTypes),
+        popularity = popularity,
+        playCount = playCount,
     )

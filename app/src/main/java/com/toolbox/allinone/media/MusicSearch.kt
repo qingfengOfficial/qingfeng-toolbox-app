@@ -21,6 +21,17 @@ object MusicSearchRules {
 
     fun forQuery(keyword: String): String = MusicSearchText.FOR.format(keyword.trim())
 
+    /**
+     * 音乐搜索结果默认按播放量降序排序：有真实播放量的平台优先按 playCount 排，
+     * 无播放量时按平台返回的热度/拥有量（popularity）降序兜底；分数相同保持平台原始顺序（稳定排序）。
+     * 注意：排序只调整已有结果列表，不改变各平台搜索接口的返回条数与来源。
+     */
+    fun sortByPlayCount(songs: List<OnlineSong>): List<OnlineSong> =
+        songs.sortedWith(
+            compareByDescending<OnlineSong> { it.playCount.coerceAtLeast(0L) }
+                .thenByDescending { it.popularity.coerceAtLeast(0) }
+        )
+
     fun localSectionTitle(count: Int): String = "${MusicSearchText.LOCAL}（${count}）"
 
     /** 忽略大小写与空格/标点后的匹配文本。 */
