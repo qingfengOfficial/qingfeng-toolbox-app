@@ -12,7 +12,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
@@ -24,7 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.toolbox.allinone.ui.theme.QfPopupDefaults
 
 /**
  * R89 睡眠定时面板：未开启时选择时长、渐弱时长与结束前提醒并开始定时；
@@ -45,8 +43,7 @@ fun MusicSleepSheet(
     var fade by remember(initialConfig) { mutableIntStateOf(initialConfig.fadeSeconds) }
     var warn by remember(initialConfig) { mutableIntStateOf(initialConfig.warnMinutes) }
 
-    ModalBottomSheet(
-        shape = QfPopupDefaults.sheetShape,
+    MusicThemeBottomSheet(
         onDismissRequest = onDismiss,
     ) {
         Column(
@@ -157,8 +154,9 @@ private fun ActiveSleepContent(
         if (status.endAtMs > 0L) MusicSleep.endAtLabel(status.endAtMs) else "--:-- 停止播放"
     }
     Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+        shape = musicSurfaceShape(),
+        color = musicSheetCardColor(),
+        border = musicSheetCardBorder(),
     ) {
         Column(
             Modifier

@@ -1079,7 +1079,7 @@ private fun ChannelCapsule(
             Column(
                 modifier = Modifier
                     .clip(RoundedCornerShape(16.dp))
-                    .background(if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                    .background(if (isSelected) MaterialTheme.colorScheme.primary else musicSheetCardColor(raised = true))
                     .clickable { onSelect(index) },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {

@@ -630,7 +630,7 @@ private fun MusicSearchScreenContent(
                                     Surface(
                                         onClick = { doSearch(w) },
                                         shape = RoundedCornerShape(50),
-                                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                        color = musicSheetCardColor(),
                                     ) {
                                         Text(w, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
                                     }
@@ -740,7 +740,7 @@ private fun SearchRelatedBlock(queries: List<String>, onPick: (String) -> Unit) 
                 Surface(
                     onClick = { onPick(kw) },
                     shape = RoundedCornerShape(50),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                    color = musicSheetCardColor(),
                 ) {
                     Text(
                         kw,
@@ -835,7 +835,7 @@ private fun SearchResultRow(
 private fun SearchInfoTag(label: String) {
     Surface(
         shape = RoundedCornerShape(6.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
+        color = musicSheetCardColor(),
     ) {
         Text(
             label,

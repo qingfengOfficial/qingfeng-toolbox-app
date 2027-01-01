@@ -25,7 +25,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,7 +35,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.toolbox.allinone.ui.theme.QfErrorColor
 import com.toolbox.allinone.ui.theme.QfLinearProgressIndicator
-import com.toolbox.allinone.ui.theme.QfPopupDefaults
 import com.toolbox.allinone.ui.theme.QfShape
 import com.toolbox.allinone.ui.theme.QfSuccessColor
 
@@ -65,8 +63,7 @@ fun MusicSourceQualitySheet(
     onDismiss: () -> Unit,
 ) {
     val busy = switchingKind != null
-    ModalBottomSheet(
-        shape = QfPopupDefaults.sheetShape,
+    MusicThemeBottomSheet(
         onDismissRequest = { if (!busy) onDismiss() },
     ) {
         Column(
@@ -96,9 +93,9 @@ fun MusicSourceQualitySheet(
 
             // 当前播放状态卡：区分“实际出声”与“用户偏好”
             Surface(
-                shape = QfShape.medium,
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.38f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+                shape = musicSurfaceShape(),
+                color = musicSheetCardColor(),
+                border = musicSheetCardBorder(),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -258,14 +255,11 @@ private fun ChoiceCard(
     onClick: () -> Unit,
 ) {
     Surface(
-        shape = QfShape.medium,
+        shape = musicSurfaceShape(),
         color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (enabled) 0.28f else 0.16f),
-        border = BorderStroke(
-            1.dp,
-            if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
-            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-        ),
+        else musicSheetCardColor(),
+        border = if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f))
+        else musicSheetCardBorder(),
         modifier = Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onClick),
     ) {
         Row(

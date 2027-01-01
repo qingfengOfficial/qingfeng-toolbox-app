@@ -17,7 +17,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
@@ -32,7 +31,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import java.util.Locale
-import com.toolbox.allinone.ui.theme.QfPopupDefaults
 import com.toolbox.allinone.ui.theme.QfSlider as Slider
 import com.toolbox.allinone.ui.theme.QfSwitch as Switch
 
@@ -57,8 +55,7 @@ private fun MusicSoundSheetContent(onDismiss: () -> Unit) {
         settings = MusicSoundController.apply(context, next)
     }
 
-    ModalBottomSheet(
-        shape = QfPopupDefaults.sheetShape,
+    MusicThemeBottomSheet(
         onDismissRequest = onDismiss,
     ) {
         Column(
@@ -177,7 +174,7 @@ private fun MusicSoundSheetContent(onDismiss: () -> Unit) {
                     Surface(
                         shape = RoundedCornerShape(8.dp),
                         color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                        else musicSheetCardColor(),
                         onClick = { commit(settings.copy(limiterCeilingDb = ceiling)) },
                         modifier = Modifier.padding(start = 6.dp),
                     ) {

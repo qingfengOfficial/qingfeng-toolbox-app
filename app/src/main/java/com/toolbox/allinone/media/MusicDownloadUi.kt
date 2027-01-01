@@ -20,7 +20,6 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -37,7 +36,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.toolbox.allinone.core.storage.AppStorage
 import com.toolbox.allinone.ui.theme.QfButton
-import com.toolbox.allinone.ui.theme.QfPopupDefaults
 import com.toolbox.allinone.ui.theme.QfShape
 import com.toolbox.allinone.ui.theme.QfTextButton
 import com.toolbox.allinone.ui.theme.QfCheckbox
@@ -106,11 +104,8 @@ fun MusicDownloadDialog(
     var alsoLyric by rememberSaveable(initialLyric) { mutableStateOf(initialLyric) }
     val isBatch = batchCount > 1
 
-    AlertDialog(
+    MusicThemeAlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
-        shape = QfPopupDefaults.dialogShape,
-        containerColor = MaterialTheme.colorScheme.surface,
-        tonalElevation = 0.dp,
         icon = {
             Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)) {
                 Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
@@ -139,9 +134,9 @@ fun MusicDownloadDialog(
             ) {
                 // 固定保存位置：不再打开文件管理器选目录
                 Surface(
-                    shape = QfShape.medium,
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.38f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+                    shape = musicSurfaceShape(),
+                    color = musicSheetCardColor(raised = true),
+                    border = musicSheetCardBorder(),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
@@ -174,14 +169,11 @@ fun MusicDownloadDialog(
                     MusicDownloadQuality.options.forEach { option ->
                         val selected = quality == option.value
                         Surface(
-                            shape = QfShape.medium,
+                            shape = musicSurfaceShape(),
                             color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.26f),
-                            border = BorderStroke(
-                                1.dp,
-                                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
-                                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-                            ),
+                            else musicSheetCardColor(),
+                            border = if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f))
+                            else musicSheetCardBorder(),
                             modifier = Modifier.fillMaxWidth().clickable(enabled = !busy) { quality = option.value },
                         ) {
                             Row(

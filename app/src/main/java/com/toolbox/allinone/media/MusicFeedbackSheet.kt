@@ -11,10 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
@@ -27,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.toolbox.allinone.ui.theme.QfPopupDefaults
 
 /** R105 不感兴趣原因确认对话框：歌曲可选 5 个原因，歌手仅一个明确原因。 */
 @Composable
@@ -38,7 +35,7 @@ fun MusicDislikeDialog(
 ) {
     val options = remember(target) { MusicDislikeRules.optionsFor(target) }
     var selected by remember(target) { mutableStateOf<MusicDislikeReason?>(null) }
-    AlertDialog(
+    MusicThemeAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(MusicDislikeText.TITLE) },
         text = {
@@ -60,11 +57,8 @@ fun MusicDislikeDialog(
                         onClick = { selected = option.reason },
                         shape = RoundedCornerShape(12.dp),
                         color = if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                        border = BorderStroke(
-                            1.dp,
-                            if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                        ),
+                        else musicSheetCardColor(),
+                        border = if (active) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else musicSheetCardBorder(),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
@@ -105,8 +99,7 @@ fun MusicFeedbackSheet(
     var localRecords by remember(records) { mutableStateOf(records) }
     var message by remember { mutableStateOf<String?>(null) }
 
-    ModalBottomSheet(
-        shape = QfPopupDefaults.sheetShape,
+    MusicThemeBottomSheet(
         onDismissRequest = onDismiss,
     ) {
         Column(
@@ -151,8 +144,9 @@ fun MusicFeedbackSheet(
                 } else {
                     items.forEach { record ->
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.30f),
+                            shape = musicSurfaceShape(),
+                            color = musicSheetCardColor(),
+                            border = musicSheetCardBorder(),
                             modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
                         ) {
                             Row(

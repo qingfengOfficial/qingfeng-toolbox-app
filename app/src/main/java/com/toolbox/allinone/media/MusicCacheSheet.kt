@@ -15,11 +15,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
@@ -34,7 +32,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.toolbox.allinone.core.AppContainer
-import com.toolbox.allinone.ui.theme.QfPopupDefaults
 import com.toolbox.allinone.ui.theme.QfSwitch
 import ui.feice.mochi.basic.MochiTextField
 
@@ -116,8 +113,7 @@ fun MusicCacheSheet(onDismiss: () -> Unit) {
             CUSTOM_OPTION to MusicCacheText.CUSTOM,
         )
 
-    ModalBottomSheet(
-        shape = QfPopupDefaults.sheetShape,
+    MusicThemeBottomSheet(
         onDismissRequest = onDismiss,
     ) {
         Column(
@@ -205,8 +201,9 @@ fun MusicCacheSheet(onDismiss: () -> Unit) {
 
             Spacer(Modifier.height(20.dp))
             Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                shape = musicSurfaceShape(),
+                color = musicSheetCardColor(),
+                border = musicSheetCardBorder(),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
@@ -260,7 +257,7 @@ fun MusicCacheSheet(onDismiss: () -> Unit) {
     }
 
     if (showCustom) {
-        AlertDialog(
+        MusicThemeAlertDialog(
             onDismissRequest = { showCustom = false },
             title = { Text(MusicCacheText.CUSTOM_TITLE) },
             text = {
@@ -320,7 +317,7 @@ fun MusicCacheSheet(onDismiss: () -> Unit) {
     }
 
     if (confirmClear) {
-        AlertDialog(
+        MusicThemeAlertDialog(
             onDismissRequest = { confirmClear = false },
             title = { Text(MusicCacheText.CLEAR_CONFIRM_TITLE) },
             text = { Text(MusicCacheText.CLEAR_CONFIRM_TEXT) },

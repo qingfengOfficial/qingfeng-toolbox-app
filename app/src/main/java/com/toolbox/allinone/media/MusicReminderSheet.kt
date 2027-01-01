@@ -17,7 +17,6 @@ import androidx.compose.foundation.verticalScroll
 import com.toolbox.allinone.ui.theme.QfButton as Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -36,7 +35,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.toolbox.allinone.ui.theme.QfDatePickerDialog
-import com.toolbox.allinone.ui.theme.QfPopupDefaults
+import com.toolbox.allinone.ui.theme.LocalThemeDark
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -109,8 +108,7 @@ private fun MusicReminderSheetContent(
     )
     val past = trigger == null
 
-    ModalBottomSheet(
-        shape = QfPopupDefaults.sheetShape,
+    MusicThemeBottomSheet(
         onDismissRequest = onDismiss,
     ) {
         Column(
@@ -195,8 +193,9 @@ private fun MusicReminderSheetContent(
 
             Spacer(Modifier.height(16.dp))
             Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                shape = musicSurfaceShape(),
+                color = musicSheetCardColor(),
+                border = musicSheetCardBorder(),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
@@ -277,15 +276,17 @@ private fun MusicReminderSheetContent(
     }
 
     if (showDatePicker) {
-        QfDatePickerDialog(
-            initialDate = date,
-            onDateSelected = {
-                date = it
-                notice = null
-            },
-            onDismissRequest = { showDatePicker = false },
-            yearRange = LocalDate.now().year..(LocalDate.now().year + 5),
-        )
+        MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
+            QfDatePickerDialog(
+                initialDate = date,
+                onDateSelected = {
+                    date = it
+                    notice = null
+                },
+                onDismissRequest = { showDatePicker = false },
+                yearRange = LocalDate.now().year..(LocalDate.now().year + 5),
+            )
+        }
     }
 
     if (showTimePicker) {
@@ -294,22 +295,24 @@ private fun MusicReminderSheetContent(
             initialMinute = time.minute,
             is24Hour = true,
         )
-        TimePickerDialog(
-            onDismissRequest = { showTimePicker = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    time = LocalTime.of(pickerState.hour, pickerState.minute)
-                    showTimePicker = false
-                    notice = null
-                }) { Text("确定") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showTimePicker = false }) { Text("取消") }
-            },
-            title = { Text(MusicReminderText.TIME) },
-            shape = QfPopupDefaults.dialogShape,
-        ) {
-            TimePicker(state = pickerState)
+        MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
+            TimePickerDialog(
+                onDismissRequest = { showTimePicker = false },
+                confirmButton = {
+                    TextButton(onClick = {
+                        time = LocalTime.of(pickerState.hour, pickerState.minute)
+                        showTimePicker = false
+                        notice = null
+                    }) { Text("确定") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showTimePicker = false }) { Text("取消") }
+                },
+                title = { Text(MusicReminderText.TIME) },
+                shape = musicDialogShape(),
+            ) {
+                TimePicker(state = pickerState)
+            }
         }
     }
 }
@@ -321,8 +324,9 @@ private fun ReminderPickerRow(
     onClick: () -> Unit,
 ) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+        shape = musicSurfaceShape(),
+        color = musicSheetCardColor(),
+        border = musicSheetCardBorder(),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
@@ -359,8 +363,7 @@ fun MusicRemindersSheet(
     var reminders by remember { mutableStateOf(MusicReminderStore.active(context)) }
     var notice by remember { mutableStateOf<String?>(null) }
 
-    ModalBottomSheet(
-        shape = QfPopupDefaults.sheetShape,
+    MusicThemeBottomSheet(
         onDismissRequest = onDismiss,
     ) {
         Column(
@@ -393,8 +396,9 @@ fun MusicRemindersSheet(
             } else {
                 reminders.forEach { reminder ->
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                        shape = musicSurfaceShape(),
+                        color = musicSheetCardColor(),
+                        border = musicSheetCardBorder(),
                         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                     ) {
                         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {

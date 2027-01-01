@@ -14,7 +14,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
@@ -29,7 +28,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.toolbox.allinone.core.AppContainer
-import com.toolbox.allinone.ui.theme.QfPopupDefaults
 import com.toolbox.allinone.ui.theme.QfSwitch
 
 /** R94：播放方式 / 打断与恢复设置的本机持久化（qf_music_focus），默认值保持旧版焦点行为。 */
@@ -118,8 +116,7 @@ fun MusicFocusSheet(onDismiss: () -> Unit) {
             .getOrDefault(MusicFocusRules.sanitize(next))
     }
 
-    ModalBottomSheet(
-        shape = QfPopupDefaults.sheetShape,
+    MusicThemeBottomSheet(
         onDismissRequest = onDismiss,
     ) {
         Column(
@@ -157,8 +154,9 @@ fun MusicFocusSheet(onDismiss: () -> Unit) {
             )
             Spacer(Modifier.height(10.dp))
             Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                shape = musicSurfaceShape(),
+                color = musicSheetCardColor(),
+                border = musicSheetCardBorder(),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
@@ -337,8 +335,9 @@ private fun FocusReactionBlock(
     )
     Spacer(Modifier.height(6.dp))
     Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+        shape = musicSurfaceShape(),
+        color = musicSheetCardColor(),
+        border = musicSheetCardBorder(),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
@@ -378,8 +377,9 @@ private fun FocusIntRow(
     onSelect: (Int) -> Unit,
 ) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+        shape = musicSurfaceShape(),
+        color = musicSheetCardColor(),
+        border = musicSheetCardBorder(),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(

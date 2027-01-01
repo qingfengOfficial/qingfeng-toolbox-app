@@ -33,7 +33,6 @@ import androidx.compose.material.icons.filled.DragIndicator
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -260,7 +259,8 @@ fun MusicQueuePanelSheet(
                             onClick = {},
                         ),
                     shape = QfPopupDefaults.sideSheetShape,
-                    tonalElevation = 3.dp,
+                    color = musicSheetCanvasColor(),
+                    tonalElevation = 0.dp,
                     shadowElevation = 10.dp,
                 ) {
                     Column(
@@ -634,7 +634,7 @@ fun MusicQueuePanelSheet(
     }
 
     if (confirmClear) {
-        AlertDialog(
+        MusicThemeAlertDialog(
             onDismissRequest = { confirmClear = false },
             title = { Text(MusicQueueText.CLEAR_CONFIRM_TITLE) },
             text = { Text(MusicQueueText.CLEAR_CONFIRM_TEXT) },
@@ -651,7 +651,7 @@ fun MusicQueuePanelSheet(
     }
 
     if (showSavePlaylist) {
-        AlertDialog(
+        MusicThemeAlertDialog(
             onDismissRequest = { showSavePlaylist = false },
             title = { Text(MusicQueueText.SAVE_PLAYLIST) },
             text = {

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -194,9 +193,9 @@ fun MusicProfileScreen(
                 if (current == null || !current.hasData) {
                     item {
                         Surface(
-                            shape = RoundedCornerShape(20.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                            shape = musicSurfaceShape(),
+                            color = musicSheetCardColor(),
+                            border = musicSheetCardBorder(),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Column(
@@ -257,7 +256,7 @@ fun MusicProfileScreen(
     }
 
     if (showClearConfirm) {
-        AlertDialog(
+        MusicThemeAlertDialog(
             onDismissRequest = { if (!clearing) showClearConfirm = false },
             title = { Text(MusicProfileText.CLEAR) },
             text = {
@@ -306,9 +305,9 @@ private fun ProfileMetricsGrid(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { (label, value) ->
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.32f),
-                        border = BorderStroke(1.dp, accent.copy(alpha = 0.18f)),
+                        shape = musicSurfaceShape(),
+                        color = musicSheetCardColor(),
+                        border = musicSheetCardBorder(),
                         modifier = Modifier.weight(1f),
                     ) {
                         Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
@@ -366,8 +365,9 @@ private fun ProfileRankCard(
     accent: androidx.compose.ui.graphics.Color,
 ) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.26f),
+        shape = musicSurfaceShape(),
+        color = musicSheetCardColor(),
+        border = musicSheetCardBorder(),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
@@ -418,7 +418,7 @@ private fun ProfileBucketsCard(
 ) {
     Surface(
         shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.26f),
+        color = musicSheetCardColor(),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {

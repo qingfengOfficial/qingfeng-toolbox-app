@@ -12,7 +12,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
@@ -27,7 +26,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.toolbox.allinone.ui.theme.QfPopupDefaults
 
 /**
  * R97「后台播放」面板：展示播放通知、通知通道、忽略电池优化、系统后台限制与自启动入口，
@@ -40,8 +38,7 @@ fun MusicBackgroundSheet(onDismiss: () -> Unit) {
     var state by remember { mutableStateOf(MusicBackgroundController.readState(context)) }
     val healthy = MusicBackgroundRules.isHealthy(state)
 
-    ModalBottomSheet(
-        shape = QfPopupDefaults.sheetShape,
+    MusicThemeBottomSheet(
         onDismissRequest = onDismiss,
     ) {
         Column(
@@ -188,7 +185,7 @@ private fun MusicBackgroundRow(
     onClick: () -> Unit,
 ) {
     Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+        color = musicSheetCardColor(),
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier
             .fillMaxWidth()

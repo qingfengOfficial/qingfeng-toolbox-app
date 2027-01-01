@@ -496,8 +496,9 @@ fun MusicRankingsScreen(navController: NavController, container: AppContainer) {
 private fun ToplistCatalogRow(chart: NcmToplistInfo, onClick: () -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = musicSurfaceShape(),
+        color = musicSheetCardColor(),
+        border = musicSheetCardBorder(),
     ) {
         Row(Modifier.padding(11.dp), verticalAlignment = Alignment.CenterVertically) {
             Box {
@@ -702,8 +703,9 @@ fun MusicPlaylistRecommendationsScreen(navController: NavController) {
                 item {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(22.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.66f),
+                        shape = musicSurfaceShape(),
+                        color = musicSheetCardColor(),
+                        border = musicSheetCardBorder(),
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
@@ -822,8 +824,9 @@ fun MusicPlaylistRecommendationsScreen(navController: NavController) {
                                     modifier = Modifier.weight(1f).clickable {
                                         navController.navigateTyped(QfTypedRoute.OnlinePlaylist(playlist.id.toString())) { launchSingleTop = true }
                                     },
-                                    shape = RoundedCornerShape(20.dp),
-                                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                    shape = musicSurfaceShape(),
+                                    color = musicSheetCardColor(),
+                                    border = musicSheetCardBorder(),
                                 ) {
                                     Column(
                                         modifier = Modifier.fillMaxWidth().padding(12.dp),

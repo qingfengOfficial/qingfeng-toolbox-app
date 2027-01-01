@@ -1,8 +1,13 @@
 package com.toolbox.allinone.media
 
 import android.content.Context
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -323,6 +328,53 @@ fun musicSheetCardBorderColor(): Color? {
         MusicThemeState.isVoyage() -> MusicVoyage.line(dark)
         MusicThemeState.isIos() || MusicThemeState.style == "glass" -> null
         else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.32f)
+    }
+}
+
+@Composable
+fun musicSheetCardBorder(): BorderStroke? =
+    musicSheetCardBorderColor()?.let { BorderStroke(1.dp, it) }
+
+/** 音乐模块通用底部弹层：显式包音乐配色，自动套音乐主题圆角与画布色。 */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MusicThemeBottomSheet(
+    onDismissRequest: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
+        ModalBottomSheet(
+            onDismissRequest = onDismissRequest,
+            shape = musicSheetShape(),
+            containerColor = musicSheetCanvasColor(),
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            content = content,
+        )
+    }
+}
+
+/** 音乐模块通用弹窗：显式包音乐配色，统一音乐主题圆角、卡片底色并去掉默认 tonalElevation。 */
+@Composable
+fun MusicThemeAlertDialog(
+    onDismissRequest: () -> Unit,
+    confirmButton: @Composable () -> Unit,
+    dismissButton: (@Composable () -> Unit)? = null,
+    icon: (@Composable () -> Unit)? = null,
+    title: (@Composable () -> Unit)? = null,
+    text: (@Composable () -> Unit)? = null,
+) {
+    MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
+        AlertDialog(
+            onDismissRequest = onDismissRequest,
+            confirmButton = confirmButton,
+            dismissButton = dismissButton,
+            icon = icon,
+            title = title,
+            text = text,
+            shape = musicDialogShape(),
+            containerColor = musicSheetCardColor(),
+            tonalElevation = 0.dp,
+        )
     }
 }
 

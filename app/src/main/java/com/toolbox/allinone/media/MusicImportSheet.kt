@@ -28,7 +28,6 @@ import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProg
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -48,7 +47,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.toolbox.allinone.core.AppContainer
-import com.toolbox.allinone.ui.theme.QfPopupDefaults
 import kotlinx.coroutines.launch
 
 /**
@@ -183,8 +181,7 @@ private fun MusicImportSheetContent(
         }
     }
 
-    ModalBottomSheet(
-        shape = QfPopupDefaults.sheetShape,
+    MusicThemeBottomSheet(
         onDismissRequest = onDismiss,
     ) {
         val currentDetail = detail
@@ -426,8 +423,9 @@ private fun MusicImportSheetContent(
             resolved?.let { playlist ->
                 Spacer(Modifier.height(12.dp))
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                    shape = musicSurfaceShape(),
+                    color = musicSheetCardColor(),
+                    border = musicSheetCardBorder(),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
@@ -488,8 +486,9 @@ private fun MusicImportSheetContent(
                 Spacer(Modifier.height(6.dp))
                 savedList.forEach { item ->
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                        shape = musicSurfaceShape(),
+                        color = musicSheetCardColor(),
+                        border = musicSheetCardBorder(),
                         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                     ) {
                         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {

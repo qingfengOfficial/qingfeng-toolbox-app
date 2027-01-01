@@ -32,7 +32,6 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -1034,7 +1033,7 @@ fun MusicDailyScreen(
     }
 
     if (showClearConfirm) {
-        AlertDialog(
+        MusicThemeAlertDialog(
             onDismissRequest = { showClearConfirm = false },
             title = { Text(MusicDailyText.CLEAR) },
             text = {

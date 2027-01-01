@@ -61,7 +61,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material3.AlertDialog
 import com.toolbox.allinone.ui.theme.QfButton as Button
 import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -608,7 +607,7 @@ fun MusicRecognizeScreen(
         )
 
         if (showSettingsDialog) {
-            AlertDialog(
+            MusicThemeAlertDialog(
                 onDismissRequest = { showSettingsDialog = false },
                 title = { Text("需要麦克风权限") },
                 text = {

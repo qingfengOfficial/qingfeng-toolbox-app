@@ -12,7 +12,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
@@ -28,7 +27,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
-import com.toolbox.allinone.ui.theme.QfPopupDefaults
 import ui.feice.mochi.basic.MochiChip
 import ui.feice.mochi.basic.MochiTextField
 
@@ -58,8 +56,7 @@ fun MusicAccountSheet(
         onChanged()
     }
 
-    ModalBottomSheet(
-        shape = QfPopupDefaults.sheetShape,
+    MusicThemeBottomSheet(
         onDismissRequest = onDismiss,
     ) {
         Column(
@@ -88,8 +85,9 @@ fun MusicAccountSheet(
                 val state = states[platform.id]
                 val preferred = remember(tick, platform) { MusicAccountStore.preferredMethod(context, platform) }
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                    shape = musicSurfaceShape(),
+                    color = musicSheetCardColor(),
+                    border = musicSheetCardBorder(),
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                 ) {
                     Column(Modifier.fillMaxWidth().padding(12.dp)) {

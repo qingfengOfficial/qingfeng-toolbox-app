@@ -15,10 +15,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,7 +30,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.toolbox.allinone.ui.theme.QfButton as Button
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
-import com.toolbox.allinone.ui.theme.QfPopupDefaults
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
 import ui.feice.mochi.basic.MochiTextField
 
@@ -90,8 +87,7 @@ fun MusicPlaylistEditorSheet(
         if (dirty) showDiscard = true else onDismiss()
     }
 
-    ModalBottomSheet(
-        shape = QfPopupDefaults.sheetShape,
+    MusicThemeBottomSheet(
         onDismissRequest = { requestClose() },
     ) {
         Column(
@@ -176,7 +172,7 @@ fun MusicPlaylistEditorSheet(
     }
 
     if (showDiscard) {
-        AlertDialog(
+        MusicThemeAlertDialog(
             onDismissRequest = { showDiscard = false },
             title = { Text(MusicPlaylistText.DISCARD_TITLE) },
             confirmButton = {

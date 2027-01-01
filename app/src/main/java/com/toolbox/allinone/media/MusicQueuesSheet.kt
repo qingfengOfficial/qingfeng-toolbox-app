@@ -12,10 +12,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
@@ -30,7 +28,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.toolbox.allinone.ui.theme.QfPopupDefaults
 import ui.feice.mochi.basic.MochiTextField
 
 
@@ -60,8 +57,7 @@ fun MusicQueuesSheet(
     val atLimit = state.queues.size >= MusicQueues.MAX_QUEUES
     val onlyOne = state.queues.size <= 1
 
-    ModalBottomSheet(
-        shape = QfPopupDefaults.sheetShape,
+    MusicThemeBottomSheet(
         onDismissRequest = onDismiss,
     ) {
         Column(
@@ -125,8 +121,9 @@ fun MusicQueuesSheet(
             if (showNew) {
                 Spacer(Modifier.height(10.dp))
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                    shape = musicSurfaceShape(),
+                    color = musicSheetCardColor(),
+                    border = musicSheetCardBorder(),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(Modifier.fillMaxWidth().padding(8.dp)) {
@@ -167,7 +164,7 @@ fun MusicQueuesSheet(
                             .clip(RoundedCornerShape(16.dp))
                             .background(
                                 if (isActive) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
-                                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f)
+                                else musicSheetCardColor()
                             )
                             .padding(12.dp),
                     ) {
@@ -288,7 +285,7 @@ private fun RenameQueueDialog(
     onDismiss: () -> Unit,
 ) {
     var text by remember(target.id, target.name) { mutableStateOf(target.name) }
-    AlertDialog(
+    MusicThemeAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(MusicQueuesText.RENAME) },
         text = {
@@ -320,7 +317,7 @@ private fun DeleteQueueDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    MusicThemeAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(MusicQueuesText.deleteTitle(target.name)) },
         text = {

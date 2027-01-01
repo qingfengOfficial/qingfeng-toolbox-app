@@ -6,7 +6,6 @@
  */
 package com.toolbox.allinone.media
 
-import com.toolbox.allinone.ui.theme.QfPopupDefaults
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,7 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import com.toolbox.allinone.ui.theme.QfSlider as Slider
 import com.toolbox.allinone.ui.theme.QfSwitch as Switch
 import androidx.compose.material3.Text
@@ -67,9 +65,8 @@ fun MusicEqualizerSheet(onDismiss: () -> Unit) {
         MusicEqualizerHub.reapply()
     }
 
-    ModalBottomSheet(
-        shape = QfPopupDefaults.sheetShape,
-        onDismissRequest = onDismiss
+    MusicThemeBottomSheet(
+        onDismissRequest = onDismiss,
     ) {
         Column(
             Modifier

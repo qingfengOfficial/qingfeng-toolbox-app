@@ -1,5 +1,5 @@
 package com.toolbox.allinone.media
-import com.toolbox.allinone.ui.theme.QfPopupDefaults
+import com.toolbox.allinone.ui.theme.LocalThemeDark
 
 import android.content.Context
 import android.content.Intent
@@ -44,7 +44,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Wifi
-import androidx.compose.material3.AlertDialog
 import com.toolbox.allinone.ui.theme.QfButton as Button
 import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
 import com.toolbox.allinone.ui.theme.QfCheckbox as Checkbox
@@ -52,7 +51,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -479,9 +477,8 @@ fun MusicAccountCenterSheet(
         }
     }
 
-    ModalBottomSheet(
-        shape = QfPopupDefaults.sheetShape,
-        onDismissRequest = onDismiss
+    MusicThemeBottomSheet(
+        onDismissRequest = onDismiss,
     ) {
         Column(
             Modifier.fillMaxWidth().heightIn(max = 760.dp)
@@ -628,7 +625,7 @@ fun MusicAccountCenterSheet(
                             val trackKey = trackSelectionKey(track)
                             Surface(
                                 shape = RoundedCornerShape(15.dp),
-                                color = if (selectedTrackKeys.contains(trackKey)) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f) else MaterialTheme.colorScheme.surfaceContainerLow,
+                                color = if (selectedTrackKeys.contains(trackKey)) musicSheetCardColor(raised = true) else musicSheetCardColor(),
                                 modifier = Modifier.fillMaxWidth().clickable {
                                     if (selectionMode) selectedTrackKeys = selectedTrackKeys.toMutableSet().apply { if (!add(trackKey)) remove(trackKey) }.toSet()
                                     else playTrack(track)
@@ -694,11 +691,12 @@ fun MusicAccountCenterSheet(
             onDismissRequest = { closeLoginPage() },
             properties = DialogProperties(usePlatformDefaultWidth = false),
         ) {
+            MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
             Surface(
                 modifier = Modifier.fillMaxWidth(0.98f).fillMaxHeight(0.94f).padding(5.dp),
-                shape = QfPopupDefaults.dialogShape,
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 8.dp,
+                shape = musicDialogShape(),
+                color = musicSheetCardColor(),
+                tonalElevation = 0.dp,
             ) {
                 Column(
                     modifier = Modifier.fillMaxSize().padding(14.dp),
@@ -721,8 +719,9 @@ fun MusicAccountCenterSheet(
                     loginError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
                     Surface(
                         modifier = Modifier.fillMaxWidth().weight(1f),
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                        shape = musicSurfaceShape(),
+                        color = musicSheetCardColor(),
+                        border = musicSheetCardBorder(),
                     ) {
                         AndroidView(
                             modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)),
@@ -797,11 +796,12 @@ fun MusicAccountCenterSheet(
                     }
                 }
             }
+            }
         }
     }
 
     if (showBridgeInfo) {
-        AlertDialog(
+        MusicThemeAlertDialog(
             onDismissRequest = { showBridgeInfo = false },
             title = { Text("多平台歌单接口") },
             text = { Text("网易云、QQ 音乐、酷狗音乐、汽水音乐与 B 站音频已内置个人歌单适配（平台接口若调整可能暂时失效）；酷我音乐个人歌单目前需可选的兼容桥接 API：支持 /api/v1/playlist/user?source=平台标识 与 /api/v1/playlist/detail?source=平台标识&id=歌单ID 形式。请仅填写你信任的 HTTPS 自建服务；桥接服务会收到你所选平台的 Cookie。未配置时不会把登录凭据发送给第三方。", style = MaterialTheme.typography.bodyMedium) },
@@ -843,7 +843,7 @@ private fun HorizontalAccountBridgeSettings(
     onValueChange: (String) -> Unit,
     onSave: () -> Unit,
 ) {
-    Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)), modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = musicSurfaceShape(), color = musicSheetCardColor(), border = musicSheetCardBorder(), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Wifi, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
@@ -869,7 +869,7 @@ private fun HorizontalAccountBridgeSettings(
 
 @Composable
 private fun MusicAccountPlaylistCard(playlist: MusicAccountPlaylist, onClick: () -> Unit) {
-    Surface(shape = RoundedCornerShape(17.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+    Surface(shape = musicSurfaceShape(), color = musicSheetCardColor(), border = musicSheetCardBorder(), modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
             MusicAccountCover(playlist.coverUrl, Modifier.size(62.dp))
             Spacer(Modifier.width(12.dp))

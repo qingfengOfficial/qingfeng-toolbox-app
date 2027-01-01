@@ -16,10 +16,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
@@ -34,7 +32,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
-import com.toolbox.allinone.ui.theme.QfPopupDefaults
 import com.toolbox.allinone.ui.theme.QfSlider as Slider
 import com.toolbox.allinone.ui.theme.QfSwitch as Switch
 import ui.feice.mochi.basic.MochiChip
@@ -62,8 +59,7 @@ fun MusicLyricsSheet(
         onStyleChange(MusicLyricsRules.sanitize(next))
     }
 
-    ModalBottomSheet(
-        shape = QfPopupDefaults.sheetShape,
+    MusicThemeBottomSheet(
         onDismissRequest = onDismiss,
     ) {
         Column(
@@ -406,7 +402,7 @@ fun MusicLyricsSheet(
     }
 
     if (resetConfirm) {
-        AlertDialog(
+        MusicThemeAlertDialog(
             onDismissRequest = { resetConfirm = false },
             title = { Text(MusicLyricsText.RESET) },
             text = { Text(MusicLyricsText.RESET_CONFIRM) },
@@ -423,7 +419,7 @@ fun MusicLyricsSheet(
     }
 
     if (deleteFontConfirm) {
-        AlertDialog(
+        MusicThemeAlertDialog(
             onDismissRequest = { deleteFontConfirm = false },
             title = { Text(MusicLyricsText.FONT_DELETE) },
             text = { Text(MusicLyricsRules.formatFontDeleteConfirm(style.customFontName)) },

@@ -256,7 +256,7 @@ private fun DownloadSummaryCard(
                         )
                     }
                 }
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)) {
+                Surface(shape = CircleShape, color = musicSheetCardColor(raised = true)) {
                     Text(
                         AppStorage.ROOT,
                         style = MaterialTheme.typography.labelSmall,

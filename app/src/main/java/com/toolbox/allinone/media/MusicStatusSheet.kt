@@ -10,10 +10,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
@@ -27,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.toolbox.allinone.ui.theme.QfPopupDefaults
 import com.toolbox.allinone.ui.theme.QfSwitch
 
 /**
@@ -48,8 +45,7 @@ fun MusicStatusSheet(onDismiss: () -> Unit) {
         showing = MusicStatusLyricRuntime.isShowing
     }
 
-    ModalBottomSheet(
-        shape = QfPopupDefaults.sheetShape,
+    MusicThemeBottomSheet(
         onDismissRequest = onDismiss,
     ) {
         Column(
@@ -67,8 +63,9 @@ fun MusicStatusSheet(onDismiss: () -> Unit) {
             Spacer(Modifier.height(12.dp))
 
             Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                shape = musicSurfaceShape(),
+                color = musicSheetCardColor(),
+                border = musicSheetCardBorder(),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
@@ -157,8 +154,9 @@ fun MusicStatusSheet(onDismiss: () -> Unit) {
 
             Spacer(Modifier.height(10.dp))
             Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                shape = musicSurfaceShape(),
+                color = musicSheetCardColor(),
+                border = musicSheetCardBorder(),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
@@ -223,7 +221,7 @@ fun MusicStatusSheet(onDismiss: () -> Unit) {
     }
 
     if (showResetConfirm) {
-        AlertDialog(
+        MusicThemeAlertDialog(
             onDismissRequest = { showResetConfirm = false },
             title = { Text(MusicStatusText.LYRICS_RESET_CONFIRM) },
             confirmButton = {

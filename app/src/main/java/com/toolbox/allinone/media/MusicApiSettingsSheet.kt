@@ -1,5 +1,4 @@
 package com.toolbox.allinone.media
-import com.toolbox.allinone.ui.theme.QfPopupDefaults
 
 import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -29,7 +28,6 @@ import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProg
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -135,9 +133,8 @@ fun MusicApiSettingsSheet(
         "自定义代理 · ${activeBase.ifBlank { "尚未填写地址" }}"
     }
 
-    ModalBottomSheet(
-        shape = QfPopupDefaults.sheetShape,
-        onDismissRequest = onDismiss
+    MusicThemeBottomSheet(
+        onDismissRequest = onDismiss,
     ) {
         Column(
             Modifier
@@ -168,7 +165,7 @@ fun MusicApiSettingsSheet(
             Spacer(Modifier.height(8.dp))
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = if (mode == MusicApiClient.MODE_NETEASE_DIRECT) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                color = if (mode == MusicApiClient.MODE_NETEASE_DIRECT) MaterialTheme.colorScheme.primaryContainer else musicSheetCardColor(),
                 modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
             ) {
                 Row(
@@ -188,7 +185,7 @@ fun MusicApiSettingsSheet(
             }
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = if (mode == MusicApiClient.MODE_CUSTOM_PROXY) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                color = if (mode == MusicApiClient.MODE_CUSTOM_PROXY) MaterialTheme.colorScheme.primaryContainer else musicSheetCardColor(),
                 modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
             ) {
                 Row(
@@ -238,7 +235,7 @@ fun MusicApiSettingsSheet(
                     val selected = preset.url == input
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                        color = if (selected) MaterialTheme.colorScheme.primaryContainer else musicSheetCardColor(),
                         modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
                     ) {
                         Row(

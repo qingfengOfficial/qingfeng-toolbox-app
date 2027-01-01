@@ -40,7 +40,6 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material.icons.filled.Storage
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -330,7 +329,7 @@ private fun MusicMineScreenContent(
     }
 
     if (showEditProfile) {
-        AlertDialog(
+        MusicThemeAlertDialog(
             onDismissRequest = { showEditProfile = false },
             title = { Text("编辑个人信息") },
             text = {
@@ -417,7 +416,7 @@ private fun MusicMineScreenContent(
         val cacheSnapshot by produceState<MusicDiagnostics.Snapshot?>(null) {
             value = MusicDiagnostics.snapshot(context, container.media)
         }
-        AlertDialog(
+        MusicThemeAlertDialog(
             onDismissRequest = { showClearCache = false },
             title = { Text("缓存管理") },
             text = {
@@ -446,7 +445,7 @@ private fun MusicMineScreenContent(
     }
 
     if (showAbout) {
-        AlertDialog(
+        MusicThemeAlertDialog(
             onDismissRequest = { showAbout = false },
             title = { Text("关于音乐") },
             text = {
@@ -464,7 +463,7 @@ private fun MusicMineScreenContent(
         )
     }
     if (showMeloXLicense) {
-        AlertDialog(
+        MusicThemeAlertDialog(
             onDismissRequest = { showMeloXLicense = false },
             title = { Text("MeloX · GNU GPL v3") },
             text = {
@@ -534,9 +533,9 @@ private fun MusicMinePlatformAccountsCard(
     val loggedSet = remember(loggedInPlatforms) { loggedInPlatforms.toSet() }
     val shape = RoundedCornerShape(26.dp)
     Surface(
-        shape = shape,
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.86f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+        shape = musicSurfaceShape(),
+        color = musicSheetCardColor(),
+        border = musicSheetCardBorder(),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
     ) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 13.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -561,14 +560,10 @@ private fun MusicMinePlatformAccountsCard(
                         val profile = profiles[platform]
                         Surface(
                             onClick = { onPlatformClick(platform) },
-                            shape = RoundedCornerShape(18.dp),
-                            color = if (loggedIn) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f)
-                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.36f),
-                            border = BorderStroke(
-                                1.dp,
-                                if (loggedIn) MaterialTheme.colorScheme.primary.copy(alpha = 0.32f)
-                                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                            ),
+                            shape = musicSurfaceShape(),
+                            color = musicSheetCardColor(raised = true),
+                            border = if (loggedIn) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.32f))
+                            else musicSheetCardBorder(),
                             modifier = Modifier.weight(1f),
                         ) {
                             Row(
@@ -745,7 +740,7 @@ private fun MusicLogDialog(onDismiss: () -> Unit) {
     val errCount = logs.value.count { it.level == "E" }
     val warnCount = logs.value.count { it.level == "W" }
 
-    AlertDialog(
+    MusicThemeAlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -833,7 +828,7 @@ private fun MusicLogDialog(onDismiss: () -> Unit) {
     )
 
     if (showClearConfirm) {
-        AlertDialog(
+        MusicThemeAlertDialog(
             onDismissRequest = { showClearConfirm = false },
             title = { Text("清空运行日志") },
             text = { Text("将删除内部存储中的日志文件与内存日志，无法恢复。确定继续？") },
@@ -869,7 +864,7 @@ private fun MusicDiagnosticsDialog(
             value = MusicApiDiagnostics.run(context, container.media)
         }
     }
-    AlertDialog(
+    MusicThemeAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("音乐诊断中心") },
         text = {
@@ -957,7 +952,7 @@ private fun MusicDiagnosticsDialog(
                     compatibility == null -> Text("正在检查脚本引擎…", style = MaterialTheme.typography.bodySmall)
                     compatibility!!.isEmpty() -> Text("没有启用的脚本音源。", style = MaterialTheme.typography.bodySmall)
                     else -> compatibility!!.forEach { item ->
-                        Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)) {
+                        Surface(shape = RoundedCornerShape(14.dp), color = musicSheetCardColor()) {
                             Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(item.name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,

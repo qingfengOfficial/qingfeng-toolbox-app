@@ -16,7 +16,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
@@ -31,7 +30,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.toolbox.allinone.ui.theme.QfPopupDefaults
 
 /**
  * R104「推荐偏好 / 首次偏好引导」面板。
@@ -83,8 +81,7 @@ private fun MusicTasteSheetContent(
         }
     }
 
-    ModalBottomSheet(
-        shape = QfPopupDefaults.sheetShape,
+    MusicThemeBottomSheet(
         onDismissRequest = onDismiss,
     ) {
         Column(
@@ -155,7 +152,7 @@ private fun MusicTasteSheetContent(
             if (candidates.isEmpty()) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                    color = musicSheetCardColor(),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
@@ -202,7 +199,7 @@ private fun MusicTasteSheetContent(
                         onOpenTasteData()
                     },
                     shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.32f),
+                    color = musicSheetCardColor(),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(

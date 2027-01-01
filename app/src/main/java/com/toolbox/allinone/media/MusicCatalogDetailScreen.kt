@@ -182,8 +182,9 @@ fun MusicCatalogDetailScreen(
                     ) {
                         item {
                             Surface(
-                                shape = MaterialTheme.shapes.extraLarge,
-                                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                shape = musicSurfaceShape(),
+                                color = musicSheetCardColor(),
+                                border = musicSheetCardBorder(),
                             ) {
                                 Row(
                                     Modifier.fillMaxWidth().padding(16.dp),
