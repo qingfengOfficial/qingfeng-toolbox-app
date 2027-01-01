@@ -421,7 +421,7 @@ internal fun musicThemeStyle(): ThemeStyle = when {
 
 /** 音乐自有圆角尺度：与 musicSurfaceShape / musicDialogShape / musicSheetShape 对齐。 */
 internal fun musicShapeScale(): QfShapeScale = when {
-    MusicThemeState.isVoyage() -> QfShapeScale(extraSmall = 6.dp, small = 10.dp, medium = 14.dp, large = 18.dp, extraLarge = 20.dp)
+    MusicThemeState.isVoyage() -> QfShapeScale(extraSmall = 14.dp, small = 18.dp, medium = 24.dp, large = 28.dp, extraLarge = 32.dp)
     MusicThemeState.isIos() -> QfShapeScale(extraSmall = 8.dp, small = 12.dp, medium = 16.dp, large = 20.dp, extraLarge = 26.dp)
     MusicThemeState.style == "glass" -> QfShapeScale(extraSmall = 10.dp, small = 14.dp, medium = 20.dp, large = 22.dp, extraLarge = 28.dp)
     else -> QfShapeScale(extraSmall = 8.dp, small = 12.dp, medium = 16.dp, large = 18.dp, extraLarge = 20.dp)

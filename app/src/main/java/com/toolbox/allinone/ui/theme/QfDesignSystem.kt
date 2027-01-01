@@ -214,11 +214,11 @@ fun qfStylePreview(style: String): QfStylePreview {
             backdrop = QfVoyagePalette.paper(dark),
             surface = QfVoyagePalette.card(dark),
             border = QfVoyagePalette.line(dark),
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(24.dp),
             shadow = 0.dp,
             accent = QfVoyagePalette.accent(dark),
             fontFamily = FontFamily.Serif,
-            shapeLabel = "米纸衬线 · 14dp 小圆角",
+            shapeLabel = "米纸衬线 · 24dp 圆角",
         )
         "google" -> QfStylePreview(
             backdrop = if (dark) Color(0xFF211F26) else Color(0xFFF3EDF7),

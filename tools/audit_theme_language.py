@@ -60,7 +60,7 @@ def check_components() -> None:
 
 def check_previews() -> None:
     require("预览 token", "data class QfStylePreview" in DESIGN and "fun qfStylePreview" in DESIGN)
-    for label in ("全局毛玻璃 · ${glassScheme.label} · 28dp", "分组卡片 · 26dp 连续圆角", "米纸衬线 · 14dp 小圆角", "实色卡片 · 20dp 圆角", "色调表面 · 16dp 卡片"):
+    for label in ("全局毛玻璃 · ${glassScheme.label} · 28dp", "分组卡片 · 26dp 连续圆角", "米纸衬线 · 24dp 圆角", "实色卡片 · 20dp 圆角", "色调表面 · 16dp 卡片"):
         require(f"预览标签 {label}", label in DESIGN)
     require("设置页预览接入", "qfStylePreview(style)" in SETTINGS)
     require("主题工作室预览接入", "qfStylePreview(id)" in STUDIO)

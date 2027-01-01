@@ -837,8 +837,9 @@ fun ToolboxTheme(
                 ThemeStyle.IOS -> QfShapeScale(
                     extraSmall = 8.dp, small = 12.dp, medium = 16.dp, large = 20.dp, extraLarge = 28.dp
                 )
+                // 暖纸：柔和纸卷圆角（按钮 14dp / 小卡 18dp / 卡片 24dp / 弹窗 28dp / 面板 34dp）。
                 ThemeStyle.VOYAGE -> QfShapeScale(
-                    extraSmall = 6.dp, small = 10.dp, medium = 14.dp, large = 18.dp, extraLarge = 24.dp
+                    extraSmall = 14.dp, small = 18.dp, medium = 24.dp, large = 28.dp, extraLarge = 34.dp
                 )
                 ThemeStyle.GOOGLE -> QfShapeScale(
                     extraSmall = 4.dp, small = 8.dp, medium = 12.dp, large = 16.dp, extraLarge = 28.dp

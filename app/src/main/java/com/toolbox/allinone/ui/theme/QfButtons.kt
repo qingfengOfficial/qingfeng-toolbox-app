@@ -40,7 +40,7 @@ import ui.feice.mochi.basic.MochiIconButton
  */
 object QfButtonDefaults {
 
-    /** Native: compact 12dp; Google: capsule; glass: full capsule; iOS: 14dp 圆角矩形; warm-paper: sharp 6dp. */
+    /** Native: compact 12dp; Google: capsule; glass: full capsule; iOS: 14dp 圆角矩形; warm-paper: soft 14dp. */
     val shape: Shape
         @Composable get() = when (LocalThemeStyle.current) {
             ThemeStyle.NATIVE -> QfShape.small

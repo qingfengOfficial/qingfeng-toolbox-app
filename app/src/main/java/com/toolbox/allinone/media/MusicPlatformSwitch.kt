@@ -37,10 +37,10 @@ internal fun MusicPlatformSwitchButton(
     val scheme = MaterialTheme.colorScheme
     val style = LocalThemeStyle.current
     val dark = LocalThemeDark.current
-    // 形状/底色/描边按全局主题风格切换：iOS 与液态玻璃走胶囊与中性玻璃，暖纸收窄圆角，原生/Google 各自保持语言。
+    // 形状/底色/描边按全局主题风格切换：iOS 与液态玻璃走胶囊与中性玻璃，暖纸柔和圆角，原生/Google 各自保持语言。
     val shape = when (style) {
         ThemeStyle.IOS, ThemeStyle.GLASS, ThemeStyle.GOOGLE -> RoundedCornerShape(50)
-        ThemeStyle.VOYAGE -> RoundedCornerShape(8.dp)
+        ThemeStyle.VOYAGE -> RoundedCornerShape(14.dp)
         ThemeStyle.NATIVE -> RoundedCornerShape(14.dp)
     }
     val container = when (style) {

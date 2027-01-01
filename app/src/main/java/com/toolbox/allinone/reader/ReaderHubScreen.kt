@@ -1847,7 +1847,7 @@ internal fun ReaderHubTheme(content: @Composable () -> Unit) {
     val isDark = LocalThemeDark.current
     val style = ThemeStyle.VOYAGE
     val scale = remember {
-        QfShapeScale(extraSmall = 6.dp, small = 10.dp, medium = 14.dp, large = 18.dp, extraLarge = 24.dp)
+        QfShapeScale(extraSmall = 14.dp, small = 18.dp, medium = 24.dp, large = 28.dp, extraLarge = 34.dp)
     }
     val shapes = remember { qfShapesForStyle(style, scale) }
     val fontChoice = LocalThemeFontFamilyChoice.current
