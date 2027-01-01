@@ -47,7 +47,6 @@ import androidx.compose.material3.AlertDialog
 import com.toolbox.allinone.ui.theme.QfButton as Button
 import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.Divider
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -78,6 +77,7 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.launch
 import java.util.Locale
 import ui.feice.mochi.basic.MochiTextField
+import com.toolbox.allinone.ui.theme.QfDropdownMenuItem
 
 
 private data class CloudFolderLevel(val id: String, val name: String)
@@ -600,11 +600,11 @@ private fun CloudEntryRow(
             Box {
                 IconButton(onClick = onMenu) { Icon(Icons.Default.MoreVert, contentDescription = "更多操作") }
                 QfDropdownMenu(expanded = menuExpanded, onDismissRequest = onDismissMenu) {
-                    if (entry.isFolder || entry.hasContent) DropdownMenuItem(text = { Text(if (entry.isFolder) "打包下载文件夹" else "下载到本机") }, onClick = { onDismissMenu(); onDownload() }, leadingIcon = { Icon(Icons.Default.CloudDownload, null) })
+                    if (entry.isFolder || entry.hasContent) QfDropdownMenuItem(text = { Text(if (entry.isFolder) "打包下载文件夹" else "下载到本机") }, onClick = { onDismissMenu(); onDownload() }, leadingIcon = { Icon(Icons.Default.CloudDownload, null) })
                     if (canEdit) {
-                        DropdownMenuItem(text = { Text("重命名") }, onClick = onRename, leadingIcon = { Icon(Icons.Default.Edit, null) })
-                        DropdownMenuItem(text = { Text("移动到…") }, onClick = onMove, leadingIcon = { Icon(Icons.Default.FolderOpen, null) })
-                        DropdownMenuItem(text = { Text("永久删除") }, onClick = onDelete, leadingIcon = { Icon(Icons.Default.Delete, null) })
+                        QfDropdownMenuItem(text = { Text("重命名") }, onClick = onRename, leadingIcon = { Icon(Icons.Default.Edit, null) })
+                        QfDropdownMenuItem(text = { Text("移动到…") }, onClick = onMove, leadingIcon = { Icon(Icons.Default.FolderOpen, null) })
+                        QfDropdownMenuItem(text = { Text("永久删除") }, onClick = onDelete, leadingIcon = { Icon(Icons.Default.Delete, null) })
                     }
                 }
             }

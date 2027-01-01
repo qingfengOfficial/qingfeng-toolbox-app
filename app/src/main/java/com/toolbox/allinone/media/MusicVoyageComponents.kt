@@ -52,7 +52,6 @@ import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -95,6 +94,7 @@ import com.toolbox.allinone.ui.theme.LocalMotionEnabled
 import com.toolbox.allinone.ui.theme.LocalMotionScale
 import com.toolbox.allinone.ui.theme.QfSlider
 import java.util.Locale
+import com.toolbox.allinone.ui.theme.QfDropdownMenuItem
 
 /**
  * 暖纸音乐统一视觉组件（v39）：
@@ -420,12 +420,12 @@ fun MusicVoyageTrackRow(
                     )
                 }
                 MusicDropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                    DropdownMenuItem(
+                    QfDropdownMenuItem(
                         text = { Text(if (favorite) "取消收藏" else "收藏") },
                         leadingIcon = { Icon(if (favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder, null) },
                         onClick = { menuExpanded = false; favorite = MusicFavorites.toggle(context, song); onFavorite() },
                     )
-                    DropdownMenuItem(
+                    QfDropdownMenuItem(
                         text = { Text("下载") },
                         leadingIcon = { Icon(Icons.Default.Download, null) },
                         onClick = { menuExpanded = false; onDownload() },

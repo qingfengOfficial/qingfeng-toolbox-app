@@ -43,7 +43,6 @@ import androidx.compose.material.icons.filled.SaveAlt
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
 import com.toolbox.allinone.ui.theme.QfHorizontalDivider as HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -77,6 +76,7 @@ import kotlinx.coroutines.launch
 import me.saket.telephoto.zoomable.ZoomSpec
 import me.saket.telephoto.zoomable.rememberZoomableState
 import me.saket.telephoto.zoomable.zoomable
+import com.toolbox.allinone.ui.theme.QfDropdownMenuItem
 
 /**
  * 全屏看图页：黑底、双指缩放/双击放大、左右切换与缩略条、旋转、存相册、分享、信息面板。
@@ -246,17 +246,17 @@ fun ImageViewerScreen(navController: NavController, uri: Uri) {
                         Icon(Icons.Default.MoreVert, "更多", tint = Color.White)
                     }
                     QfDropdownMenu(expanded = menuVisible, onDismissRequest = { menuVisible = false }) {
-                        DropdownMenuItem(
+                        QfDropdownMenuItem(
                             text = { Text("分享") },
                             leadingIcon = { Icon(Icons.Default.Share, null) },
                             onClick = { menuVisible = false; share() },
                         )
-                        DropdownMenuItem(
+                        QfDropdownMenuItem(
                             text = { Text("系统打开") },
                             leadingIcon = { Icon(Icons.Default.OpenInNew, null) },
                             onClick = { menuVisible = false; openExternal() },
                         )
-                        DropdownMenuItem(
+                        QfDropdownMenuItem(
                             text = { Text("重置缩放") },
                             onClick = {
                                 menuVisible = false
@@ -264,7 +264,7 @@ fun ImageViewerScreen(navController: NavController, uri: Uri) {
                             },
                         )
                         HorizontalDivider()
-                        DropdownMenuItem(
+                        QfDropdownMenuItem(
                             text = { Text("在图片工具箱处理") },
                             onClick = {
                                 menuVisible = false

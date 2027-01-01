@@ -44,7 +44,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import com.toolbox.allinone.ui.theme.QfButton as Button
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import com.toolbox.allinone.ui.theme.QfIconButton as IconButton
@@ -84,6 +83,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import com.toolbox.allinone.ui.theme.QfTopAppBarBack
+import com.toolbox.allinone.ui.theme.QfDropdownMenuItem
 
 /** 本地音乐条目 */
 data class LibrarySong(
@@ -623,7 +623,7 @@ private fun MusicLibraryScreenContent(
                                 }
                                 MusicDropdownMenu(expanded = sortMenuOpen, onDismissRequest = { sortMenuOpen = false }) {
                                     LibrarySortOption.entries.forEach { option ->
-                                        DropdownMenuItem(
+                                        QfDropdownMenuItem(
                                             text = { Text(option.label) },
                                             onClick = {
                                                 sortModeName = option.name

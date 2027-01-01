@@ -1,5 +1,6 @@
 package com.toolbox.allinone.ui
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -10,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -440,6 +442,8 @@ fun LiquidCapsuleNav(
         Row(Modifier.fillMaxHeight().padding(horizontal = hPad)) {
             tabs.forEach { tab ->
                 val selected = tab.route == currentRoute
+                val interaction = remember(tab.route) { MutableInteractionSource() }
+                val pressed by interaction.collectIsPressedAsState()
                 val iconScale by animateFloatAsState(
                     targetValue = if (selected) 1.10f else 1f,
                     animationSpec = if (motionEnabled) QfMochiMotion.spec(QfSpringToken.Bounce, motionScale) else snap(),
@@ -450,7 +454,24 @@ fun LiquidCapsuleNav(
                     animationSpec = if (motionEnabled) androidx.compose.animation.core.tween(150) else snap(),
                     label = "capsuleNavLabelAlpha"
                 )
-                val tint = when {
+                // 点按整格时轻微压缩，松开用回弹弹簧复位，给底部菜单更明确的触感反馈。
+                val pressScale by animateFloatAsState(
+                    targetValue = if (pressed && motionEnabled) 0.93f else 1f,
+                    animationSpec = if (motionEnabled) {
+                        QfMochiMotion.spec(
+                            if (pressed) QfSpringToken.PressDown else QfSpringToken.PressRelease,
+                            motionScale,
+                        )
+                    } else snap(),
+                    label = "capsuleNavPressScale"
+                )
+                // 选中图标轻微上抬，呼应「菜单项被托起」的层次；Google 已有独立指示胶囊，不再上抬。
+                val iconLift by animateFloatAsState(
+                    targetValue = if (selected && !isGoogle && !isIos) 1f else 0f,
+                    animationSpec = if (motionEnabled) QfMochiMotion.spec(QfSpringToken.Bounce, motionScale) else snap(),
+                    label = "capsuleNavIconLift"
+                )
+                val tintTarget = when {
                     isVoyage && selected -> QfVoyagePalette.Cream
                     isVoyage -> QfVoyagePalette.muted(isDark)
                     isIos && selected -> MaterialTheme.colorScheme.primary
@@ -460,12 +481,26 @@ fun LiquidCapsuleNav(
                     selected -> Color(if (isDark) 0xFFFFFFFFL else 0xFF16181C).copy(alpha = 0.98f)
                     else -> Color(if (isDark) 0xFFFFFFFFL else 0xFF16181C).copy(alpha = 0.82f)
                 }
+                val tint by animateColorAsState(
+                    targetValue = tintTarget,
+                    animationSpec = if (motionEnabled) androidx.compose.animation.core.tween(160) else snap(),
+                    label = "capsuleNavTint"
+                )
+                val labelColor by animateColorAsState(
+                    targetValue = if (isGoogle && selected) MaterialTheme.colorScheme.onSurface else tintTarget,
+                    animationSpec = if (motionEnabled) androidx.compose.animation.core.tween(160) else snap(),
+                    label = "capsuleNavLabelColor"
+                )
                 Column(
                     modifier = Modifier
                         .width(tabW)
                         .fillMaxHeight()
+                        .graphicsLayer {
+                            scaleX = pressScale
+                            scaleY = pressScale
+                        }
                         .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
+                            interactionSource = interaction,
                             indication = null,
                         ) {
                             if (!selected) {
@@ -484,12 +519,13 @@ fun LiquidCapsuleNav(
                         modifier = Modifier.size(iconSize).graphicsLayer {
                             scaleX = iconScale
                             scaleY = iconScale
+                            translationY = -1.5f * this.density * iconLift
                         }
                     )
                     Text(
                         text = tab.title,
                         // 选中指示器只包图标后，文字回到表面色，避免文字也泡在浅紫容器里。
-                        color = if (isGoogle && selected) MaterialTheme.colorScheme.onSurface else tint,
+                        color = labelColor,
                         fontSize = fontSize,
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                         maxLines = 1,

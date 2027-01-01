@@ -70,6 +70,7 @@ import ui.feice.mochi.material3.MochiMaterialTheme
 import com.toolbox.allinone.ui.theme.QfSwitch as Switch
 import com.toolbox.allinone.ui.theme.QfSwitch
 import com.toolbox.allinone.ui.theme.QfCheckbox as Checkbox
+import com.toolbox.allinone.ui.theme.QfDropdownMenuItem
 
 // ===== 数据模型 =====
 data class MemoItem(
@@ -217,7 +218,7 @@ fun MemoScreen(navController: NavController) {
                         IconButton(onClick = { showSortMenu = true }) { Icon(Icons.Default.Sort, "排序") }
                         QfDropdownMenu(expanded = showSortMenu, onDismissRequest = { showSortMenu = false }) {
                             listOf("recent" to "最近修改", "title" to "标题", "category" to "分类").forEach { (id, label) ->
-                                DropdownMenuItem(
+                                QfDropdownMenuItem(
                                     text = { Text(label) },
                                     trailingIcon = { if (sortMode == id) Icon(Icons.Default.Check, null) },
                                     onClick = { sortMode = id; showSortMenu = false }
@@ -607,7 +608,7 @@ fun MemoEditor(initial: MemoItem?, onDismiss: () -> Unit, onSave: (MemoItem) -> 
                     MochiChip(label = category, selected = true, onClick = { showCategoryMenu = true })
                     QfDropdownMenu(expanded = showCategoryMenu, onDismissRequest = { showCategoryMenu = false }) {
                         memoCategories.filter { it != "全部" }.forEach { cat ->
-                            DropdownMenuItem(text = { Text(cat) }, onClick = { category = cat; showCategoryMenu = false })
+                            QfDropdownMenuItem(text = { Text(cat) }, onClick = { category = cat; showCategoryMenu = false })
                         }
                     }
                 }

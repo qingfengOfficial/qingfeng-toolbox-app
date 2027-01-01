@@ -48,7 +48,6 @@ import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.AlertDialog
 import com.toolbox.allinone.ui.theme.QfHorizontalDivider as HorizontalDivider
@@ -101,6 +100,7 @@ import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.util.Locale
 import ui.feice.mochi.basic.MochiChip
+import com.toolbox.allinone.ui.theme.QfDropdownMenuItem
 
 
 private class MusicDiscoverMemoryCache {
@@ -996,7 +996,7 @@ private fun DiscoverSearchBar(
                 )
                 MusicDropdownMenu(expanded = platformMenu, onDismissRequest = { platformMenu = false }) {
                     MusicSourceStore.SearchPlatform.entries.forEach { p ->
-                        DropdownMenuItem(
+                        QfDropdownMenuItem(
                             text = {
                                 Column {
                                     Text(p.title)
@@ -1420,12 +1420,12 @@ private fun RankedSongRow(rank: Int, song: OnlineSong, onClick: () -> Unit, onDo
                 Icon(Icons.Default.MoreVert, "更多", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
             }
             MusicDropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                DropdownMenuItem(
+                QfDropdownMenuItem(
                     text = { Text(if (favorite) "取消收藏" else "收藏") },
                     leadingIcon = { Icon(if (favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder, null) },
                     onClick = { menuExpanded = false; favorite = MusicFavorites.toggle(context, song); onFavorite() },
                 )
-                DropdownMenuItem(
+                QfDropdownMenuItem(
                     text = { Text("下载") },
                     onClick = { menuExpanded = false; onDownload() },
                     leadingIcon = { Icon(Icons.Default.Download, null) },
@@ -1532,12 +1532,12 @@ private fun SongRow(song: OnlineSong, sub: String? = null, onClick: () -> Unit, 
                 Icon(Icons.Default.MoreVert, "更多", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
             }
             MusicDropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                DropdownMenuItem(
+                QfDropdownMenuItem(
                     text = { Text(if (favorite) "取消收藏" else "收藏") },
                     leadingIcon = { Icon(if (favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder, null) },
                     onClick = { menuExpanded = false; favorite = MusicFavorites.toggle(context, song); onFavorite() },
                 )
-                DropdownMenuItem(
+                QfDropdownMenuItem(
                     text = { Text("下载") },
                     onClick = { menuExpanded = false; onDownload() },
                     leadingIcon = { Icon(Icons.Default.Download, null) },

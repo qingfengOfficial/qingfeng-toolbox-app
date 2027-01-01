@@ -37,6 +37,7 @@ import ui.feice.mochi.basic.MochiChip
 import ui.feice.mochi.basic.MochiTextField
 import com.toolbox.allinone.ui.theme.QfLinearProgressIndicator as LinearProgressIndicator
 import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
+import com.toolbox.allinone.ui.theme.QfDropdownMenuItem
 
 
 
@@ -506,7 +507,7 @@ private fun CurrencySelector(
             shadowElevation = 12.dp,
         ) {
             currencyCodes.forEach { (code, display) ->
-                DropdownMenuItem(
+                QfDropdownMenuItem(
                     text = { Text("$code · $display") },
                     onClick = { onSelected(code) }
                 )

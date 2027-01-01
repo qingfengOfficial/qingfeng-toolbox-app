@@ -79,6 +79,7 @@ import ui.feice.mochi.basic.MochiChip
 import ui.feice.mochi.material3.MochiMaterialTheme
 import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
 import com.toolbox.allinone.ui.theme.QfHorizontalDivider as HorizontalDivider
+import com.toolbox.allinone.ui.theme.QfDropdownMenuItem
 
 @Composable
 fun FilePreviewScreen(
@@ -595,28 +596,28 @@ private fun ViewerOverflowItems(
     onInfo: () -> Unit,
 ) {
     if (mode == FileViewerMode.IMAGE) {
-        DropdownMenuItem(
+        QfDropdownMenuItem(
             text = { Text("全屏查看") },
             leadingIcon = { Icon(Icons.Default.Fullscreen, null) },
             onClick = onOpenImage,
         )
     }
     if (mode == FileViewerMode.MEDIA) {
-        DropdownMenuItem(
+        QfDropdownMenuItem(
             text = { Text("打开完整播放器") },
             leadingIcon = { Icon(Icons.Default.Headphones, null) },
             onClick = onOpenPlayer,
         )
     }
     if (file.kind == FileKind.APK) {
-        DropdownMenuItem(
+        QfDropdownMenuItem(
             text = { Text("打开 APK 分析器") },
             leadingIcon = { Icon(Icons.Default.Android, null) },
             onClick = onOpenApkAnalyzer,
         )
     }
     if (showReaderEntry) {
-        DropdownMenuItem(
+        QfDropdownMenuItem(
             text = { Text("进入阅读器") },
             leadingIcon = { Icon(Icons.Default.MenuBook, null) },
             onClick = onOpenReader,
@@ -625,36 +626,36 @@ private fun ViewerOverflowItems(
     if (mode == FileViewerMode.IMAGE || mode == FileViewerMode.MEDIA || file.kind == FileKind.APK || showReaderEntry) {
         HorizontalDivider(Modifier.padding(vertical = 4.dp))
     }
-    DropdownMenuItem(
+    QfDropdownMenuItem(
         text = { Text("分享") },
         leadingIcon = { Icon(Icons.Default.Share, null) },
         onClick = onShare,
     )
-    DropdownMenuItem(
+    QfDropdownMenuItem(
         text = { Text("另存副本") },
         leadingIcon = { Icon(Icons.Default.FileCopy, null) },
         onClick = onSaveCopy,
     )
-    DropdownMenuItem(
+    QfDropdownMenuItem(
         text = { Text(if (hasConversion) "转换格式" else "转换（当前格式暂不支持）") },
         enabled = hasConversion,
         leadingIcon = { Icon(Icons.Default.Transform, null) },
         onClick = onConvert,
     )
     if (hasCopy) {
-        DropdownMenuItem(
+        QfDropdownMenuItem(
             text = { Text("复制内容") },
             leadingIcon = { Icon(Icons.Default.ContentCopy, null) },
             onClick = onCopyContent,
         )
     }
-    DropdownMenuItem(
+    QfDropdownMenuItem(
         text = { Text("系统打开") },
         leadingIcon = { Icon(Icons.Default.OpenInNew, null) },
         onClick = onExternal,
     )
     HorizontalDivider(Modifier.padding(vertical = 4.dp))
-    DropdownMenuItem(
+    QfDropdownMenuItem(
         text = { Text("文件信息") },
         leadingIcon = { Icon(Icons.Default.Info, null) },
         onClick = onInfo,

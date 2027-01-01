@@ -33,7 +33,6 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -73,6 +72,7 @@ import com.toolbox.allinone.ui.theme.QfTopAppBarBack
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ui.feice.mochi.basic.MochiChip
+import com.toolbox.allinone.ui.theme.QfDropdownMenuItem
 
 
 private fun dailyAudioPermissionName(): String =
@@ -288,14 +288,14 @@ private fun DailyPickRow(
                     Icon(Icons.Default.MoreVert, "更多", tint = muted, modifier = Modifier.size(18.dp))
                 }
                 MusicDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(
+                    QfDropdownMenuItem(
                         text = { Text(MusicDailyText.DISLIKE_TRACK) },
                         onClick = {
                             menu = false
                             onDislikeTrack()
                         },
                     )
-                    DropdownMenuItem(
+                    QfDropdownMenuItem(
                         text = { Text(MusicDailyText.DISLIKE_ARTIST) },
                         onClick = {
                             menu = false
@@ -304,7 +304,7 @@ private fun DailyPickRow(
                     )
                     val style = pick.style
                     if (!style.isNullOrBlank()) {
-                        DropdownMenuItem(
+                        QfDropdownMenuItem(
                             text = { Text(formatDailyDislikeStyle(style.orEmpty())) },
                             onClick = {
                                 menu = false

@@ -83,7 +83,6 @@ import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenuItem
 import com.toolbox.allinone.ui.theme.QfButton as Button
 import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
 import com.toolbox.allinone.ui.theme.QfCheckbox as Checkbox
@@ -179,6 +178,7 @@ import com.toolbox.allinone.ui.theme.QfSlider
 import ui.feice.mochi.basic.MochiChip
 import ui.feice.mochi.basic.MochiTextField
 import ui.feice.mochi.material3.MochiMaterialTheme
+import com.toolbox.allinone.ui.theme.QfDropdownMenuItem
 
 private enum class ReaderHubTab(val label: String) {
     SHELF("书架"), ONLINE("在线书库"), LOCAL("本地导入"), SOURCES("书源管理"), SETTINGS("阅读设置")
@@ -1419,7 +1419,7 @@ private fun ReaderHubScreenContent(navController: NavController) {
                                             }
                                             QfDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                                                 field.options.forEach { option ->
-                                                    DropdownMenuItem(text = { Text(option) }, onClick = {
+                                                    QfDropdownMenuItem(text = { Text(option) }, onClick = {
                                                         loginInputValues = loginInputValues + (field.name to option)
                                                         expanded = false
                                                     })
@@ -2834,18 +2834,18 @@ private fun ShelfBookActions(
         }
         QfDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             if (showCollectionActions) {
-                DropdownMenuItem(
+                QfDropdownMenuItem(
                     text = { Text(if (book.pinned) "取消置顶" else "置顶到书架") },
                     onClick = { expanded = false; onPin() },
                     leadingIcon = { Icon(Icons.Default.Star, null) },
                 )
-                DropdownMenuItem(
+                QfDropdownMenuItem(
                     text = { Text("设置分组") },
                     onClick = { expanded = false; onGroup() },
                     leadingIcon = { Icon(Icons.Default.FolderOpen, null) },
                 )
             }
-            DropdownMenuItem(
+            QfDropdownMenuItem(
                 text = { Text("移出书架", color = MaterialTheme.colorScheme.error) },
                 onClick = { expanded = false; onDelete() },
                 leadingIcon = { Icon(Icons.Default.DeleteOutline, null, tint = MaterialTheme.colorScheme.error) },

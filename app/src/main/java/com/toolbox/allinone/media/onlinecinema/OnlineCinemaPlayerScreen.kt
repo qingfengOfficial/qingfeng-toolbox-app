@@ -57,7 +57,6 @@ import com.toolbox.allinone.ui.theme.QfButton as Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import com.toolbox.allinone.ui.theme.QfLinearProgressIndicator as LinearProgressIndicator
@@ -102,6 +101,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
+import com.toolbox.allinone.ui.theme.QfDropdownMenuItem
 
 /** Seconds before the end-of-episode card auto-advances to the next episode. */
 private const val AUTO_NEXT_SECONDS = 5
@@ -821,7 +821,7 @@ private fun OnlineCinemaPlayerScreenContent(
                     }
                     QfDropdownMenu(expanded = moreMenuOpen, onDismissRequest = { moreMenuOpen = false }) {
                         if (!live) {
-                            DropdownMenuItem(
+                            QfDropdownMenuItem(
                                 text = { Text("切换倍速 · 当前 ${if (holdSpeed) "2x" else "${speed}x".replace(".0x", "x")}") },
                                 onClick = {
                                     moreMenuOpen = false
@@ -830,7 +830,7 @@ private fun OnlineCinemaPlayerScreenContent(
                             )
                         }
                         listOf(0 to "关闭定时", 15 to "15 分钟后暂停", 30 to "30 分钟后暂停", 60 to "60 分钟后暂停").forEach { (minutes, label) ->
-                            DropdownMenuItem(
+                            QfDropdownMenuItem(
                                 text = { Text(label) },
                                 onClick = {
                                     moreMenuOpen = false
@@ -841,7 +841,7 @@ private fun OnlineCinemaPlayerScreenContent(
                             )
                         }
                         if (!live && url.isNotBlank()) {
-                            DropdownMenuItem(
+                            QfDropdownMenuItem(
                                 text = { Text("投屏到电视") },
                                 onClick = {
                                     moreMenuOpen = false
@@ -850,7 +850,7 @@ private fun OnlineCinemaPlayerScreenContent(
                             )
                         }
                         if (pipSupported) {
-                            DropdownMenuItem(
+                            QfDropdownMenuItem(
                                 text = { Text("画中画播放") },
                                 onClick = {
                                     moreMenuOpen = false
@@ -898,7 +898,7 @@ private fun OnlineCinemaPlayerScreenContent(
                     }
                     QfDropdownMenu(expanded = sleepMenu, onDismissRequest = { sleepMenu = false }) {
                         listOf(0 to "关闭定时", 15 to "15 分钟", 30 to "30 分钟", 60 to "60 分钟").forEach { (minutes, label) ->
-                            DropdownMenuItem(
+                            QfDropdownMenuItem(
                                 text = { Text(label) },
                                 onClick = {
                                     sleepMenu = false

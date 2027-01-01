@@ -36,7 +36,6 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.SwapVert
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -70,6 +69,7 @@ import kotlin.math.abs
 import ui.feice.mochi.list.MochiListCard
 import ui.feice.mochi.basic.MochiChip
 import ui.feice.mochi.basic.MochiTextField
+import com.toolbox.allinone.ui.theme.QfDropdownMenuItem
 
 
 
@@ -541,7 +541,7 @@ private fun UnitPicker(units: List<UnitDef>, selected: Int, onSelect: (Int) -> U
             fillWidth = true,
         ) {
             units.forEachIndexed { index, unit ->
-                DropdownMenuItem(
+                QfDropdownMenuItem(
                     text = { Text(unit.name) },
                     onClick = {
                         onSelect(index)

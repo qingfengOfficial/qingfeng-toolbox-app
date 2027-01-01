@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.animateColorAsState
@@ -14,6 +15,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -102,11 +104,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -114,6 +120,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -128,6 +135,8 @@ import com.toolbox.allinone.core.storage.safeString
 import com.toolbox.allinone.core.storage.safeStringSet
 import com.toolbox.allinone.health.WaterIntakeStore
 import com.toolbox.allinone.reader.ReaderReadingStatsStore
+import com.toolbox.allinone.feel.qfScrollProgressLine
+import com.toolbox.allinone.feel.rememberAnimatedNumberValue
 import com.toolbox.allinone.ui.animation.AnimatedItemVisibility
 import com.toolbox.allinone.ui.screens.ToolItem
 import com.toolbox.allinone.ui.screens.ToolLayoutStore
@@ -140,7 +149,9 @@ import com.toolbox.allinone.ui.theme.QfContinuousShape
 import com.toolbox.allinone.ui.theme.QfShapes26
 import com.toolbox.allinone.ui.theme.ThemeStyle
 import com.toolbox.allinone.ui.theme.ToolboxTheme
+import com.toolbox.allinone.ui.theme.QfExpressiveEmptyArt
 import com.toolbox.allinone.ui.theme.QfSectionHeader
+import com.toolbox.allinone.ui.theme.QfShape
 import com.toolbox.allinone.ui.theme.ToolAccentColor
 import com.toolbox.allinone.ui.theme.qfClickable
 import com.toolbox.allinone.ui.theme.qfMix
@@ -151,6 +162,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 
 private const val PREFS = "toolbox_prefs"
 private const val FAVORITES_KEY = "favorite_tools"
@@ -371,7 +383,10 @@ fun HomeScreen(navController: NavHostController) {
         MochiMaterialTheme(useMochiControls = true) {
         LazyColumn(
             state = homeListState,
-            modifier = Modifier.fillMaxSize().statusBarsPadding(),
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .qfScrollProgressLine(homeListState, height = 2.dp, description = "首页滚动进度"),
             contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 110.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -480,13 +495,24 @@ fun HomeScreen(navController: NavHostController) {
                             }
                         }
                         if (recentItems.isNotEmpty()) {
-                            Text(
-                                "最近使用",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontWeight = FontWeight.SemiBold,
+                            Row(
                                 modifier = Modifier.padding(top = 2.dp),
-                            )
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            ) {
+                                Icon(
+                                    Icons.Default.History,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(14.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Text(
+                                    "最近使用",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
                             Row(
                                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -552,16 +578,20 @@ fun HomeScreen(navController: NavHostController) {
                             border = homeVisual.border
                         ) {
                             Column(
-                                Modifier.fillMaxWidth().padding(24.dp),
+                                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Icon(Icons.Default.SearchOff, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                QfExpressiveEmptyArt(
+                                    icon = Icons.Default.SearchOff,
+                                    modifier = Modifier.size(88.dp),
+                                )
                                 Text("没有找到匹配的功能", fontWeight = FontWeight.SemiBold)
                                 Text(
                                     "换个关键词，或去「全部工具」按分类查找",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
                                 )
                                 TextButton(onClick = { query = "" }) { Text("清除搜索") }
                             }
@@ -721,6 +751,10 @@ private fun HomeDailyPulse(
     val visual = homeThemeVisual()
     val singleTint = visual.style == ThemeStyle.IOS
     val tint = MaterialTheme.colorScheme.primary
+    val animatedSteps = rememberAnimatedNumberValue(steps.coerceAtLeast(0).toFloat())
+    val animatedCups = rememberAnimatedNumberValue(waterCups.coerceAtLeast(0).toFloat())
+    val animatedMinutes = rememberAnimatedNumberValue(readingMinutes.coerceAtLeast(0).toFloat())
+    val waterProgress = if (waterGoal > 0) (waterCups.toFloat() / waterGoal.toFloat()).coerceIn(0f, 1f) else 0f
     Surface(
         shape = visual.cardShape,
         color = visual.surface,
@@ -728,14 +762,22 @@ private fun HomeDailyPulse(
         shadowElevation = visual.elevation,
     ) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                Box(Modifier.size(6.dp).clip(CircleShape).background(visual.accent))
                 Text("今日状态", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.weight(1f))
-                Text("本机记录", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Surface(shape = QfShape.capsule, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.08f)) {
+                    Text(
+                        "本机记录",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                    )
+                }
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 DailyPulseCell(
-                    value = compactStepText(steps),
+                    value = compactStepText(animatedSteps.roundToInt()),
                     label = "今日步数",
                     icon = Icons.Default.DirectionsWalk,
                     tint = tint,
@@ -744,16 +786,17 @@ private fun HomeDailyPulse(
                 )
                 DailyPulseDivider()
                 DailyPulseCell(
-                    value = "$waterCups/$waterGoal",
+                    value = "${animatedCups.roundToInt()}/$waterGoal",
                     label = "饮水杯数",
                     icon = Icons.Default.WaterDrop,
                     tint = if (singleTint) tint else MaterialTheme.colorScheme.tertiary,
                     onClick = onWater,
                     modifier = Modifier.weight(1f),
+                    progress = waterProgress,
                 )
                 DailyPulseDivider()
                 DailyPulseCell(
-                    value = "$readingMinutes",
+                    value = animatedMinutes.roundToInt().toString(),
                     label = "阅读分钟",
                     icon = Icons.Default.MenuBook,
                     tint = if (singleTint) tint else MaterialTheme.colorScheme.secondary,
@@ -773,18 +816,59 @@ private fun DailyPulseCell(
     tint: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    progress: Float? = null,
 ) {
+    val motionEnabled = LocalMotionEnabled.current
+    val animatedProgress by animateFloatAsState(
+        targetValue = progress?.coerceIn(0f, 1f) ?: 0f,
+        animationSpec = tween(durationMillis = if (motionEnabled) 420 else 0, easing = FastOutSlowInEasing),
+        label = "dailyPulseRing",
+    )
     Column(
         modifier = modifier.qfClickable(onClick).padding(vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        Surface(shape = CircleShape, color = tint.copy(alpha = 0.11f)) {
-            Box(Modifier.size(29.dp), contentAlignment = Alignment.Center) {
-                Icon(icon, null, modifier = Modifier.size(16.dp), tint = tint)
+        Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.matchParentSize()) {
+                val strokePx = 2.5.dp.toPx()
+                val inset = strokePx / 2f + 1.dp.toPx()
+                val arcSize = Size((size.width - inset * 2f).coerceAtLeast(0f), (size.height - inset * 2f).coerceAtLeast(0f))
+                val topLeft = Offset(inset, inset)
+                drawArc(
+                    color = tint.copy(alpha = 0.16f),
+                    startAngle = -90f,
+                    sweepAngle = 360f,
+                    useCenter = false,
+                    topLeft = topLeft,
+                    size = arcSize,
+                    style = Stroke(width = strokePx, cap = StrokeCap.Round),
+                )
+                if (progress != null && animatedProgress > 0.001f) {
+                    drawArc(
+                        color = tint,
+                        startAngle = -90f,
+                        sweepAngle = 360f * animatedProgress,
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = Stroke(width = strokePx, cap = StrokeCap.Round),
+                    )
+                }
+            }
+            Surface(shape = CircleShape, color = tint.copy(alpha = 0.11f)) {
+                Box(Modifier.size(29.dp), contentAlignment = Alignment.Center) {
+                    Icon(icon, null, modifier = Modifier.size(16.dp), tint = tint)
+                }
             }
         }
-        Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            value,
+            style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
     }
 }
@@ -1058,14 +1142,39 @@ private fun HomeOverviewCard(
                     )
                 )
             )
+        } else if (!glass && !ios) {
+            // Google / 原生主题：在 Hero 右侧叠两层极淡光晕与细环，给渐变底一点空间纵深。
+            Canvas(Modifier.matchParentSize()) {
+                val w = size.width
+                val h = size.height
+                drawCircle(
+                    color = heroContent.copy(alpha = 0.10f),
+                    radius = h * 0.62f,
+                    center = Offset(w * 0.94f, h * 0.06f),
+                )
+                drawCircle(
+                    color = heroContent.copy(alpha = 0.06f),
+                    radius = h * 0.38f,
+                    center = Offset(w * 0.72f, h * 0.94f),
+                )
+                drawCircle(
+                    color = heroContent.copy(alpha = 0.10f),
+                    radius = h * 0.78f,
+                    center = Offset(w * 0.98f, -h * 0.10f),
+                    style = Stroke(width = 1.dp.toPx()),
+                )
+            }
         }
         Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp)) {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(
-                    "清风工具箱 · 本地优先",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = heroKickerColor
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(Modifier.size(5.dp).clip(CircleShape).background(heroKickerColor))
+                    Text(
+                        "清风工具箱 · 本地优先",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = heroKickerColor
+                    )
+                }
                 Text(
                     greeting,
                     style = MaterialTheme.typography.headlineSmall,
@@ -1216,7 +1325,7 @@ private fun HeroStat(
         ) { text ->
             Text(
                 text,
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
                 fontWeight = FontWeight.Bold,
                 color = contentColor
             )
@@ -1244,7 +1353,16 @@ private fun HeroDivider(color: Color = MaterialTheme.colorScheme.onPrimary.copy(
 private fun HomeSectionLabel(title: String, subtitle: String) {
     val visual = homeThemeVisual()
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (visual.style != ThemeStyle.IOS && visual.style != ThemeStyle.VOYAGE) {
+                Box(
+                    Modifier
+                        .width(3.dp)
+                        .height(15.dp)
+                        .clip(QfShape.capsule)
+                        .background(visual.accent)
+                )
+            }
             Text(
                 title,
                 style = MaterialTheme.typography.titleMedium,
@@ -1269,26 +1387,46 @@ private fun HomeSectionLabel(title: String, subtitle: String) {
 
 @Composable
 private fun HomeToolCategoryHeader(category: String, count: Int) {
+    val categoryTint = homeToolAccent(category)
     Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 1.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(
-            Modifier
-                .size(6.dp)
-                .background(homeToolAccent(category), CircleShape)
-        )
+        Surface(
+            shape = QfShape.small,
+            color = categoryTint.copy(alpha = 0.14f),
+        ) {
+            Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier
+                        .size(7.dp)
+                        .background(categoryTint, CircleShape)
+                )
+            }
+        }
         Text(
             category,
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onBackground,
         )
-        Text(
-            "$count 项",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Surface(
+            shape = QfShape.capsule,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.09f),
+        ) {
+            Text(
+                "$count 项",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+            )
+        }
+        Box(
+            Modifier
+                .weight(1f)
+                .height(1.dp)
+                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f))
         )
     }
 }
@@ -1526,41 +1664,52 @@ private fun QuickEntryCell(tool: ToolItem, modifier: Modifier, onClick: () -> Un
     val accent = homeToolAccent(tool.category)
     val visual = homeThemeVisual()
     val ios = visual.style == ThemeStyle.IOS
+    val google = visual.style == ThemeStyle.GOOGLE
+    val glass = visual.style == ThemeStyle.GLASS
+    val tileBrush = when {
+        google -> Brush.verticalGradient(
+            listOf(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.surfaceContainerHigh)
+        )
+        ios || glass -> Brush.verticalGradient(
+            listOf(accent.copy(alpha = 0.17f), accent.copy(alpha = 0.10f))
+        )
+        else -> Brush.verticalGradient(
+            listOf(accent.copy(alpha = 0.23f), accent.copy(alpha = 0.09f))
+        )
+    }
+    val tileBorder: BorderStroke? = when {
+        ios || glass -> null
+        google -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f))
+        else -> BorderStroke(1.dp, accent.copy(alpha = 0.20f))
+    }
     Column(
         modifier = modifier.qfClickable(onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(7.dp)
     ) {
-        Surface(
-            modifier = Modifier.size(52.dp),
-            shape = visual.controlShape,
-            color = when {
-                ios -> accent.copy(alpha = 0.14f)
-                visual.style == ThemeStyle.GLASS -> accent.copy(alpha = 0.18f)
-                visual.style == ThemeStyle.GOOGLE -> MaterialTheme.colorScheme.surfaceContainerHigh
-                else -> accent.copy(alpha = 0.13f)
-            },
-            border = when {
-                ios || visual.style == ThemeStyle.GLASS -> null
-                visual.style == ThemeStyle.GOOGLE -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f))
-                else -> BorderStroke(1.dp, accent.copy(alpha = 0.20f))
-            },
-            shadowElevation = 0.dp,
+        Box(
+            modifier = Modifier
+                .size(52.dp)
+                .clip(visual.controlShape)
+                .background(tileBrush)
+                .then(if (tileBorder != null) Modifier.border(tileBorder, visual.controlShape) else Modifier),
+            contentAlignment = Alignment.Center,
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    tool.icon,
-                    null,
-                    Modifier.size(23.dp),
-                    tint = accent,
-                )
-            }
+            Icon(
+                tool.icon,
+                null,
+                Modifier.size(24.dp),
+                tint = accent,
+            )
         }
         Text(
             tool.name,
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 }
@@ -1587,6 +1736,32 @@ private fun ToolGridCard(
     val visual = homeThemeVisual()
     val ios = visual.style == ThemeStyle.IOS
     val actionColor = if (ios) MaterialTheme.colorScheme.primary else accent
+    val motionEnabled = LocalMotionEnabled.current
+    val starPop = remember { Animatable(1f) }
+    var starInitialized by remember { mutableStateOf(false) }
+    LaunchedEffect(favorite) {
+        if (!starInitialized) {
+            starInitialized = true
+            return@LaunchedEffect
+        }
+        if (favorite && motionEnabled) {
+            starPop.snapTo(0.72f)
+            starPop.animateTo(1f, spring(dampingRatio = 0.4f, stiffness = 560f))
+        } else {
+            starPop.snapTo(1f)
+        }
+    }
+    val starTint by animateColorAsState(
+        targetValue = if (favorite) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+        animationSpec = tween(durationMillis = if (motionEnabled) 180 else 0),
+        label = "homeFavoriteTint",
+    )
+    val iconBrush = Brush.verticalGradient(
+        listOf(
+            accent.copy(alpha = if (ios) 0.17f else 0.22f),
+            accent.copy(alpha = if (ios) 0.10f else 0.09f),
+        )
+    )
     Surface(
         modifier = modifier.heightIn(min = 124.dp),
         shape = visual.cardShape,
@@ -1596,15 +1771,19 @@ private fun ToolGridCard(
     ) {
         Column(Modifier.fillMaxWidth().qfClickable(onClick).padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(shape = visual.controlShape, color = if (ios) accent.copy(alpha = 0.14f) else accent.copy(alpha = 0.13f)) {
-                    Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
-                        Icon(
-                            tool.icon,
-                            null,
-                            Modifier.size(20.dp),
-                            tint = accent,
-                        )
-                    }
+                Box(
+                    Modifier
+                        .size(40.dp)
+                        .clip(visual.controlShape)
+                        .background(iconBrush),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        tool.icon,
+                        null,
+                        Modifier.size(21.dp),
+                        tint = accent,
+                    )
                 }
                 Spacer(Modifier.weight(1f))
                 // 收藏是高频小动作，图标仍 17dp，点击区放大到 48dp 符合最小触控规范。
@@ -1615,8 +1794,13 @@ private fun ToolGridCard(
                     Icon(
                         if (favorite) Icons.Default.Star else Icons.Default.StarBorder,
                         contentDescription = if (favorite) "取消收藏" else "收藏",
-                        tint = if (favorite) accent else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(17.dp)
+                        tint = starTint,
+                        modifier = Modifier
+                            .size(17.dp)
+                            .graphicsLayer {
+                                scaleX = starPop.value
+                                scaleY = starPop.value
+                            }
                     )
                 }
             }
@@ -1646,12 +1830,12 @@ private fun ToolGridCard(
                 )
                 Spacer(Modifier.weight(1f))
                 if (tool.badge != null) {
-                    Surface(shape = RoundedCornerShape(6.dp), color = accent.copy(alpha = 0.12f)) {
+                    Surface(shape = QfShape.capsule, color = accent.copy(alpha = 0.12f)) {
                         Text(
                             tool.badge,
                             style = MaterialTheme.typography.labelSmall,
                             color = actionColor,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                         )
                     }
                 }

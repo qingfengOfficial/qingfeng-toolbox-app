@@ -43,7 +43,6 @@ import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Search
 import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -81,6 +80,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicLong
+import com.toolbox.allinone.ui.theme.QfDropdownMenuItem
 
 /**
  * 在线音乐独立搜索页：搜索历史 + 热搜 + 实时联想（输入自动匹配歌名） + 搜索结果列表。
@@ -390,7 +390,7 @@ private fun MusicSearchScreenContent(
                 )
                 MusicDropdownMenu(expanded = platformMenu, onDismissRequest = { platformMenu = false }) {
                     MusicSourceStore.SearchPlatform.entries.forEach { p ->
-                        DropdownMenuItem(
+                        QfDropdownMenuItem(
                             text = {
                                 Column {
                                     Text(p.title)

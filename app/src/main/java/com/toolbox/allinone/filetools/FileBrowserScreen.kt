@@ -93,7 +93,6 @@ import androidx.compose.material.icons.filled.ViewList
 import androidx.compose.material3.AlertDialog
 import com.toolbox.allinone.ui.theme.QfButton as Button
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -153,6 +152,7 @@ import com.toolbox.allinone.ui.theme.QfFloatingToolbar
 import com.toolbox.allinone.feel.HoldToConfirmButton
 import ui.feice.mochi.basic.MochiTextField
 import com.toolbox.allinone.ui.theme.QfPopupDefaults
+import com.toolbox.allinone.ui.theme.QfDropdownMenuItem
 
 
 internal enum class PaneId { LEFT, RIGHT }
@@ -955,72 +955,72 @@ fun FileBrowserScreen(navController: NavController) {
                 onExitSelection = { clearSelection() },
                 onPathClick = if (selectedCount == 0) ({ openPathDialog() }) else null,
                 menuContent = {
-                    DropdownMenuItem(
+                    QfDropdownMenuItem(
                         text = { Text("搜索当前窗口") },
                         leadingIcon = { Icon(Icons.Default.Search, null) },
                         onClick = { showMenu = false; searchActive = true }
                     )
-                    DropdownMenuItem(
+                    QfDropdownMenuItem(
                         text = { Text("排序方式") },
                         leadingIcon = { Icon(Icons.Default.ArrowDropDown, null) },
                         onClick = { showMenu = false; showSortDialog = true }
                     )
-                    DropdownMenuItem(
+                    QfDropdownMenuItem(
                         text = { Text(if (typeFilter == "全部" && !showHidden) "筛选与隐藏项" else "筛选：$typeFilter${if (showHidden) " · 含隐藏" else ""}") },
                         leadingIcon = { Icon(Icons.Default.ViewList, null) },
                         onClick = { showMenu = false; showFilterDialog = true }
                     )
-                    DropdownMenuItem(
+                    QfDropdownMenuItem(
                         text = { Text("全选当前窗口") },
                         leadingIcon = { Icon(Icons.Default.SelectAll, null) },
                         onClick = { selectAll(actionPane); showMenu = false }
                     )
-                    DropdownMenuItem(
+                    QfDropdownMenuItem(
                         text = { Text("反选当前窗口") },
                         leadingIcon = { Icon(Icons.Default.CheckCircle, null) },
                         onClick = { invertSelection(actionPane); showMenu = false }
                     )
-                    DropdownMenuItem(
+                    QfDropdownMenuItem(
                         text = { Text("清除选择") },
                         leadingIcon = { Icon(Icons.Default.Clear, null) },
                         onClick = { clearSelection(); showMenu = false }
                     )
-                    DropdownMenuItem(
+                    QfDropdownMenuItem(
                         text = { Text("收藏当前目录") },
                         leadingIcon = { Icon(Icons.Default.BookmarkAdd, null) },
                         onClick = { addBookmark(active.current); showMenu = false }
                     )
-                    DropdownMenuItem(
+                    QfDropdownMenuItem(
                         text = { Text("本地存储与文件夹") },
                         leadingIcon = { Icon(Icons.Default.Bookmarks, null) },
                         onClick = { showMenu = false; showBookmarks = true }
                     )
-                    DropdownMenuItem(
+                    QfDropdownMenuItem(
                         text = { Text(if (dualPane) "切换为单栏模式" else "切换为双栏模式") },
                         leadingIcon = { Icon(if (dualPane) Icons.Default.ViewAgenda else Icons.Default.ViewColumn, null) },
                         onClick = { toggleDualPane(); showMenu = false }
                     )
-                    DropdownMenuItem(
+                    QfDropdownMenuItem(
                         text = { Text(if (gridMode) "切换为列表视图" else "切换为网格视图") },
                         leadingIcon = { Icon(if (gridMode) Icons.Default.ViewList else Icons.Default.GridView, null) },
                         onClick = { gridMode = !gridMode; showMenu = false }
                     )
-                    DropdownMenuItem(
+                    QfDropdownMenuItem(
                         text = { Text("交换双窗口") },
                         leadingIcon = { Icon(Icons.Default.SwapHoriz, null) },
                         onClick = { swapPaneDirectories(); showMenu = false }
                     )
-                    DropdownMenuItem(
+                    QfDropdownMenuItem(
                         text = { Text("底部栏留白：${browserBottomInsetLabel(bottomInsetDp)}") },
                         leadingIcon = { Icon(Icons.Default.ViewAgenda, null) },
                         onClick = { toggleBottomInset(); showMenu = false }
                     )
-                    DropdownMenuItem(
+                    QfDropdownMenuItem(
                         text = { Text("刷新当前目录") },
                         leadingIcon = { Icon(Icons.Default.Refresh, null) },
                         onClick = { refreshToken++; showMenu = false }
                     )
-                    DropdownMenuItem(
+                    QfDropdownMenuItem(
                         text = { Text("重新选择根目录") },
                         leadingIcon = { Icon(Icons.Default.Storage, null) },
                         onClick = { showMenu = false; chooseRoot.launch(null) }
