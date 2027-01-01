@@ -142,17 +142,25 @@ fun AutoUpdateDialog(onDismiss: () -> Unit = {}) {
     LaunchedEffect(foregroundEntry) {
         if (foregroundEntry == 0) return@LaunchedEffect
         // 用户今天已选「今日不再提示」：直接跳过自动检查，不消耗本次进程检查闸门，次日回到前台仍会检查。
-        if (AutoUpdatePromptStore.isSnoozedToday(context)) return@LaunchedEffect
+        if (AutoUpdatePromptStore.isSnoozedToday(context)) {
+            com.toolbox.allinone.core.log.QfLog.i("QfUpdater", "自动更新检查跳过：今日已选择不再提示")
+            return@LaunchedEffect
+        }
         // 进程内只允许一次自动检查；任何页面切换或重组都不会再进入。
         if (!AutoUpdateCheckSession.tryBeginAutoCheck()) return@LaunchedEffect
-        delay(900)
+        com.toolbox.allinone.core.log.QfLog.i("QfUpdater", "自动更新检查开始：当前版本 $currentVersion")
+        delay(300)
         when (val result = Updater.checkDetailed(currentVersion)) {
             is UpdateCheckResult.Available -> {
+                com.toolbox.allinone.core.log.QfLog.i("QfUpdater", "自动更新检查发现新版本：${result.info.version}")
                 // 进程级闸门已保证本次冷启动只提示一次；这里直接展示，不再被“今日已弹过”拦截。
                 updateInfo = result.info
             }
-            is UpdateCheckResult.UpToDate -> Unit
+            is UpdateCheckResult.UpToDate -> {
+                com.toolbox.allinone.core.log.QfLog.i("QfUpdater", "自动更新检查完成：已是最新版本")
+            }
             is UpdateCheckResult.Failed -> {
+                com.toolbox.allinone.core.log.QfLog.w("QfUpdater", "自动更新检查失败：${result.reason}")
                 android.util.Log.w("QfUpdater", "自动更新检查失败：${result.reason}")
             }
         }

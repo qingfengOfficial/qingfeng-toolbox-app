@@ -2,6 +2,8 @@ package com.toolbox.allinone.weather
 
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -67,11 +69,30 @@ data class WeatherMapPoint(
             pm25.isFinite() || ozone.isFinite()
 }
 
+/**
+ * 全国规则网格上的一个气象场采样点（Open-Meteo 多坐标批量获取）。
+ * 用于全屏地图程序化绘制：气压等压线（marching squares）、云图纹理与动态风场。
+ * 缺测字段保持 NaN / -1。
+ */
+data class WeatherFieldPoint(
+    val lat: Double,
+    val lon: Double,
+    val pressure: Double = Double.NaN,
+    val cloudCover: Int = -1,
+    val windSpeed: Double = Double.NaN,
+    val windDirection: Double = Double.NaN,
+    val temp: Double = Double.NaN,
+    val precipitation: Double = Double.NaN,
+    val humidity: Int = -1,
+)
+
 data class WeatherMapSnapshot(
     val updatedAt: Long,
     val points: List<WeatherMapPoint>,
     val aqiAvailable: Boolean = true,
     val fromCache: Boolean = false,
+    /** 全国规则网格（约 10×14）气象场，用于等压线 / 云图 / 风场；旧缓存可为空。 */
+    val fieldPoints: List<WeatherFieldPoint> = emptyList(),
 )
 
 /**
@@ -170,7 +191,11 @@ object WeatherMapService {
         )
     }
 
-    private fun fetch(): WeatherMapSnapshot {
+    private suspend fun fetch(): WeatherMapSnapshot = coroutineScope {
+        // 网格气象场与 34 城实时天气并行请求，缩短地图首次加载时间；网格失败不影响城市点位，绘制时会用城市点位反距离插值兜底。
+        val fieldDeferred = async(Dispatchers.IO) {
+            runCatching { fetchFieldPoints() }.getOrNull().orEmpty()
+        }
         val lats = cities.joinToString(",") { String.format(Locale.US, "%.4f", it.lat) }
         val lons = cities.joinToString(",") { String.format(Locale.US, "%.4f", it.lon) }
         val weatherUrl = "https://api.open-meteo.com/v1/forecast?latitude=$lats&longitude=$lons" +
@@ -268,11 +293,82 @@ object WeatherMapService {
                 isDay = current.optInt("is_day", -1),
             )
         }
-        return WeatherMapSnapshot(
+        WeatherMapSnapshot(
             updatedAt = System.currentTimeMillis(),
             points = points,
             aqiAvailable = points.any { it.hasAqi },
+            fieldPoints = fieldDeferred.await(),
         )
+    }
+
+    private data class FieldSpec(val rows: Int, val cols: Int)
+
+    private val FIELD_SPECS = listOf(FieldSpec(10, 14), FieldSpec(8, 11))
+    private const val FIELD_LAT_MIN = 18.0
+    private const val FIELD_LAT_MAX = 54.0
+    private const val FIELD_LON_MIN = 73.0
+    private const val FIELD_LON_MAX = 135.0
+
+    /** 请求覆盖中国的规则网格（经度 73–135°E，纬度 18–54°N），失败时缩小网格再试一次。 */
+    private fun fetchFieldPoints(): List<WeatherFieldPoint> {
+        var lastError: Throwable? = null
+        for (spec in FIELD_SPECS) {
+            try {
+                val coords = ArrayList<Pair<Double, Double>>(spec.rows * spec.cols)
+                for (row in 0 until spec.rows) {
+                    val lat = FIELD_LAT_MIN + (FIELD_LAT_MAX - FIELD_LAT_MIN) * row / (spec.rows - 1)
+                    for (col in 0 until spec.cols) {
+                        val lon = FIELD_LON_MIN + (FIELD_LON_MAX - FIELD_LON_MIN) * col / (spec.cols - 1)
+                        coords += lat to lon
+                    }
+                }
+                val lats = coords.joinToString(",") { String.format(Locale.US, "%.3f", it.first) }
+                val lons = coords.joinToString(",") { String.format(Locale.US, "%.3f", it.second) }
+                val url = "https://api.open-meteo.com/v1/forecast?latitude=$lats&longitude=$lons" +
+                    "&current=pressure_msl,cloud_cover,wind_speed_10m,wind_direction_10m,temperature_2m,precipitation,relative_humidity_2m" +
+                    "&timezone=Asia%2FShanghai"
+                val arr = fetchArray(url)
+                if (arr.length() < coords.size) {
+                    throw IllegalStateException("网格天气点位不足（${arr.length()}/${coords.size}）")
+                }
+                val result = ArrayList<WeatherFieldPoint>(coords.size)
+                for (index in coords.indices) {
+                    val cur = arr.optJSONObject(index)?.optJSONObject("current") ?: continue
+                    val (lat, lon) = coords[index]
+                    val pressure = cur.optDouble("pressure_msl", Double.NaN)
+                        .takeIf { it.isFinite() && it in 400.0..1200.0 } ?: Double.NaN
+                    val windSpeed = cur.optDouble("wind_speed_10m", Double.NaN)
+                        .takeIf { it.isFinite() && it in 0.0..300.0 } ?: Double.NaN
+                    val windDirection = cur.optDouble("wind_direction_10m", Double.NaN)
+                        .takeIf { it.isFinite() } ?: Double.NaN
+                    val temp = cur.optDouble("temperature_2m", Double.NaN)
+                        .takeIf { it.isFinite() && it in -100.0..80.0 } ?: Double.NaN
+                    val precip = cur.optDouble("precipitation", Double.NaN)
+                        .takeIf { it.isFinite() && it >= 0.0 } ?: Double.NaN
+                    val cloud = cur.optInt("cloud_cover", -1).coerceIn(-1, 100)
+                    val humidity = cur.optInt("relative_humidity_2m", -1).coerceIn(-1, 100)
+                    if (!pressure.isFinite() && cloud < 0 && !windSpeed.isFinite()) continue
+                    result += WeatherFieldPoint(
+                        lat = lat,
+                        lon = lon,
+                        pressure = pressure,
+                        cloudCover = cloud,
+                        windSpeed = windSpeed,
+                        windDirection = windDirection,
+                        temp = temp,
+                        precipitation = precip,
+                        humidity = humidity,
+                    )
+                }
+                if (result.size < coords.size / 2) {
+                    throw IllegalStateException("网格天气有效点位不足（${result.size}/${coords.size}）")
+                }
+                return result
+            } catch (error: Throwable) {
+                lastError = error
+            }
+        }
+        throw lastError ?: IllegalStateException("网格天气获取失败")
     }
 
     private data class AirDetails(
@@ -352,6 +448,16 @@ object WeatherMapService {
                 })
             }
         })
+        put("fieldPoints", JSONArray().apply {
+            snapshot.fieldPoints.forEach { f ->
+                put(JSONArray().apply {
+                    fun finite(value: Double): Any = if (value.isFinite()) value else JSONObject.NULL
+                    put(f.lat); put(f.lon); put(finite(f.pressure)); put(f.cloudCover)
+                    put(finite(f.windSpeed)); put(finite(f.windDirection))
+                    put(finite(f.temp)); put(finite(f.precipitation)); put(f.humidity)
+                })
+            }
+        })
     }.toString()
 
     internal fun decode(raw: String): WeatherMapSnapshot {
@@ -401,10 +507,29 @@ object WeatherMapService {
             )
         }
         if (points.isEmpty()) throw IllegalStateException("缓存没有地图点位")
+        val fieldArr = root.optJSONArray("fieldPoints")
+        val fieldPoints = if (fieldArr == null) emptyList() else (0 until fieldArr.length()).mapNotNull { index ->
+            val item = fieldArr.optJSONArray(index) ?: return@mapNotNull null
+            val lat = item.optDouble(0, Double.NaN)
+            val lon = item.optDouble(1, Double.NaN)
+            if (!lat.isFinite() || !lon.isFinite()) return@mapNotNull null
+            WeatherFieldPoint(
+                lat = lat,
+                lon = lon,
+                pressure = item.optDouble(2, Double.NaN),
+                cloudCover = item.optInt(3, -1),
+                windSpeed = item.optDouble(4, Double.NaN),
+                windDirection = item.optDouble(5, Double.NaN),
+                temp = item.optDouble(6, Double.NaN),
+                precipitation = item.optDouble(7, Double.NaN),
+                humidity = item.optInt(8, -1),
+            )
+        }
         return WeatherMapSnapshot(
             updatedAt = root.optLong("updatedAt", 0L),
             points = points,
             aqiAvailable = root.optBoolean("aqiAvailable", points.any { it.hasAqi }),
+            fieldPoints = fieldPoints,
         )
     }
 }

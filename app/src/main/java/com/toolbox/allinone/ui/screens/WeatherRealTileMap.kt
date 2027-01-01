@@ -30,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +38,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,6 +58,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.onSizeChanged
@@ -70,6 +73,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.toolbox.allinone.weather.CityInfo
+import com.toolbox.allinone.weather.WeatherFieldPoint
 import com.toolbox.allinone.weather.WeatherMapPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -82,9 +86,12 @@ import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.floor
+import kotlin.math.hypot
 import kotlin.math.ln
 import kotlin.math.log2
 import kotlin.math.max
@@ -185,6 +192,7 @@ private fun fitChinaZoom(w: Int, h: Int): Float {
 internal fun WeatherRealTileMap(
     points: List<WeatherMapPoint>,
     layer: MapLayer,
+    fieldPoints: List<WeatherFieldPoint> = emptyList(),
     selectedProvince: String?,
     activePoint: WeatherMapPoint?,
     currentCity: CityInfo,
@@ -207,6 +215,42 @@ internal fun WeatherRealTileMap(
     val textMeasurer = rememberTextMeasurer()
     val tileStore = remember(context) { WeatherTileStore(context.applicationContext) }
     val scope = rememberCoroutineScope()
+    // 全屏参考版式的真实气象场：网格气压等压线 / 位图云图 / 动态风线。
+    val referenceFieldGrid = remember(referenceStyle, fieldPoints, points) {
+        if (referenceStyle && points.isNotEmpty()) buildWeatherFieldGrid(fieldPoints, points) else null
+    }
+    val pressureContours = remember(referenceFieldGrid, visualLayer) {
+        if (referenceFieldGrid != null && visualLayer == WeatherMapVisualLayer.PRESSURE) {
+            buildPressureContours(referenceFieldGrid)
+        } else {
+            PressureContours.Empty
+        }
+    }
+    val cloudBitmap = remember(referenceFieldGrid, visualLayer) {
+        if (referenceFieldGrid != null && visualLayer == WeatherMapVisualLayer.CLOUD) {
+            buildCloudBitmap(referenceFieldGrid)
+        } else {
+            null
+        }
+    }
+    val windStreaks = remember(referenceFieldGrid, visualLayer) {
+        if (referenceFieldGrid != null && visualLayer == WeatherMapVisualLayer.WIND) {
+            buildWindStreaks(referenceFieldGrid)
+        } else {
+            emptyList()
+        }
+    }
+    var windPhase by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(referenceStyle, visualLayer, windStreaks.isNotEmpty()) {
+        if (!referenceStyle || visualLayer != WeatherMapVisualLayer.WIND || windStreaks.isEmpty()) return@LaunchedEffect
+        var last = withFrameNanos { it }
+        while (true) {
+            val now = withFrameNanos { it }
+            val dt = ((now - last) / 1_000_000_000f).coerceIn(0f, 0.05f)
+            last = now
+            windPhase = (windPhase + dt) % 1f
+        }
+    }
     val tiles = remember { mutableStateMapOf<TileKey, ImageBitmap>() }
     var boxSize by remember { mutableStateOf(IntSize.Zero) }
     var centerLat by remember { mutableStateOf(initialCenterLat) }
@@ -451,6 +495,16 @@ internal fun WeatherRealTileMap(
             }
 
             if (referenceStyle) {
+                val darkWind = visualLayer == WeatherMapVisualLayer.WIND
+                if (darkWind) {
+                    // 风场层使用深色底图（参考风场截图），让发光风线更清晰；真实瓦片仍以低对比透出。
+                    drawRect(Color(0xFF0B1118).copy(alpha = 0.86f))
+                    drawRect(
+                        brush = Brush.verticalGradient(
+                            listOf(Color(0xFF1A2A3A).copy(alpha = 0.22f), Color(0xFF05080C).copy(alpha = 0.40f))
+                        )
+                    )
+                }
                 // 全屏参考版式：浅色干净底图 + 真实数据驱动的图层叠色 + 城市红圈/图钉。
                 drawReferenceWeatherDecor(
                     visualLayer = visualLayer,
@@ -461,6 +515,11 @@ internal fun WeatherRealTileMap(
                     centerLon = centerLon,
                     zoom = zoom,
                     textMeasurer = textMeasurer,
+                    fieldGrid = referenceFieldGrid,
+                    pressureContours = pressureContours,
+                    cloudBitmap = cloudBitmap,
+                    windStreaks = windStreaks,
+                    windPhase = windPhase,
                 )
             } else {
                 // 轻微暗角，让白底路网上的天气点位/文字更清楚。
@@ -677,6 +736,695 @@ private fun DrawScope.drawStarPath(center: Offset, radius: Float, color: Color) 
     drawPath(path, color)
 }
 
+// ================= 全屏地图真实气象场：网格 / 等压线 / 云图 / 动态风线 =================
+
+private data class FieldGrid(
+    val rows: Int,
+    val cols: Int,
+    val latMin: Double,
+    val latMax: Double,
+    val lonMin: Double,
+    val lonMax: Double,
+    val nodes: List<WeatherFieldPoint>,
+) {
+    val dLat: Double get() = (latMax - latMin) / (rows - 1).coerceAtLeast(1)
+    val dLon: Double get() = (lonMax - lonMin) / (cols - 1).coerceAtLeast(1)
+    fun node(row: Int, col: Int): WeatherFieldPoint =
+        nodes[row.coerceIn(0, rows - 1) * cols + col.coerceIn(0, cols - 1)]
+}
+
+private fun gridFromFieldPoints(fieldPoints: List<WeatherFieldPoint>): FieldGrid? {
+    val valid = fieldPoints.filter { it.lat.isFinite() && it.lon.isFinite() }
+    if (valid.size < 16) return null
+    val lats = valid.map { (it.lat * 1000.0).roundToInt() }.distinct().sorted()
+    val lons = valid.map { (it.lon * 1000.0).roundToInt() }.distinct().sorted()
+    if (lats.size < 4 || lons.size < 4 || lats.size * lons.size != valid.size) return null
+    val byKey = valid.associateBy { (it.lat * 1000.0).roundToInt() to (it.lon * 1000.0).roundToInt() }
+    val nodes = ArrayList<WeatherFieldPoint>(valid.size)
+    for (lat in lats) {
+        for (lon in lons) {
+            nodes += byKey[lat to lon] ?: return null
+        }
+    }
+    return FieldGrid(
+        rows = lats.size,
+        cols = lons.size,
+        latMin = lats.first() / 1000.0,
+        latMax = lats.last() / 1000.0,
+        lonMin = lons.first() / 1000.0,
+        lonMax = lons.last() / 1000.0,
+        nodes = nodes,
+    )
+}
+
+/**
+ * 优先使用接口返回的规则网格；没有网格（旧缓存 / 网格请求失败）时用城市点位做反距离加权插值，
+ * 生成覆盖中国（18–54°N，73–135°E）的 10×14 规则网格，保证等压线 / 云图 / 风场图层始终有真实数据可画。
+ */
+private fun buildWeatherFieldGrid(fieldPoints: List<WeatherFieldPoint>, points: List<WeatherMapPoint>): FieldGrid? {
+    gridFromFieldPoints(fieldPoints)?.let { return it }
+    val sources = fieldPoints.ifEmpty {
+        points.filter { it.lat.isFinite() && it.lon.isFinite() }.map { p ->
+            WeatherFieldPoint(
+                lat = p.lat,
+                lon = p.lon,
+                pressure = p.pressure,
+                cloudCover = p.cloudCover,
+                windSpeed = p.windSpeed,
+                windDirection = p.windDirection,
+                temp = p.temp,
+                precipitation = p.precipitation,
+                humidity = p.humidity,
+            )
+        }
+    }
+    if (sources.isEmpty()) return null
+    val rows = 10
+    val cols = 14
+    val latMin = 18.0
+    val latMax = 54.0
+    val lonMin = 73.0
+    val lonMax = 135.0
+    val nodes = ArrayList<WeatherFieldPoint>(rows * cols)
+    for (r in 0 until rows) {
+        val lat = latMin + (latMax - latMin) * r / (rows - 1)
+        for (c in 0 until cols) {
+            val lon = lonMin + (lonMax - lonMin) * c / (cols - 1)
+            var pSum = 0.0; var pW = 0.0
+            var cSum = 0.0; var cW = 0.0
+            var hSum = 0.0; var hW = 0.0
+            var tSum = 0.0; var tW = 0.0
+            var rSum = 0.0; var rW = 0.0
+            var uSum = 0.0; var vSum = 0.0; var wW = 0.0
+            sources.forEach { src ->
+                if (!src.lat.isFinite() || !src.lon.isFinite()) return@forEach
+                val dx = (src.lon - lon) * cos(lat * PI / 180.0)
+                val dy = src.lat - lat
+                val weight = 1.0 / ((dx * dx + dy * dy).pow(1.35) + 0.08)
+                if (src.pressure.isFinite()) { pSum += src.pressure * weight; pW += weight }
+                if (src.cloudCover in 0..100) { cSum += src.cloudCover * weight; cW += weight }
+                if (src.humidity in 0..100) { hSum += src.humidity * weight; hW += weight }
+                if (src.temp.isFinite()) { tSum += src.temp * weight; tW += weight }
+                if (src.precipitation.isFinite()) { rSum += src.precipitation * weight; rW += weight }
+                if (src.windSpeed.isFinite() && src.windDirection.isFinite()) {
+                    val rad = src.windDirection * PI / 180.0
+                    uSum += (-src.windSpeed * sin(rad)) * weight
+                    vSum += (src.windSpeed * cos(rad)) * weight
+                    wW += weight
+                }
+            }
+            val uAvg = if (wW > 0) uSum / wW else Double.NaN
+            val vAvg = if (wW > 0) vSum / wW else Double.NaN
+            val speed = if (uAvg.isFinite() && vAvg.isFinite()) hypot(uAvg, vAvg) else Double.NaN
+            var dir = Double.NaN
+            if (speed.isFinite() && speed > 0.01) {
+                dir = atan2(-uAvg, vAvg) * 180.0 / PI
+                if (dir < 0.0) dir += 360.0
+            }
+            nodes += WeatherFieldPoint(
+                lat = lat,
+                lon = lon,
+                pressure = if (pW > 0) pSum / pW else Double.NaN,
+                cloudCover = if (cW > 0) Math.round(cSum / cW).toInt().coerceIn(0, 100) else -1,
+                windSpeed = speed,
+                windDirection = dir,
+                temp = if (tW > 0) tSum / tW else Double.NaN,
+                precipitation = if (rW > 0) rSum / rW else Double.NaN,
+                humidity = if (hW > 0) Math.round(hSum / hW).toInt().coerceIn(0, 100) else -1,
+            )
+        }
+    }
+    return FieldGrid(rows, cols, latMin, latMax, lonMin, lonMax, nodes)
+}
+
+private data class GeoPoint(val lat: Double, val lon: Double)
+
+private data class PressureSegment(val a: GeoPoint, val b: GeoPoint, val level: Double)
+
+private data class PressureLabel(
+    val lat: Double,
+    val lon: Double,
+    val angle: Float,
+    val text: String,
+    val major: Boolean,
+)
+
+private data class PressureContours(
+    val segments: List<PressureSegment>,
+    val labels: List<PressureLabel>,
+) {
+    companion object {
+        val Empty = PressureContours(emptyList(), emptyList())
+    }
+}
+
+private fun isMajorPressureLevel(level: Double): Boolean =
+    abs(level % 5.0) < 0.01 || abs(level % 5.0 - 5.0) < 0.01
+
+/** 双线性加密网格（气压场 ×2），让等压线在 4° 格距下也保持平滑曲线。 */
+private fun upsamplePressureGrid(grid: FieldGrid, factor: Int = 2): FieldGrid {
+    val rows = (grid.rows - 1) * factor + 1
+    val cols = (grid.cols - 1) * factor + 1
+    val nodes = ArrayList<WeatherFieldPoint>(rows * cols)
+    for (r in 0 until rows) {
+        val sr = r.toDouble() / factor
+        val r0 = floor(sr).toInt().coerceIn(0, grid.rows - 1)
+        val r1 = (r0 + 1).coerceAtMost(grid.rows - 1)
+        val tr = sr - r0
+        for (c in 0 until cols) {
+            val sc = c.toDouble() / factor
+            val c0 = floor(sc).toInt().coerceIn(0, grid.cols - 1)
+            val c1 = (c0 + 1).coerceAtMost(grid.cols - 1)
+            val tc = sc - c0
+            val v00 = grid.node(r0, c0).pressure
+            val v01 = grid.node(r0, c1).pressure
+            val v10 = grid.node(r1, c0).pressure
+            val v11 = grid.node(r1, c1).pressure
+            val pressure = if (v00.isFinite() && v01.isFinite() && v10.isFinite() && v11.isFinite()) {
+                val top = v00 + (v01 - v00) * tc
+                val bottom = v10 + (v11 - v10) * tc
+                top + (bottom - top) * tr
+            } else {
+                Double.NaN
+            }
+            nodes += WeatherFieldPoint(
+                lat = grid.latMin + grid.dLat * sr,
+                lon = grid.lonMin + grid.dLon * sc,
+                pressure = pressure,
+            )
+        }
+    }
+    return FieldGrid(rows, cols, grid.latMin, grid.latMax, grid.lonMin, grid.lonMax, nodes)
+}
+
+/** marching squares：从规则网格提取覆盖全国的等压线，并为每条等值线挑少量标注点。 */
+private fun buildPressureContours(sourceGrid: FieldGrid): PressureContours {
+    val grid = upsamplePressureGrid(sourceGrid)
+    val finite = grid.nodes.map { it.pressure }.filter { it.isFinite() }
+    if (finite.size < 6) return PressureContours.Empty
+    val minP = finite.minOrNull() ?: return PressureContours.Empty
+    val maxP = finite.maxOrNull() ?: return PressureContours.Empty
+    if (maxP - minP < 0.8) return PressureContours.Empty
+    val interval = when {
+        maxP - minP > 42.0 -> 5.0
+        maxP - minP > 18.0 -> 2.5
+        else -> 1.0
+    }
+    val levels = ArrayList<Double>()
+    var level = ceil(minP / interval) * interval
+    while (level <= maxP + 1e-6 && levels.size < 20) {
+        levels += level
+        level += interval
+    }
+    val allSegments = ArrayList<PressureSegment>(levels.size * grid.rows * grid.cols / 2)
+    val byLevel = HashMap<Double, MutableList<PressureSegment>>()
+    for (lv in levels) {
+        val levelSegments = ArrayList<PressureSegment>()
+        for (r in 0 until grid.rows - 1) {
+            val lat0 = grid.latMin + grid.dLat * r
+            val lat1 = grid.latMin + grid.dLat * (r + 1)
+            for (c in 0 until grid.cols - 1) {
+                val lon0 = grid.lonMin + grid.dLon * c
+                val lon1 = grid.lonMin + grid.dLon * (c + 1)
+                val v0 = grid.node(r, c).pressure
+                val v1 = grid.node(r, c + 1).pressure
+                val v2 = grid.node(r + 1, c + 1).pressure
+                val v3 = grid.node(r + 1, c).pressure
+                if (!v0.isFinite() || !v1.isFinite() || !v2.isFinite() || !v3.isFinite()) continue
+                val h0 = v0 >= lv
+                val h1 = v1 >= lv
+                val h2 = v2 >= lv
+                val h3 = v3 >= lv
+                if (h0 == h1 && h1 == h2 && h2 == h3) continue
+                val p0 = GeoPoint(lat0, lon0)
+                val p1 = GeoPoint(lat0, lon1)
+                val p2 = GeoPoint(lat1, lon1)
+                val p3 = GeoPoint(lat1, lon0)
+                fun crossing(a: GeoPoint, b: GeoPoint, va: Double, vb: Double): GeoPoint? {
+                    if ((va >= lv) == (vb >= lv)) return null
+                    val t = ((lv - va) / (vb - va)).coerceIn(0.0, 1.0)
+                    return GeoPoint(a.lat + (b.lat - a.lat) * t, a.lon + (b.lon - a.lon) * t)
+                }
+                val crossings = ArrayList<GeoPoint>(4)
+                crossing(p0, p1, v0, v1)?.let { crossings += it }
+                crossing(p1, p2, v1, v2)?.let { crossings += it }
+                crossing(p2, p3, v2, v3)?.let { crossings += it }
+                crossing(p3, p0, v3, v0)?.let { crossings += it }
+                if (crossings.size == 2) {
+                    levelSegments += PressureSegment(crossings[0], crossings[1], lv)
+                } else if (crossings.size == 4) {
+                    if (h0) {
+                        levelSegments += PressureSegment(crossings[0], crossings[1], lv)
+                        levelSegments += PressureSegment(crossings[2], crossings[3], lv)
+                    } else {
+                        levelSegments += PressureSegment(crossings[3], crossings[0], lv)
+                        levelSegments += PressureSegment(crossings[1], crossings[2], lv)
+                    }
+                }
+            }
+        }
+        if (levelSegments.isNotEmpty()) {
+            byLevel[lv] = levelSegments
+            allSegments += levelSegments
+        }
+    }
+    val labels = ArrayList<PressureLabel>()
+    val sortedLevels = byLevel.keys.sorted()
+    val wanted = when {
+        sortedLevels.size <= 8 -> 3
+        sortedLevels.size <= 12 -> 2
+        else -> 1
+    }
+    sortedLevels.forEach { lv ->
+        val segs = byLevel[lv] ?: return@forEach
+        for (k in 0 until wanted) {
+            val idx = ((k + 0.5f) * segs.size / wanted).toInt().coerceIn(0, segs.size - 1)
+            val seg = segs[idx]
+            val midLat = (seg.a.lat + seg.b.lat) * 0.5
+            val dx = (seg.b.lon - seg.a.lon) * cos(midLat * PI / 180.0)
+            val dyNorth = seg.b.lat - seg.a.lat
+            if (hypot(dx, dyNorth) < 0.45) continue
+            var angle = Math.toDegrees(atan2(-dyNorth, dx)).toFloat()
+            if (angle > 90f) angle -= 180f
+            if (angle < -90f) angle += 180f
+            labels += PressureLabel(
+                lat = midLat,
+                lon = (seg.a.lon + seg.b.lon) * 0.5,
+                angle = angle,
+                text = String.format(Locale.US, "%.0f", lv),
+                major = isMajorPressureLevel(lv),
+            )
+        }
+    }
+    return PressureContours(allSegments, labels.take(24))
+}
+
+private data class WindStreak(
+    val points: List<GeoPoint>,
+    val cumulative: FloatArray,
+    val speedNorm: Float,
+    val offset: Float,
+    val trail: Float,
+    /** 0 青色弱风 / 1 黄色中风 / 2 橙金强风。 */
+    val bucket: Int,
+)
+
+/** 从规则网格风场积分出流线，再切成带相位偏移的短风带，由帧时钟驱动沿风向流动。 */
+private fun buildWindStreaks(grid: FieldGrid): List<WindStreak> {
+    fun sampleVector(lat: Double, lon: Double): FloatArray? {
+        val fr = (lat - grid.latMin) / grid.dLat
+        val fc = (lon - grid.lonMin) / grid.dLon
+        val r0 = floor(fr).toInt().coerceIn(0, grid.rows - 1)
+        val r1 = (r0 + 1).coerceAtMost(grid.rows - 1)
+        val c0 = floor(fc).toInt().coerceIn(0, grid.cols - 1)
+        val c1 = (c0 + 1).coerceAtMost(grid.cols - 1)
+        val tr = (fr - r0).coerceIn(0.0, 1.0)
+        val tc = (fc - c0).coerceIn(0.0, 1.0)
+        var u = 0.0
+        var v = 0.0
+        var w = 0.0
+        fun add(r: Int, c: Int, weight: Double) {
+            if (weight <= 0.0) return
+            val n = grid.node(r, c)
+            if (!n.windSpeed.isFinite() || !n.windDirection.isFinite()) return
+            val rad = n.windDirection * PI / 180.0
+            u += (-n.windSpeed * sin(rad)) * weight
+            v += (n.windSpeed * cos(rad)) * weight
+            w += weight
+        }
+        add(r0, c0, (1 - tr) * (1 - tc))
+        add(r0, c1, (1 - tr) * tc)
+        add(r1, c0, tr * (1 - tc))
+        add(r1, c1, tr * tc)
+        if (w <= 1e-6) return null
+        val uu = u / w
+        val vv = v / w
+        val mag = hypot(uu, vv)
+        if (!mag.isFinite() || mag < 0.05) return null
+        return floatArrayOf(uu.toFloat(), vv.toFloat(), mag.toFloat())
+    }
+
+    val streaks = ArrayList<WindStreak>()
+    var seed = 123456789L
+    fun nextRand(): Float {
+        seed = (seed * 1664525L + 1013904223L) and 0x7FFFFFFFL
+        return seed / 2147483647f
+    }
+    val rows = 8
+    val cols = 9
+    val latBoundLo = grid.latMin + 0.2
+    val latBoundHi = grid.latMax - 0.2
+    val lonBoundLo = grid.lonMin + 0.2
+    val lonBoundHi = grid.lonMax - 0.2
+    for (gy in 0 until rows) {
+        for (gx in 0 until cols) {
+            var lat = (20.0 + gy * (32.0 / (rows - 1)) + (nextRand() - 0.5f) * 3.2).coerceIn(latBoundLo + 0.5, latBoundHi - 0.5)
+            var lon = (75.0 + gx * (56.0 / (cols - 1)) + (nextRand() - 0.5f) * 4.6).coerceIn(lonBoundLo + 0.5, lonBoundHi - 0.5)
+            val first = sampleVector(lat, lon) ?: continue
+            if (first[2] < 3.2f) continue
+            val pts = ArrayList<GeoPoint>()
+            val speeds = ArrayList<Float>()
+            pts += GeoPoint(lat, lon)
+            speeds += first[2]
+            for (step in 0 until 17) {
+                val vec = sampleVector(lat, lon) ?: break
+                val ux = vec[0].toDouble()
+                val vy = vec[1].toDouble()
+                val mag = vec[2].toDouble()
+                if (mag < 1.2) break
+                val stepDeg = 1.15
+                val dLat = (vy / mag) * stepDeg
+                val dLon = (ux / mag) * stepDeg / max(0.38, cos(lat * PI / 180.0))
+                val nextLat = (lat + dLat).coerceIn(latBoundLo, latBoundHi)
+                val nextLon = (lon + dLon).coerceIn(lonBoundLo, lonBoundHi)
+                if (abs(nextLat - lat) < 1e-4 && abs(nextLon - lon) < 1e-4) break
+                lat = nextLat
+                lon = nextLon
+                val nv = sampleVector(lat, lon) ?: break
+                pts += GeoPoint(lat, lon)
+                speeds += nv[2]
+            }
+            if (pts.size < 4) continue
+            val cumulative = FloatArray(pts.size)
+            var total = 0.0
+            for (i in 1 until pts.size) {
+                val dx = (pts[i].lon - pts[i - 1].lon) * cos(pts[i].lat * PI / 180.0)
+                val dy = pts[i].lat - pts[i - 1].lat
+                total += hypot(dx, dy)
+                cumulative[i] = total.toFloat()
+            }
+            if (total < 1.5) continue
+            for (i in cumulative.indices) cumulative[i] = (cumulative[i] / total.toFloat()).coerceIn(0f, 1f)
+            val avgSpeed = speeds.average().toFloat()
+            val bucket = when {
+                avgSpeed >= 34f -> 2
+                avgSpeed >= 16f -> 1
+                else -> 0
+            }
+            val trail = 0.16f + (avgSpeed / 60f).coerceIn(0f, 1f) * 0.18f
+            streaks += WindStreak(
+                points = pts,
+                cumulative = cumulative,
+                speedNorm = (avgSpeed / 55f).coerceIn(0f, 1f),
+                offset = nextRand(),
+                trail = trail,
+                bucket = bucket,
+            )
+        }
+    }
+    return streaks
+}
+
+private fun smoothStep(edge0: Float, edge1: Float, x: Float): Float {
+    if (edge1 <= edge0) return if (x >= edge1) 1f else 0f
+    val t = ((x - edge0) / (edge1 - edge0)).coerceIn(0f, 1f)
+    return t * t * (3f - 2f * t)
+}
+
+private fun hash2(ix: Int, iy: Int, seed: Int): Float {
+    var h = ix * 374761393 + iy * 668265263 + seed * 1274126177
+    h = (h xor (h ushr 13)) * 1274126177
+    h = h xor (h ushr 16)
+    return (h and 0x7FFFFFFF).toFloat() / 2147483647f
+}
+
+private fun valueNoise(x: Float, y: Float, seed: Int): Float {
+    val xi = floor(x).toInt()
+    val yi = floor(y).toInt()
+    val fx = x - xi
+    val fy = y - yi
+    val sx = fx * fx * (3f - 2f * fx)
+    val sy = fy * fy * (3f - 2f * fy)
+    val n00 = hash2(xi, yi, seed)
+    val n10 = hash2(xi + 1, yi, seed)
+    val n01 = hash2(xi, yi + 1, seed)
+    val n11 = hash2(xi + 1, yi + 1, seed)
+    val a = n00 + (n10 - n00) * sx
+    val b = n01 + (n11 - n01) * sx
+    return a + (b - a) * sy
+}
+
+private fun fractalNoise(u: Float, v: Float, seed: Int): Float {
+    var amp = 0.5f
+    var freq = 3.4f
+    var sum = 0f
+    var norm = 0f
+    for (octave in 0 until 4) {
+        sum += valueNoise(
+            u * freq * 1.35f + octave * 17.3f,
+            v * freq + octave * 9.1f,
+            seed + octave * 131,
+        ) * amp
+        norm += amp
+        amp *= 0.5f
+        freq *= 2.05f
+    }
+    return if (norm > 0f) sum / norm else 0.5f
+}
+
+/**
+ * 程序化卫星云图纹理：以真实网格云量 / 湿度 / 降水为主，叠加多尺度分形噪声生成连续云系与灰白层次，
+ * 替代此前“34 个城市各画一个白灰圆斑”的近似。只在进入云图图层时生成一次位图。
+ */
+private fun buildCloudBitmap(grid: FieldGrid): ImageBitmap? {
+    val width = 220
+    val height = 150
+    val pixels = IntArray(width * height)
+    var anyCloud = false
+    for (y in 0 until height) {
+        val v = y / (height - 1f)
+        val fr = (1f - v) * (grid.rows - 1)
+        val r0 = floor(fr).toInt().coerceIn(0, grid.rows - 1)
+        val r1 = (r0 + 1).coerceAtMost(grid.rows - 1)
+        val tr = (fr - r0).coerceIn(0f, 1f)
+        for (x in 0 until width) {
+            val u = x / (width - 1f)
+            val fc = u * (grid.cols - 1)
+            val c0 = floor(fc).toInt().coerceIn(0, grid.cols - 1)
+            val c1 = (c0 + 1).coerceAtMost(grid.cols - 1)
+            val tc = (fc - c0).coerceIn(0f, 1f)
+            fun bilinear(selector: (WeatherFieldPoint) -> Float): Float {
+                val a = selector(grid.node(r0, c0))
+                val b = selector(grid.node(r0, c1))
+                val c = selector(grid.node(r1, c0))
+                val d = selector(grid.node(r1, c1))
+                val top = a + (b - a) * tc
+                val bottom = c + (d - c) * tc
+                return top + (bottom - top) * tr
+            }
+            val cover = bilinear { n -> if (n.cloudCover in 0..100) n.cloudCover / 100f else 0f }
+            val humidity = bilinear { n -> if (n.humidity in 0..100) n.humidity / 100f else 0.5f }
+            val rain = bilinear { n -> if (n.precipitation.isFinite()) n.precipitation.toFloat() else 0f }.coerceIn(0f, 10f) / 10f
+            if (cover > 0.01f) anyCloud = true
+            val n = fractalNoise(u, v, 73)
+            val fine = valueNoise(u * 16f + 3.1f, v * 16f + 7.7f, 191)
+            val shape = cover * 0.86f + (n - 0.5f) * 0.62f + (humidity - 0.5f) * 0.16f + rain * 0.25f + (fine - 0.5f) * 0.14f
+            var alpha = smoothStep(0.26f, 0.72f, shape) * (0.50f + 0.40f * cover)
+            val edge = minOf(1f, minOf(u, 1f - u) / 0.07f, minOf(v, 1f - v) / 0.07f).coerceIn(0f, 1f)
+            alpha *= edge * 0.92f
+            if (alpha < 0.018f) {
+                pixels[y * width + x] = 0
+                continue
+            }
+            // 卫星云图灰白层次：厚云更亮、云顶高光、薄云偏灰。
+            val highlight = smoothStep(0.54f, 0.86f, fine) * cover
+            val lum = (0.60f + 0.28f * n + 0.09f * fine + highlight * 0.20f).coerceIn(0.52f, 0.98f)
+            val red = (lum * 252f).toInt().coerceIn(0, 255)
+            val green = (lum * 254f).toInt().coerceIn(0, 255)
+            val blue = minOf(255f, lum * 258f).toInt().coerceIn(0, 255)
+            val a = (alpha * 255f).toInt().coerceIn(0, 255)
+            pixels[y * width + x] = (a shl 24) or (red shl 16) or (green shl 8) or blue
+        }
+    }
+    if (!anyCloud) return null
+    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    bitmap.setPixels(pixels, 0, width, 0, 0, width, height)
+    return bitmap.asImageBitmap()
+}
+
+private class MapProjector(
+    centerLat: Double,
+    centerLon: Double,
+    zoom: Float,
+    private val width: Float,
+    private val height: Float,
+) {
+    private val n = TILE_SIZE * 2.0.pow(zoom.toDouble())
+    private val cx = (centerLon + 180.0) / 360.0 * n
+    private val cy = run {
+        val rad = centerLat.coerceIn(-85.0, 85.0) * PI / 180.0
+        (1.0 - ln(tan(rad) + 1.0 / cos(rad)) / PI) / 2.0 * n
+    }
+
+    fun project(lat: Double, lon: Double): Offset {
+        val x = (lon + 180.0) / 360.0 * n
+        val rad = lat.coerceIn(-85.0, 85.0) * PI / 180.0
+        val merc = ln(tan(rad) + 1.0 / cos(rad))
+        val y = (1.0 - merc / PI) / 2.0 * n
+        return Offset((x - cx + width / 2.0).toFloat(), (y - cy + height / 2.0).toFloat())
+    }
+}
+
+private fun DrawScope.drawPressureContours(
+    contours: PressureContours,
+    projector: MapProjector,
+    textMeasurer: TextMeasurer,
+) {
+    if (contours.segments.isEmpty()) return
+    val w = size.width
+    val h = size.height
+    val minorPath = Path()
+    val majorPath = Path()
+    contours.segments.forEach { seg ->
+        val a = projector.project(seg.a.lat, seg.a.lon)
+        val b = projector.project(seg.b.lat, seg.b.lon)
+        if ((a.x < -20f && b.x < -20f) || (a.x > w + 20f && b.x > w + 20f) ||
+            (a.y < -20f && b.y < -20f) || (a.y > h + 20f && b.y > h + 20f)
+        ) return@forEach
+        val path = if (isMajorPressureLevel(seg.level)) majorPath else minorPath
+        path.moveTo(a.x, a.y)
+        path.lineTo(b.x, b.y)
+    }
+    drawPath(
+        path = minorPath,
+        color = Color(0xFF334155).copy(alpha = 0.46f),
+        style = Stroke(width = 1.0.dp.toPx(), cap = StrokeCap.Round),
+    )
+    drawPath(
+        path = majorPath,
+        color = Color(0xFF1E293B).copy(alpha = 0.72f),
+        style = Stroke(width = 1.35.dp.toPx(), cap = StrokeCap.Round),
+    )
+    contours.labels.forEach { label ->
+        val pos = projector.project(label.lat, label.lon)
+        if (pos.x < -40f || pos.y < -30f || pos.x > w + 40f || pos.y > h + 30f) return@forEach
+        val fontSize = if (label.major) 9.5.sp else 8.5.sp
+        val main = textMeasurer.measure(
+            text = label.text,
+            style = TextStyle(
+                color = if (label.major) Color(0xFF111827) else Color(0xFF334155),
+                fontSize = fontSize,
+                fontWeight = FontWeight.Bold,
+            ),
+        )
+        val halo = textMeasurer.measure(
+            text = label.text,
+            style = TextStyle(
+                color = Color.White.copy(alpha = 0.90f),
+                fontSize = fontSize,
+                fontWeight = FontWeight.Bold,
+            ),
+        )
+        rotate(degrees = label.angle, pivot = pos) {
+            val left = pos.x - main.size.width / 2f
+            val top = pos.y - main.size.height / 2f
+            val dx = 1.1.dp.toPx()
+            val dy = 1.1.dp.toPx()
+            drawText(halo, topLeft = Offset(left - dx, top))
+            drawText(halo, topLeft = Offset(left + dx, top))
+            drawText(halo, topLeft = Offset(left, top - dy))
+            drawText(halo, topLeft = Offset(left, top + dy))
+            drawText(halo, topLeft = Offset(left - dx, top - dy))
+            drawText(halo, topLeft = Offset(left + dx, top + dy))
+            drawText(main, topLeft = Offset(left, top))
+        }
+    }
+}
+
+private fun DrawScope.drawCloudBitmap(
+    bitmap: ImageBitmap?,
+    grid: FieldGrid?,
+    projector: MapProjector,
+) {
+    if (bitmap == null || grid == null) return
+    val tl = projector.project(grid.latMax, grid.lonMin)
+    val br = projector.project(grid.latMin, grid.lonMax)
+    val dstW = (br.x - tl.x).roundToInt()
+    val dstH = (br.y - tl.y).roundToInt()
+    if (dstW <= 0 || dstH <= 0) return
+    // 轻微压灰底图，让灰白真实云系更接近卫星云图观感。
+    drawRect(Color(0xFFDCE3EB).copy(alpha = 0.26f))
+    drawImage(
+        image = bitmap,
+        srcOffset = IntOffset.Zero,
+        srcSize = IntSize(bitmap.width, bitmap.height),
+        dstOffset = IntOffset(tl.x.roundToInt(), tl.y.roundToInt()),
+        dstSize = IntSize(dstW, dstH),
+        filterQuality = FilterQuality.High,
+    )
+}
+
+private fun geoPointAlong(streak: WindStreak, t: Float): GeoPoint {
+    val pts = streak.points
+    if (pts.size <= 1) return pts.firstOrNull() ?: GeoPoint(0.0, 0.0)
+    val tt = t.coerceIn(0f, 1f)
+    val cumulative = streak.cumulative
+    var index = 1
+    while (index < cumulative.size - 1 && cumulative[index] < tt) index++
+    val c0 = cumulative[index - 1]
+    val c1 = cumulative[index]
+    val fraction = if (c1 > c0 + 1e-5f) ((tt - c0) / (c1 - c0)).coerceIn(0f, 1f) else 0f
+    val a = pts[index - 1]
+    val b = pts[index]
+    return GeoPoint(a.lat + (b.lat - a.lat) * fraction, a.lon + (b.lon - a.lon) * fraction)
+}
+
+/** 动态风线：按帧相位沿每条流线推进发光风带（青弱风 / 黄中风 / 橙金强风）。 */
+private fun DrawScope.drawAnimatedWind(
+    streaks: List<WindStreak>,
+    projector: MapProjector,
+    phase: Float,
+) {
+    if (streaks.isEmpty()) return
+    val paths = List(3) { Path() }
+    val counts = IntArray(3)
+    streaks.forEach { streak ->
+        val speedFactor = 0.16f + streak.speedNorm * 0.26f
+        val head = (streak.offset + phase * speedFactor) % 1f
+        val tail = (head - streak.trail).coerceAtLeast(0f)
+        if (head <= 0.001f || tail >= head) return@forEach
+        val fadeEdge = minOf(1f, head / 0.08f, (1f - head) / 0.08f).coerceAtLeast(0f)
+        if (fadeEdge <= 0.02f) return@forEach
+        val path = paths[streak.bucket]
+        var started = false
+        val samples = 6
+        for (i in 0..samples) {
+            val t = tail + (head - tail) * i / samples
+            val geo = geoPointAlong(streak, t)
+            val pos = projector.project(geo.lat, geo.lon)
+            if (!started) {
+                path.moveTo(pos.x, pos.y)
+                started = true
+            } else {
+                path.lineTo(pos.x, pos.y)
+            }
+        }
+        counts[streak.bucket]++
+    }
+    val colors = listOf(Color(0xFF35E0C2), Color(0xFFFDE047), Color(0xFFFFB020))
+    val glowColors = listOf(Color(0xFF0E7490), Color(0xFFFACC15), Color(0xFFFB923C))
+    for (bucket in 0..2) {
+        if (counts[bucket] == 0) continue
+        val path = paths[bucket]
+        drawPath(
+            path = path,
+            color = glowColors[bucket].copy(alpha = 0.16f),
+            style = Stroke(
+                width = if (bucket == 2) 7.dp.toPx() else 4.5.dp.toPx(),
+                cap = StrokeCap.Round,
+            ),
+        )
+        drawPath(
+            path = path,
+            color = colors[bucket].copy(alpha = 0.88f),
+            style = Stroke(
+                width = if (bucket == 2) 2.4.dp.toPx() else 1.5.dp.toPx(),
+                cap = StrokeCap.Round,
+            ),
+        )
+    }
+}
+
 private fun DrawScope.drawReferenceWeatherDecor(
     visualLayer: WeatherMapVisualLayer?,
     points: List<WeatherMapPoint>,
@@ -686,20 +1434,28 @@ private fun DrawScope.drawReferenceWeatherDecor(
     centerLon: Double,
     zoom: Float,
     textMeasurer: TextMeasurer,
+    fieldGrid: FieldGrid?,
+    pressureContours: PressureContours,
+    cloudBitmap: ImageBitmap?,
+    windStreaks: List<WindStreak>,
+    windPhase: Float,
 ) {
     val w = size.width
     val h = size.height
+    val darkWind = visualLayer == WeatherMapVisualLayer.WIND
     val visible = points.filter { it.lat.isFinite() && it.lon.isFinite() }
     val projected = visible.associateWith { projectOnMap(it.lat, it.lon, centerLat, centerLon, zoom) }
+    val projector = MapProjector(centerLat, centerLon, zoom, w, h)
 
     if (visualLayer != null) {
         when (visualLayer) {
             WeatherMapVisualLayer.PRECIP -> drawPrecipOverlay(visible, projected, w, h)
             WeatherMapVisualLayer.TEMP -> drawHeatOverlay(visible, projected, w, h, 0.42f) { p -> tempOverlayColor(p.temp) }
             WeatherMapVisualLayer.HUMIDITY -> drawHeatOverlay(visible, projected, w, h, 0.40f) { p -> humidityOverlayColor(p.humidity) }
-            WeatherMapVisualLayer.CLOUD -> drawCloudOverlay(visible, projected, w, h)
-            WeatherMapVisualLayer.PRESSURE -> drawPressureOverlay(visible, projected, w, h, textMeasurer)
-            WeatherMapVisualLayer.WIND, WeatherMapVisualLayer.TYPHOON -> drawWindOverlay(visible, projected, w, h)
+            WeatherMapVisualLayer.CLOUD -> drawCloudBitmap(cloudBitmap, fieldGrid, projector)
+            WeatherMapVisualLayer.PRESSURE -> drawPressureContours(pressureContours, projector, textMeasurer)
+            WeatherMapVisualLayer.WIND -> drawAnimatedWind(windStreaks, projector, windPhase)
+            WeatherMapVisualLayer.TYPHOON -> Unit
         }
     }
 
@@ -710,9 +1466,13 @@ private fun DrawScope.drawReferenceWeatherDecor(
         val c = projected[p] ?: return@forEach
         if (c.x < -40f || c.y < -40f || c.x > w + 40f || c.y > h + 40f) return@forEach
         val selected = p.province == selectedProvince
-        val markerColor = Color(0xFFE53935)
+        val markerColor = if (darkWind) Color(0xFFFB7185) else Color(0xFFE53935)
         if (selected) {
-            drawCircle(Color(0xFF1E88E5).copy(alpha = 0.15f), radius = 12.dp.toPx(), center = c)
+            drawCircle(
+                if (darkWind) Color(0xFF60A5FA).copy(alpha = 0.22f) else Color(0xFF1E88E5).copy(alpha = 0.15f),
+                radius = 12.dp.toPx(),
+                center = c,
+            )
         }
         if (p.city == "北京") {
             drawCircle(Color.White.copy(alpha = 0.94f), radius = 8.2.dp.toPx(), center = c)
@@ -726,10 +1486,14 @@ private fun DrawScope.drawReferenceWeatherDecor(
         val layout = textMeasurer.measure(
             text = p.city,
             style = TextStyle(
-                color = Color(0xFF111827),
+                color = if (darkWind) Color(0xFFF3F4F6) else Color(0xFF111827),
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
-                shadow = Shadow(color = Color.White.copy(alpha = 0.96f), offset = Offset.Zero, blurRadius = 8f),
+                shadow = Shadow(
+                    color = if (darkWind) Color.Black.copy(alpha = 0.92f) else Color.White.copy(alpha = 0.96f),
+                    offset = Offset.Zero,
+                    blurRadius = 8f,
+                ),
             ),
         )
         val lw = layout.size.width.toFloat()

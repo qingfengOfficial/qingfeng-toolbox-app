@@ -7,6 +7,8 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URI
 import java.util.Locale
+import java.util.concurrent.ExecutorCompletionService
+import java.util.concurrent.Executors
 
 /** 已发布的新版本信息。 */
 data class UpdateInfo(
@@ -85,6 +87,8 @@ object Updater {
         add("https://v4.gh-proxy.org/$API_LATEST")
         add("https://hk.gh-proxy.org/$API_LATEST")
         add("https://tvv.tw/$API_LATEST")
+        add("https://ghproxy.net/$API_LATEST")
+        add("https://wget.la/$API_LATEST")
     }
 
     /** 下载线路（未探活，固定顺序）：公开加速前缀 → GitHub 官方直连。仅供展示与兜底。 */
@@ -175,29 +179,48 @@ object Updater {
         (checkDetailed(currentVersion) as? UpdateCheckResult.Available)?.info
 
     /**
-     * 依次尝试 GitHub 官方 API 与公开加速 API：
-     * 直连在部分网络下会超时或被未认证 IP 限流（403/429），此时仍能通过加速线路拿到同一份 Release。
+     * 并发请求 GitHub 官方 API 与全部公开加速 API，谁先返回有效 Release JSON 就用谁。
+     * 之前串行尝试时，直连在部分网络下被限流/超时后要排队等好几秒才轮到镜像，
+     * 冷启动自动检查看起来像“没有检测更新”；这里用线程池竞速 + 单条短超时，
+     * 拿到首个成功响应立即返回，不等待慢线路超时结束。
      */
-    private suspend fun fetchLatest(): JSONObject {
-        val failures = mutableListOf<String>()
-        // R110：优先用已缓存的探活顺序（下载 APK 时探活过就走最快线路），
-        // 没有缓存时按原顺序试。这里故意不主动探活：API 有 60 次/小时限额，探活一次就是 7 个请求。
-        val ordered = GithubAccel.cachedOrder(API_LATEST) ?: API_ENDPOINTS
-        for (endpoint in ordered) {
-            val direct = endpoint == API_LATEST
-            val attempt = runCatching {
-                fetchJson(
-                    endpoint = endpoint,
-                    connectTimeoutMs = if (direct) 6_000 else 9_000,
-                    readTimeoutMs = if (direct) 12_000 else 18_000,
-                )
-            }
-            val json = attempt.getOrNull()
-            if (json != null && (json.has("tag_name") || json.has("assets"))) return json
-            failures += attempt.exceptionOrNull()?.message
-                ?: if (json == null) "返回为空" else "返回内容不是 Release JSON"
+    private fun fetchLatest(): JSONObject {
+        val endpoints = API_ENDPOINTS
+        val executor = Executors.newFixedThreadPool(endpoints.size) { runnable ->
+            Thread(runnable, "qf-update-probe").apply { isDaemon = true }
         }
-        throw IllegalStateException(failures.lastOrNull()?.takeIf { it.isNotBlank() } ?: "直连与加速线路均无法访问 GitHub Release")
+        val completion = ExecutorCompletionService<Pair<String, Result<JSONObject>>>(executor)
+        endpoints.forEach { endpoint ->
+            completion.submit {
+                val direct = endpoint == API_LATEST
+                val attempt = runCatching {
+                    fetchJson(
+                        endpoint = endpoint,
+                        connectTimeoutMs = if (direct) 2_500 else 3_000,
+                        readTimeoutMs = if (direct) 4_000 else 5_500,
+                    )
+                }
+                endpoint to attempt
+            }
+        }
+        val failures = ArrayList<String>()
+        try {
+            var finished = 0
+            while (finished < endpoints.size) {
+                val (_, attempt) = completion.take().get()
+                finished++
+                val json = attempt.getOrNull()
+                if (json != null && (json.has("tag_name") || json.has("assets"))) return json
+                failures += attempt.exceptionOrNull()?.message
+                    ?: if (json == null) "返回为空" else "返回内容不是 Release JSON"
+            }
+            throw IllegalStateException(
+                failures.lastOrNull()?.takeIf { it.isNotBlank() }
+                    ?: "直连与加速线路均无法访问 GitHub Release"
+            )
+        } finally {
+            executor.shutdownNow()
+        }
     }
 
     private fun fetchJson(endpoint: String, connectTimeoutMs: Int, readTimeoutMs: Int): JSONObject {

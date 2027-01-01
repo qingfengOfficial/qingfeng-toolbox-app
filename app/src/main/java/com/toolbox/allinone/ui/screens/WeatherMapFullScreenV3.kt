@@ -261,6 +261,7 @@ fun WeatherMapFullScreenV3(
                 ) {
                     WeatherRealTileMap(
                         points = data?.points.orEmpty(),
+                        fieldPoints = data?.fieldPoints.orEmpty(),
                         layer = layer.toMapLayer(),
                         selectedProvince = activeProvince,
                         activePoint = activePoint,
