@@ -58,26 +58,25 @@ check("引入 feelClickRipple/Hold/QfCopy/QfButtonDefaults，不再在设置页�
         "import com.toolbox.allinone.ui.theme.QfButtonDefaults",
     )
 ) and "QfMovingBorderButton" not in s)
-check("软件更新（v68 统一风格）使用与同页按钮一致的 FilledTonalButton 胶囊", all(
+check("软件更新（v68/v69 统一主题）使用主题形状与默认 tonal 色的 FilledTonalButton", all(
     k in s for k in (
         "FilledTonalButton(",
         "onClick = { showSoftwareUpdate = true }",
-        "shape = RoundedCornerShape(50)",
-        "containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)",
+        "shape = QfButtonDefaults.shape,",
         "contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)",
         "Icon(Icons.Default.SystemUpdate, null, modifier = Modifier.size(17.dp))",
         'Text(\n                                "软件更新"',
     )
-))
+) and "filledTonalButtonColors" not in s)
 check("已无未包装的旧 Button 调用/别名", "import com.toolbox.allinone.ui.theme.QfButton as Button" not in s and "\n                        Button(" not in s)
 ripple_calls = s.count("feelClickRipple(")
 check("设置页 ripple 接入 ≥ 15 处", ripple_calls >= 15, f"count={ripple_calls}")
-check("版本公告/源码参考/作者/GitHub 按钮接入 ripple", all(
+check("版本公告/源码参考/作者/GitHub 按钮接入 ripple 并统一主题形状", all(
     k in s for k in (
-        "modifier = Modifier.weight(1f).feelClickRipple(shape = RoundedCornerShape(50)),\n                            shape = RoundedCornerShape(50),\n                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),\n                        ) {\n                            Icon(Icons.Default.Campaign",
-        "modifier = Modifier.fillMaxWidth().padding(top = 6.dp).feelClickRipple(shape = RoundedCornerShape(50)),",
-        "modifier = Modifier.weight(1f).feelClickRipple(shape = RoundedCornerShape(50)),\n                            shape = RoundedCornerShape(50),\n                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),\n                        ) {\n                            Icon(Icons.Default.Person",
-        "modifier = Modifier.weight(1f).feelClickRipple(shape = RoundedCornerShape(50)),\n                            shape = RoundedCornerShape(50),\n                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),\n                        ) {\n                            Icon(Icons.Default.Code",
+        "modifier = Modifier.weight(1f).feelClickRipple(shape = QfButtonDefaults.outlinedShape),\n                            shape = QfButtonDefaults.outlinedShape,\n                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),\n                        ) {\n                            Icon(Icons.Default.Campaign",
+        "modifier = Modifier.fillMaxWidth().padding(top = 6.dp).feelClickRipple(shape = QfButtonDefaults.outlinedShape),",
+        "modifier = Modifier.weight(1f).feelClickRipple(shape = QfButtonDefaults.outlinedShape),\n                            shape = QfButtonDefaults.outlinedShape,\n                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),\n                        ) {\n                            Icon(Icons.Default.Person",
+        "modifier = Modifier.weight(1f).feelClickRipple(shape = QfButtonDefaults.outlinedShape),\n                            shape = QfButtonDefaults.outlinedShape,\n                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),\n                        ) {\n                            Icon(Icons.Default.Code",
     )
 ))
 check("HEX 颜色按钮保留 outlinedShape 并接入 ripple", "Modifier.fillMaxWidth().feelClickRipple(shape = QfButtonDefaults.outlinedShape)" in s and "shape = QfButtonDefaults.outlinedShape" in s)

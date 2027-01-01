@@ -94,24 +94,22 @@ check("组件本身仍保留在库中（仅解除关于页接入）", all(
 check("设置页显式引入 QfFilledTonalButton 别名", "import com.toolbox.allinone.ui.theme.QfFilledTonalButton as FilledTonalButton" in settings)
 
 # 两个高优先级入口统一为轻着色胶囊：primary 12% 底 + primary 文字，无阴影无渐变
-check("软件更新改为 FilledTonalButton 轻着色胶囊", all(
+check("软件更新改为 FilledTonalButton（主题默认色胶囊）", all(
     token in about for token in (
         "onClick = { showSoftwareUpdate = true }",
-        "modifier = Modifier.weight(1f).feelClickRipple(shape = RoundedCornerShape(50))",
+        "modifier = Modifier.weight(1f).feelClickRipple(shape = QfButtonDefaults.shape)",
+        "shape = QfButtonDefaults.shape,",
         "contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)",
-        "containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)",
-        "contentColor = MaterialTheme.colorScheme.primary",
         "elevation = null",
         "Icon(Icons.Default.SystemUpdate, null, modifier = Modifier.size(17.dp))",
     )
 ))
-check("反馈与建议改为同款 FilledTonalButton 轻着色胶囊", all(
+check("反馈与建议改为同款 FilledTonalButton（主题默认色胶囊）", all(
     token in about for token in (
         "onClick = { openProjectIssues(context) }",
-        "modifier = Modifier.fillMaxWidth().feelClickRipple(shape = RoundedCornerShape(50))",
-        "contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)",
-        "containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)",
-        "contentColor = MaterialTheme.colorScheme.primary",
+        "modifier = Modifier.fillMaxWidth().feelClickRipple(shape = QfButtonDefaults.shape)",
+        "shape = QfButtonDefaults.shape,",
+        "contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)",
         "elevation = null",
         "Icon(Icons.Default.ChatBubbleOutline, null, modifier = Modifier.size(17.dp))",
         '"反馈与建议"',
@@ -128,20 +126,23 @@ check("软件更新与版本公告成对同高同形同内边距", all(
     token in about for token in (
         "FilledTonalButton(\n                            onClick = { showSoftwareUpdate = true }",
         "OutlinedButton(\n                            onClick = { showAnnouncement = true }",
+        "shape = QfButtonDefaults.shape,",
+        "shape = QfButtonDefaults.outlinedShape,",
     )
-) and about.count("contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)") >= 4)
-check("版本公告/作者主页/GitHub 主页继续保持与更新按钮同一描边胶囊规格", all(
+) and about.count("contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)") >= 6)
+check("版本公告/源码参考/作者主页/GitHub 主页共用主题描边形状与同规格", all(
     token in about for token in (
         'Icon(Icons.Default.Campaign, null, modifier = Modifier.size(17.dp))',
         'Icon(Icons.Default.Person, null, modifier = Modifier.size(17.dp))',
         'Icon(Icons.Default.Code, null, modifier = Modifier.size(17.dp))',
-        'Text("作者主页", maxLines = 1, softWrap = false, fontSize = 13.sp)',
-        'Text("GitHub 主页", maxLines = 1, softWrap = false, fontSize = 13.sp)',
+        'Text("作者主页", maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelLarge, fontSize = 13.sp)',
+        'Text("GitHub 主页", maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelLarge, fontSize = 13.sp)',
     )
 ))
-check("关于页不再出现流光参数与深色玻璃参数", all(
+check("关于页不再出现流光/深色玻璃/硬编码着色参数", all(
     token not in about for token in (
         "thickness = 3.dp", "speedSeconds = 3f", "QfLiquidGlassMessageButton(",
+        "filledTonalButtonColors", "primary.copy(alpha = 0.12f)",
     )
 ))
 check("反馈入口说明保留 GitHub Issues 渠道且不重复副标题", "欢迎通过 GitHub Issues 反馈问题与建议。" in about)

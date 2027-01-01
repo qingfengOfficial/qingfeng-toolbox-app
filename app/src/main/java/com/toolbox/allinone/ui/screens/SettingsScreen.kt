@@ -58,6 +58,7 @@ import com.toolbox.allinone.ui.theme.colorToHex
 import com.toolbox.allinone.ui.theme.parseHexColor
 import com.toolbox.allinone.ui.theme.qfStylePreview
 import com.toolbox.allinone.ui.theme.QfShapes26
+import com.toolbox.allinone.ui.theme.QfShape
 import com.toolbox.allinone.ui.theme.QfSurface
 import com.toolbox.allinone.widget.WidgetRefresh
 import com.toolbox.allinone.security.SecureVaultStore
@@ -567,11 +568,11 @@ fun SettingsScreen(
             QfSurface(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
                 Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Surface(shape = RoundedCornerShape(23.dp), color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f), shadowElevation = 2.dp) {
+                        Surface(shape = QfShape.xLarge, color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f), shadowElevation = 2.dp) {
                             Image(
                                 painter = painterResource(id = com.toolbox.allinone.R.drawable.ic_app_mark),
                                 contentDescription = "清风工具箱图标",
-                                modifier = Modifier.size(78.dp).padding(6.dp).clip(RoundedCornerShape(18.dp)),
+                                modifier = Modifier.size(78.dp).padding(6.dp).clip(QfShape.medium),
                             )
                         }
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -582,7 +583,7 @@ fun SettingsScreen(
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)) {
+                                Surface(shape = QfShape.capsule, color = MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)) {
                                     Text(
                                         "v$currentVersion · $currentVersionCode",
                                         modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
@@ -592,7 +593,7 @@ fun SettingsScreen(
                                         maxLines = 1,
                                     )
                                 }
-                                Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)) {
+                                Surface(shape = QfShape.capsule, color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)) {
                                     Text(
                                         buildType,
                                         modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
@@ -622,12 +623,8 @@ fun SettingsScreen(
                     ) {
                         FilledTonalButton(
                             onClick = { showSoftwareUpdate = true },
-                            modifier = Modifier.weight(1f).feelClickRipple(shape = RoundedCornerShape(50)),
-                            shape = RoundedCornerShape(50),
-                            colors = ButtonDefaults.filledTonalButtonColors(
-                                containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                                contentColor = MaterialTheme.colorScheme.primary,
-                            ),
+                            modifier = Modifier.weight(1f).feelClickRipple(shape = QfButtonDefaults.shape),
+                            shape = QfButtonDefaults.shape,
                             elevation = null,
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                         ) {
@@ -644,8 +641,8 @@ fun SettingsScreen(
                         }
                         OutlinedButton(
                             onClick = { showAnnouncement = true },
-                            modifier = Modifier.weight(1f).feelClickRipple(shape = RoundedCornerShape(50)),
-                            shape = RoundedCornerShape(50),
+                            modifier = Modifier.weight(1f).feelClickRipple(shape = QfButtonDefaults.outlinedShape),
+                            shape = QfButtonDefaults.outlinedShape,
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                         ) {
                             Icon(Icons.Default.Campaign, null, modifier = Modifier.size(17.dp))
@@ -700,13 +697,19 @@ fun SettingsScreen(
                     AboutInfoLine("数据原则", "本地优先；不接入统计 SDK，联网按需")
                     OutlinedButton(
                         onClick = onOpenOpenSource,
-                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp).feelClickRipple(shape = RoundedCornerShape(50)),
-                        shape = RoundedCornerShape(50),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 9.dp),
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp).feelClickRipple(shape = QfButtonDefaults.outlinedShape),
+                        shape = QfButtonDefaults.outlinedShape,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                     ) {
                         Icon(Icons.Default.Code, null, modifier = Modifier.size(17.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("源码参考与使用", maxLines = 1, softWrap = false)
+                        Spacer(Modifier.width(5.dp))
+                        Text(
+                            "源码参考与使用",
+                            maxLines = 1,
+                            softWrap = false,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontSize = 13.sp,
+                        )
                     }
                 }
             }
@@ -724,7 +727,7 @@ fun SettingsScreen(
                         )
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(AUTHOR_NAME, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                            Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primary.copy(alpha = 0.11f)) {
+                            Surface(shape = QfShape.capsule, color = MaterialTheme.colorScheme.primary.copy(alpha = 0.11f)) {
                                 Text(
                                     "清风工具箱项目作者",
                                     modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
@@ -737,14 +740,10 @@ fun SettingsScreen(
                     }
                     FilledTonalButton(
                         onClick = { openProjectIssues(context) },
-                        modifier = Modifier.fillMaxWidth().feelClickRipple(shape = RoundedCornerShape(50)),
-                        shape = RoundedCornerShape(50),
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                            contentColor = MaterialTheme.colorScheme.primary,
-                        ),
+                        modifier = Modifier.fillMaxWidth().feelClickRipple(shape = QfButtonDefaults.shape),
+                        shape = QfButtonDefaults.shape,
                         elevation = null,
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                     ) {
                         Icon(Icons.Default.ChatBubbleOutline, null, modifier = Modifier.size(17.dp))
                         Spacer(Modifier.width(5.dp))
@@ -760,23 +759,23 @@ fun SettingsScreen(
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                         OutlinedButton(
                             onClick = { openAuthorPage(context) },
-                            modifier = Modifier.weight(1f).feelClickRipple(shape = RoundedCornerShape(50)),
-                            shape = RoundedCornerShape(50),
+                            modifier = Modifier.weight(1f).feelClickRipple(shape = QfButtonDefaults.outlinedShape),
+                            shape = QfButtonDefaults.outlinedShape,
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                         ) {
                             Icon(Icons.Default.Person, null, modifier = Modifier.size(17.dp))
                             Spacer(Modifier.width(5.dp))
-                            Text("作者主页", maxLines = 1, softWrap = false, fontSize = 13.sp)
+                            Text("作者主页", maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelLarge, fontSize = 13.sp)
                         }
                         OutlinedButton(
                             onClick = { openGitHub(context) },
-                            modifier = Modifier.weight(1f).feelClickRipple(shape = RoundedCornerShape(50)),
-                            shape = RoundedCornerShape(50),
+                            modifier = Modifier.weight(1f).feelClickRipple(shape = QfButtonDefaults.outlinedShape),
+                            shape = QfButtonDefaults.outlinedShape,
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                         ) {
                             Icon(Icons.Default.Code, null, modifier = Modifier.size(17.dp))
                             Spacer(Modifier.width(5.dp))
-                            Text("GitHub 主页", maxLines = 1, softWrap = false, fontSize = 13.sp)
+                            Text("GitHub 主页", maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelLarge, fontSize = 13.sp)
                         }
                     }
                 }
@@ -1413,7 +1412,7 @@ private fun AboutInfoLine(label: String, value: String, onClick: (() -> Unit)? =
 private fun AboutMetricTile(label: String, value: String, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
+            .clip(QfShape.medium)
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f))
             .padding(horizontal = 6.dp, vertical = 9.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1426,14 +1425,13 @@ private fun AboutMetricTile(label: String, value: String, modifier: Modifier = M
 
 @Composable
 private fun AboutGroupHeader(title: String) {
-    Row(
-        modifier = Modifier.padding(top = 2.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primary, modifier = Modifier.width(3.dp).height(14.dp)) {}
-        Spacer(Modifier.width(7.dp))
-        Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-    }
+    // 与应用内分组标题同语言：主题主色字阶，不再使用独立的竖条标记。
+    Text(
+        title,
+        modifier = Modifier.padding(top = 2.dp, bottom = 2.dp),
+        style = MochiTheme.textStyles.navTitle,
+        color = MaterialTheme.colorScheme.primary,
+    )
 }
 
 @Composable
