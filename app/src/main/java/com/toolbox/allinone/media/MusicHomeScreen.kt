@@ -110,11 +110,13 @@ fun MusicHomeScreen(
         selectedTabName = tab.name
     }
 
-    // 返回键行为：悬浮球展开时先收回控制面板，悬浮球模式下先恢复迷你条，其余情况退出音乐模块。
+    // 返回键行为：悬浮球展开时先收回控制面板，悬浮球模式下先恢复迷你条；
+    // 在歌单/本地/收藏/我的子标签时先回「发现」，默认发现页才离开音乐模块。
     BackHandler(enabled = true) {
         when {
             musicFloatingBall && musicFloatingExpanded -> musicFloatingExpanded = false
             musicFloatingBall -> musicFloatingBall = false
+            selectedTab != MusicNavTab.DISCOVER -> selectedTabName = MusicNavTab.DISCOVER.name
             else -> navController.popBackStack()
         }
     }

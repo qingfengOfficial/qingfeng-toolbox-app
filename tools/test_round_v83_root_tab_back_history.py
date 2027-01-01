@@ -106,14 +106,19 @@ topbar_screens = {
     "ui/screens/CalculatorScreen.kt": "onClick = qfBack",
     "ui/screens/DeviceScreen.kt": "onClick = qfBack",
     "ui/screens/HealthScreen.kt": "onClick = qfBack",
-    "ui/screens/InfraredRemoteScreen.kt": "onClick = qfBack",
+    "ui/screens/InfraredRemoteScreen.kt": "onClick = handleInfraredBack",
     "ui/screens/StatisticsScreen.kt": "onClick = qfBack",
     "automation/AutomationScreen.kt": "onBack = qfBack",
 }
 missing_top = []
 for rel, needle in topbar_screens.items():
     src = read(rel)
-    if "rememberQfBackAction(navController)" not in src or needle not in src:
+    extra = rel.endswith("InfraredRemoteScreen.kt")
+    if (
+        "rememberQfBackAction(navController)" not in src
+        or needle not in src
+        or (extra and "val handleInfraredBack: () -> Unit = { if (selected != null) selected = null else qfBack() }" not in src)
+    ):
         missing_top.append(rel)
 memo = read("ui/screens/MemoScreen.kt")
 if (

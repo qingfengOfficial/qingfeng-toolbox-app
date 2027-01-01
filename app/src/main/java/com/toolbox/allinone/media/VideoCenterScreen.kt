@@ -1524,16 +1524,24 @@ fun VideoCenterScreen(navController: NavController) {
         }
     }
 
-    BackHandler(enabled = currentEntry != null || isFullscreen) {
+    // 返回键层级：全屏/小窗/播放页 → 收藏子视图 → 子标签父级（接口/服务器→我的，其余→首页）→ 离开视频中心。
+    val videoParentTab: VideoTab? = when (selectedTab) {
+        VideoTab.RECENT -> null
+        VideoTab.PROFILE, VideoTab.LOCAL, VideoTab.ONLINE, VideoTab.SEARCH, VideoTab.CINEMA -> VideoTab.RECENT
+        VideoTab.SOURCES, VideoTab.SERVERS -> VideoTab.PROFILE
+    }
+    BackHandler(enabled = currentEntry != null || isFullscreen || videoFloatingWindow || showFavorites || videoParentTab != null) {
         when {
             isFullscreen -> isFullscreen = false
             videoFloatingWindow -> videoFloatingWindow = false
-            else -> saveCurrentProgress {
+            currentEntry != null -> saveCurrentProgress {
                 player.pause()
                 currentEntry = null
                 isFullscreen = false
                 videoFloatingWindow = false
             }
+            showFavorites -> showFavorites = false
+            videoParentTab != null -> selectedTab = videoParentTab
         }
     }
 

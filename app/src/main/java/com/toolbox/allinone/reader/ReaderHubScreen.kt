@@ -596,14 +596,18 @@ private fun ReaderHubScreenContent(navController: NavController) {
     }
 
     fun handleReaderHubBack() {
-        if (selectedTabName == ReaderHubTab.ONLINE.name && onlineSearchActive) {
-            exitOnlineSearch()
-        } else {
-            navController.popBackStack()
+        when {
+            selectedTabName == ReaderHubTab.ONLINE.name && onlineSearchActive -> exitOnlineSearch()
+            selectedTabName != ReaderHubTab.SHELF.name -> selectedTabName = ReaderHubTab.SHELF.name
+            else -> navController.popBackStack()
         }
     }
 
-    // 注册顺序：搜索态返回优先于“退出阅读中心”，但自定义阅读器/书籍详情打开时由后面的 BackHandler 优先接管。
+    // 注册顺序：子标签回书架 < 在线搜索退出 < 自定义阅读器/书籍详情；后注册的优先级更高。
+    BackHandler(enabled = selectedTabName != ReaderHubTab.SHELF.name && !(selectedTabName == ReaderHubTab.ONLINE.name && onlineSearchActive)) {
+        selectedTabName = ReaderHubTab.SHELF.name
+    }
+
     BackHandler(enabled = selectedTabName == ReaderHubTab.ONLINE.name && onlineSearchActive) {
         exitOnlineSearch()
     }

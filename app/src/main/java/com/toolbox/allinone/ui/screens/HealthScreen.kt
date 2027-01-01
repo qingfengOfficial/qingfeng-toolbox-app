@@ -10,6 +10,7 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -53,6 +54,8 @@ fun HealthScreen(navController: NavController) {
     val qfBack = rememberQfBackAction(navController)
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     val tabs = listOf("计步", "喝水", "睡眠", "BMI")
+    // 子标签返回先回「计步」，再按一次才离开健康页。
+    BackHandler(enabled = selectedTab != 0) { selectedTab = 0 }
     val tabStateHolder = rememberSaveableStateHolder()
 
     Scaffold(

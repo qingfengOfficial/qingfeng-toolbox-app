@@ -1,5 +1,6 @@
 package com.toolbox.allinone.reader
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -57,6 +58,7 @@ fun ReaderExploreScreen(
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var selectedIndex by remember { mutableIntStateOf(0) }
+    BackHandler(onBack = onClose)
 
     LaunchedEffect(sourceId) {
         loading = true

@@ -5,6 +5,7 @@ import com.toolbox.allinone.ui.theme.QfSurface
 import com.toolbox.allinone.ui.theme.QfTopAppBar
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -59,6 +60,7 @@ fun InfraredRemoteScreen(navController: NavController) {
 
     var controllers by remember { mutableStateOf<List<RemoteControllerEntity>>(emptyList()) }
     var selected by remember { mutableStateOf<RemoteControllerEntity?>(null) }
+    val handleInfraredBack: () -> Unit = { if (selected != null) selected = null else qfBack() }
     var keys by remember { mutableStateOf<List<RemoteKeyEntity>>(emptyList()) }
     var status by remember { mutableStateOf(if (supported) "正在读取本地遥控器" else "本机无红外发射硬件") }
     var search by remember { mutableStateOf("") }
@@ -88,6 +90,7 @@ fun InfraredRemoteScreen(navController: NavController) {
         val id = selected?.id
         keys = if (id == null) emptyList() else service.keys(id)
     }
+    BackHandler(enabled = selected != null) { selected = null }
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri: Uri? ->
         if (uri != null) scope.launch {
@@ -134,7 +137,7 @@ fun InfraredRemoteScreen(navController: NavController) {
         topBar = {
             QfTopAppBar(
                 title = { Column { Text("红外遥控", fontWeight = FontWeight.Bold); Text(if (supported) "手机红外发射器已就绪" else "硬件不可用", fontSize = 11.sp) } },
-                navigationIcon = { IconButton(onClick = qfBack) { Icon(Icons.Default.ArrowBack, "返回") } },
+                navigationIcon = { IconButton(onClick = handleInfraredBack) { Icon(Icons.Default.ArrowBack, "返回") } },
                 actions = {
                     if (supported) IconButton(onClick = { showOnline = true }) { Icon(Icons.Default.CloudDownload, "在线码库") }
                     IconButton(onClick = { showSettings = true }) { Icon(Icons.Default.Settings, "红外设置") }

@@ -105,6 +105,8 @@ private fun normalizeAlarmIds(source: List<AlarmItem>): List<AlarmItem> {
 fun ClockScreen() {
     var tab by remember { mutableIntStateOf(0) }
     val tabs = listOf("世界时钟", "闹钟", "秒表", "计时器")
+    // 子标签返回先回「世界时钟」，再按一次才离开时钟页。
+    BackHandler(enabled = tab != 0) { tab = 0 }
 
     val chromeVisible = LocalQfBottomChromeVisible.current
     // R134：时钟页接入组件库主题桥，闹钟/计时器标签页共用组件库输入框与芯片。

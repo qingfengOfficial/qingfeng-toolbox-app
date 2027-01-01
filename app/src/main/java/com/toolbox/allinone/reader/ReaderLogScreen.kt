@@ -1,6 +1,7 @@
 package com.toolbox.allinone.reader
 
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -60,6 +61,7 @@ import java.util.Locale
  */
 @Composable
 fun ReaderLogScreen(onClose: () -> Unit) {
+    BackHandler(onBack = onClose)
     val context = LocalContext.current
     var filter by remember { mutableStateOf<ReaderLog.Level?>(null) }
     var query by remember { mutableStateOf("") }
