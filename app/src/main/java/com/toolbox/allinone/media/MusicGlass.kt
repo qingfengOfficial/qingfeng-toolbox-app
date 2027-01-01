@@ -136,6 +136,18 @@ private fun voyageColorScheme(isDark: Boolean): androidx.compose.material3.Color
             onSurfaceVariant = MusicVoyage.CreamMuted,
             outline = Color(0xFF9A7E69),
             outlineVariant = MusicVoyage.EspressoLine,
+            surfaceTint = MusicVoyage.ClayLight,
+            surfaceBright = Color(0xFF3A2E25),
+            surfaceDim = Color(0xFF14100D),
+            surfaceContainerLowest = Color(0xFF0F0B09),
+            surfaceContainerLow = Color(0xFF191310),
+            surfaceContainer = Color(0xFF1D1713),
+            surfaceContainerHigh = Color(0xFF282019),
+            surfaceContainerHighest = Color(0xFF33281F),
+            inverseSurface = MusicVoyage.Cream,
+            inverseOnSurface = Color(0xFF332A22),
+            inversePrimary = MusicVoyage.Clay,
+            scrim = Color.Black,
         )
     } else {
         androidx.compose.material3.lightColorScheme(
@@ -159,6 +171,18 @@ private fun voyageColorScheme(isDark: Boolean): androidx.compose.material3.Color
             onSurfaceVariant = MusicVoyage.InkMuted,
             outline = Color(0xFF9C8572),
             outlineVariant = MusicVoyage.PaperLine,
+            surfaceTint = MusicVoyage.Clay,
+            surfaceBright = Color(0xFFFFFAF2),
+            surfaceDim = Color(0xFFE8DDCE),
+            surfaceContainerLowest = Color(0xFFFFFBF6),
+            surfaceContainerLow = Color(0xFFFCF7EE),
+            surfaceContainer = Color(0xFFF8F1E6),
+            surfaceContainerHigh = Color(0xFFF2E9DC),
+            surfaceContainerHighest = Color(0xFFECE2D4),
+            inverseSurface = Color(0xFF332A22),
+            inverseOnSurface = Color(0xFFF8F0E5),
+            inversePrimary = MusicVoyage.ClayLight,
+            scrim = Color.Black,
         )
     }
 }
@@ -198,6 +222,18 @@ fun musicColorScheme(isDark: Boolean): androidx.compose.material3.ColorScheme {
             onSurfaceVariant = Color(0xFFF0F4F8),
             outline = Color(0xFFA8B2BC),
             outlineVariant = Color(0xFF66717C),
+            surfaceTint = musicBlend(seed, Color.White, 0.28f),
+            surfaceBright = Color(0xFF2D323B),
+            surfaceDim = Color(0xFF0F1216),
+            surfaceContainerLowest = Color(0xFF0B0D10),
+            surfaceContainerLow = Color(0xFF12151A),
+            surfaceContainer = Color(0xFF171A1F),
+            surfaceContainerHigh = Color(0xFF1F232A),
+            surfaceContainerHighest = Color(0xFF272C34),
+            inverseSurface = Color(0xFFEDF1F5),
+            inverseOnSurface = Color(0xFF171A1F),
+            inversePrimary = musicBlend(seed, Color.White, 0.28f),
+            scrim = Color.Black,
         )
         else -> androidx.compose.material3.lightColorScheme(
             primary = musicBlend(seed, Color.Black, 0.10f),
@@ -220,6 +256,18 @@ fun musicColorScheme(isDark: Boolean): androidx.compose.material3.ColorScheme {
             onSurfaceVariant = Color(0xFF4A4F57),
             outline = Color(0xFF9AA1AC),
             outlineVariant = Color(0xFFC9CDD6),
+            surfaceTint = musicBlend(seed, Color.Black, 0.10f),
+            surfaceBright = Color.White,
+            surfaceDim = Color(0xFFE5E8EF),
+            surfaceContainerLowest = Color.White,
+            surfaceContainerLow = Color(0xFFF8F9FC),
+            surfaceContainer = Color(0xFFFDFDFF),
+            surfaceContainerHigh = Color(0xFFF0F2F7),
+            surfaceContainerHighest = Color(0xFFE7EAF1),
+            inverseSurface = Color(0xFF171A1F),
+            inverseOnSurface = Color(0xFFF5F6FA),
+            inversePrimary = musicBlend(seed, Color.Black, 0.10f),
+            scrim = Color.Black,
         )
     }
     } // 关 remember(seed, isDark)

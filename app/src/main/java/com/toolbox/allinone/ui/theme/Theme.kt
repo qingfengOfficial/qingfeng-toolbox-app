@@ -204,7 +204,19 @@ private fun buildLightScheme(seed: Color, amoled: Boolean, glass: Boolean) = lig
     surfaceVariant = if (glass) Color(0xFFE9EEF5) else Color(0xFFE8EDF3),
     onSurfaceVariant = Color(0xFF4B5560),
     outline = if (glass) Color(0xFF929DA8) else Color(0xFF8B96A1),
-    outlineVariant = if (glass) Color(0xFFB8C1CA) else Color(0xFFD5DCE4)
+    outlineVariant = if (glass) Color(0xFFB8C1CA) else Color(0xFFD5DCE4),
+    surfaceTint = seed,
+    surfaceBright = if (amoled) Color(0xFF1A1A1A) else Color.White,
+    surfaceDim = Color(0xFFE1E5EB),
+    surfaceContainerLowest = if (amoled) Color.Black else Color.White,
+    surfaceContainerLow = if (amoled) Color.Black else Color(0xFFF8FAFC),
+    surfaceContainer = if (amoled) Color.Black else Color(0xFFF4F6F9),
+    surfaceContainerHigh = if (amoled) Color(0xFF121212) else Color(0xFFEEF1F5),
+    surfaceContainerHighest = if (amoled) Color(0xFF1C1C1C) else Color(0xFFE7EBF0),
+    inverseSurface = Color(0xFF20242A),
+    inverseOnSurface = Color(0xFFF3F5F8),
+    inversePrimary = blend(seed, Color.White, 0.35f),
+    scrim = Color.Black
 )
 
 private fun buildDarkScheme(seed: Color, amoled: Boolean, glass: Boolean) = darkColorScheme(
@@ -227,7 +239,19 @@ private fun buildDarkScheme(seed: Color, amoled: Boolean, glass: Boolean) = dark
     surfaceVariant = if (glass) Color(0xFF2C333C) else Color(0xFF222932),
     onSurfaceVariant = Color(0xFFAEB8C3),
     outline = if (glass) Color(0xFF8A96A1) else Color(0xFF7C8894),
-    outlineVariant = if (glass) Color(0xFF46505A) else Color(0xFF333C46)
+    outlineVariant = if (glass) Color(0xFF46505A) else Color(0xFF333C46),
+    surfaceTint = blend(seed, Color.White, 0.28f),
+    surfaceBright = if (glass) Color(0xFF313A44) else Color(0xFF2A3139),
+    surfaceDim = if (amoled) Color.Black else Color(0xFF080B0E),
+    surfaceContainerLowest = if (amoled) Color.Black else if (glass) Color(0xFF12171D) else Color(0xFF06080B),
+    surfaceContainerLow = if (amoled) Color.Black else if (glass) Color(0xFF151A21) else Color(0xFF0E1216),
+    surfaceContainer = if (amoled) Color(0xFF0A0A0A) else if (glass) Color(0xFF1A2027) else Color(0xFF111519),
+    surfaceContainerHigh = if (amoled) Color(0xFF141414) else if (glass) Color(0xFF232A32) else Color(0xFF1A1F25),
+    surfaceContainerHighest = if (amoled) Color(0xFF1C1C1C) else if (glass) Color(0xFF2C343D) else Color(0xFF222830),
+    inverseSurface = Color(0xFFE8ECF0),
+    inverseOnSurface = Color(0xFF1B2026),
+    inversePrimary = blend(seed, Color.White, 0.28f),
+    scrim = Color.Black
 )
 
 // iOS 主题色板与角色映射集中在 QfIos26.kt：语义系统色 + 分组列表角色；

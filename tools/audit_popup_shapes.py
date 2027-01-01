@@ -24,7 +24,7 @@ CALL_RE = re.compile(r"\b(AlertDialog|ModalBottomSheet|DatePickerDialog|TimePick
 MENU_RE = re.compile(r"(?<![A-Za-z0-9_])DropdownMenu\s*\(")
 EXPOSED_MENU_RE = re.compile(r"(?<![A-Za-z0-9_])ExposedDropdownMenu\s*\(")
 FULLSCREEN_WHITELIST = {"ui/screens/PhoneLabScreen.kt", "ui/screens/WeatherMapFullScreenV3.kt"}
-MENU_WRAPPER_WHITELIST = {"ui/theme/QfPopupMenu.kt"}
+MENU_WRAPPER_WHITELIST = {"ui/theme/QfPopupMenu.kt", "media/MusicDropdownMenu.kt"}
 # 音乐模块使用独立「音乐主题」：弹层形状由 musicDialogShape()/musicSheetShape() 统一提供，
 # 不跟随全局 QfPopupDefaults；这是模块自有主题的合法例外（与阅读/影厅/视频一致）。
 MUSIC_THEME_PREFIX = "media/Music"
