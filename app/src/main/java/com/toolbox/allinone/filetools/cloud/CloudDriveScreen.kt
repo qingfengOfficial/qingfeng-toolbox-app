@@ -1,6 +1,7 @@
 package com.toolbox.allinone.filetools.cloud
 
 import com.toolbox.allinone.ui.theme.QfDropdownMenu
+import com.toolbox.allinone.feel.QfSkeletonFileList
 import com.toolbox.allinone.feel.QfUploadProgressButton
 import com.toolbox.allinone.ui.theme.QfWavyProgress
 import android.widget.Toast
@@ -457,7 +458,7 @@ fun CloudDriveScreen(navController: NavController) {
                 }
                 Divider()
                 when {
-                    loading && entries.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                    loading && entries.isEmpty() -> QfSkeletonFileList(modifier = Modifier.fillMaxSize())
                     visibleEntries.isEmpty() -> Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Icon(Icons.Default.FolderOpen, null, modifier = Modifier.size(44.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)

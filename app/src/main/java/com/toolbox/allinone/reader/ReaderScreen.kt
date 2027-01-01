@@ -1,6 +1,7 @@
 package com.toolbox.allinone.reader
 import com.toolbox.allinone.feel.FeelDial
 import com.toolbox.allinone.feel.QfBookmarkToggleButton
+import com.toolbox.allinone.feel.QfHighlightSearchText
 import kotlin.math.roundToInt
 import com.toolbox.allinone.ui.theme.QfPopupDefaults
 
@@ -3173,7 +3174,15 @@ private fun ReaderSearchSheet(
                     LazyColumn(Modifier.fillMaxWidth().heightIn(max = 320.dp)) {
                         items(matches, key = { "${it.position}_${it.title}" }) { item ->
                             Column(Modifier.fillMaxWidth().clickable { onSelect(item) }.padding(vertical = 10.dp)) {
-                                Text(item.title, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                                QfHighlightSearchText(
+                                    text = item.title,
+                                    query = query,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    lift = 10.dp,
+                                    durationMs = 320,
+                                    maxLines = 3,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                                 Text("跳转到正文位置 ${item.position}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
