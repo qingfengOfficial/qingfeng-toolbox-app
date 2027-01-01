@@ -1,6 +1,7 @@
 package com.toolbox.allinone.ui.screens
 import com.toolbox.allinone.ui.theme.QfSurface
 import com.toolbox.allinone.feel.QfSplitSaveButton
+import com.toolbox.allinone.feel.QfFloatingLabelInput
 import com.toolbox.allinone.ui.theme.QfTopAppBar
 
 import android.app.Activity
@@ -50,7 +51,6 @@ import com.toolbox.allinone.ui.theme.QfSlider as Slider
 import com.toolbox.allinone.ui.theme.QfSwitch
 import com.toolbox.allinone.ui.theme.QfSlider
 import ui.feice.mochi.basic.MochiChip
-import ui.feice.mochi.basic.MochiTextField
 
 
 
@@ -327,15 +327,15 @@ fun ThemeStudioScreen(onBack: () -> Unit) {
                 )
             }
             item {
-                MochiTextField(
+                QfFloatingLabelInput(
                     value = hex,
                     onValueChange = { hex = it },
+                    label = "自定义 HEX",
                     modifier = Modifier.fillMaxWidth(),
-                    placeholder = "自定义 HEX",
-                    singleLine = true,
-                    error = if (parseHexColor(hex) == null) "输入有误" else null,
+                    leadingIcon = Icons.Default.Palette,
+                    errorText = if (parseHexColor(hex) == null) "输入有误" else null,
                     supportingText = "例如 #00A6B7；应用后自动生成整套主题色阶",
-                    leading = { Icon(Icons.Default.Palette, null) },
+                    singleLine = true,
                 )
             }
             item { Text("显示模式", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
@@ -423,11 +423,12 @@ fun ThemeStudioScreen(onBack: () -> Unit) {
                 QfSurface(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("把当前配色、字体、壁纸、圆角与动效保存成方案，最多保留 ${ThemeProfileStore.MAX_PROFILES} 个；同名保存会覆盖旧方案。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        MochiTextField(
+                        QfFloatingLabelInput(
                             value = profileName,
                             onValueChange = { if (it.length <= 24) profileName = it },
+                            label = "方案名称",
                             modifier = Modifier.fillMaxWidth(),
-                            placeholder = "例如：夜间暖纸",
+                            supportingText = "例如：夜间暖纸 · 最多 24 个字符",
                             singleLine = true,
                         )
                         QfSplitSaveButton(

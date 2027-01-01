@@ -121,9 +121,9 @@ check("全部自定义 ColorScheme 角色完整（0 缺口）", not missing)
 design = read("ui/theme/QfDesignSystem.kt")
 check("新增 QfTintedSurface 语义底色卡片并走 QfCardDefaults.shape",
       "fun QfTintedSurface(" in design and "shape = QfCardDefaults.shape" in design)
-check("网络诊断/日志/罗盘默认卡片迁到 QfSurface/QfTintedSurface",
+check("网络诊断/日志/罗盘默认卡片迁到 QfSurface/QfAccordionItem/QfTintedSurface",
       "QfSurface(modifier = modifier)" in read("ui/screens/NetworkDiagnosticsScreen.kt")
-      and "QfSurface(Modifier.fillMaxWidth().padding(vertical = 4.dp))" in read("ui/screens/LogConsoleScreen.kt")
+      and "QfAccordionItem(" in read("ui/screens/LogConsoleScreen.kt")
       and "QfTintedSurface(" in read("ui/screens/CompassScreen.kt"))
 check("罗盘屏幕层不再残留原始 Card 调用",
       not re.search(r'(?<![A-Za-z0-9_.])Card\(', read("ui/screens/CompassScreen.kt")))

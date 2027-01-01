@@ -66,6 +66,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.toolbox.allinone.feel.QfUndoDeleteBar
+import com.toolbox.allinone.feel.QfUndoDeleteItem
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ui.feice.mochi.basic.MochiTextField
@@ -172,6 +174,7 @@ fun MusicQueuePanelSheet(
     var query by remember { mutableStateOf("") }
     var notice by remember { mutableStateOf<String?>(null) }
     var pendingRemoveUri by remember { mutableStateOf<String?>(null) }
+    var pendingRemoveTitle by remember { mutableStateOf("歌曲") }
     var confirmClear by remember { mutableStateOf(false) }
     var showSavePlaylist by remember { mutableStateOf(false) }
     var playlistName by remember { mutableStateOf("") }
@@ -426,12 +429,16 @@ fun MusicQueuePanelSheet(
                                     val isDragging = draggedUri == song.uri
                                     val dragEnabled = query.isBlank()
                                     val previousBucket = rows.getOrNull(position - 1)?.bucket
-                                    Column(
-                                        Modifier
+                                    QfUndoDeleteItem(
+                                        removed = pendingRemoveUri == song.uri,
+                                        modifier = Modifier
                                             .fillMaxWidth()
                                             .then(if (isDragging) Modifier else Modifier.animateItem())
-                                            .zIndex(if (isDragging) 1f else 0f)
+                                            .zIndex(if (isDragging) 1f else 0f),
+                                        travel = 36.dp,
+                                        durationMs = 320,
                                     ) {
+                                        Column(Modifier.fillMaxWidth()) {
                                         if (entry.bucket != previousBucket) {
                                             Text(
                                                 MusicQueueText.label(entry.bucket),
@@ -571,32 +578,32 @@ fun MusicQueuePanelSheet(
                                                     }
                                                 }
                                             }
-                                            if (pendingRemoveUri == song.uri) {
-                                                TextButton(onClick = { pendingRemoveUri = null }) {
-                                                    Text(
-                                                        "撤销",
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        color = MaterialTheme.colorScheme.primary,
-                                                    )
-                                                }
-                                            } else {
-                                                IconButton(
-                                                    onClick = { pendingRemoveUri = song.uri },
-                                                    modifier = Modifier.size(48.dp),
-                                                ) {
-                                                    Icon(
-                                                        Icons.Default.Close,
-                                                        contentDescription = MusicQueueText.REMOVE,
-                                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                        modifier = Modifier.size(18.dp),
-                                                    )
-                                                }
+                                            IconButton(
+                                                onClick = {
+                                                    pendingRemoveUri = song.uri
+                                                    pendingRemoveTitle = song.title.ifBlank { "未命名音乐" }
+                                                },
+                                                modifier = Modifier.size(48.dp),
+                                            ) {
+                                                Icon(
+                                                    Icons.Default.Close,
+                                                    contentDescription = MusicQueueText.REMOVE,
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.size(18.dp),
+                                                )
                                             }
+                                        }
                                         }
                                     }
                                 }
                             }
                         }
+                        QfUndoDeleteBar(
+                            message = "已移出「$pendingRemoveTitle」",
+                            visible = pendingRemoveUri != null,
+                            onUndo = { pendingRemoveUri = null },
+                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                        )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
@@ -641,6 +648,7 @@ fun MusicQueuePanelSheet(
             confirmButton = {
                 TextButton(onClick = {
                     confirmClear = false
+                    pendingRemoveUri = null
                     onClear()
                 }) { Text(MusicQueueText.CLEAR) }
             },

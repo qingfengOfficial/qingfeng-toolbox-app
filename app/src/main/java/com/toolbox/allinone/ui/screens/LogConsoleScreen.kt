@@ -1,7 +1,8 @@
 package com.toolbox.allinone.ui.screens
 
 import com.toolbox.allinone.ui.theme.QfTopAppBar
-import com.toolbox.allinone.ui.theme.QfSurface
+import com.toolbox.allinone.feel.QfAccordionItem
+import com.toolbox.allinone.feel.QfAccordionDefaults
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -346,37 +347,34 @@ private fun CrashTab() {
         EmptyHint("没有崩溃记录", "未捕获异常会在这里生成完整现场：环境、全部线程栈、最近日志与 logcat。")
         return
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp)) {
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(12.dp),
+        verticalArrangement = Arrangement.spacedBy(QfAccordionDefaults.Gap),
+    ) {
         items(files) { file ->
             val open = expanded == file.name
-            QfSurface(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                Column(Modifier.padding(12.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.BugReport, null, tint = MaterialTheme.colorScheme.error)
-                        Spacer(Modifier.width(8.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(file.name, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                            Text("${file.length() / 1024}KB", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        TextButton(onClick = { expanded = if (open) null else file.name }) {
-                            Text(if (open) "收起" else "查看")
-                        }
-                    }
-                    if (open) {
-                        SelectionContainer {
-                            Text(
-                                text = content.take(20000),
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 10.sp,
-                                lineHeight = 13.sp,
-                                modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())
-                            )
-                        }
-                        Row {
-                            TextButton(onClick = { copyToClipboard(context, content) }) { Text("复制") }
-                            TextButton(onClick = { files = QfLog.listFiles(context).filter { it.name.startsWith("crash-") } }) { Text("刷新") }
-                        }
-                    }
+            QfAccordionItem(
+                title = file.name,
+                subtitle = "${file.length() / 1024}KB",
+                expanded = open,
+                onToggle = { expanded = if (open) null else file.name },
+                leadingIcon = Icons.Default.BugReport,
+                leadingIconTint = MaterialTheme.colorScheme.error,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                SelectionContainer {
+                    Text(
+                        text = content.take(20000),
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 10.sp,
+                        lineHeight = 13.sp,
+                        modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())
+                    )
+                }
+                Row {
+                    TextButton(onClick = { copyToClipboard(context, content) }) { Text("复制") }
+                    TextButton(onClick = { files = QfLog.listFiles(context).filter { it.name.startsWith("crash-") } }) { Text("刷新") }
                 }
             }
         }
