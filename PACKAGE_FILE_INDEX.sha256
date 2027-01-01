@@ -182,7 +182,7 @@ adeef6215a53b3801b07994eaaf095cac072fc0bdafcf76e757f201905687e2b  ./.long-horizo
 0d9af670de8b580d697654c0db1e18b5083c61684a1e771752636ab4836193fd  ./ARCHITECTURE.md
 788cb50c7841fcee63382622d43e046b9e25af549c39381b4d0907ed53bba4d2  ./BUILD.md
 bea3f92321b00f79d10f2892201f256c8d55edc71c35a17ea50e2dac9afc7f85  ./CHANGELOG_v2.3.md
-5d854c78b2f8dc79961044113728db4486b9e0c99c9463792cfe120b78944e67  ./CHANGELOG_v2.6.md
+100e323c5acd27ff76b9c55508fa28f95a1f731b6d5e02d3863472d3440e5862  ./CHANGELOG_v2.6.md
 d81648468c4869e95022906562968b8b62c2c531345bc1f8be023c763b6a4ba9  ./COPYING.md
 4df3c306dddaaf4baffdff5ca820cc679ac8cd6dc263c6a74517783e42fa7a3b  ./LICENSE
 7418fd4bc9136d75938f257902413891dae84b2db36e8a4848e6bf092d2e3efe  ./PRIVACY.md
@@ -964,8 +964,8 @@ a9c380f12244943d9f266aca674b10b4e9e86350dda3d393d3fa5366bd5f7e6e  ./app/src/main
 137175f27a8e8d6905d91e3394812ab78ff96986156d5b4dbb7693f73f4629ae  ./app/src/main/java/com/toolbox/allinone/ui/screens/ToolManagerScreen.kt
 9e3e911590d1c06416b0e8e06d1314f5e609a25e4cbda0b33294cd82640506db  ./app/src/main/java/com/toolbox/allinone/ui/screens/ToolsScreen.kt
 0e5a9fc7604483afda9458c236124d036f40dcdbd9270ef31e8ee6f0c013a1b6  ./app/src/main/java/com/toolbox/allinone/ui/screens/WeatherMapCardV3.kt
-284115b696af848e045cad486978e7e14081573587d7bbad3091898630eb778e  ./app/src/main/java/com/toolbox/allinone/ui/screens/WeatherMapFullScreenV3.kt
-e36f5cdf014dd23cf95807210747c9bf58038a2d80b7db7c3b0195101e4f994c  ./app/src/main/java/com/toolbox/allinone/ui/screens/WeatherRealTileMap.kt
+33243cd369c2cdb1697f73f531e144d4651144c507513dbb3f3836db5c2379c3  ./app/src/main/java/com/toolbox/allinone/ui/screens/WeatherMapFullScreenV3.kt
+538048439ab14a707ec238574acdf2c903e8377a8034362fe2199ffc33d7118d  ./app/src/main/java/com/toolbox/allinone/ui/screens/WeatherRealTileMap.kt
 1aa2a5c16a70108a3ab56ec6fc3647fd7fd104f54b72e78efc216a1c3f465339  ./app/src/main/java/com/toolbox/allinone/ui/screens/WeatherScreen.kt
 e6ee820f3d94e3b282479c23d70739757e822ac89070ae7e8df9873d0735a8e0  ./app/src/main/java/com/toolbox/allinone/ui/screens/WeatherScreenV3.kt
 e3abafd04c902e6659cb237ffb1894c07946369026455eef14182beed35d75be  ./app/src/main/java/com/toolbox/allinone/ui/screens/WhiteNoiseScreen.kt
