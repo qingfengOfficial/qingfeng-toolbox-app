@@ -1,5 +1,6 @@
 package com.toolbox.allinone.media
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import ui.feice.mochi.basic.MochiChip
 import ui.feice.mochi.material3.MochiMaterialTheme
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -30,13 +30,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
-import com.toolbox.allinone.ui.theme.QfPopupDefaults
+import com.toolbox.allinone.ui.theme.LocalThemeDark
 import com.toolbox.allinone.ui.theme.QfSwitch as Switch
 
 /** R101「自定义音源」详情面板：优选模式、音质检测矩阵、来源统计、运行日志与加密格式说明。 */
 @Composable
 fun MusicLxSheet(onDismiss: () -> Unit) {
-    MochiMaterialTheme(useMochiControls = true) { MusicLxSheetContent(onDismiss) }
+    MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
+        MochiMaterialTheme(useMochiControls = true) { MusicLxSheetContent(onDismiss) }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -81,8 +83,11 @@ private fun MusicLxSheetContent(onDismiss: () -> Unit) {
         }
     }
 
+    val cardBorder = musicSheetCardBorderColor()?.let { BorderStroke(1.dp, it) }
     ModalBottomSheet(
-        shape = QfPopupDefaults.sheetShape,
+        shape = musicSheetShape(),
+        containerColor = musicSheetCanvasColor(),
+        contentColor = MaterialTheme.colorScheme.onSurface,
         onDismissRequest = onDismiss,
     ) {
         Column(
@@ -92,7 +97,7 @@ private fun MusicLxSheetContent(onDismiss: () -> Unit) {
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 40.dp),
         ) {
-            Text(MusicLxText.TITLE, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(MusicLxText.TITLE, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, fontFamily = musicUiDisplayFamily())
             Spacer(Modifier.height(2.dp))
             Text(
                 MusicLxText.EMPTY_BODY,
@@ -125,8 +130,9 @@ private fun MusicLxSheetContent(onDismiss: () -> Unit) {
             } else {
                 sources.forEach { src ->
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                        shape = musicSurfaceShape(),
+                        color = musicSheetCardColor(raised = true),
+                        border = cardBorder,
                         modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
                     ) {
                         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
@@ -198,8 +204,9 @@ private fun MusicLxSheetContent(onDismiss: () -> Unit) {
                 )
                 checks.forEach { check ->
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f),
+                        shape = musicSurfaceShape(),
+                        color = musicSheetCardColor(raised = true),
+                        border = cardBorder,
                         modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
                     ) {
                         Column(Modifier.fillMaxWidth().padding(10.dp)) {

@@ -1,6 +1,8 @@
 package com.toolbox.allinone.media
 
 import android.content.Context
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -9,8 +11,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.dp
 import com.toolbox.allinone.core.storage.safeBoolean
 import com.toolbox.allinone.core.storage.safeString
+import com.toolbox.allinone.ui.theme.LocalThemeDark
+import com.toolbox.allinone.ui.theme.QfContinuousShape
 import com.toolbox.allinone.ui.theme.QfShapes26
 import com.toolbox.allinone.ui.theme.ThemePresets
 import com.toolbox.allinone.ui.theme.parseHexColor
@@ -277,6 +282,70 @@ fun musicCardColor(
     "ios" -> if (isDark) Color(0xFF1C1C1E) else Color.White
     "glass" -> if (isDark) Color(0xFF1C1C1E) else Color.White
     else -> Color.Transparent
+}
+
+/**
+ * 音乐主题浮层（音源工作台等底部面板/弹窗）统一表面令牌：
+ * 所有弹层跟随「音乐主题」而不是全局主题，避免同一个音乐模块内出现两套配色与卡片语言。
+ * - 暖纸：深咖啡/米纸画布、纸卡 + 纸线描边、陶土红强调；
+ * - 液态玻璃 / iOS：纯黑或 #F2F2F7 分组画布、实色分组卡（#1C1C1E / #FFFFFF）无描边；
+ * - 原生：音乐 Material surface 与低对比表面色。
+ */
+@Composable
+fun musicSheetCanvasColor(): Color {
+    val dark = LocalThemeDark.current
+    return when {
+        MusicThemeState.isVoyage() -> MusicVoyage.paper(dark)
+        MusicThemeState.isIos() || MusicThemeState.style == "glass" ->
+            if (dark) Color(0xFF000000) else Color(0xFFF2F2F7)
+        else -> MaterialTheme.colorScheme.surface
+    }
+}
+
+@Composable
+fun musicSheetCardColor(raised: Boolean = false): Color {
+    val dark = LocalThemeDark.current
+    return when {
+        MusicThemeState.isVoyage() ->
+            if (raised) MusicVoyage.raised(dark) else MusicVoyage.card(dark).copy(alpha = if (dark) 0.92f else 0.86f)
+        MusicThemeState.isIos() || MusicThemeState.style == "glass" ->
+            if (raised) (if (dark) Color(0xFF2C2C2E) else Color(0xFFE5E5EA))
+            else (if (dark) Color(0xFF1C1C1E) else Color.White)
+        else -> if (raised) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+        else MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
+    }
+}
+
+@Composable
+fun musicSheetCardBorderColor(): Color? {
+    val dark = LocalThemeDark.current
+    return when {
+        MusicThemeState.isVoyage() -> MusicVoyage.line(dark)
+        MusicThemeState.isIos() || MusicThemeState.style == "glass" -> null
+        else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.32f)
+    }
+}
+
+/** 音乐主题底部面板顶部圆角：液态玻璃 28dp / iOS 26dp / 暖纸与原生 24dp。 */
+fun musicSheetShape(): Shape = when {
+    MusicThemeState.style == "glass" -> QfContinuousShape(28.dp, topOnly = true)
+    MusicThemeState.isIos() -> QfContinuousShape(26.dp, topOnly = true)
+    else -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+}
+
+/** 音乐主题弹窗圆角：液态玻璃 28dp / iOS 26dp / 其余 20dp。 */
+fun musicDialogShape(): Shape = when {
+    MusicThemeState.style == "glass" -> QfContinuousShape(28.dp)
+    MusicThemeState.isIos() -> QfContinuousShape(26.dp)
+    else -> RoundedCornerShape(20.dp)
+}
+
+/** 音乐主题卡片圆角：液态玻璃 22dp / iOS 20dp / 暖纸 18dp / 原生 16dp。 */
+fun musicSurfaceShape(): Shape = when {
+    MusicThemeState.style == "glass" -> QfContinuousShape(22.dp)
+    MusicThemeState.isIos() -> QfContinuousShape(20.dp)
+    MusicThemeState.isVoyage() -> RoundedCornerShape(18.dp)
+    else -> RoundedCornerShape(16.dp)
 }
 
 /**

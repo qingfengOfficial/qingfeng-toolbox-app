@@ -38,7 +38,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.toolbox.allinone.ui.theme.QfPopupDefaults
+import com.toolbox.allinone.ui.theme.LocalThemeDark
 import com.toolbox.allinone.update.GithubAccelProbeCancelledException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -84,14 +84,15 @@ fun MusicSourcePromptDialog(
     }
     val chosen = ordered.filter { selected.contains(it.id) }
 
+    MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
     AlertDialog(
         // 获取中不允许点外部/返回键关闭：避免误触把正在进行的云端获取直接终止。获取完成后再点“稍后”关闭。
         onDismissRequest = { if (!busy) onDismiss() },
-        shape = QfPopupDefaults.dialogShape,
-        containerColor = MaterialTheme.colorScheme.surface,
+        shape = musicDialogShape(),
+        containerColor = musicSheetCardColor(),
         tonalElevation = 0.dp,
         icon = { Icon(Icons.Default.Cloud, null, tint = MaterialTheme.colorScheme.primary) },
-        title = { Text("还没有音源脚本 · 云端 " + ordered.size + " 条可选", fontWeight = FontWeight.Bold) },
+        title = { Text("还没有音源脚本 · 云端 " + ordered.size + " 条可选", fontWeight = FontWeight.Bold, fontFamily = musicUiDisplayFamily()) },
         text = {
             Column(Modifier.fillMaxWidth()) {
                 Text(
@@ -252,6 +253,7 @@ fun MusicSourcePromptDialog(
             }
         },
     )
+    }
 }
 
 /** 弹窗里的一行可选音源：勾选框 + 名称/版本 + 日期 + 平台 + 风险标注。 */

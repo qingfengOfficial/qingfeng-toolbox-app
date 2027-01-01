@@ -1,5 +1,4 @@
 package com.toolbox.allinone.media
-import com.toolbox.allinone.ui.theme.QfPopupDefaults
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -61,6 +60,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.toolbox.allinone.ui.theme.LocalThemeDark
 import kotlinx.coroutines.launch
 import ui.feice.mochi.basic.MochiTextField
 import ui.feice.mochi.material3.MochiMaterialTheme
@@ -77,8 +77,10 @@ fun MusicEcosystemSheet(
     onDismiss: () -> Unit,
     onSourcesChanged: () -> Unit = {},
 ) {
-    MochiMaterialTheme(useMochiControls = true) {
-        MusicEcosystemSheetContent(onDismiss, onSourcesChanged)
+    MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
+        MochiMaterialTheme(useMochiControls = true) {
+            MusicEcosystemSheetContent(onDismiss, onSourcesChanged)
+        }
     }
 }
 
@@ -203,7 +205,9 @@ private fun MusicEcosystemSheetContent(
     }
 
     ModalBottomSheet(
-        shape = QfPopupDefaults.sheetShape,
+        shape = musicSheetShape(),
+        containerColor = musicSheetCanvasColor(),
+        contentColor = MaterialTheme.colorScheme.onSurface,
         onDismissRequest = onDismiss
     ) {
         Column(
@@ -215,9 +219,9 @@ private fun MusicEcosystemSheetContent(
                 .padding(bottom = 40.dp)
         ) {
             Surface(
-                shape = EcoOuterShape,
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.34f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)),
+                shape = ecoOuterShape(),
+                color = musicSheetCardColor(),
+                border = ecoCardBorder(),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(Modifier.fillMaxWidth().padding(18.dp)) {
@@ -227,7 +231,7 @@ private fun MusicEcosystemSheetContent(
                         }
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text("音源工作台", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text("音源工作台", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, fontFamily = musicUiDisplayFamily())
                             Text("自定义 · 多源并发 · 自动回退", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
@@ -283,9 +287,9 @@ private fun MusicEcosystemSheetContent(
                 }
                 Spacer(Modifier.height(10.dp))
                 Surface(
-                    shape = EcoItemShape,
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.52f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.24f)),
+                    shape = ecoItemShape(),
+                    color = musicSheetCardColor(raised = true),
+                    border = ecoCardBorder(),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -856,14 +860,10 @@ private fun MusicEcosystemSheetContent(
                             MusicSourceStore.setSearchPlatform(context, platform)
                             onSourcesChanged()
                         },
-                        shape = EcoItemShape,
-                        color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.52f)
-                        else MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
-                        border = BorderStroke(
-                            1.dp,
-                            if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
-                            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.24f),
-                        ),
+                        shape = ecoItemShape(),
+                        color = if (selected) musicSheetCardColor(raised = true) else musicSheetCardColor(),
+                        border = if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.42f))
+                        else ecoCardBorder(),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Row(
@@ -917,9 +917,9 @@ private fun MusicEcosystemSheetContent(
                     "仅账号歌单；公开搜索 / 榜单尚未接入，不使用其它平台内容冒充。"
             }
                 Surface(
-                    shape = EcoItemShape,
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.52f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.24f)),
+                    shape = ecoItemShape(),
+                    color = musicSheetCardColor(raised = true),
+                    border = ecoCardBorder(),
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 ) {
                     Column(Modifier.padding(12.dp)) {
@@ -950,7 +950,7 @@ private fun MusicEcosystemSheetContent(
     // ── 从链接导入对话框 ──────────────────────────────────────
     if (showUrlDialog) {
         AlertDialog(
-            shape = QfPopupDefaults.dialogShape,
+            shape = musicDialogShape(),
             containerColor = MaterialTheme.colorScheme.surface,
             tonalElevation = 0.dp,
             onDismissRequest = { if (!importingUrl) showUrlDialog = false },
@@ -1014,7 +1014,7 @@ private fun MusicEcosystemSheetContent(
 
     if (showPasteDialog) {
         AlertDialog(
-            shape = QfPopupDefaults.dialogShape,
+            shape = musicDialogShape(),
             containerColor = MaterialTheme.colorScheme.surface,
             tonalElevation = 0.dp,
             onDismissRequest = { showPasteDialog = false },
@@ -1061,7 +1061,7 @@ private fun MusicEcosystemSheetContent(
     // ── 删除确认 ──────────────────────────────────────────────
     deleteTarget?.let { target ->
         AlertDialog(
-            shape = QfPopupDefaults.dialogShape,
+            shape = musicDialogShape(),
             containerColor = MaterialTheme.colorScheme.surface,
             tonalElevation = 0.dp,
             onDismissRequest = { deleteTarget = null },
@@ -1084,7 +1084,7 @@ private fun MusicEcosystemSheetContent(
     // 所以确认文案要写清「不是从清单里移除」，否则用户会以为清单被改了。
     cloudDeleteTarget?.let { target ->
         AlertDialog(
-            shape = QfPopupDefaults.dialogShape,
+            shape = musicDialogShape(),
             containerColor = MaterialTheme.colorScheme.surface,
             tonalElevation = 0.dp,
             onDismissRequest = { cloudDeleteTarget = null },
@@ -1113,11 +1113,19 @@ private fun MusicEcosystemSheetContent(
     }
 }
 
-private val EcoOuterShape = RoundedCornerShape(22.dp)
-private val EcoItemShape = RoundedCornerShape(18.dp)
 private val EcoPillShape = RoundedCornerShape(50)
 
-/** 音源工作台统一的分区外卡片：所有大区块共用同一圆角、描边与底色。 */
+@Composable
+private fun ecoOuterShape() = musicSurfaceShape()
+
+@Composable
+private fun ecoItemShape() = musicSurfaceShape()
+
+@Composable
+private fun ecoCardBorder(): BorderStroke? =
+    musicSheetCardBorderColor()?.let { BorderStroke(1.dp, it) }
+
+/** 音源工作台统一的分区外卡片：跟随音乐主题（暖纸纸卡 / 玻璃与 iOS 实色分组卡 / 原生表面卡）。 */
 @Composable
 private fun EcosystemSectionCard(
     modifier: Modifier = Modifier,
@@ -1125,9 +1133,9 @@ private fun EcosystemSectionCard(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = EcoOuterShape,
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f)),
+        shape = ecoOuterShape(),
+        color = musicSheetCardColor(),
+        border = ecoCardBorder(),
     ) {
         Column(Modifier.fillMaxWidth().padding(14.dp), content = content)
     }
@@ -1151,7 +1159,7 @@ private fun EcosystemSectionHeader(
         }
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, fontFamily = musicUiDisplayFamily())
             if (!subtitle.isNullOrBlank()) {
                 Text(
                     subtitle,
@@ -1205,7 +1213,7 @@ private fun EcoStatusBanner(message: String) {
     val accent = if (negative) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = EcoItemShape,
+        shape = ecoItemShape(),
         color = accent.copy(alpha = 0.10f),
         border = BorderStroke(1.dp, accent.copy(alpha = 0.22f)),
     ) {
@@ -1258,17 +1266,11 @@ private fun CloudSourceCard(
         onDelete?.let { add("删除" to it) }
     }
     Surface(
-        shape = EcoItemShape,
-        color = if (installed) {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.48f)
-        } else {
-            MaterialTheme.colorScheme.surface.copy(alpha = 0.68f)
-        },
-        border = BorderStroke(
-            1.dp,
-            if (installed) MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)
-            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f),
-        ),
+        shape = ecoItemShape(),
+        color = musicSheetCardColor(raised = installed),
+        border = if (installed && musicSheetCardBorderColor() == null) {
+            BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.32f))
+        } else ecoCardBorder(),
         modifier = Modifier
             .fillMaxWidth()
             .clickable(enabled = !busy && onPrimary != null) { onPrimary?.invoke() },
@@ -1404,14 +1406,11 @@ private fun LxSourceRow(
 ) {
     val showActions = onSelfCheck != null || (!isActive && isEnabled)
     Surface(
-        shape = EcoItemShape,
-        color = if (isEnabled) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-        else MaterialTheme.colorScheme.surface.copy(alpha = 0.62f),
-        border = BorderStroke(
-            1.dp,
-            if (isEnabled) MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)
-            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f),
-        ),
+        shape = ecoItemShape(),
+        color = musicSheetCardColor(raised = isEnabled),
+        border = if (isEnabled && musicSheetCardBorderColor() == null) {
+            BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.32f))
+        } else ecoCardBorder(),
         modifier = Modifier.fillMaxWidth().clickable(onClick = onToggle),
     ) {
         Column(Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = if (showActions) 8.dp else 10.dp)) {
@@ -1458,7 +1457,7 @@ private fun LxSourceRow(
                         }
                         if (source.tag.isNotBlank()) {
                             Spacer(Modifier.width(5.dp))
-                            Surface(shape = EcoPillShape, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)) {
+                            Surface(shape = EcoPillShape, color = musicSheetCardColor(raised = true)) {
                                 Text(
                                     source.tag,
                                     style = MaterialTheme.typography.labelSmall,
@@ -1525,9 +1524,9 @@ private fun LxSourceRow(
 private fun SourceMetric(value: String, label: String, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier,
-        shape = EcoItemShape,
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f)),
+        shape = ecoItemShape(),
+        color = musicSheetCardColor(raised = true),
+        border = ecoCardBorder(),
     ) {
         Column(Modifier.padding(vertical = 9.dp, horizontal = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
@@ -1548,12 +1547,12 @@ private fun SourceImportAction(
     Surface(
         onClick = onClick,
         modifier = modifier.height(82.dp),
-        shape = EcoItemShape,
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.32f)),
+        shape = ecoItemShape(),
+        color = musicSheetCardColor(),
+        border = ecoCardBorder(),
     ) {
         Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(38.dp).clip(RoundedCornerShape(13.dp)).background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(38.dp).clip(RoundedCornerShape(13.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
                 Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
             }
             Spacer(Modifier.width(9.dp))

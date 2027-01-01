@@ -1,5 +1,4 @@
 package com.toolbox.allinone.media
-import com.toolbox.allinone.ui.theme.QfPopupDefaults
 import ui.feice.mochi.basic.MochiChip
 import ui.feice.mochi.basic.MochiTextField
 import ui.feice.mochi.material3.MochiMaterialTheme
@@ -33,7 +32,9 @@ import com.toolbox.allinone.ui.theme.QfHorizontalDivider as HorizontalDivider
  */
 @Composable
 fun MusicThemeSheet(onDismiss: () -> Unit) {
-    MochiMaterialTheme(useMochiControls = true) { MusicThemeSheetContent(onDismiss) }
+    MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
+        MochiMaterialTheme(useMochiControls = true) { MusicThemeSheetContent(onDismiss) }
+    }
 }
 
 @Composable
@@ -47,8 +48,9 @@ private fun MusicThemeSheetContent(onDismiss: () -> Unit) {
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        shape = QfPopupDefaults.dialogShape,
-        title = { Text("音乐主题", fontWeight = FontWeight.Bold) },
+        shape = musicDialogShape(),
+        containerColor = musicSheetCardColor(),
+        title = { Text("音乐主题", fontWeight = FontWeight.Bold, fontFamily = musicUiDisplayFamily()) },
         text = {
             // 弹窗走独立 Window，不继承 MusicHomeScreen 的嵌套 MaterialTheme——
             // 必须在这里单独包音乐配色，否则弹窗内配色仍是全局主题（架构评审 P0-2）
