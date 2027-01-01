@@ -258,6 +258,43 @@ fun SettingsScreen(
         }
     }
 
+    fun saveSponsorQr() {
+        widgetScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                var savedUri: android.net.Uri? = null
+                runCatching {
+                    val bitmap = android.graphics.BitmapFactory.decodeResource(
+                        context.resources, com.toolbox.allinone.R.drawable.sponsor_reward_qr
+                    ) ?: error("无法读取赞赏码图片")
+                    val values = android.content.ContentValues().apply {
+                        put(android.provider.MediaStore.Downloads.DISPLAY_NAME, "qingfeng_sponsor_qr_${System.currentTimeMillis()}.png")
+                        put(android.provider.MediaStore.Downloads.MIME_TYPE, "image/png")
+                        put(android.provider.MediaStore.Downloads.RELATIVE_PATH, "Download/清风工具箱/photos")
+                        put(android.provider.MediaStore.Downloads.IS_PENDING, 1)
+                    }
+                    val uri = context.contentResolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                        ?: error("无法创建图片条目")
+                    savedUri = uri
+                    val wrote = context.contentResolver.openOutputStream(uri)?.use { out ->
+                        check(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)) { "PNG 编码失败" }
+                        true
+                    } ?: false
+                    check(wrote) { "无法写入图片" }
+                    val publish = android.content.ContentValues().apply { put(android.provider.MediaStore.Downloads.IS_PENDING, 0) }
+                    context.contentResolver.update(uri, publish, null, null)
+                    bitmap.recycle()
+                }.onFailure {
+                    savedUri?.let { uri -> runCatching { context.contentResolver.delete(uri, null, null) } }
+                }
+            }
+            android.widget.Toast.makeText(
+                context,
+                result.fold({ "赞赏码已保存到 清风工具箱/photos" }, { "保存失败：${it.message ?: "未知错误"}" }),
+                android.widget.Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
     fun save(key: String, value: Any) {
         prefs.edit().apply {
             when (value) {
@@ -835,6 +872,47 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                }
+            }
+        }
+
+        item { SettingsSection("赞助支持", "微信扫码赞赏，感谢你的支持") }
+        item {
+            QfSurface(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(18.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Image(
+                        painter = painterResource(id = com.toolbox.allinone.R.drawable.sponsor_reward_qr),
+                        contentDescription = "微信赞赏码",
+                        modifier = Modifier
+                            .size(220.dp)
+                            .clip(QfShape.large)
+                            .background(Color.White),
+                    )
+                    Text(
+                        "微信扫码赞赏，感谢你的支持",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        "赞赏完全自愿，金额随意",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedButton(
+                        onClick = { saveSponsorQr() },
+                        modifier = Modifier.fillMaxWidth().feelClickRipple(shape = QfButtonDefaults.outlinedShape),
+                        shape = QfButtonDefaults.outlinedShape,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                    ) {
+                        Icon(Icons.Default.Download, null, modifier = Modifier.size(17.dp))
+                        Spacer(Modifier.width(5.dp))
+                        Text("保存赞赏码", maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelLarge, fontSize = 13.sp)
+                    }
                 }
             }
         }

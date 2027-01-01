@@ -73,7 +73,7 @@ def balanced(text: str) -> bool:
 
 s = SETTINGS.read_text(encoding="utf-8")
 author_start = s.index('SettingsSection("作者"')
-author_end = s.index("if (showSoftwareUpdate)", author_start)
+author_end = s.index('SettingsSection("赞助支持"', author_start)
 author = s[author_start:author_end]
 
 check("设置页源码括号配平", balanced(s))
