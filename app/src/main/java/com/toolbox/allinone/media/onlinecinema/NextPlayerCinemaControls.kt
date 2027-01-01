@@ -166,7 +166,11 @@ internal fun CinemaNextControlsTop(
         val inlineActionCount = (actionSlots - 1).coerceAtLeast(0)
         Row(
             modifier = Modifier
-                .padding(systemBarsPadding.copy(bottom = 0.dp))
+                .padding(
+                    start = systemBarsPadding.calculateLeftPadding(direction),
+                    top = systemBarsPadding.calculateTopPadding(),
+                    end = systemBarsPadding.calculateRightPadding(direction),
+                )
                 .padding(horizontal = 16.dp)
                 .padding(top = extraTopPadding, bottom = 16.dp)
                 .fillMaxWidth(),
@@ -356,11 +360,16 @@ internal fun CinemaNextControlsBottom(
     val systemBarsPadding = WindowInsets.systemBars
         .union(WindowInsets.displayCutout)
         .asPaddingValues()
+    val direction = LocalLayoutDirection.current
     val bottomPadding = if (systemBarsPadding.calculateBottomPadding() == 0.dp) 16.dp else 0.dp
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(systemBarsPadding.copy(top = 0.dp))
+            .padding(
+                start = systemBarsPadding.calculateLeftPadding(direction),
+                end = systemBarsPadding.calculateRightPadding(direction),
+                bottom = systemBarsPadding.calculateBottomPadding(),
+            )
             .padding(horizontal = 16.dp)
             .padding(top = 16.dp, bottom = bottomPadding),
         verticalArrangement = Arrangement.spacedBy(4.dp),

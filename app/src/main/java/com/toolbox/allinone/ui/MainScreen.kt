@@ -188,7 +188,7 @@ fun MainScreen(
     }
     val rootTabBackDispatcher: () -> Boolean = {
         val entry = navController.currentBackStackEntry
-        val selectedByTab = entry?.savedStateHandle?.getBoolean(QF_ROOT_TAB_ENTRY_KEY, false) == true
+        val selectedByTab = entry?.savedStateHandle?.get<Boolean>(QF_ROOT_TAB_ENTRY_KEY) == true
         val previousRoute = navController.previousBackStackEntry?.destination?.route
         val target = tabHistory.lastOrNull()
         if (selectedByTab && previousRoute == QfTypedRoute.Home.route && target != null) {

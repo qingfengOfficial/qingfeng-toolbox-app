@@ -504,9 +504,10 @@ private fun AppLogRow(entry: LogEntry, dark: Boolean) {
                     maxLines = 8,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (entry.stackTrace != null) {
+                val trace = entry.stackTrace
+                if (trace != null) {
                     Text(
-                        text = entry.stackTrace.lineSequence().take(10).joinToString("\n"),
+                        text = trace.lineSequence().take(10).joinToString("\n"),
                         fontFamily = FontFamily.Monospace,
                         fontSize = 10.sp,
                         lineHeight = 14.sp,

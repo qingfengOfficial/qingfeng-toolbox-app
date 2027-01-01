@@ -484,6 +484,7 @@ fun QfSeekBar(
     thumb: @Composable (SliderState) -> Unit,
     track: @Composable (SliderState) -> Unit,
 ) {
+    val interaction = interactionSource ?: remember { MutableInteractionSource() }
     Slider(
         value = value,
         onValueChange = onValueChange,
@@ -491,7 +492,7 @@ fun QfSeekBar(
         enabled = enabled,
         valueRange = valueRange,
         onValueChangeFinished = onValueChangeFinished,
-        interactionSource = interactionSource,
+        interactionSource = interaction,
         thumb = thumb,
         track = track,
     )
