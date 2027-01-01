@@ -6,6 +6,7 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.keyframes
@@ -258,11 +259,11 @@ fun QfSlideToConfirmButton(
                         false
                     } else {
                         when (event.key) {
-                            Key.DirectionRight, Key.End -> {
+                            Key.DirectionRight, Key.MoveEnd -> {
                                 confirmFromKeyboard()
                                 true
                             }
-                            Key.Home, Key.Escape -> {
+                            Key.MoveHome, Key.Escape -> {
                                 dragJob?.cancel()
                                 dragJob = scope.launch {
                                     x.snapTo(displayedX())

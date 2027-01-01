@@ -26,7 +26,7 @@ check("slide 手柄直径 height-8 且行程=轨道-手柄-8", "val knob = (heig
 check("slide 回弹曲线 cubic-bezier(.22,1.35,.36,1)", "CubicBezierEasing(0.22f, 1.35f, 0.36f, 1f)" in c)
 check("slide 拖过阈值锁定一次确认", "submit && passed && !confirmed" in c and "confirmed = true" in c)
 check("slide 提前松手/取消回起点", "settleDrag(submit = true" in c and "settleDrag(submit = false" in c and "x.animateTo(0f" in c)
-check("slide 键盘 End/Right 提交、Home/Escape 复位", all(k in c for k in ("Key.DirectionRight, Key.End", "Key.Home, Key.Escape", "confirmFromKeyboard()")))
+check("slide 键盘 End/Right 提交、Home/Escape 复位", all(k in c for k in ("Key.DirectionRight, Key.MoveEnd", "Key.MoveHome, Key.Escape", "confirmFromKeyboard()")))
 check("slide 确认停留 1600ms 后复位", "delay(1600)" in c)
 check("slide 动效关闭直接吸附", "x.snapTo(travelPx)" in c and "x.snapTo(0f)" in c)
 check("slide 进度底 scaleX 不改变 width", "scaleX = ((insetPx * 2f + knobPx + displayedX()) / trackWidthPx)" in c and "TransformOrigin(0f, 0.5f)" in c)

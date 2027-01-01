@@ -157,8 +157,8 @@ fun QfElasticTabs(
                 val next = when (event.key) {
                     Key.DirectionRight -> (active + 1) % tabs.size
                     Key.DirectionLeft -> (active - 1 + tabs.size) % tabs.size
-                    Key.Home -> 0
-                    Key.End -> tabs.lastIndex
+                    Key.MoveHome -> 0
+                    Key.MoveEnd -> tabs.lastIndex
                     else -> return@onPreviewKeyEvent false
                 }
                 onSelect(next)

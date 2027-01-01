@@ -350,7 +350,8 @@ private fun MusicEcosystemSheetContent(
                         text = if (relearning != null) "重学中…" else "重学 " + relearnTargets.first(),
                         enabled = relearning == null && !matrixRunning && !checkingAll,
                         onClick = {
-                            val target = relearnTargets.firstOrNull() ?: return@TextButton
+                            val target = relearnTargets.firstOrNull()
+                            if (target == null) return@EcoActionPill
                             scope.launch {
                                 relearning = target
                                 val sources = installedClouds.map { it.second }

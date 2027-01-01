@@ -67,7 +67,7 @@ check("未换标签时尺寸变化直接同步，不误播拉伸",
 check("测量标签边界并观察容器宽度",
       "boundsInParent()" in tabs and "onGloballyPositioned" in tabs and "onSizeChanged" in tabs)
 check("键盘：左右循环、Home/End 切换并转移焦点",
-      all(k in tabs for k in ("Key.DirectionRight", "Key.DirectionLeft", "Key.Home", "Key.End", "requestFocus()"))
+      all(k in tabs for k in ("Key.DirectionRight", "Key.DirectionLeft", "Key.MoveHome", "Key.MoveEnd", "requestFocus()"))
       and "KeyEventType.KeyDown" in tabs)
 check("标签语义：selectable + selectableGroup + Role.Tab + selected 状态",
       ".selectable(" in tabs and ".selectableGroup()" in tabs
