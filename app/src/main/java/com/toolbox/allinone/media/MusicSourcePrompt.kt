@@ -25,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,6 +42,10 @@ import androidx.compose.ui.unit.dp
 import com.toolbox.allinone.ui.theme.LocalThemeDark
 import com.toolbox.allinone.update.GithubAccelProbeCancelledException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
 /**
@@ -64,6 +69,7 @@ fun MusicSourcePromptDialog(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
+    var busyJob by remember { mutableStateOf<Job?>(null) }
     var result by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(true) }
     var catalog by remember { mutableStateOf<MusicCloudCatalog?>(null) }
@@ -84,10 +90,20 @@ fun MusicSourcePromptDialog(
     }
     val chosen = ordered.filter { selected.contains(it.id) }
 
+    fun cancelFetch() {
+        val job = busyJob ?: return
+        // 先解除当前批次身份并立即恢复按钮，旧协程在阻塞请求返回后不能再写回结果或触发 onImported。
+        busyJob = null
+        busy = false
+        result = "已取消获取"
+        job.cancel()
+    }
+
     MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
     AlertDialog(
-        // 获取中不允许点外部/返回键关闭：避免误触把正在进行的云端获取直接终止。获取完成后再点“稍后”关闭。
-        onDismissRequest = { if (!busy) onDismiss() },
+        // 点弹窗外部空白不关闭，避免误触打断正在查看/获取的提示；获取中按返回键等同于点「取消获取」。
+        onDismissRequest = { if (busy) cancelFetch() else onDismiss() },
+        properties = DialogProperties(dismissOnClickOutside = false),
         shape = musicDialogShape(),
         containerColor = musicSheetCardColor(),
         tonalElevation = 0.dp,
@@ -184,7 +200,7 @@ fun MusicSourcePromptDialog(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.width(8.dp))
-                        Text("正在从云端获取，请稍候…", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("正在从云端获取，可随时取消…", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -196,38 +212,53 @@ fun MusicSourcePromptDialog(
                     if (!busy) {
                         busy = true
                         result = null
-                        scope.launch {
+                        val job = scope.launch(start = CoroutineStart.LAZY) {
+                            val myJob = currentCoroutineContext()[Job]
                             var ok = 0
                             var lastError: String? = null
                             try {
+                                ensureActive()
                                 // 批量获取前只弹一次加速探活弹窗并显示各线路延迟；后续脚本复用同一份线路顺序。
                                 val template = MusicCloudSources.probeTemplateFor(
                                     chosen,
                                     title = "云端音源加速线路",
                                     subtitle = "获取选中 ${chosen.size} 个音源前探测各加速地址延迟，自动选择最低延迟线路",
                                 )
+                                ensureActive()
                                 // 串行装：复用同一探活顺序，串行还能让第一条先可用。
                                 chosen.forEach { source ->
+                                    ensureActive()
                                     MusicCloudSources.install(context, source, template)
                                         .onSuccess { ok++ }
                                         .onFailure { lastError = it.message }
+                                    ensureActive()
                                 }
-                                result = when {
-                                    ok > 0 -> "已获取 $ok 个音源，可在「音源生态」里切换主音源"
-                                    chosen.isEmpty() -> "没有勾选任何音源"
-                                    else -> "获取失败：" + (lastError ?: "网络异常，可稍后重试或手动导入")
+                                if (busyJob === myJob) {
+                                    result = when {
+                                        ok > 0 -> "已获取 $ok 个音源，可在「音源生态」里切换主音源"
+                                        chosen.isEmpty() -> "没有勾选任何音源"
+                                        else -> "获取失败：" + (lastError ?: "网络异常，可稍后重试或手动导入")
+                                    }
+                                    if (ok > 0) onImported()
                                 }
-                                if (ok > 0) onImported()
                             } catch (cancelled: CancellationException) {
+                                if (busyJob === myJob) result = "已取消获取"
                                 throw cancelled
                             } catch (cancelled: GithubAccelProbeCancelledException) {
-                                result = "云端获取已被中断"
+                                if (busyJob === myJob) result = "已取消获取"
                             } catch (error: Exception) {
-                                result = "获取失败：" + (error.message ?: "网络异常，可稍后重试或手动导入")
+                                if (busyJob === myJob) {
+                                    result = "获取失败：" + (error.message ?: "网络异常，可稍后重试或手动导入")
+                                }
                             } finally {
-                                busy = false
+                                if (busyJob === myJob) {
+                                    busyJob = null
+                                    busy = false
+                                }
                             }
                         }
+                        busyJob = job
+                        job.start()
                     }
                 },
             ) {
@@ -243,13 +274,16 @@ fun MusicSourcePromptDialog(
         },
         dismissButton = {
             TextButton(
-                enabled = !busy,
                 onClick = {
-                    MusicSourcePromptPrefs.snooze(context)
-                    onDismiss()
+                    if (busy) {
+                        cancelFetch()
+                    } else {
+                        MusicSourcePromptPrefs.snooze(context)
+                        onDismiss()
+                    }
                 },
             ) {
-                Text("稍后")
+                Text(if (busy) "取消获取" else "稍后")
             }
         },
     )

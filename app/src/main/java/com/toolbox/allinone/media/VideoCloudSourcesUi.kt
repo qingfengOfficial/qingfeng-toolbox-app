@@ -36,6 +36,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.toolbox.allinone.ui.theme.QfPopupDefaults
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
+import androidx.compose.ui.window.DialogProperties
 import com.toolbox.allinone.update.GithubAccelProbeCancelledException
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -51,6 +52,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
 /** 来源管理页的云端影视源分区（独立成 LazyListScope 扩展，避免把主页面 Composable 撑得过大）。 */
@@ -123,6 +128,7 @@ internal fun VideoSourcePromptDialog(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
+    var busyJob by remember { mutableStateOf<Job?>(null) }
     var loading by remember { mutableStateOf(true) }
     var catalog by remember { mutableStateOf<VideoCloudCatalog?>(null) }
     var selected by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -139,9 +145,19 @@ internal fun VideoSourcePromptDialog(
     }
     val chosen = ordered.filter { selected.contains(it.id) }
 
+    fun cancelFetch() {
+        val job = busyJob ?: return
+        // 先解除当前批次身份并立即恢复按钮，旧协程在阻塞请求返回后不能再写回结果或触发 onImported。
+        busyJob = null
+        busy = false
+        result = "已取消获取"
+        job.cancel()
+    }
+
     AlertDialog(
-        // 获取中不允许点外部/返回键关闭：避免误触把正在进行的云端获取直接终止。获取完成后再点“稍后”关闭。
-        onDismissRequest = { if (!busy) onDismiss() },
+        // 点弹窗外部空白不关闭，避免误触打断正在查看/获取的提示；获取中按返回键等同于点「取消获取」。
+        onDismissRequest = { if (busy) cancelFetch() else onDismiss() },
+        properties = DialogProperties(dismissOnClickOutside = false),
         shape = QfPopupDefaults.dialogShape,
         containerColor = MaterialTheme.colorScheme.surface,
         tonalElevation = 0.dp,
@@ -219,7 +235,7 @@ internal fun VideoSourcePromptDialog(
                     ) {
                         CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.width(8.dp))
-                        Text("正在从云端获取，请稍候…", style = MaterialTheme.typography.bodySmall)
+                        Text("正在从云端获取，可随时取消…", style = MaterialTheme.typography.bodySmall)
                     }
                 } else {
                     Column(
@@ -248,35 +264,50 @@ internal fun VideoSourcePromptDialog(
                     if (!busy) {
                         busy = true
                         result = null
-                        scope.launch {
+                        val job = scope.launch(start = CoroutineStart.LAZY) {
+                            val myJob = currentCoroutineContext()[Job]
                             var ok = 0
                             var lastError: String? = null
                             try {
+                                ensureActive()
                                 val template = VideoCloudSources.probeTemplateFor(
                                     chosen,
                                     title = "云端影视源加速线路",
                                     subtitle = "获取选中 ${chosen.size} 个影视源前探测各加速地址延迟，自动选择最低延迟线路",
                                 )
+                                ensureActive()
                                 for (source in chosen) {
+                                    ensureActive()
                                     VideoCloudSources.install(context, source, template)
                                         .onSuccess { ok++ }
                                         .onFailure { lastError = it.message }
+                                    ensureActive()
                                 }
-                                result = when {
-                                    ok > 0 -> "已获取 $ok 个影视源，可在「云端影视源」里设为主源或切换；多个已获取脚本会一起参与聚合搜索"
-                                    else -> "获取失败：" + (lastError ?: "网络异常，可稍后重试")
+                                if (busyJob === myJob) {
+                                    result = when {
+                                        ok > 0 -> "已获取 $ok 个影视源，可在「云端影视源」里设为主源或切换；多个已获取脚本会一起参与聚合搜索"
+                                        else -> "获取失败：" + (lastError ?: "网络异常，可稍后重试")
+                                    }
+                                    if (ok > 0) onImported()
                                 }
-                                if (ok > 0) onImported()
                             } catch (cancelled: CancellationException) {
+                                if (busyJob === myJob) result = "已取消获取"
                                 throw cancelled
                             } catch (cancelled: GithubAccelProbeCancelledException) {
-                                result = "云端获取已被中断"
+                                if (busyJob === myJob) result = "已取消获取"
                             } catch (error: Exception) {
-                                result = "获取失败：" + (error.message ?: "网络异常，可稍后重试")
+                                if (busyJob === myJob) {
+                                    result = "获取失败：" + (error.message ?: "网络异常，可稍后重试")
+                                }
                             } finally {
-                                busy = false
+                                if (busyJob === myJob) {
+                                    busyJob = null
+                                    busy = false
+                                }
                             }
                         }
+                        busyJob = job
+                        job.start()
                     }
                 },
             ) {
@@ -292,12 +323,15 @@ internal fun VideoSourcePromptDialog(
         },
         dismissButton = {
             TextButton(
-                enabled = !busy,
                 onClick = {
-                    VideoCloudSources.snoozePrompt(context)
-                    onDismiss()
+                    if (busy) {
+                        cancelFetch()
+                    } else {
+                        VideoCloudSources.snoozePrompt(context)
+                        onDismiss()
+                    }
                 },
-            ) { Text("稍后") }
+            ) { Text(if (busy) "取消获取" else "稍后") }
         },
     )
 }
