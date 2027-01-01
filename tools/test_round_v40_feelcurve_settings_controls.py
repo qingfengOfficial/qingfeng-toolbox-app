@@ -49,22 +49,23 @@ check("组件无 matchParentSize 非法导入", "layout.matchParentSize" not in 
 check("新组件文件花括号/圆括号配平", c.count("{") == c.count("}") and c.count("(") == c.count(")"), f"{{={c.count('{')}/{c.count('}')} (={c.count('(')}/{c.count(')')}")
 
 # ---- SettingsScreen 接入 ----
-check("引入 feelClickRipple/Hold/QfCopy/QfMovingBorder/QfButtonDefaults", all(
+check("引入 feelClickRipple/Hold/QfCopy/QfButtonDefaults，不再在设置页接入流光按钮", all(
     k in s for k in (
         "import com.toolbox.allinone.feel.feelClickRipple",
         "import com.toolbox.allinone.feel.HoldToConfirmButton",
         "import com.toolbox.allinone.feel.QfCopyButtonStyle",
         "import com.toolbox.allinone.feel.QfCopyConfirmButton",
-        "import com.toolbox.allinone.feel.QfMovingBorderButton",
         "import com.toolbox.allinone.ui.theme.QfButtonDefaults",
     )
-))
-check("软件更新使用 QfMovingBorderButton（官方 3dp/3s）", all(
+) and "QfMovingBorderButton" not in s)
+check("软件更新（v68 统一风格）使用与同页按钮一致的 FilledTonalButton 胶囊", all(
     k in s for k in (
-        "QfMovingBorderButton(",
+        "FilledTonalButton(",
         "onClick = { showSoftwareUpdate = true }",
-        "thickness = 3.dp",
-        "speedSeconds = 3f",
+        "shape = RoundedCornerShape(50)",
+        "containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)",
+        "contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)",
+        "Icon(Icons.Default.SystemUpdate, null, modifier = Modifier.size(17.dp))",
         'Text(\n                                "软件更新"',
     )
 ))
@@ -113,10 +114,9 @@ check("调试环境复制接入 QfCopyConfirmButton", all(
         "if (copied) \"运行环境已复制\" else \"无法访问剪贴板\"",
     )
 ))
-check("旧契约：液态玻璃按钮与作者入口完整", all(
+check("旧契约：作者入口完整（反馈入口 v68 已统一为 FilledTonalButton）", all(
     k in s for k in (
-        'title = "反馈与建议"',
-        'subtitle = "去 GitHub Issues 反馈问题"',
+        'Text(\n                            "反馈与建议"',
         "onClick = { openProjectIssues(context) }",
         'Text("作者主页"',
         'Text("GitHub 主页"',

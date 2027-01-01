@@ -193,15 +193,13 @@ check("末尾 28dp 圆盘 + 官方 16→12 折线箭头", all(t in button for t 
 ]))
 check("零未读点/绿徽标/额外装饰", all(t not in button for t in ["Badge", "0xFF00", "未读", "Green"]))
 
-# 设置页作者区入口
-check("设置页作者区接入液态玻璃反馈按钮", all(t in settings for t in [
-    "import com.toolbox.allinone.ui.theme.QfLiquidGlassMessageButton",
-    "QfLiquidGlassMessageButton(",
-    "title = \"反馈与建议\"",
-    "subtitle = \"去 GitHub Issues 反馈问题\"",
+# 设置页作者区入口（v68：浅色卡片上的深灰玻璃胶囊过于突兀，关于页改用与同页按钮一致的 FilledTonalButton）
+check("设置页作者区接入与页面统一的反馈按钮（不再使用深灰液态玻璃）", all(t in settings for t in [
+    "import com.toolbox.allinone.ui.theme.QfFilledTonalButton as FilledTonalButton",
     "onClick = { openProjectIssues(context) }",
-    "Modifier.align(Alignment.CenterHorizontally)",
-]))
+    'Text(\n                            "反馈与建议"',
+    "containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)",
+]) and "QfLiquidGlassMessageButton" not in settings)
 check("GitHub Issues 打开函数带 runCatching 兜底", all(t in settings for t in [
     "private const val PROJECT_ISSUES_URL = \"https://github.com/qingfengOfficial/qingfeng-toolbox-app/issues\"",
     "private fun openProjectIssues(context: Context)",

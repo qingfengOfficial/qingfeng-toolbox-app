@@ -59,7 +59,6 @@ import com.toolbox.allinone.ui.theme.parseHexColor
 import com.toolbox.allinone.ui.theme.qfStylePreview
 import com.toolbox.allinone.ui.theme.QfShapes26
 import com.toolbox.allinone.ui.theme.QfSurface
-import com.toolbox.allinone.ui.theme.QfLiquidGlassMessageButton
 import com.toolbox.allinone.widget.WidgetRefresh
 import com.toolbox.allinone.security.SecureVaultStore
 import com.toolbox.allinone.weather.WeatherProviderSettingsStore
@@ -82,7 +81,7 @@ import com.toolbox.allinone.feel.feelClickRipple
 import com.toolbox.allinone.feel.HoldToConfirmButton
 import com.toolbox.allinone.feel.QfCopyButtonStyle
 import com.toolbox.allinone.feel.QfCopyConfirmButton
-import com.toolbox.allinone.feel.QfMovingBorderButton
+import com.toolbox.allinone.ui.theme.QfFilledTonalButton as FilledTonalButton
 import com.toolbox.allinone.feel.QfSlideToConfirmButton
 import com.toolbox.allinone.feel.QfSubmitButton
 import com.toolbox.allinone.feel.qfScrollProgressLine
@@ -621,15 +620,19 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        QfMovingBorderButton(
+                        FilledTonalButton(
                             onClick = { showSoftwareUpdate = true },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).feelClickRipple(shape = RoundedCornerShape(50)),
                             shape = RoundedCornerShape(50),
-                            thickness = 3.dp,
-                            speedSeconds = 3f,
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            colors = ButtonDefaults.filledTonalButtonColors(
+                                containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                                contentColor = MaterialTheme.colorScheme.primary,
+                            ),
+                            elevation = null,
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                         ) {
                             Icon(Icons.Default.SystemUpdate, null, modifier = Modifier.size(17.dp))
+                            Spacer(Modifier.width(5.dp))
                             Text(
                                 "软件更新",
                                 maxLines = 1,
@@ -647,7 +650,13 @@ fun SettingsScreen(
                         ) {
                             Icon(Icons.Default.Campaign, null, modifier = Modifier.size(17.dp))
                             Spacer(Modifier.width(5.dp))
-                            Text("版本公告", maxLines = 1, softWrap = false, fontSize = 13.sp)
+                            Text(
+                                "版本公告",
+                                maxLines = 1,
+                                softWrap = false,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontSize = 13.sp,
+                            )
                         }
                     }
                 }
@@ -723,15 +732,31 @@ fun SettingsScreen(
                                     color = MaterialTheme.colorScheme.primary,
                                 )
                             }
-                            Text("欢迎通过项目主页反馈问题与建议。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("欢迎通过 GitHub Issues 反馈问题与建议。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
-                    QfLiquidGlassMessageButton(
-                        title = "反馈与建议",
-                        subtitle = "去 GitHub Issues 反馈问题",
+                    FilledTonalButton(
                         onClick = { openProjectIssues(context) },
-                        modifier = Modifier.align(Alignment.CenterHorizontally),
-                    )
+                        modifier = Modifier.fillMaxWidth().feelClickRipple(shape = RoundedCornerShape(50)),
+                        shape = RoundedCornerShape(50),
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                            contentColor = MaterialTheme.colorScheme.primary,
+                        ),
+                        elevation = null,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                    ) {
+                        Icon(Icons.Default.ChatBubbleOutline, null, modifier = Modifier.size(17.dp))
+                        Spacer(Modifier.width(5.dp))
+                        Text(
+                            "反馈与建议",
+                            maxLines = 1,
+                            softWrap = false,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                         OutlinedButton(
                             onClick = { openAuthorPage(context) },
