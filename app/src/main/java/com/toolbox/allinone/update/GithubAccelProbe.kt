@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -167,11 +168,14 @@ fun GithubAccelProbeHost() {
     val scrimInteraction = remember { MutableInteractionSource() }
     Dialog(
         // 探测期间不允许点外部/返回键关闭；只有弹窗内明确的「取消」按钮才能中止，避免误触打断下载准备。
+        // 主界面是 edge-to-edge 沉浸式，弹窗必须同时关闭 decorFitsSystemWindows 才能铺满整屏并拦住系统栏区域的触摸；
+        // 否则点屏幕空白/状态栏/导航栏会落到下层更新弹窗，把更新流程一起关掉并取消协程。
         onDismissRequest = {},
         properties = DialogProperties(
             dismissOnBackPress = false,
             dismissOnClickOutside = false,
             usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
         ),
     ) {
         Box(
@@ -182,6 +186,7 @@ fun GithubAccelProbeHost() {
                     indication = null,
                     onClick = {},
                 )
+                .systemBarsPadding()
                 .padding(horizontal = 18.dp, vertical = 24.dp),
             contentAlignment = Alignment.Center,
         ) {

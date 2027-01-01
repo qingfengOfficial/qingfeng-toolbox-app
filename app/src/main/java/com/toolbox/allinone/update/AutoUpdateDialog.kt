@@ -149,7 +149,12 @@ fun UpdateAvailableDialog(
 
     Dialog(
         onDismissRequest = closeDialog,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        // 更新下载/探活期间只能通过右上角关闭按钮或底部操作显式结束，点卡片外空白与返回键都不打断。
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            dismissOnClickOutside = false,
+            dismissOnBackPress = false,
+        ),
     ) {
         Box(
             modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 24.dp),

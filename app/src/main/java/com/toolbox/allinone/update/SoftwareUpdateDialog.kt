@@ -88,7 +88,14 @@ fun SoftwareUpdateDialog(onDismiss: () -> Unit = {}) {
         checking = false
     }
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            // 点弹窗外部空白不关闭更新面板，避免误触打断检查或下载准备。
+            dismissOnClickOutside = false,
+        ),
+    ) {
         Box(
             modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 20.dp),
             contentAlignment = Alignment.Center,
