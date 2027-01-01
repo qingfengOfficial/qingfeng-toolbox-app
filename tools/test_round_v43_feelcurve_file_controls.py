@@ -138,18 +138,12 @@ check("paper-plane 焦点环与禁用弱化不误伤发送态", all(x in feel fo
     "role = Role.Button",
 )))
 
-# ── 文件浏览器顶栏接入 ───────────────────────────────────────
-check("MtBrowserTopBar 引入 QfIconMorphButton", "import com.toolbox.allinone.feel.QfIconMorphButton" in mt)
-check("顶栏菜单改为开合变形键", all(x in mt for x in (
-    "QfIconMorphButton(\n                open = selectionMode,",
-    "onToggle = { if (selectionMode) onExitSelection() else onMenu() },",
-    "modifier = Modifier.size(46.dp)", "tint = p.onTopBar", "openTint = p.accent",
-    'description = if (selectionMode) "退出选择" else "本地存储与文件夹"',
-)))
-check("顶栏旧 Menu/Close 图标与导入已移除", all(x not in mt for x in (
+# ── 文件浏览器保持不动（用户要求） ─────────────────────────────
+check("MtBrowserTopBar 不接入 QfIconMorphButton", "QfIconMorphButton" not in mt and "import com.toolbox.allinone.feel.QfIconMorphButton" not in mt)
+check("文件浏览器顶栏保留原 Menu/Close 图标逻辑", all(x in mt for x in (
     "if (selectionMode) Icons.Default.Close else Icons.Default.Menu",
-    "import androidx.compose.material.icons.filled.Close", "import androidx.compose.material.icons.filled.Menu",
-    "IconButton(onClick = if (selectionMode) onExitSelection else onMenu",
+    "IconButton(onClick = if (selectionMode) onExitSelection else onMenu, modifier = Modifier.size(46.dp))",
+    'contentDescription = if (selectionMode) "退出选择" else "本地存储与文件夹"',
 )))
 check("顶栏仍由两处 MtBrowserTopBar 共用", mt.count("MtBrowserTopBar(") == 2)
 
