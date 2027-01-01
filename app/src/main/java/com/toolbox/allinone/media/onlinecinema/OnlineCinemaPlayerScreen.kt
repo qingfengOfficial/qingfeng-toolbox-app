@@ -21,6 +21,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -36,6 +38,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -50,11 +53,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.BrightnessMedium
+import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
+import androidx.compose.material.icons.filled.FastForward
+import androidx.compose.material.icons.filled.FastRewind
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Pause
@@ -64,7 +71,9 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.VolumeUp
 import com.toolbox.allinone.ui.theme.QfDropdownMenuItem
 import com.toolbox.allinone.ui.theme.QfSlider
 import com.toolbox.allinone.ui.theme.QfButton as Button
@@ -89,6 +98,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -119,6 +130,25 @@ import org.json.JSONArray
 
 /** Seconds before the end-of-episode card auto-advances to the next episode. */
 private const val AUTO_NEXT_SECONDS = 5
+
+private const val CINEMA_SEEK_STEP_MS = 10_000L
+
+/** 手势反馈：快进/快退累计秒数，用于画面左右两侧的圆形 HUD。 */
+private data class CinemaSeekFeedback(
+    val forward: Boolean,
+    val seconds: Int,
+    val key: Int,
+)
+
+private enum class CinemaLevelKind { BRIGHTNESS, VOLUME }
+
+/** 手势反馈：上下滑调节亮度/音量时的侧边竖条 HUD。 */
+private data class CinemaLevelFeedback(
+    val kind: CinemaLevelKind,
+    val fraction: Float,
+    val label: String,
+    val key: Int,
+)
 
 /** Minimal cinema player for the built-in public-domain catalogue and user-supplied IPTV streams. */
 @Composable
@@ -245,6 +275,10 @@ private fun OnlineCinemaPlayerScreenContent(
     // 统一控制层：默认显示，播放中 3.5 秒无操作自动隐藏，单击画面重新呼出。
     var controlsVisible by remember { mutableStateOf(true) }
     var controlsResetTick by remember { mutableIntStateOf(0) }
+    var seekFeedback by remember { mutableStateOf<CinemaSeekFeedback?>(null) }
+    var levelFeedback by remember { mutableStateOf<CinemaLevelFeedback?>(null) }
+    var gestureHudSeq by remember { mutableIntStateOf(0) }
+    var bufferedPercent by remember { mutableIntStateOf(0) }
     var retryKey by remember { mutableIntStateOf(0) }
     var sourceIndex by rememberSaveable { mutableIntStateOf(0) }
     // 线路自动切换/手动重试时把播放位置带过去，避免每次都从 0 重新开始。
@@ -303,7 +337,7 @@ private fun OnlineCinemaPlayerScreenContent(
         }
     }
 
-    fun seekBy(deltaMs: Long) {
+    fun seekBy(deltaMs: Long, showSideHud: Boolean = true) {
         if (live) return
         showControlsBriefly()
         val knownDuration = exoPlayer.duration.takeIf { it > 0L }
@@ -312,7 +346,11 @@ private fun OnlineCinemaPlayerScreenContent(
         }
         exoPlayer.seekTo(target)
         currentPositionMs = target
-        seekHint = if (deltaMs < 0) "快退 10 秒" else "快进 10 秒"
+        if (showSideHud) {
+            val seconds = (abs(deltaMs) / 1000L).toInt().coerceAtLeast(1)
+            seekFeedback = CinemaSeekFeedback(deltaMs > 0L, seconds, ++gestureHudSeq)
+            levelFeedback = null
+        }
     }
 
     // 把当前会话的线路/集数与进度写进持久化追剧记录；片库、收藏与详情据此显示“看到第N集”。
@@ -510,8 +548,13 @@ private fun OnlineCinemaPlayerScreenContent(
         val next = (current + if (up) 0.1f else -0.1f).coerceIn(0.05f, 1f)
         attrs.screenBrightness = next
         window.attributes = attrs
-        seekHint = "亮度 ${(next * 100).roundToInt()}%"
-        showControlsBriefly()
+        levelFeedback = CinemaLevelFeedback(
+            kind = CinemaLevelKind.BRIGHTNESS,
+            fraction = next,
+            label = "${(next * 100).roundToInt()}%",
+            key = ++gestureHudSeq,
+        )
+        seekFeedback = null
     }
 
     fun adjustVolume(up: Boolean) {
@@ -522,8 +565,14 @@ private fun OnlineCinemaPlayerScreenContent(
             0,
         )
         val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
-        seekHint = "音量 ${audio.getStreamVolume(AudioManager.STREAM_MUSIC)}/$max"
-        showControlsBriefly()
+        val current = audio.getStreamVolume(AudioManager.STREAM_MUSIC).coerceIn(0, max)
+        levelFeedback = CinemaLevelFeedback(
+            kind = CinemaLevelKind.VOLUME,
+            fraction = current / max.toFloat(),
+            label = "$current/$max",
+            key = ++gestureHudSeq,
+        )
+        seekFeedback = null
     }
 
     fun cyclePlaybackSpeed() {
@@ -535,6 +584,7 @@ private fun OnlineCinemaPlayerScreenContent(
         }
         speed = next
         speedPrefs.edit().putFloat("speed", next).apply()
+        seekHint = "倍速 ${cinemaSpeedLabel(next)}"
     }
 
     fun enterPip() {
@@ -639,9 +689,12 @@ private fun OnlineCinemaPlayerScreenContent(
     LaunchedEffect(url, retryKey) {
         error = null
         buffering = true
+        bufferedPercent = 0
         scrubPositionMs = null
         currentPositionMs = 0L
         durationMs = 0L
+        seekFeedback = null
+        levelFeedback = null
         showControlsBriefly()
         runCatching {
             // 续播优先级：本次换线带过来的位置 > 最近记录里的上次进度。
@@ -728,6 +781,7 @@ private fun OnlineCinemaPlayerScreenContent(
             if (scrubPositionMs == null) {
                 currentPositionMs = exoPlayer.currentPosition.coerceAtLeast(0L)
             }
+            bufferedPercent = exoPlayer.bufferedPercentage.coerceIn(0, 100)
             isPlaying = exoPlayer.isPlaying
         }
     }
@@ -778,7 +832,10 @@ private fun OnlineCinemaPlayerScreenContent(
                 val detector = GestureDetector(ctx, object : GestureDetector.SimpleOnGestureListener() {
                     private var scrollAccum = 0f
 
-                    override fun onDown(event: MotionEvent): Boolean = true
+                    override fun onDown(event: MotionEvent): Boolean {
+                        scrollAccum = 0f
+                        return true
+                    }
 
                     override fun onScroll(
                         e1: MotionEvent?,
@@ -806,27 +863,37 @@ private fun OnlineCinemaPlayerScreenContent(
                     override fun onLongPress(event: MotionEvent) {
                         if (live) return
                         controlsVisible = true
+                        seekFeedback = null
+                        levelFeedback = null
                         holdSpeed = true
-                        seekHint = "2x 加速中，松手恢复 ${speed}x"
+                        seekHint = "2x 加速中，松手恢复 ${cinemaSpeedLabel(speed)}"
                     }
 
                     override fun onDoubleTap(event: MotionEvent): Boolean {
                         if (live) return false
                         val width = playerView.width.coerceAtLeast(1)
-                        val delta = when {
-                            event.x < width / 3f -> -10_000L
-                            event.x > width * 2 / 3f -> 10_000L
-                            else -> 0L
+                        val forward = when {
+                            event.x < width / 3f -> false
+                            event.x > width * 2 / 3f -> true
+                            else -> return false
                         }
-                        if (delta == 0L) return false
+                        // 连续双击同一侧时累加提示秒数（10 → 20 → 30…），实际每次仍快进/快退 10 秒。
+                        val previous = seekFeedback
+                        val seconds = if (previous != null && previous.forward == forward) {
+                            (previous.seconds + 10).coerceAtMost(60)
+                        } else {
+                            10
+                        }
+                        val delta = if (forward) CINEMA_SEEK_STEP_MS else -CINEMA_SEEK_STEP_MS
                         val duration = exoPlayer.duration.takeIf { it > 0L }
                         val target = (exoPlayer.currentPosition + delta).let {
                             if (duration != null) it.coerceIn(0L, duration) else it.coerceAtLeast(0L)
                         }
                         exoPlayer.seekTo(target)
                         currentPositionMs = target
-                        seekHint = if (delta < 0) "快退 10 秒" else "快进 10 秒"
-                        showControlsBriefly()
+                        // 只显示侧边快进/快退 HUD，不打断沉浸式播放的自动隐藏节奏。
+                        seekFeedback = CinemaSeekFeedback(forward, seconds, ++gestureHudSeq)
+                        levelFeedback = null
                         return true
                     }
                 })
@@ -855,6 +922,7 @@ private fun OnlineCinemaPlayerScreenContent(
 
         // 统一自绘控制层：顶部/底部/中央控制随 controlsVisible 一起淡入淡出，
         // 单击画面切换；播放中 3.5 秒自动隐藏，暂停、缓冲或打开菜单时保持可见。
+        // 统一顶栏：返回 + 标题/副标题 + 单一玻璃工具轨（倍速 / 定时 / 更多 / 全屏）。
         AnimatedVisibility(
             visible = overlayVisible,
             modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth(),
@@ -869,37 +937,56 @@ private fun OnlineCinemaPlayerScreenContent(
                         .background(
                             Brush.verticalGradient(
                                 listOf(
-                                    Color.Black.copy(alpha = 0.76f),
-                                    Color.Black.copy(alpha = 0.30f),
+                                    Color.Black.copy(alpha = 0.78f),
+                                    Color.Black.copy(alpha = 0.32f),
                                     Color.Transparent,
                                 )
                             )
                         )
                 )
                 Row(
-                    modifier = Modifier.fillMaxWidth().systemBarsPadding().padding(horizontal = 10.dp, vertical = 6.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .systemBarsPadding()
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(50),
-                        color = Color.Black.copy(alpha = 0.42f),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
-                    ) {
-                        IconButton(onClick = {
-                            // 全屏时返回键先退全屏，避免一下退出整个播放页。
+                        onClick = {
                             if (fullscreen) {
                                 fullscreen = false
                                 applyFullscreen(false)
                             } else {
                                 navController.popBackStack()
                             }
-                        }) {
-                            Icon(Icons.Default.ArrowBack, "返回", tint = Color.White)
+                        },
+                        shape = CircleShape,
+                        color = Color.Black.copy(alpha = 0.42f),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+                        modifier = Modifier.size(46.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                Icons.Default.ArrowBack,
+                                contentDescription = "返回",
+                                tint = Color.White,
+                                modifier = Modifier.size(22.dp),
+                            )
                         }
                     }
-                    Column(Modifier.weight(1f)) {
-                        Text(title.ifBlank { "在线影视" }, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            title.ifBlank { "在线影视" },
+                            color = Color.White,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = if (compactTopBar) 15.sp else 16.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                         if (live) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -919,182 +1006,185 @@ private fun OnlineCinemaPlayerScreenContent(
                                 activeSession != null -> currentSourceLabel
                                 else -> "公版片源 · "
                             }
-                            // 副标题不再重复显示倍速（右上/更多菜单里已有倍速入口）。
+                            // 副标题不再重复显示倍速（右上工具轨与更多菜单里已有倍速入口）。
                             Text(
                                 "点播 · $sourceSummary".trimEnd().trimEnd('·').trimEnd(),
-                                color = Color.White.copy(alpha = 0.74f),
+                                color = Color.White.copy(alpha = 0.72f),
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
-                        }
-                    }
-                    if (compactTopBar) {
-                        // 竖屏窄屏：顶栏只留返回/标题/更多菜单/全屏，避免 5 个胶囊按钮把片名挤到看不见。
-                        Box {
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = Color.Black.copy(alpha = 0.42f),
-                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
-                            ) {
-                                IconButton(onClick = {
-                                    showControlsBriefly()
-                                    moreMenuOpen = true
-                                }) {
-                                    Icon(Icons.Default.MoreVert, "更多播放选项", tint = Color.White)
-                                }
-                            }
-                            QfDropdownMenu(expanded = moreMenuOpen, onDismissRequest = { moreMenuOpen = false }) {
-                                if (!live) {
-                                    QfDropdownMenuItem(
-                                        text = { Text("切换倍速 · 当前 ${if (holdSpeed) "2x" else "${speed}x".replace(".0x", "x")}") },
-                                        onClick = {
-                                            moreMenuOpen = false
-                                            cyclePlaybackSpeed()
-                                            showControlsBriefly()
-                                        },
-                                    )
-                                }
-                                listOf(0 to "关闭定时", 15 to "15 分钟后暂停", 30 to "30 分钟后暂停", 60 to "60 分钟后暂停").forEach { (minutes, label) ->
-                                    QfDropdownMenuItem(
-                                        text = { Text(label) },
-                                        onClick = {
-                                            moreMenuOpen = false
-                                            sleepMinutes = minutes
-                                            sleepLeftSec = minutes * 60
-                                            seekHint = if (minutes == 0) "已关闭定时" else "定时关闭：${minutes} 分钟"
-                                            showControlsBriefly()
-                                        },
-                                    )
-                                }
-                                if (!live && url.isNotBlank()) {
-                                    QfDropdownMenuItem(
-                                        text = { Text("投屏到电视") },
-                                        onClick = {
-                                            moreMenuOpen = false
-                                            showCast = true
-                                            showControlsBriefly()
-                                        },
-                                    )
-                                }
-                                if (pipSupported) {
-                                    QfDropdownMenuItem(
-                                        text = { Text("画中画播放") },
-                                        onClick = {
-                                            moreMenuOpen = false
-                                            enterPip()
-                                        },
-                                    )
-                                }
-                            }
-                        }
-                    } else {
-                        if (!live) {
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = Color.Black.copy(alpha = 0.42f),
-                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
-                            ) {
-                                Text(
-                                    if (holdSpeed) "2x" else "${speed}x".replace(".0x", "x"),
-                                    color = Color.White,
-                                    fontSize = 12.sp,
-                                    modifier = Modifier
-                                        .clickable {
-                                            cyclePlaybackSpeed()
-                                            showControlsBriefly()
-                                        }
-                                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                                )
-                            }
-                        }
-                        Box {
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = Color.Black.copy(alpha = 0.42f),
-                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .clickable {
-                                            sleepMenu = true
-                                            showControlsBriefly()
-                                        }
-                                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Icon(Icons.Default.Timer, null, tint = Color.White, modifier = Modifier.size(15.dp))
-                                    Spacer(Modifier.width(3.dp))
-                                    Text(
-                                        if (sleepLeftSec > 0) "${(sleepLeftSec + 59) / 60}m" else "定时",
-                                        color = Color.White,
-                                        fontSize = 12.sp,
-                                    )
-                                }
-                            }
-                            QfDropdownMenu(expanded = sleepMenu, onDismissRequest = { sleepMenu = false }) {
-                                listOf(0 to "关闭定时", 15 to "15 分钟", 30 to "30 分钟", 60 to "60 分钟").forEach { (minutes, label) ->
-                                    QfDropdownMenuItem(
-                                        text = { Text(label) },
-                                        onClick = {
-                                            sleepMenu = false
-                                            sleepMinutes = minutes
-                                            sleepLeftSec = minutes * 60
-                                            seekHint = if (minutes == 0) "已关闭定时" else "定时关闭：${minutes} 分钟"
-                                            showControlsBriefly()
-                                        },
-                                    )
-                                }
-                            }
-                        }
-                        if (!live && url.isNotBlank()) {
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = Color.Black.copy(alpha = 0.42f),
-                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
-                            ) {
-                                Text(
-                                    "投屏",
-                                    color = Color.White,
-                                    fontSize = 12.sp,
-                                    modifier = Modifier
-                                        .clickable {
-                                            showCast = true
-                                            showControlsBriefly()
-                                        }
-                                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                                )
-                            }
-                        }
-                        if (pipSupported) {
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = Color.Black.copy(alpha = 0.42f),
-                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
-                            ) {
-                                IconButton(onClick = {
-                                    showControlsBriefly()
-                                    enterPip()
-                                }) {
-                                    Icon(Icons.Default.PictureInPictureAlt, "画中画", tint = Color.White)
-                                }
-                            }
                         }
                     }
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = Color.Black.copy(alpha = 0.42f),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+                        color = Color.Black.copy(alpha = 0.46f),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
                     ) {
-                        IconButton(onClick = {
-                            fullscreen = !fullscreen
-                            applyFullscreen(fullscreen)
-                            showControlsBriefly()
-                        }) {
-                            Icon(
-                                if (fullscreen) Icons.Default.FullscreenExit else Icons.Default.Fullscreen,
-                                "全屏",
-                                tint = Color.White,
-                            )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (!live) {
+                                CinemaToolbarAction(
+                                    onClick = {
+                                        cyclePlaybackSpeed()
+                                        showControlsBriefly()
+                                    },
+                                    contentDescription = "切换播放倍速",
+                                ) {
+                                    Text(
+                                        cinemaSpeedLabel(if (holdSpeed) 2f else speed),
+                                        color = if (holdSpeed) Color(0xFF6EA8FF) else Color.White,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                }
+                                CinemaToolbarDivider()
+                            }
+                            Box {
+                                CinemaToolbarAction(
+                                    onClick = {
+                                        sleepMenu = true
+                                        showControlsBriefly()
+                                    },
+                                    contentDescription = if (sleepLeftSec > 0) "睡眠定时，剩余 ${(sleepLeftSec + 59) / 60} 分钟" else "睡眠定时",
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                    ) {
+                                        Icon(
+                                            Icons.Default.Timer,
+                                            contentDescription = null,
+                                            tint = if (sleepLeftSec > 0) Color(0xFF6EA8FF) else Color.White,
+                                            modifier = Modifier.size(17.dp),
+                                        )
+                                        if (sleepLeftSec > 0) {
+                                            Text(
+                                                "${(sleepLeftSec + 59) / 60}m",
+                                                color = Color(0xFF6EA8FF),
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                            )
+                                        }
+                                    }
+                                }
+                                QfDropdownMenu(expanded = sleepMenu, onDismissRequest = { sleepMenu = false }) {
+                                    listOf(0 to "关闭定时", 15 to "15 分钟", 30 to "30 分钟", 60 to "60 分钟").forEach { (minutes, label) ->
+                                        QfDropdownMenuItem(
+                                            text = { Text(label) },
+                                            leadingIcon = {
+                                                Icon(Icons.Default.Timer, contentDescription = null, modifier = Modifier.size(18.dp))
+                                            },
+                                            trailingIcon = {
+                                                if (sleepMinutes == minutes) {
+                                                    Icon(
+                                                        Icons.Default.Check,
+                                                        contentDescription = null,
+                                                        tint = Color(0xFF6EA8FF),
+                                                        modifier = Modifier.size(16.dp),
+                                                    )
+                                                }
+                                            },
+                                            onClick = {
+                                                sleepMenu = false
+                                                sleepMinutes = minutes
+                                                sleepLeftSec = minutes * 60
+                                                seekHint = if (minutes == 0) "已关闭定时" else "定时关闭：${minutes} 分钟"
+                                                showControlsBriefly()
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+                            CinemaToolbarDivider()
+                            Box {
+                                CinemaToolbarAction(
+                                    onClick = {
+                                        showControlsBriefly()
+                                        moreMenuOpen = true
+                                    },
+                                    contentDescription = "更多播放选项",
+                                ) {
+                                    Icon(
+                                        Icons.Default.MoreVert,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
+                                QfDropdownMenu(expanded = moreMenuOpen, onDismissRequest = { moreMenuOpen = false }) {
+                                    if (!live) {
+                                        QfDropdownMenuItem(
+                                            text = { Text("切换倍速 · 当前 ${cinemaSpeedLabel(if (holdSpeed) 2f else speed)}") },
+                                            leadingIcon = {
+                                                Icon(Icons.Default.Speed, contentDescription = null, modifier = Modifier.size(18.dp))
+                                            },
+                                            onClick = {
+                                                moreMenuOpen = false
+                                                cyclePlaybackSpeed()
+                                                showControlsBriefly()
+                                            },
+                                        )
+                                    }
+                                    if (!live && url.isNotBlank()) {
+                                        QfDropdownMenuItem(
+                                            text = { Text("投屏到电视") },
+                                            leadingIcon = {
+                                                Icon(Icons.Default.Cast, contentDescription = null, modifier = Modifier.size(18.dp))
+                                            },
+                                            onClick = {
+                                                moreMenuOpen = false
+                                                showCast = true
+                                                showControlsBriefly()
+                                            },
+                                        )
+                                    }
+                                    if (pipSupported) {
+                                        QfDropdownMenuItem(
+                                            text = { Text("画中画播放") },
+                                            leadingIcon = {
+                                                Icon(Icons.Default.PictureInPictureAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+                                            },
+                                            onClick = {
+                                                moreMenuOpen = false
+                                                enterPip()
+                                            },
+                                        )
+                                    }
+                                    if (!live) {
+                                        QfDropdownMenuItem(
+                                            text = { Text("重新加载当前线路") },
+                                            leadingIcon = {
+                                                Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                                            },
+                                            onClick = {
+                                                moreMenuOpen = false
+                                                if (exoPlayer.currentPosition > 0L) {
+                                                    pendingSeekMs = exoPlayer.currentPosition.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+                                                }
+                                                retryKey += 1
+                                                showControlsBriefly()
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+                            CinemaToolbarDivider()
+                            CinemaToolbarAction(
+                                onClick = {
+                                    fullscreen = !fullscreen
+                                    applyFullscreen(fullscreen)
+                                    showControlsBriefly()
+                                },
+                                contentDescription = if (fullscreen) "退出全屏" else "全屏",
+                            ) {
+                                Icon(
+                                    if (fullscreen) Icons.Default.FullscreenExit else Icons.Default.Fullscreen,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(21.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -1107,42 +1197,42 @@ private fun OnlineCinemaPlayerScreenContent(
                 seekHint = ""
             }
         }
+        LaunchedEffect(seekFeedback?.key) {
+            val key = seekFeedback?.key ?: return@LaunchedEffect
+            delay(900)
+            if (seekFeedback?.key == key) seekFeedback = null
+        }
+        LaunchedEffect(levelFeedback?.key) {
+            val key = levelFeedback?.key ?: return@LaunchedEffect
+            delay(1_100)
+            if (levelFeedback?.key == key) levelFeedback = null
+        }
+
         if (seekHint.isNotBlank()) {
             Surface(
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = 76.dp),
+                modifier = Modifier.align(Alignment.TopCenter).systemBarsPadding().padding(top = 58.dp),
                 shape = RoundedCornerShape(50),
                 color = Color(0xCC0B1220),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
             ) {
-                Text(seekHint, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp))
+                Text(
+                    seekHint,
+                    color = Color.White,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                )
             }
         }
 
-        // 中央播放控制：替代 ExoPlayer 原生控制器，缓冲时让位给独立的缓冲提示，不再相互遮挡。
+        // 中央播放控制：玻璃胶囊承载「上一集 / 快退 / 播放暂停 / 快进 / 下一集」，缓冲时让位给独立提示。
         AnimatedVisibility(
             visible = overlayVisible && !buffering && error == null && !endCardVisible && !episodeDrawerOpen,
             modifier = Modifier.align(Alignment.Center),
             enter = fadeIn(tween(160)),
             exit = fadeOut(tween(140)),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(if (live) 0.dp else 16.dp),
-            ) {
-                if (!live && canStepPreviousEpisode) {
-                    CinemaTransportButton(
-                        icon = Icons.Default.SkipPrevious,
-                        contentDescription = "上一集",
-                        onClick = { stepEpisode(-1) },
-                    )
-                }
-                if (!live) {
-                    CinemaTransportButton(
-                        icon = Icons.Default.Replay10,
-                        contentDescription = "快退 10 秒",
-                        onClick = { seekBy(-10_000L) },
-                    )
-                }
+            if (live) {
                 Surface(
                     onClick = { togglePlayPause() },
                     shape = CircleShape,
@@ -1159,24 +1249,64 @@ private fun OnlineCinemaPlayerScreenContent(
                         )
                     }
                 }
-                if (!live) {
-                    CinemaTransportButton(
-                        icon = Icons.Default.Forward10,
-                        contentDescription = "快进 10 秒",
-                        onClick = { seekBy(10_000L) },
-                    )
-                }
-                if (!live && canStepNextEpisode) {
-                    CinemaTransportButton(
-                        icon = Icons.Default.SkipNext,
-                        contentDescription = "下一集",
-                        onClick = { stepEpisode(1) },
-                    )
+            } else {
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = Color(0x990B1220),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
+                    shadowElevation = 12.dp,
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        if (canStepPreviousEpisode) {
+                            CinemaTransportButton(
+                                icon = Icons.Default.SkipPrevious,
+                                contentDescription = "上一集",
+                                onClick = { stepEpisode(-1) },
+                            )
+                        }
+                        CinemaTransportButton(
+                            icon = Icons.Default.Replay10,
+                            contentDescription = "快退 10 秒",
+                            onClick = { seekBy(-CINEMA_SEEK_STEP_MS, showSideHud = false) },
+                        )
+                        Surface(
+                            onClick = { togglePlayPause() },
+                            shape = CircleShape,
+                            color = Color(0xFF6EA8FF),
+                            modifier = Modifier.size(58.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                    contentDescription = if (isPlaying) "暂停" else "播放",
+                                    tint = Color(0xFF07111F),
+                                    modifier = Modifier.size(30.dp),
+                                )
+                            }
+                        }
+                        CinemaTransportButton(
+                            icon = Icons.Default.Forward10,
+                            contentDescription = "快进 10 秒",
+                            onClick = { seekBy(CINEMA_SEEK_STEP_MS, showSideHud = false) },
+                        )
+                        if (canStepNextEpisode) {
+                            CinemaTransportButton(
+                                icon = Icons.Default.SkipNext,
+                                contentDescription = "下一集",
+                                onClick = { stepEpisode(1) },
+                            )
+                        }
+                    }
                 }
             }
         }
 
         if (buffering && error == null && !endCardVisible) {
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.18f)))
             Surface(
                 modifier = Modifier.align(Alignment.Center),
                 shape = RoundedCornerShape(18.dp),
@@ -1191,10 +1321,14 @@ private fun OnlineCinemaPlayerScreenContent(
                     CircularProgressIndicator(
                         color = Color(0xFF6EA8FF),
                         strokeWidth = 2.5.dp,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(18.dp),
                     )
                     Text(
-                        if (live) "正在连接直播源…" else "正在缓冲…",
+                        when {
+                            live -> "正在连接直播源…"
+                            bufferedPercent in 1..99 -> "正在缓冲 ${bufferedPercent}%"
+                            else -> "正在缓冲…"
+                        },
                         color = Color.White,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
@@ -1203,7 +1337,107 @@ private fun OnlineCinemaPlayerScreenContent(
             }
         }
 
-        // 底部控制层：点播进度条 + 选集胶囊 + 线路胶囊共用同一套玻璃语言与自动隐藏。
+        // 双击快进/快退的侧边圆形 HUD：不呼出整套控件，只在触摸侧给出方向与累计秒数。
+        val seekHud = seekFeedback
+        AnimatedVisibility(
+            visible = seekHud != null,
+            modifier = Modifier.align(Alignment.Center).fillMaxWidth(),
+            enter = fadeIn(tween(120)) + scaleIn(tween(160), initialScale = 0.88f),
+            exit = fadeOut(tween(180)) + scaleOut(tween(180), targetScale = 0.9f),
+        ) {
+            if (seekHud != null) {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 46.dp)) {
+                    Surface(
+                        modifier = Modifier.align(if (seekHud.forward) Alignment.CenterEnd else Alignment.CenterStart),
+                        shape = CircleShape,
+                        color = Color(0x990B1220),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+                    ) {
+                        Column(
+                            modifier = Modifier.size(84.dp),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Icon(
+                                imageVector = when {
+                                    seekHud.seconds > 10 && seekHud.forward -> Icons.Default.FastForward
+                                    seekHud.seconds > 10 -> Icons.Default.FastRewind
+                                    seekHud.forward -> Icons.Default.Forward10
+                                    else -> Icons.Default.Replay10
+                                },
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(30.dp),
+                            )
+                            Spacer(Modifier.height(3.dp))
+                            Text(
+                                if (seekHud.forward) "+${seekHud.seconds} 秒" else "-${seekHud.seconds} 秒",
+                                color = Color.White.copy(alpha = 0.9f),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // 上下滑亮度/音量：左侧亮度、右侧音量，竖向进度条替代原来的文字提示。
+        val levelHud = levelFeedback
+        AnimatedVisibility(
+            visible = levelHud != null,
+            modifier = Modifier
+                .align(if (levelHud?.kind == CinemaLevelKind.VOLUME) Alignment.CenterEnd else Alignment.CenterStart)
+                .padding(horizontal = 28.dp),
+            enter = fadeIn(tween(120)) + scaleIn(tween(160), initialScale = 0.9f),
+            exit = fadeOut(tween(180)) + scaleOut(tween(180), targetScale = 0.92f),
+        ) {
+            if (levelHud != null) {
+                Surface(
+                    shape = RoundedCornerShape(22.dp),
+                    color = Color(0xB30B1220),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
+                ) {
+                    Column(
+                        modifier = Modifier.width(56.dp).padding(horizontal = 10.dp, vertical = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            if (levelHud.kind == CinemaLevelKind.BRIGHTNESS) Icons.Default.BrightnessMedium else Icons.Default.VolumeUp,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(19.dp),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .width(6.dp)
+                                .height(72.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(Color.White.copy(alpha = 0.16f)),
+                            contentAlignment = Alignment.BottomCenter,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .fillMaxHeight(levelHud.fraction.coerceIn(0.04f, 1f))
+                                    .clip(RoundedCornerShape(50))
+                                    .background(Color(0xFF6EA8FF)),
+                            )
+                        }
+                        Text(
+                            levelHud.label,
+                            color = Color.White,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+
+        // 底部悬浮控制坞：进度条/直播状态 + 选集与线路共用一块圆角玻璃面板，窄屏与横屏都留出边距。
         if (!live || urls.size > 1 || hasEpisodePicker) {
             AnimatedVisibility(
                 visible = overlayVisible,
@@ -1227,138 +1461,196 @@ private fun OnlineCinemaPlayerScreenContent(
                                 )
                             )
                     )
-                    Column(
-                        modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.BottomCenter,
                     ) {
-                        if (!live && durationMs > 0L) {
-                            val displayedPosition = (scrubPositionMs ?: currentPositionMs).coerceIn(0L, durationMs)
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        Surface(
+                            modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth(),
+                            shape = RoundedCornerShape(22.dp),
+                            color = Color(0xCC0B1220),
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
+                            shadowElevation = 12.dp,
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
-                                Text(
-                                    formatCinemaPlayerTime(displayedPosition),
-                                    color = Color.White.copy(alpha = 0.86f),
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    modifier = Modifier.width(44.dp),
-                                )
-                                QfSlider(
-                                    value = displayedPosition.toFloat(),
-                                    onValueChange = { value ->
-                                        if (!live) scrubPositionMs = value.toLong()
-                                    },
-                                    modifier = Modifier.weight(1f).height(32.dp),
-                                    valueRange = 0f..durationMs.coerceAtLeast(1L).toFloat(),
-                                    onValueChangeFinished = {
-                                        val target = scrubPositionMs
-                                        scrubPositionMs = null
-                                        if (target != null) {
-                                            exoPlayer.seekTo(target)
-                                            currentPositionMs = target
-                                            seekHint = "已定位到 ${formatCinemaPlayerTime(target)}"
-                                            showControlsBriefly()
-                                        }
-                                    },
-                                    colors = SliderDefaults.colors(
-                                        thumbColor = Color.White,
-                                        activeTrackColor = Color(0xFF6EA8FF),
-                                        inactiveTrackColor = Color.White.copy(alpha = 0.24f),
-                                        activeTickColor = Color.Transparent,
-                                        inactiveTickColor = Color.Transparent,
-                                    ),
-                                    useCallerColors = true,
-                                )
-                                Text(
-                                    formatCinemaPlayerTime(durationMs),
-                                    color = Color.White.copy(alpha = 0.64f),
-                                    fontSize = 11.sp,
-                                    modifier = Modifier.width(44.dp),
-                                )
-                            }
-                        }
-                        if (urls.size > 1 || hasEpisodePicker) {
-                            // 直播/影视多线路与剧集片共用底部条：左侧「选集」入口 + 右侧线路胶囊。
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                if (hasEpisodePicker) {
-                                    val currentEpisodeLabel = activeSession?.let { session ->
-                                        val line = session.activeLine ?: return@let null
-                                        val episode = session.activeEpisode ?: return@let null
-                                        cinemaEpisodeShortLabel(episode, session.episodeIndex, line.episodes.size)
-                                    }.orEmpty()
-                                    Surface(
-                                        onClick = {
-                                            showControlsBriefly()
-                                            endCardVisible = false
-                                            endCountdown = 0
-                                            episodeDrawerOpen = true
-                                        },
-                                        shape = RoundedCornerShape(50),
-                                        color = Color.White.copy(alpha = 0.12f),
-                                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+                                if (live) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                                     ) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                        ) {
-                                            Icon(
-                                                Icons.AutoMirrored.Filled.PlaylistPlay,
-                                                contentDescription = null,
-                                                tint = Color(0xFF6EA8FF),
-                                                modifier = Modifier.size(16.dp),
-                                            )
+                                        CinemaOnAirPulse(color = Color(0xFFFF8A80))
+                                        Text("直播中", color = Color(0xFFFF8A80), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                        Spacer(Modifier.weight(1f))
+                                        if (urls.size > 1) {
                                             Text(
-                                                if (currentEpisodeLabel.isNotBlank()) "选集 · $currentEpisodeLabel" else "选集",
-                                                color = Color.White,
-                                                fontSize = 12.sp,
-                                                fontWeight = FontWeight.SemiBold,
+                                                "$currentSourceLabel · ${sourceIndex + 1}/${urls.size} 线路",
+                                                color = Color.White.copy(alpha = 0.62f),
+                                                fontSize = 10.sp,
                                                 maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
                                             )
                                         }
                                     }
-                                }
-                                if (urls.size > 1) {
+                                } else if (durationMs > 0L) {
+                                    val displayedPosition = (scrubPositionMs ?: currentPositionMs).coerceIn(0L, durationMs)
                                     Row(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .horizontalScroll(rememberScrollState()),
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {
-                                        urls.indices.forEach { index ->
-                                            val active = index == sourceIndex
-                                            val accent = if (live) Color(0xFFFF8A80) else Color(0xFF6EA8FF)
-                                            val rawLineLabel = lineLabels.getOrElse(index) { "线路 ${index + 1}" }
-                                            val displayLineLabel = cinemaFriendlyLineLabel(rawLineLabel, index)
+                                        Text(
+                                            formatCinemaPlayerTime(displayedPosition),
+                                            color = Color.White.copy(alpha = 0.94f),
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontFeatureSettings = "tnum",
+                                            ),
+                                            modifier = Modifier.width(44.dp),
+                                        )
+                                        QfSlider(
+                                            value = displayedPosition.toFloat(),
+                                            onValueChange = { value ->
+                                                if (!live) scrubPositionMs = value.toLong()
+                                            },
+                                            modifier = Modifier.weight(1f).height(32.dp),
+                                            valueRange = 0f..durationMs.coerceAtLeast(1L).toFloat(),
+                                            onValueChangeFinished = {
+                                                val target = scrubPositionMs
+                                                scrubPositionMs = null
+                                                if (target != null) {
+                                                    exoPlayer.seekTo(target)
+                                                    currentPositionMs = target
+                                                    seekHint = "已定位到 ${formatCinemaPlayerTime(target)}"
+                                                    showControlsBriefly()
+                                                }
+                                            },
+                                            colors = SliderDefaults.colors(
+                                                thumbColor = Color.White,
+                                                activeTrackColor = Color(0xFF6EA8FF),
+                                                inactiveTrackColor = Color.White.copy(alpha = 0.24f),
+                                                activeTickColor = Color.Transparent,
+                                                inactiveTickColor = Color.Transparent,
+                                            ),
+                                            useCallerColors = true,
+                                        )
+                                        Text(
+                                            formatCinemaPlayerTime(durationMs),
+                                            color = Color.White.copy(alpha = 0.56f),
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontSize = 11.sp,
+                                                fontFeatureSettings = "tnum",
+                                            ),
+                                            modifier = Modifier.width(44.dp),
+                                        )
+                                    }
+                                } else {
+                                    LinearProgressIndicator(
+                                        progress = { (bufferedPercent / 100f).coerceIn(0f, 1f) },
+                                        modifier = Modifier.fillMaxWidth().height(2.dp),
+                                        color = Color(0xFF6EA8FF).copy(alpha = 0.8f),
+                                        trackColor = Color.White.copy(alpha = 0.12f),
+                                        gapSize = (-1).dp,
+                                        drawStopIndicator = {},
+                                    )
+                                }
+                                if (urls.size > 1 || hasEpisodePicker) {
+                                    val episodeCount = activeSession?.activeLine?.episodes?.size ?: 0
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        if (hasEpisodePicker) {
+                                            val currentEpisodeLabel = activeSession?.let { session ->
+                                                val line = session.activeLine ?: return@let null
+                                                val episode = session.activeEpisode ?: return@let null
+                                                cinemaEpisodeShortLabel(episode, session.episodeIndex, line.episodes.size)
+                                            }.orEmpty()
                                             Surface(
                                                 onClick = {
                                                     showControlsBriefly()
-                                                    // 当前线路正在正常播放时不重复加载；失败状态点同一线路等于重试。
-                                                    if (!active || error != null) {
-                                                        if (!live && exoPlayer.currentPosition > 0) pendingSeekMs = exoPlayer.currentPosition.toInt()
-                                                        sourceIndex = index
-                                                        retryKey += 1
-                                                    }
+                                                    endCardVisible = false
+                                                    endCountdown = 0
+                                                    episodeDrawerOpen = true
                                                 },
                                                 shape = RoundedCornerShape(50),
-                                                color = if (active) accent else Color.Black.copy(alpha = 0.5f),
-                                                border = if (active) null else BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
+                                                color = Color(0xFF6EA8FF).copy(alpha = 0.16f),
+                                                border = BorderStroke(1.dp, Color(0xFF6EA8FF).copy(alpha = 0.34f)),
                                             ) {
-                                                Text(
-                                                    displayLineLabel,
-                                                    color = if (active) Color(0xFF07111F) else Color.White,
-                                                    fontSize = 12.sp,
-                                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-                                                    maxLines = 1,
+                                                Row(
                                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-                                                )
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                                ) {
+                                                    Icon(
+                                                        Icons.AutoMirrored.Filled.PlaylistPlay,
+                                                        contentDescription = null,
+                                                        tint = Color(0xFF6EA8FF),
+                                                        modifier = Modifier.size(16.dp),
+                                                    )
+                                                    Text(
+                                                        if (currentEpisodeLabel.isNotBlank()) "选集 · $currentEpisodeLabel" else "选集",
+                                                        color = Color.White,
+                                                        fontSize = 12.sp,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        maxLines = 1,
+                                                    )
+                                                }
                                             }
+                                        }
+                                        if (urls.size > 1) {
+                                            Row(
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .horizontalScroll(rememberScrollState()),
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            ) {
+                                                urls.indices.forEach { index ->
+                                                    val active = index == sourceIndex
+                                                    val accent = if (live) Color(0xFFFF8A80) else Color(0xFF6EA8FF)
+                                                    val rawLineLabel = lineLabels.getOrElse(index) { "线路 ${index + 1}" }
+                                                    val displayLineLabel = cinemaFriendlyLineLabel(rawLineLabel, index)
+                                                    Surface(
+                                                        onClick = {
+                                                            showControlsBriefly()
+                                                            // 当前线路正在正常播放时不重复加载；失败状态点同一线路等于重试。
+                                                            if (!active || error != null) {
+                                                                if (!live && exoPlayer.currentPosition > 0) pendingSeekMs = exoPlayer.currentPosition.toInt()
+                                                                sourceIndex = index
+                                                                retryKey += 1
+                                                            }
+                                                        },
+                                                        shape = RoundedCornerShape(50),
+                                                        color = if (active) accent else Color.White.copy(alpha = 0.07f),
+                                                        border = if (active) null else BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
+                                                    ) {
+                                                        Text(
+                                                            displayLineLabel,
+                                                            color = if (active) Color(0xFF07111F) else Color.White.copy(alpha = 0.9f),
+                                                            fontSize = 12.sp,
+                                                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                                            maxLines = 1,
+                                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        } else if (hasEpisodePicker && episodeCount > 0) {
+                                            Spacer(Modifier.weight(1f))
+                                            Text(
+                                                "本线路共 $episodeCount 集",
+                                                color = Color.White.copy(alpha = 0.5f),
+                                                fontSize = 11.sp,
+                                                maxLines = 1,
+                                            )
                                         }
                                     }
                                 }
@@ -1413,7 +1705,7 @@ private fun OnlineCinemaPlayerScreenContent(
                 val nextEpisode = endLine?.episodes?.getOrNull(session.episodeIndex + 1)
                 CinemaPlayerEndCard(
                     filmTitle = session.filmTitle,
-                    lineName = endLine?.name.orEmpty(),
+                    lineName = endLine?.let { cinemaFriendlyLineLabel(it.name, session.activeLineIndex) }.orEmpty(),
                     currentLabel = currentEpisode?.let {
                         cinemaEpisodeShortLabel(it, session.episodeIndex, totalEpisodes)
                     }.orEmpty(),
@@ -1501,29 +1793,68 @@ internal fun formatCinemaPlayerTime(positionMs: Long): String {
     }
 }
 
+/** 倍速文案：1x / 1.25x / 1.5x / 2x，避免出现 1.0x 这类多余小数。 */
+internal fun cinemaSpeedLabel(speed: Float): String {
+    return if (speed % 1f == 0f) "${speed.toInt()}x" else "${speed}x"
+}
+
 @Composable
 private fun CinemaTransportButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     contentDescription: String,
     onClick: () -> Unit,
-    size: androidx.compose.ui.unit.Dp = 46.dp,
+    size: androidx.compose.ui.unit.Dp = 44.dp,
 ) {
     Surface(
         onClick = onClick,
         shape = CircleShape,
-        color = Color.Black.copy(alpha = 0.42f),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+        color = Color.White.copy(alpha = 0.06f),
         modifier = Modifier.size(size),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
                 imageVector = icon,
                 contentDescription = contentDescription,
-                tint = Color.White,
-                modifier = Modifier.size(24.dp),
+                tint = Color.White.copy(alpha = 0.94f),
+                modifier = Modifier.size(23.dp),
             )
         }
     }
+}
+
+/** 顶栏玻璃工具轨中的单个动作：44dp 触控高度、统一语义与按压反馈。 */
+@Composable
+private fun CinemaToolbarAction(
+    onClick: () -> Unit,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(50),
+        color = Color.Transparent,
+        modifier = modifier
+            .height(44.dp)
+            .semantics { this.contentDescription = contentDescription },
+    ) {
+        Box(
+            modifier = Modifier.widthIn(min = 44.dp).padding(horizontal = 10.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            content()
+        }
+    }
+}
+
+@Composable
+private fun CinemaToolbarDivider() {
+    Box(
+        Modifier
+            .width(1.dp)
+            .height(18.dp)
+            .background(Color.White.copy(alpha = 0.10f))
+    )
 }
 
 /**
@@ -1550,7 +1881,8 @@ internal fun CinemaPlayerEpisodeDrawer(
     val safeEpisodeIndex = activeEpisodeIndex.coerceIn(0, episodes.lastIndex)
     val activeEpisode = episodes[safeEpisodeIndex]
     val activeLabel = cinemaEpisodeShortLabel(activeEpisode, safeEpisodeIndex, episodes.size)
-    val lineName = line.name.ifBlank { "线路 ${safeLineIndex + 1}" }
+    val lineName = cinemaFriendlyLineLabel(line.name, safeLineIndex)
+    val watchedCount = episodes.count { it.index in watchedEpisodeNumbers }
     val accent = Color(0xFF6EA8FF)
     val onAccent = Color(0xFF07111F)
     Box(
@@ -1572,10 +1904,10 @@ internal fun CinemaPlayerEpisodeDrawer(
                     indication = null,
                     onClick = {},
                 ),
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-            color = Color(0xFF101827),
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
-            shadowElevation = 18.dp,
+            shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
+            color = Color(0xFF0B1220),
+            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
+            shadowElevation = 20.dp,
         ) {
             Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 14.dp)) {
                 Box(
@@ -1584,9 +1916,9 @@ internal fun CinemaPlayerEpisodeDrawer(
                 ) {
                     Box(
                         Modifier
-                            .size(width = 36.dp, height = 4.dp)
+                            .size(width = 40.dp, height = 4.dp)
                             .clip(RoundedCornerShape(50))
-                            .background(Color.White.copy(alpha = 0.22f)),
+                            .background(Color.White.copy(alpha = 0.28f)),
                     )
                 }
                 Row(
@@ -1597,8 +1929,8 @@ internal fun CinemaPlayerEpisodeDrawer(
                         Text(
                             "选集 · $filmTitle",
                             color = Color.White,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.ExtraBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -1658,7 +1990,7 @@ internal fun CinemaPlayerEpisodeDrawer(
                                         )
                                     }
                                     Text(
-                                        item.name.ifBlank { "线路 ${index + 1}" },
+                                        cinemaFriendlyLineLabel(item.name, index),
                                         color = if (active) onAccent else Color.White.copy(alpha = 0.86f),
                                         fontSize = 12.sp,
                                         fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
@@ -1719,8 +2051,8 @@ internal fun CinemaPlayerEpisodeDrawer(
                                 when {
                                     active -> {
                                         Text(
-                                            activeProgress?.let { "正在追 · $it%" } ?: "正在追",
-                                            color = onAccent.copy(alpha = 0.78f),
+                                            activeProgress?.let { "播放中 · $it%" } ?: "播放中",
+                                            color = onAccent.copy(alpha = 0.80f),
                                             fontSize = 7.5.sp,
                                             fontWeight = FontWeight.Bold,
                                             lineHeight = 9.sp,
@@ -1772,7 +2104,7 @@ internal fun CinemaPlayerEpisodeDrawer(
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        "点按集数立即切换",
+                        if (watchedCount > 0) "已看 $watchedCount/${episodes.size} · 点按立即切换" else "点按集数立即切换",
                         color = Color.White.copy(alpha = 0.46f),
                         fontSize = 10.sp,
                     )
