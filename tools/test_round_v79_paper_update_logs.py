@@ -35,9 +35,10 @@ check("自动更新使用进程级 AtomicBoolean 闸门",
       "object AutoUpdateCheckSession" in auto and "AtomicBoolean(false)" in auto and "tryBeginAutoCheck()" in auto)
 check("自动更新提示状态仅保存今日不再提示日期",
       "object AutoUpdatePromptStore" in auto and "KEY_SNOOZE_DATE" in auto and "getSharedPreferences" in auto and "KEY_PROMPTED_VERSION" not in auto)
-check("自动更新仅首次前台 ON_RESUME 检查", "if (foregroundEntry == 0) return@LaunchedEffect" in auto)
-check("自动更新使用 LocalLifecycleOwner 而非 context cast",
-      "LocalLifecycleOwner.current" in auto and "context as? LifecycleOwner" not in auto)
+check("自动更新随首屏启动且进程内只检查一次",
+      "LaunchedEffect(Unit)" in auto and "AutoUpdateCheckSession.tryBeginAutoCheck()" in auto and "foregroundEntry" not in auto)
+check("自动更新检查使用直连 GitHub API（不走加速镜像）",
+      "listOf(API_LATEST)" in read("update/Updater.kt") and "ExecutorCompletionService" not in read("update/Updater.kt"))
 check("自动更新有可用版本直接展示", "updateInfo = result.info" in auto and "AutoUpdatePromptStore.markPrompted" not in auto)
 check("删除旧的进程内 promptedVersion remember", "var promptedVersion" not in auto)
 

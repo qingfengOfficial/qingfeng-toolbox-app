@@ -40,7 +40,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -123,32 +122,21 @@ internal object AutoUpdatePromptStore {
 @Composable
 fun AutoUpdateDialog(onDismiss: () -> Unit = {}) {
     val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
-    var foregroundEntry by remember { mutableIntStateOf(0) }
     var updateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
     val currentVersion = remember {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
             .getOrNull() ?: AppVersion.NAME
     }
 
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) foregroundEntry += 1
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-
-    LaunchedEffect(foregroundEntry) {
-        if (foregroundEntry == 0) return@LaunchedEffect
-        // 用户今天已选「今日不再提示」：直接跳过自动检查，不消耗本次进程检查闸门，次日回到前台仍会检查。
+    // 进程内只允许一次自动检查：直接随应用首屏启动，不依赖 Lifecycle ON_RESUME 回调是否被观察到。
+    LaunchedEffect(Unit) {
+        // 用户今天已选「今日不再提示」：直接跳过自动检查，不消耗本次进程检查闸门，次日冷启动仍会检查。
         if (AutoUpdatePromptStore.isSnoozedToday(context)) {
             com.toolbox.allinone.core.log.QfLog.i("QfUpdater", "自动更新检查跳过：今日已选择不再提示")
             return@LaunchedEffect
         }
-        // 进程内只允许一次自动检查；任何页面切换或重组都不会再进入。
         if (!AutoUpdateCheckSession.tryBeginAutoCheck()) return@LaunchedEffect
-        com.toolbox.allinone.core.log.QfLog.i("QfUpdater", "自动更新检查开始：当前版本 $currentVersion")
+        com.toolbox.allinone.core.log.QfLog.i("QfUpdater", "自动更新检查开始（直连 GitHub API）：当前版本 $currentVersion")
         delay(300)
         when (val result = Updater.checkDetailed(currentVersion)) {
             is UpdateCheckResult.Available -> {

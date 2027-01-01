@@ -7,8 +7,6 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URI
 import java.util.Locale
-import java.util.concurrent.ExecutorCompletionService
-import java.util.concurrent.Executors
 
 /** 已发布的新版本信息。 */
 data class UpdateInfo(
@@ -79,17 +77,8 @@ object Updater {
         UpdateMirror("ghfile.geekertao.top", "https://ghfile.geekertao.top/"),
     )
 
-    private val API_ENDPOINTS: List<String> = buildList {
-        add(API_LATEST)
-        add("https://gh-proxy.org/$API_LATEST")
-        add("https://gh-proxy.com/$API_LATEST")
-        add("https://edgeone.gh-proxy.org/$API_LATEST")
-        add("https://v4.gh-proxy.org/$API_LATEST")
-        add("https://hk.gh-proxy.org/$API_LATEST")
-        add("https://tvv.tw/$API_LATEST")
-        add("https://ghproxy.net/$API_LATEST")
-        add("https://wget.la/$API_LATEST")
-    }
+    /** 更新检查只走 GitHub 官方 API 直连，不经过任何加速镜像。 */
+    private val API_ENDPOINTS: List<String> = listOf(API_LATEST)
 
     /** 下载线路（未探活，固定顺序）：公开加速前缀 → GitHub 官方直连。仅供展示与兜底。 */
     fun downloadSources(info: UpdateInfo): List<UpdateDownloadSource> {
@@ -179,48 +168,23 @@ object Updater {
         (checkDetailed(currentVersion) as? UpdateCheckResult.Available)?.info
 
     /**
-     * 并发请求 GitHub 官方 API 与全部公开加速 API，谁先返回有效 Release JSON 就用谁。
-     * 之前串行尝试时，直连在部分网络下被限流/超时后要排队等好几秒才轮到镜像，
-     * 冷启动自动检查看起来像“没有检测更新”；这里用线程池竞速 + 单条短超时，
-     * 拿到首个成功响应立即返回，不等待慢线路超时结束。
+     * 直连 GitHub 官方 Releases API 获取最新版本（不使用加速镜像）。
+     * 直连单条请求给足移动网络超时；失败时把具体原因抛给上层，记录到 QfUpdater 日志并显示在“软件更新”面板。
      */
     private fun fetchLatest(): JSONObject {
-        val endpoints = API_ENDPOINTS
-        val executor = Executors.newFixedThreadPool(endpoints.size) { runnable ->
-            Thread(runnable, "qf-update-probe").apply { isDaemon = true }
-        }
-        val completion = ExecutorCompletionService<Pair<String, Result<JSONObject>>>(executor)
-        endpoints.forEach { endpoint ->
-            completion.submit {
-                val direct = endpoint == API_LATEST
-                val attempt = runCatching {
-                    fetchJson(
-                        endpoint = endpoint,
-                        connectTimeoutMs = if (direct) 2_500 else 3_000,
-                        readTimeoutMs = if (direct) 4_000 else 5_500,
-                    )
-                }
-                endpoint to attempt
-            }
-        }
-        val failures = ArrayList<String>()
-        try {
-            var finished = 0
-            while (finished < endpoints.size) {
-                val (_, attempt) = completion.take().get()
-                finished++
-                val json = attempt.getOrNull()
-                if (json != null && (json.has("tag_name") || json.has("assets"))) return json
-                failures += attempt.exceptionOrNull()?.message
-                    ?: if (json == null) "返回为空" else "返回内容不是 Release JSON"
-            }
-            throw IllegalStateException(
-                failures.lastOrNull()?.takeIf { it.isNotBlank() }
-                    ?: "直连与加速线路均无法访问 GitHub Release"
+        val json = try {
+            fetchJson(
+                endpoint = API_LATEST,
+                connectTimeoutMs = 10_000,
+                readTimeoutMs = 20_000,
             )
-        } finally {
-            executor.shutdownNow()
+        } catch (error: Exception) {
+            throw IllegalStateException("直连 GitHub API 失败：${error.message?.takeIf { it.isNotBlank() } ?: "网络请求失败"}")
         }
+        if (!json.has("tag_name") && !json.has("assets")) {
+            throw IllegalStateException("GitHub API 返回内容不是 Release JSON")
+        }
+        return json
     }
 
     private fun fetchJson(endpoint: String, connectTimeoutMs: Int, readTimeoutMs: Int): JSONObject {

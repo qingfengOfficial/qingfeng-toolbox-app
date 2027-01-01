@@ -309,7 +309,7 @@ object WeatherMapService {
     private const val FIELD_LON_MIN = 73.0
     private const val FIELD_LON_MAX = 135.0
 
-    /** 请求覆盖中国的规则网格（经度 73–135°E，纬度 18–54°N），失败时缩小网格再试一次。 */
+    /** 请求覆盖中国的规则网格（经度 73–135°E，纬度 18–54°N），10×14 为主、8×11 为降级重试；绘制时再双线性加密平滑。 */
     private fun fetchFieldPoints(): List<WeatherFieldPoint> {
         var lastError: Throwable? = null
         for (spec in FIELD_SPECS) {
@@ -327,7 +327,7 @@ object WeatherMapService {
                 val url = "https://api.open-meteo.com/v1/forecast?latitude=$lats&longitude=$lons" +
                     "&current=pressure_msl,cloud_cover,wind_speed_10m,wind_direction_10m,temperature_2m,precipitation,relative_humidity_2m" +
                     "&timezone=Asia%2FShanghai"
-                val arr = fetchArray(url)
+                val arr = fetchArray(url, readTimeoutMs = 20_000)
                 if (arr.length() < coords.size) {
                     throw IllegalStateException("网格天气点位不足（${arr.length()}/${coords.size}）")
                 }
@@ -395,11 +395,11 @@ object WeatherMapService {
         return (b * gamma) / (a - gamma)
     }
 
-    private fun fetchArray(url: String): JSONArray {
+    private fun fetchArray(url: String, readTimeoutMs: Int = 12_000): JSONArray {
         val conn = (URL(url).openConnection() as? HttpURLConnection ?: throw IllegalStateException("无法创建连接")).apply {
             requestMethod = "GET"
             connectTimeout = 9000
-            readTimeout = 12000
+            readTimeout = readTimeoutMs
             useCaches = false
             setRequestProperty("Accept", "application/json")
             setRequestProperty("User-Agent", "QingfengToolbox/${com.toolbox.allinone.core.AppVersion.NAME} (https://github.com/qingfengOfficial/qingfeng-kit)")

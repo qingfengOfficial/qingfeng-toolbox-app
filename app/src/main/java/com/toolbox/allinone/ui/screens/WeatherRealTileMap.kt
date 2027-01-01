@@ -917,22 +917,21 @@ private fun upsamplePressureGrid(grid: FieldGrid, factor: Int = 2): FieldGrid {
     return FieldGrid(rows, cols, grid.latMin, grid.latMax, grid.lonMin, grid.lonMax, nodes)
 }
 
-/** marching squares：从规则网格提取覆盖全国的等压线，并为每条等值线挑少量标注点。 */
+/**
+ * marching squares：从规则网格提取覆盖全国的等压线。
+ * 以 1 hPa 为间隔绘制密集等压线（5 hPa 倍数加粗为标注主线），先双线性加密 ×4 让曲线平滑。
+ */
 private fun buildPressureContours(sourceGrid: FieldGrid): PressureContours {
-    val grid = upsamplePressureGrid(sourceGrid)
+    val grid = upsamplePressureGrid(sourceGrid, factor = 4)
     val finite = grid.nodes.map { it.pressure }.filter { it.isFinite() }
     if (finite.size < 6) return PressureContours.Empty
     val minP = finite.minOrNull() ?: return PressureContours.Empty
     val maxP = finite.maxOrNull() ?: return PressureContours.Empty
     if (maxP - minP < 0.8) return PressureContours.Empty
-    val interval = when {
-        maxP - minP > 42.0 -> 5.0
-        maxP - minP > 18.0 -> 2.5
-        else -> 1.0
-    }
+    val interval = if (maxP - minP > 72.0) 2.0 else 1.0
     val levels = ArrayList<Double>()
     var level = ceil(minP / interval) * interval
-    while (level <= maxP + 1e-6 && levels.size < 20) {
+    while (level <= maxP + 1e-6 && levels.size < 90) {
         levels += level
         level += interval
     }
@@ -984,17 +983,13 @@ private fun buildPressureContours(sourceGrid: FieldGrid): PressureContours {
             }
         }
         if (levelSegments.isNotEmpty()) {
-            byLevel[lv] = levelSegments
             allSegments += levelSegments
+            if (isMajorPressureLevel(lv)) byLevel[lv] = levelSegments
         }
     }
     val labels = ArrayList<PressureLabel>()
     val sortedLevels = byLevel.keys.sorted()
-    val wanted = when {
-        sortedLevels.size <= 8 -> 3
-        sortedLevels.size <= 12 -> 2
-        else -> 1
-    }
+    val wanted = 3
     sortedLevels.forEach { lv ->
         val segs = byLevel[lv] ?: return@forEach
         for (k in 0 until wanted) {
@@ -1016,7 +1011,7 @@ private fun buildPressureContours(sourceGrid: FieldGrid): PressureContours {
             )
         }
     }
-    return PressureContours(allSegments, labels.take(24))
+    return PressureContours(allSegments, labels.take(36))
 }
 
 private data class WindStreak(
@@ -1025,11 +1020,14 @@ private data class WindStreak(
     val speedNorm: Float,
     val offset: Float,
     val trail: Float,
-    /** 0 青色弱风 / 1 黄色中风 / 2 橙金强风。 */
+    /** 0 青绿弱风 / 1 青色 / 2 黄色 / 3 橙金强风。 */
     val bucket: Int,
 )
 
-/** 从规则网格风场积分出流线，再切成带相位偏移的短风带，由帧时钟驱动沿风向流动。 */
+/**
+ * 从规则网格风场积分出流线，再在每条流线上放 2 个错开相位的移动风带，
+ * 形成密集的流场线条与逐帧流动的发光风线（弱风青绿细线 / 强风橙金粗光带）。
+ */
 private fun buildWindStreaks(grid: FieldGrid): List<WindStreak> {
     fun sampleVector(lat: Double, lon: Double): FloatArray? {
         val fr = (lat - grid.latMin) / grid.dLat
@@ -1065,34 +1063,36 @@ private fun buildWindStreaks(grid: FieldGrid): List<WindStreak> {
     }
 
     val streaks = ArrayList<WindStreak>()
-    var seed = 123456789L
+    var seed = 987654321L
     fun nextRand(): Float {
         seed = (seed * 1664525L + 1013904223L) and 0x7FFFFFFFL
         return seed / 2147483647f
     }
-    val rows = 8
-    val cols = 9
+    val rows = 12
+    val cols = 16
     val latBoundLo = grid.latMin + 0.2
     val latBoundHi = grid.latMax - 0.2
     val lonBoundLo = grid.lonMin + 0.2
     val lonBoundHi = grid.lonMax - 0.2
     for (gy in 0 until rows) {
         for (gx in 0 until cols) {
-            var lat = (20.0 + gy * (32.0 / (rows - 1)) + (nextRand() - 0.5f) * 3.2).coerceIn(latBoundLo + 0.5, latBoundHi - 0.5)
-            var lon = (75.0 + gx * (56.0 / (cols - 1)) + (nextRand() - 0.5f) * 4.6).coerceIn(lonBoundLo + 0.5, lonBoundHi - 0.5)
+            var lat = (19.0 + gy * (34.0 / (rows - 1)) + (nextRand() - 0.5f) * 2.4)
+                .coerceIn(latBoundLo + 0.4, latBoundHi - 0.4)
+            var lon = (74.5 + gx * (58.0 / (cols - 1)) + (nextRand() - 0.5f) * 3.2)
+                .coerceIn(lonBoundLo + 0.4, lonBoundHi - 0.4)
             val first = sampleVector(lat, lon) ?: continue
-            if (first[2] < 3.2f) continue
+            if (first[2] < 1.2f) continue
             val pts = ArrayList<GeoPoint>()
             val speeds = ArrayList<Float>()
             pts += GeoPoint(lat, lon)
             speeds += first[2]
-            for (step in 0 until 17) {
+            for (step in 0 until 22) {
                 val vec = sampleVector(lat, lon) ?: break
                 val ux = vec[0].toDouble()
                 val vy = vec[1].toDouble()
                 val mag = vec[2].toDouble()
-                if (mag < 1.2) break
-                val stepDeg = 1.15
+                if (mag < 0.8) break
+                val stepDeg = 0.82
                 val dLat = (vy / mag) * stepDeg
                 val dLon = (ux / mag) * stepDeg / max(0.38, cos(lat * PI / 180.0))
                 val nextLat = (lat + dLat).coerceIn(latBoundLo, latBoundHi)
@@ -1104,7 +1104,7 @@ private fun buildWindStreaks(grid: FieldGrid): List<WindStreak> {
                 pts += GeoPoint(lat, lon)
                 speeds += nv[2]
             }
-            if (pts.size < 4) continue
+            if (pts.size < 5) continue
             val cumulative = FloatArray(pts.size)
             var total = 0.0
             for (i in 1 until pts.size) {
@@ -1113,23 +1113,33 @@ private fun buildWindStreaks(grid: FieldGrid): List<WindStreak> {
                 total += hypot(dx, dy)
                 cumulative[i] = total.toFloat()
             }
-            if (total < 1.5) continue
+            if (total < 1.2) continue
             for (i in cumulative.indices) cumulative[i] = (cumulative[i] / total.toFloat()).coerceIn(0f, 1f)
             val avgSpeed = speeds.average().toFloat()
             val bucket = when {
-                avgSpeed >= 34f -> 2
-                avgSpeed >= 16f -> 1
+                avgSpeed >= 36f -> 3
+                avgSpeed >= 22f -> 2
+                avgSpeed >= 10f -> 1
                 else -> 0
             }
-            val trail = 0.16f + (avgSpeed / 60f).coerceIn(0f, 1f) * 0.18f
-            streaks += WindStreak(
-                points = pts,
-                cumulative = cumulative,
-                speedNorm = (avgSpeed / 55f).coerceIn(0f, 1f),
-                offset = nextRand(),
-                trail = trail,
-                bucket = bucket,
-            )
+            val speedNorm = (avgSpeed / 55f).coerceIn(0f, 1f)
+            val baseOffset = nextRand()
+            // 每条流线放两个错开半圈的移动风带，密度翻倍且首尾衔接更连续。
+            for (particle in 0 until 2) {
+                val trail = if (particle == 0) {
+                    0.16f + speedNorm * 0.16f
+                } else {
+                    0.10f + nextRand() * 0.14f + speedNorm * 0.10f
+                }
+                streaks += WindStreak(
+                    points = pts,
+                    cumulative = cumulative,
+                    speedNorm = speedNorm,
+                    offset = (baseOffset + particle * 0.5f + nextRand() * 0.08f) % 1f,
+                    trail = trail.coerceIn(0.08f, 0.34f),
+                    bucket = if (particle == 1 && bucket == 3) 2 else bucket,
+                )
+            }
         }
     }
     return streaks
@@ -1287,12 +1297,12 @@ private fun DrawScope.drawPressureContours(
     }
     drawPath(
         path = minorPath,
-        color = Color(0xFF334155).copy(alpha = 0.46f),
-        style = Stroke(width = 1.0.dp.toPx(), cap = StrokeCap.Round),
+        color = Color(0xFF475569).copy(alpha = 0.40f),
+        style = Stroke(width = 0.8.dp.toPx(), cap = StrokeCap.Round),
     )
     drawPath(
         path = majorPath,
-        color = Color(0xFF1E293B).copy(alpha = 0.72f),
+        color = Color(0xFF1E293B).copy(alpha = 0.74f),
         style = Stroke(width = 1.35.dp.toPx(), cap = StrokeCap.Round),
     )
     contours.labels.forEach { label ->
@@ -1370,26 +1380,49 @@ private fun geoPointAlong(streak: WindStreak, t: Float): GeoPoint {
 }
 
 /** 动态风线：按帧相位沿每条流线推进发光风带（青弱风 / 黄中风 / 橙金强风）。 */
+/** 动态风线：先画一层低对比静态流线揭示完整流场，再按帧相位绘制 4 档发光风带。 */
 private fun DrawScope.drawAnimatedWind(
     streaks: List<WindStreak>,
     projector: MapProjector,
     phase: Float,
 ) {
     if (streaks.isEmpty()) return
-    val paths = List(3) { Path() }
-    val counts = IntArray(3)
+    val flowPath = Path()
+    val paths = List(4) { Path() }
+    val counts = IntArray(4)
     streaks.forEach { streak ->
-        val speedFactor = 0.16f + streak.speedNorm * 0.26f
+        // 静态流线（每 4 个控制点取 1 个，避免每帧投影开销过大）。
+        val pts = streak.points
+        if (pts.size >= 2) {
+            var started = false
+            val step = max(1, pts.size / 10)
+            var i = 0
+            while (i < pts.size) {
+                val p = projector.project(pts[i].lat, pts[i].lon)
+                if (!started) {
+                    flowPath.moveTo(p.x, p.y)
+                    started = true
+                } else {
+                    flowPath.lineTo(p.x, p.y)
+                }
+                i += step
+            }
+            val last = projector.project(pts.last().lat, pts.last().lon)
+            flowPath.lineTo(last.x, last.y)
+        }
+
+        val speedFactor = 0.18f + streak.speedNorm * 0.30f
         val head = (streak.offset + phase * speedFactor) % 1f
-        val tail = (head - streak.trail).coerceAtLeast(0f)
-        if (head <= 0.001f || tail >= head) return@forEach
-        val fadeEdge = minOf(1f, head / 0.08f, (1f - head) / 0.08f).coerceAtLeast(0f)
-        if (fadeEdge <= 0.02f) return@forEach
+        if (head <= 0.002f) return@forEach
+        val edgeFade = minOf(1f, head / 0.07f, (1f - head) / 0.10f).coerceIn(0.08f, 1f)
+        val trail = streak.trail * edgeFade
+        val tail = (head - trail).coerceAtLeast(0f)
+        if (tail >= head - 0.002f) return@forEach
         val path = paths[streak.bucket]
         var started = false
         val samples = 6
-        for (i in 0..samples) {
-            val t = tail + (head - tail) * i / samples
+        for (k in 0..samples) {
+            val t = tail + (head - tail) * k / samples
             val geo = geoPointAlong(streak, t)
             val pos = projector.project(geo.lat, geo.lon)
             if (!started) {
@@ -1401,27 +1434,47 @@ private fun DrawScope.drawAnimatedWind(
         }
         counts[streak.bucket]++
     }
-    val colors = listOf(Color(0xFF35E0C2), Color(0xFFFDE047), Color(0xFFFFB020))
-    val glowColors = listOf(Color(0xFF0E7490), Color(0xFFFACC15), Color(0xFFFB923C))
-    for (bucket in 0..2) {
+    drawPath(
+        path = flowPath,
+        color = Color(0xFF7DD3FC).copy(alpha = 0.10f),
+        style = Stroke(width = 0.8.dp.toPx(), cap = StrokeCap.Round),
+    )
+    val colors = listOf(
+        Color(0xFF2DD4BF),
+        Color(0xFF38BDF8),
+        Color(0xFFFDE047),
+        Color(0xFFFFA726),
+    )
+    val glowColors = listOf(
+        Color(0xFF0F766E),
+        Color(0xFF0284C7),
+        Color(0xFFFACC15),
+        Color(0xFFFB8C00),
+    )
+    val mainWidths = listOf(1.0f, 1.35f, 1.9f, 2.8f)
+    val glowWidths = listOf(3.0f, 4.0f, 5.5f, 8.0f)
+    val mainAlphas = listOf(0.78f, 0.82f, 0.88f, 0.94f)
+    val glowAlphas = listOf(0.10f, 0.13f, 0.17f, 0.22f)
+    for (bucket in 0..3) {
         if (counts[bucket] == 0) continue
         val path = paths[bucket]
         drawPath(
             path = path,
-            color = glowColors[bucket].copy(alpha = 0.16f),
-            style = Stroke(
-                width = if (bucket == 2) 7.dp.toPx() else 4.5.dp.toPx(),
-                cap = StrokeCap.Round,
-            ),
+            color = glowColors[bucket].copy(alpha = glowAlphas[bucket]),
+            style = Stroke(width = glowWidths[bucket].dp.toPx(), cap = StrokeCap.Round),
         )
         drawPath(
             path = path,
-            color = colors[bucket].copy(alpha = 0.88f),
-            style = Stroke(
-                width = if (bucket == 2) 2.4.dp.toPx() else 1.5.dp.toPx(),
-                cap = StrokeCap.Round,
-            ),
+            color = colors[bucket].copy(alpha = mainAlphas[bucket]),
+            style = Stroke(width = mainWidths[bucket].dp.toPx(), cap = StrokeCap.Round),
         )
+        if (bucket == 3) {
+            drawPath(
+                path = path,
+                color = Color(0xFFFFF0C2).copy(alpha = 0.52f),
+                style = Stroke(width = 0.9.dp.toPx(), cap = StrokeCap.Round),
+            )
+        }
     }
 }
 

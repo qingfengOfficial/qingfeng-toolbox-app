@@ -182,7 +182,7 @@ adeef6215a53b3801b07994eaaf095cac072fc0bdafcf76e757f201905687e2b  ./.long-horizo
 0d9af670de8b580d697654c0db1e18b5083c61684a1e771752636ab4836193fd  ./ARCHITECTURE.md
 788cb50c7841fcee63382622d43e046b9e25af549c39381b4d0907ed53bba4d2  ./BUILD.md
 bea3f92321b00f79d10f2892201f256c8d55edc71c35a17ea50e2dac9afc7f85  ./CHANGELOG_v2.3.md
-52efe3b6b4f01f7bf117c430d8662966dbd821d66dd4b88c665d7bd4529ba87c  ./CHANGELOG_v2.6.md
+037183fc70a1e0b43d93395602b321cb7e4e8156ae2ef9bb9406604fe7be3230  ./CHANGELOG_v2.6.md
 d81648468c4869e95022906562968b8b62c2c531345bc1f8be023c763b6a4ba9  ./COPYING.md
 4df3c306dddaaf4baffdff5ca820cc679ac8cd6dc263c6a74517783e42fa7a3b  ./LICENSE
 7418fd4bc9136d75938f257902413891dae84b2db36e8a4848e6bf092d2e3efe  ./PRIVACY.md
@@ -965,7 +965,7 @@ a9c380f12244943d9f266aca674b10b4e9e86350dda3d393d3fa5366bd5f7e6e  ./app/src/main
 9e3e911590d1c06416b0e8e06d1314f5e609a25e4cbda0b33294cd82640506db  ./app/src/main/java/com/toolbox/allinone/ui/screens/ToolsScreen.kt
 0e5a9fc7604483afda9458c236124d036f40dcdbd9270ef31e8ee6f0c013a1b6  ./app/src/main/java/com/toolbox/allinone/ui/screens/WeatherMapCardV3.kt
 7fecf007f4b58b0c8ae8fd280b42717febbaae1a912672b9d3fed2946a1a63f5  ./app/src/main/java/com/toolbox/allinone/ui/screens/WeatherMapFullScreenV3.kt
-f9aa0d4b015d17362fd1a3003c2a3e1c804cddc1362d1d83a104910178c5792d  ./app/src/main/java/com/toolbox/allinone/ui/screens/WeatherRealTileMap.kt
+520a677f61e077466730e206c71158d3930166145b772be6674a6fcf78c99d98  ./app/src/main/java/com/toolbox/allinone/ui/screens/WeatherRealTileMap.kt
 1aa2a5c16a70108a3ab56ec6fc3647fd7fd104f54b72e78efc216a1c3f465339  ./app/src/main/java/com/toolbox/allinone/ui/screens/WeatherScreen.kt
 e6ee820f3d94e3b282479c23d70739757e822ac89070ae7e8df9873d0735a8e0  ./app/src/main/java/com/toolbox/allinone/ui/screens/WeatherScreenV3.kt
 e3abafd04c902e6659cb237ffb1894c07946369026455eef14182beed35d75be  ./app/src/main/java/com/toolbox/allinone/ui/screens/WhiteNoiseScreen.kt
@@ -1003,13 +1003,13 @@ ad8c2ca031d2a25a6a5afef0036d3d7a6b30a4288d1517f30b2d237262218429  ./app/src/main
 5b3765074573ec643ccfe315753c3711ea01130a1c1a726ca02f5d2650ba33e9  ./app/src/main/java/com/toolbox/allinone/ui/theme/ThemeProfileCodec.kt
 6ad948eec8fb652cbcf790b403049c132c61f02b76be885078cf09dc3a291f77  ./app/src/main/java/com/toolbox/allinone/ui/theme/ThemeProfileStore.kt
 3787599f4d3a7a7f343f0b265d00a1b52a6bf4d4e6f6698681e41a3d8b5665e0  ./app/src/main/java/com/toolbox/allinone/units/IndriyaCatalog.kt
-14648ed019345a9e84bd444d1ee897e85327815b3040e5a56d03f8429aafe16d  ./app/src/main/java/com/toolbox/allinone/update/AutoUpdateDialog.kt
+ab8de809374c3e70fbd4f2ad0b189f527214f5652be412edb175ef75709aafa1  ./app/src/main/java/com/toolbox/allinone/update/AutoUpdateDialog.kt
 2563dda5da93dc5b504da7f0bd94e680a13541755fd991aefad323550e00d1e4  ./app/src/main/java/com/toolbox/allinone/update/GithubAccel.kt
 81e844fd2d055f2734ecd904c90b5b204a1794280b680f065b60e0e025c68957  ./app/src/main/java/com/toolbox/allinone/update/GithubAccelProbe.kt
 53cc2d34565d59e513686f0a6a4adfa804269cbe817e697ac42c6437f59012e4  ./app/src/main/java/com/toolbox/allinone/update/LocalUpdate.kt
 2feec7e6a8e5ec4df449aae81eee406c2c75c5575ddd308dbfc65405f7d61871  ./app/src/main/java/com/toolbox/allinone/update/SoftwareUpdateDialog.kt
 36ae00f8cdb365684f5cb708458b16685c17e5e96d0e71203e252adc755279fa  ./app/src/main/java/com/toolbox/allinone/update/UpdateDownloader.kt
-9c04e166513eca41aefbd77eec63c7375fb1f8099c263c26a7aeae16ce9fe782  ./app/src/main/java/com/toolbox/allinone/update/Updater.kt
+7ba6c71c2d679961dd57c99e2f3bb510c73dcb7b1f229b14795dffb3dec01800  ./app/src/main/java/com/toolbox/allinone/update/Updater.kt
 49b5edd14cf35f1006481213c0d3e94a6199bfb2683b84fd00b29f05500503b7  ./app/src/main/java/com/toolbox/allinone/weather/ChinaCities.kt
 7bc1e5271138b2563a76b66a608a139b30a5719c0637cdf7260456dcc209dcaa  ./app/src/main/java/com/toolbox/allinone/weather/ChinaMapGeometry.kt
 e5aa9d7c361acbb4cef5c828b54934fa1170fd04d4bcf97955641a9b787740aa  ./app/src/main/java/com/toolbox/allinone/weather/PreciseLocationResolver.kt
@@ -1017,7 +1017,7 @@ e5aa9d7c361acbb4cef5c828b54934fa1170fd04d4bcf97955641a9b787740aa  ./app/src/main
 6943932431ca553b9a1a40d8fd1d44bec78059a7a389667d224dc17cbbe22dd7  ./app/src/main/java/com/toolbox/allinone/weather/SatelliteCloudRepository.kt
 5baa12c7f2545a9bacc6847902eefc4cf6e64ae664443a3d955e9916def6d662  ./app/src/main/java/com/toolbox/allinone/weather/SavedCities.kt
 9beb8e4fdcca12cf64ddf5c0b5b5becead4443d5ed3a91771aa323a30dcacf55  ./app/src/main/java/com/toolbox/allinone/weather/WeatherCache.kt
-a5158a5f17bcf39a3a0a738c6e00c1b2e460814ffcfb3807908c8a354f07caf1  ./app/src/main/java/com/toolbox/allinone/weather/WeatherMapService.kt
+9fc2829ff16d4951bb5df5a86eeaa81df24f8b2b81efbe838b8aad94e26d6727  ./app/src/main/java/com/toolbox/allinone/weather/WeatherMapService.kt
 c471fc0858ed3ab090e1e1800e8b081f615287584f3d5339b9e9ddb4ae5fafad  ./app/src/main/java/com/toolbox/allinone/weather/WeatherModels.kt
 40810b58b80c38772a7c1c81973be9968c96aa7e30c4ff6c98b5adea0967dcfa  ./app/src/main/java/com/toolbox/allinone/weather/WeatherProviderSettings.kt
 fcc58f53e83c248869686382e741a88f2e4e16474b51ed9abd1b66c124b09af0  ./app/src/main/java/com/toolbox/allinone/weather/WeatherRefreshWorker.kt
@@ -3221,8 +3221,8 @@ ebc86f08e0b998bab6ef1f470e0df080e46d2abfcfa957f988dc7595dc2c96f0  ./tools/test_r
 82460f890b9f5fe0be06c483edd82a7aae05daf3bd4aec9c4dd8db7a5a316c59  ./tools/test_round_v75_player_design.py
 5c44ed6ad4ff1a767cc5d8cdab6c7b67db4fe4ee20542f10dc62368366df9ac1  ./tools/test_round_v76_warm_paper_rounding.py
 ad3b9e023881d2874a4da9fdcdab6d029431ee32f2ad7fef7b4cf52f37527075  ./tools/test_round_v78_nav_indicator_center.py
-e2cdfa58cef801d8512d94a0906fe037bf3a43fe05845d6a30a2c9db4f97090e  ./tools/test_round_v79_paper_update_logs.py
-76a49b9a09c3536727afcc3d5ef9d7a4279ffb8fab05e1eca0af2cb0dfc4ba84  ./tools/test_round_v80_update_snooze_today.py
+0e2a2ccc1baeefc5215465e668c3c98261b900e4b64dd72521549892e8f342f7  ./tools/test_round_v79_paper_update_logs.py
+791cdc6cb0774940674ffaf3e235a3ce6068a90c2f2e5396bb84da6acf24109c  ./tools/test_round_v80_update_snooze_today.py
 b8648976cfd3eb62c4c2b526f51e7b40f2af673f20039822fd562981667cb134  ./tools/test_round_v81_nextplayer_port.py
 0fefeb4cac546640834d1333e59162c7bd55906f16d2d9a30ac2e10df6bb950f  ./tools/test_round_v82_nav_back_logic.py
 556401ed84b1eef0676d04921d6c533e96b0defd6d62f4c32b32a73c9ca9c8b0  ./tools/test_round_v83_root_tab_back_history.py
