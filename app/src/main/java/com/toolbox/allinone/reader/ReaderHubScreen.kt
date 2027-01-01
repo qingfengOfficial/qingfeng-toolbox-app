@@ -1,6 +1,7 @@
 package com.toolbox.allinone.reader
 
 import com.toolbox.allinone.ui.theme.QfDropdownMenu
+import com.toolbox.allinone.feel.QfMagneticButton
 import com.toolbox.allinone.feel.QfViewFlipButton
 import com.toolbox.allinone.core.AppContainer
 import org.json.JSONObject
@@ -31,6 +32,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -1923,7 +1925,16 @@ private fun ShelfPage(
                             Text("${books.size} 本藏书 · 本地优先 · 阅读进度自动保存", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.height(4.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Button(onClick = { if (continueBook != null) onContinue(continueBook) else onImport() }, shape = RoundedCornerShape(15.dp)) {
+                                QfMagneticButton(
+                                    onClick = { if (continueBook != null) onContinue(continueBook) else onImport() },
+                                    height = 44.dp,
+                                    contentPadding = PaddingValues(horizontal = 16.dp),
+                                    shape = RoundedCornerShape(15.dp),
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                                    glowColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.34f),
+                                    focusColor = MaterialTheme.colorScheme.tertiary,
+                                ) {
                                     Icon(if (continueBook != null) Icons.Default.PlayArrow else Icons.Default.Add, null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(6.dp))
                                     Text(if (continueBook != null) "继续阅读" else "导入第一本")
