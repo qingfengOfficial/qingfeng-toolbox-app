@@ -67,6 +67,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.toolbox.allinone.feel.QfElasticTabs
+import com.toolbox.allinone.feel.QfStaggerList
 import com.toolbox.allinone.ui.theme.QfButton
 import com.toolbox.allinone.ui.theme.QfStatePanel
 import com.toolbox.allinone.ui.theme.QfTextButton
@@ -1236,31 +1238,12 @@ private fun DiscoverRankingCard(
                     )
                 }
             }
-            Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                tabs.forEachIndexed { index, title ->
-                    val selected = index == selectedIndex
-                    Surface(
-                        onClick = { onSelectTab(index) },
-                        shape = RoundedCornerShape(50),
-                        color = if (selected) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                        border = if (selected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
-                    ) {
-                        Text(
-                            title,
-                            Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
+            QfElasticTabs(
+                tabs = tabs,
+                selectedIndex = selectedIndex,
+                onSelect = onSelectTab,
+                modifier = Modifier.fillMaxWidth(),
+            )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
             if (books.isEmpty()) {
                 Text(
@@ -1270,19 +1253,30 @@ private fun DiscoverRankingCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
-                books.forEachIndexed { index, book ->
-                    DiscoverRankingRow(
-                        rank = index + 1,
-                        book = book,
-                        source = source,
-                        sourceLabel = sourceLabel,
-                        onClick = { onOpen(book) },
-                    )
-                    if (index != books.lastIndex) {
-                        HorizontalDivider(
-                            Modifier.padding(start = 66.dp),
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.22f),
+                QfStaggerList(
+                    items = books,
+                    key = { discoverBookKey(it) },
+                    modifier = Modifier.fillMaxWidth(),
+                    staggerMs = 30,
+                    durationMs = 320,
+                    rise = 12.dp,
+                    cap = 8,
+                    animateAdded = true,
+                ) { book, index ->
+                    Column {
+                        DiscoverRankingRow(
+                            rank = index + 1,
+                            book = book,
+                            source = source,
+                            sourceLabel = sourceLabel,
+                            onClick = { onOpen(book) },
                         )
+                        if (index != books.lastIndex) {
+                            HorizontalDivider(
+                                Modifier.padding(start = 66.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.22f),
+                            )
+                        }
                     }
                 }
             }
