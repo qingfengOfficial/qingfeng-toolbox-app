@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.toolbox.allinone.core.AppVersion
+import com.toolbox.allinone.feel.QfModalEntrance
 import com.toolbox.allinone.ui.theme.QfButton as Button
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
 import com.toolbox.allinone.ui.theme.QfPopupDefaults
@@ -71,6 +72,7 @@ fun SoftwareUpdateDialog(onDismiss: () -> Unit = {}) {
     var checking by remember { mutableStateOf(true) }
     var checkResult by remember { mutableStateOf<UpdateCheckResult?>(null) }
     var showUpdateDialog by remember { mutableStateOf<UpdateInfo?>(null) }
+    var closing by remember { mutableStateOf(false) }
     val currentName = remember {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
             .getOrNull() ?: AppVersion.NAME
@@ -89,7 +91,7 @@ fun SoftwareUpdateDialog(onDismiss: () -> Unit = {}) {
     }
 
     Dialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!closing) closing = true },
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
             // 点弹窗外部空白不关闭更新面板，避免误触打断检查或下载准备。
@@ -100,6 +102,12 @@ fun SoftwareUpdateDialog(onDismiss: () -> Unit = {}) {
             modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 20.dp),
             contentAlignment = Alignment.Center,
         ) {
+            QfModalEntrance(
+                open = !closing,
+                onCloseComplete = onDismiss,
+                // Dialog 自带平台遮罩，这里只做面板入场/退场，避免双层遮罩叠加
+                showScrim = false,
+            ) {
             Surface(
                 modifier = Modifier.fillMaxWidth().widthIn(max = 440.dp),
                 shape = QfPopupDefaults.dialogShape,
@@ -136,7 +144,7 @@ fun SoftwareUpdateDialog(onDismiss: () -> Unit = {}) {
                             onClick = { checkNonce += 1; refreshLocal() },
                             modifier = Modifier.size(44.dp),
                         ) { Icon(Icons.Default.Refresh, "重新检查更新", modifier = Modifier.size(20.dp)) }
-                        IconButton(onClick = onDismiss, modifier = Modifier.size(44.dp)) {
+                        IconButton(onClick = { closing = true }, modifier = Modifier.size(44.dp)) {
                             Icon(Icons.Default.Close, "关闭", modifier = Modifier.size(20.dp))
                         }
                     }
@@ -327,10 +335,11 @@ fun SoftwareUpdateDialog(onDismiss: () -> Unit = {}) {
                         )
                     }
 
-                    OutlinedButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(onClick = { closing = true }, modifier = Modifier.fillMaxWidth()) {
                         Text("关闭")
                     }
                 }
+            }
             }
         }
     }

@@ -18,6 +18,7 @@ package com.toolbox.allinone.media
 import com.toolbox.allinone.ui.theme.LocalMotionEnabled
 import com.toolbox.allinone.ui.theme.LocalMotionScale
 import com.toolbox.allinone.feel.BurstStar
+import com.toolbox.allinone.feel.QfToastExit
 import com.toolbox.allinone.feel.FeelPlayButton
 import com.toolbox.allinone.feel.feelPress
 import com.toolbox.allinone.feel.rememberFeelConfig
@@ -166,7 +167,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextLayoutResult
@@ -889,15 +892,18 @@ fun MediaPlayerScreen(
             }
 
             // 自动重取链由 Repository 内部完成，这里只展示最终错误（成功则自然恢复播放）
-            state.errorMessage?.let { err -> PlayerToast(err, error = true, ink = playerInk, voyage = voyagePlayer) }
-            downloadMessage?.let { msg ->
-            PlayerToast(
-                msg,
-                error = msg.contains("失败") || msg.contains("不能切换"),
+            PlayerToastSlot(
+                message = state.errorMessage?.let { PlayerToastMessage(it, error = true) },
                 ink = playerInk,
                 voyage = voyagePlayer,
             )
-        }
+            PlayerToastSlot(
+                message = downloadMessage?.let {
+                    PlayerToastMessage(it, error = it.contains("失败") || it.contains("不能切换"))
+                },
+                ink = playerInk,
+                voyage = voyagePlayer,
+            )
             Spacer(Modifier.height(10.dp))
         }
 
@@ -4190,6 +4196,31 @@ private fun PlayerCircleIconButton(
         ) {
             Icon(icon, description, modifier = Modifier.size(iconSize), tint = tint)
         }
+    }
+}
+
+private data class PlayerToastMessage(val text: String, val error: Boolean)
+
+/**
+ * 播放器轻提示宿主：message 变为 null 时保留最后一条文案继续渲染，
+ * 由 QfToastExit 播完 190ms 右侧滑出退场后才卸载，避免提示突然消失。
+ */
+@Composable
+private fun PlayerToastSlot(message: PlayerToastMessage?, ink: Color, voyage: Boolean) {
+    var lastMessage by remember { mutableStateOf<PlayerToastMessage?>(null) }
+    LaunchedEffect(message) {
+        if (message != null) lastMessage = message
+    }
+    val shown = message ?: lastMessage ?: return
+    val visible = message != null
+    QfToastExit(
+        visible = visible,
+        onExitFinished = { if (message == null) lastMessage = null },
+        modifier = Modifier.semantics {
+            if (visible) liveRegion = LiveRegionMode.Polite
+        },
+    ) {
+        PlayerToast(shown.text, shown.error, ink, voyage)
     }
 }
 

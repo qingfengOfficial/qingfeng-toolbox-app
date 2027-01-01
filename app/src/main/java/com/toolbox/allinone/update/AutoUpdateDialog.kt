@@ -57,6 +57,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import com.toolbox.allinone.core.AppVersion
+import com.toolbox.allinone.feel.QfModalEntrance
 import com.toolbox.allinone.ui.theme.QfButton as Button
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
@@ -140,11 +141,15 @@ fun UpdateAvailableDialog(
         }
     }
 
+    var closing by remember { mutableStateOf(false) }
     val closeDialog: () -> Unit = {
-        if (state.status == UpdateDownloadStatus.DOWNLOADING || state.status == UpdateDownloadStatus.PREPARING) {
-            controller.pause()
+        if (!closing) {
+            if (state.status == UpdateDownloadStatus.DOWNLOADING || state.status == UpdateDownloadStatus.PREPARING) {
+                controller.pause()
+            }
+            // 先播 150ms 反向退场，动画结束后再由 QfModalEntrance 回调 onDismiss 卸载
+            closing = true
         }
-        onDismiss()
     }
 
     Dialog(
@@ -160,6 +165,12 @@ fun UpdateAvailableDialog(
             modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 24.dp),
             contentAlignment = Alignment.Center,
         ) {
+            QfModalEntrance(
+                open = !closing,
+                onCloseComplete = onDismiss,
+                // Dialog 自带平台遮罩，这里只做面板入场/退场，避免双层遮罩叠加
+                showScrim = false,
+            ) {
             Surface(
                 modifier = Modifier.fillMaxWidth().widthIn(max = 440.dp),
                 shape = QfPopupDefaults.dialogShape,
@@ -284,6 +295,7 @@ fun UpdateAvailableDialog(
                         closeDialog = closeDialog,
                     )
                 }
+            }
             }
         }
     }

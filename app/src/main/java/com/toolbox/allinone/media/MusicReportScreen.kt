@@ -49,6 +49,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.toolbox.allinone.core.AppContainer
+import com.toolbox.allinone.feel.QfPeriodBar
+import com.toolbox.allinone.feel.QfPeriodBars
 import com.toolbox.allinone.ui.theme.LocalThemeDark
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
 import com.toolbox.allinone.ui.theme.QfTopAppBarBack
@@ -892,39 +894,25 @@ private fun ReportBarChart(
     accent: Color,
     muted: Color,
 ) {
-    val maxRatio = buckets.maxOfOrNull { it.ratio }?.coerceAtLeast(0.0001f) ?: 1f
-    Row(
-        Modifier.fillMaxWidth().height(112.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.Bottom,
-    ) {
-        buckets.forEach { bucket ->
-            val barHeight = (76f * (bucket.ratio / maxRatio)).coerceIn(2f, 76f)
-            Column(
-                modifier = Modifier.weight(1f),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Bottom,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(barHeight.dp)
-                        .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
-                        .background(
-                            if (bucket.durationMs > 0L) accent.copy(alpha = 0.82f)
-                            else musicUiLine(dark)
-                        )
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    bucket.label,
-                    color = muted,
-                    fontSize = 8.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Clip,
-                    textAlign = TextAlign.Center,
-                )
-            }
+    val bars = buckets.map { bucket ->
+        val minutes = if (bucket.durationMs > 0L) {
+            kotlin.math.ceil(bucket.durationMs / 60000.0).toInt().coerceAtLeast(1)
+        } else {
+            0
         }
+        QfPeriodBar(
+            label = bucket.label,
+            value = bucket.durationMs.toFloat(),
+            valueLabel = minutes.toString(),
+            detailLabel = "${MusicReportBuilder.formatDuration(bucket.durationMs)} · ${bucket.plays} 次",
+        )
     }
+    QfPeriodBars(
+        bars = bars,
+        accent = accent,
+        inactiveColor = if (dark) Color(0xFF635E64) else Color(0xFFDCDFE8),
+        mutedColor = muted,
+        unit = "分钟",
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
