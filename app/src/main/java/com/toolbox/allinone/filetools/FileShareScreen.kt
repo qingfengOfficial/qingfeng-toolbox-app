@@ -1,5 +1,7 @@
 package com.toolbox.allinone.filetools
 
+import com.toolbox.allinone.ui.theme.QfTopAppBarBack
+
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
@@ -44,7 +46,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -394,14 +395,10 @@ fun FileShareScreen(
         modifier = modifier,
         topBar = {
             if (!embedded) {
-                TopAppBar(
-                    title = {
-                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                            Text("清风快传", fontWeight = FontWeight.Bold)
-                            Text("局域网直连传输", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    },
-                    navigationIcon = { IconButton(onClick = { navController.popBackStack() }) { Icon(Icons.Default.ArrowBack, "返回") } },
+                QfTopAppBarBack(
+                    onBack = { navController.popBackStack() },
+                    title = "清风快传",
+                    subtitle = "局域网直连传输",
                     actions = {
                         IconButton(onClick = { showReceiveSettings = true }) { Icon(Icons.Default.Settings, "接收设置") }
                         IconButton(onClick = { discover() }) { Icon(Icons.Default.Refresh, "重新发现") }

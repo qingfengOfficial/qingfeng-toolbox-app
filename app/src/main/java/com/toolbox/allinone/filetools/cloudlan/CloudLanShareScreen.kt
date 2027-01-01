@@ -1,5 +1,8 @@
 package com.toolbox.allinone.filetools.cloudlan
 
+import com.toolbox.allinone.ui.theme.QfTopAppBarBack
+import com.toolbox.allinone.ui.theme.QfSurface
+
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -32,8 +35,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.StopCircle
 import com.toolbox.allinone.ui.theme.QfButton as Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,7 +44,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -90,13 +90,9 @@ fun CloudLanShareScreen(
         modifier = modifier,
         topBar = {
             if (!embedded) {
-                TopAppBar(
-                    title = { Text("云枢 · 局域网共享", fontWeight = FontWeight.SemiBold) },
-                    navigationIcon = {
-                        IconButton(onClick = { navController.popBackStack() }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-                        }
-                    }
+                QfTopAppBarBack(
+                    onBack = { navController.popBackStack() },
+                    title = "云枢 · 局域网共享",
                 )
             }
         },
@@ -200,7 +196,7 @@ private fun CloudLanHostPanel(context: Context, clipboard: androidx.compose.ui.p
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+        QfSurface(modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(44.dp)) {
@@ -290,7 +286,7 @@ private fun CloudLanHostPanel(context: Context, clipboard: androidx.compose.ui.p
 
         if (running && pairing != null) {
             if (showQr && qrBitmap != null) {
-                Card(shape = RoundedCornerShape(22.dp)) {
+                QfSurface(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("清风工具箱配对二维码", fontWeight = FontWeight.Bold)
                         Image(qrBitmap.asImageBitmap(), contentDescription = "云枢原生客户端配对二维码", modifier = Modifier.size(220.dp))
@@ -298,7 +294,7 @@ private fun CloudLanHostPanel(context: Context, clipboard: androidx.compose.ui.p
                     }
                 }
             }
-            Card(shape = RoundedCornerShape(20.dp)) {
+            QfSurface(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("网页访问（手机/电脑浏览器直接打开）", fontWeight = FontWeight.SemiBold)
                     Text(
@@ -341,7 +337,7 @@ private fun CloudLanHostPanel(context: Context, clipboard: androidx.compose.ui.p
                     }
                 }
             }
-            Card(shape = RoundedCornerShape(20.dp)) {
+            QfSurface(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("应用配对数据", fontWeight = FontWeight.SemiBold)
                     Text("包含临时访问凭证和 TLS 证书指纹，请只分享给可信设备。停止共享后凭证会立即失效。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -360,7 +356,7 @@ private fun CloudLanHostPanel(context: Context, clipboard: androidx.compose.ui.p
             }
         }
 
-        Card(shape = RoundedCornerShape(20.dp)) {
+        QfSurface(modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(Icons.Default.Security, tint = MaterialTheme.colorScheme.primary, contentDescription = null)
@@ -484,7 +480,7 @@ private fun CloudLanClientPanel(context: Context, clipboard: androidx.compose.ui
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (pairing == null) {
-            Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+            QfSurface(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("连接另一台清风设备", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text("在共享主机上显示配对二维码并复制配对码，然后粘贴到这里。连接过程验证 TLS 证书指纹，不会打开网页。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -502,7 +498,7 @@ private fun CloudLanClientPanel(context: Context, clipboard: androidx.compose.ui
                         Text(if (showScanner) "关闭二维码扫描" else "扫描主机配对二维码")
                     }
                     if (showScanner) {
-                        Card(shape = RoundedCornerShape(18.dp)) {
+                        QfSurface(modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text("扫描共享主机上的云枢二维码", fontWeight = FontWeight.SemiBold)
                                 Box(Modifier.fillMaxWidth().height(360.dp)) {
@@ -518,7 +514,7 @@ private fun CloudLanClientPanel(context: Context, clipboard: androidx.compose.ui
                 }
             }
         } else {
-            Card(shape = RoundedCornerShape(20.dp)) {
+            QfSurface(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -562,7 +558,7 @@ private fun CloudLanClientPanel(context: Context, clipboard: androidx.compose.ui
                 Text("此目录为空", modifier = Modifier.fillMaxWidth().padding(22.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
                 nodes.forEach { node ->
-                    Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+                    QfSurface(modifier = Modifier.fillMaxWidth()) {
                         Row(
                             Modifier.fillMaxWidth().clickable(enabled = node.directory && !loading) { openFolder(node) }.padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,

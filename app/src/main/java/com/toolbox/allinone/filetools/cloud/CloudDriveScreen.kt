@@ -1,5 +1,7 @@
 package com.toolbox.allinone.filetools.cloud
 
+import com.toolbox.allinone.ui.theme.QfTopAppBarBack
+
 import com.toolbox.allinone.ui.theme.QfDropdownMenu
 import com.toolbox.allinone.feel.QfSkeletonFileList
 import com.toolbox.allinone.feel.QfUploadProgressButton
@@ -56,7 +58,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -314,19 +315,13 @@ fun CloudDriveScreen(navController: NavController) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text("云枢网盘", fontWeight = FontWeight.Bold)
-                        Text(if (connected) "$userName · $currentFolderName" else "跨设备文件管理与同步", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
+            QfTopAppBarBack(
+                onBack = {
+                    if (connected && folderStack.isNotEmpty()) folderStack.removeAt(folderStack.lastIndex)
+                    else navController.popBackStack()
                 },
-                navigationIcon = {
-                    IconButton(onClick = {
-                        if (connected && folderStack.isNotEmpty()) folderStack.removeAt(folderStack.lastIndex)
-                        else navController.popBackStack()
-                    }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回") }
-                },
+                title = "云枢网盘",
+                subtitle = if (connected) "$userName · $currentFolderName" else "跨设备文件管理与同步",
                 actions = {
                     if (connected) {
                         IconButton(onClick = { refresh() }) { Icon(Icons.Default.Refresh, contentDescription = "刷新") }

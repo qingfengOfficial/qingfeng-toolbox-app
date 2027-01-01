@@ -1,5 +1,7 @@
 package com.toolbox.allinone.filetools
 
+import com.toolbox.allinone.ui.theme.QfTopAppBarBack
+
 import com.toolbox.allinone.ui.theme.QfWavyProgress
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.net.Uri
@@ -125,9 +127,10 @@ private fun BatchTaskScreenContent(navController: NavController) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Column { Text("批量文件工作台", fontWeight = FontWeight.Bold); Text("本地队列 · 可恢复执行", style = MaterialTheme.typography.labelSmall) } },
-                navigationIcon = { IconButton(onClick = { navController.popBackStack() }) { Icon(Icons.Default.ArrowBack, "返回") } },
+            QfTopAppBarBack(
+                onBack = { navController.popBackStack() },
+                title = "批量文件工作台",
+                subtitle = "本地队列 · 可恢复执行",
                 actions = {
                     IconButton(onClick = { importTemplate.launch(arrayOf("application/json", "text/json", "text/plain")) }) { Icon(Icons.Default.FileDownload, "导入模板") }
                     IconButton(onClick = { exportTemplate.launch("qingfeng-batch-template.qftask.json") }) { Icon(Icons.Default.FileUpload, "导出模板") }

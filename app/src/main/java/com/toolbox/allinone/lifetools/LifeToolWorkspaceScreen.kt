@@ -1,5 +1,7 @@
 package com.toolbox.allinone.lifetools
 
+import com.toolbox.allinone.ui.theme.QfTopAppBarBack
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -30,7 +32,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -85,7 +86,7 @@ fun LifeToolWorkspaceScreen(navController: NavController, toolId: String) {
     }
 
     if (tool == null) {
-        Scaffold(topBar = { TopAppBar(title = { Text("生活工具") }, navigationIcon = { IconButton(onClick = { navController.popBackStack() }) { Icon(Icons.Default.ArrowBack, "返回") } }) }) { padding ->
+        Scaffold(topBar = { QfTopAppBarBack(onBack = { navController.popBackStack() }, title = "生活工具") }) { padding ->
             Text("未找到这个生活工具", modifier = Modifier.padding(padding).padding(24.dp))
         }
         return
@@ -168,9 +169,9 @@ fun LifeToolWorkspaceScreen(navController: NavController, toolId: String) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(tool.title) },
-                navigationIcon = { IconButton(onClick = { navController.popBackStack() }) { Icon(Icons.Default.ArrowBack, "返回") } },
+            QfTopAppBarBack(
+                onBack = { navController.popBackStack() },
+                title = tool.title,
                 actions = {
                     IconButton(onClick = { favorite = LifeToolActionKit.toggleFavorite(context, tool.id) }) {
                         Icon(if (favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder, "收藏")

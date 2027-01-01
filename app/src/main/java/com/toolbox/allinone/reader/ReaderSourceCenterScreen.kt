@@ -1,8 +1,9 @@
 package com.toolbox.allinone.reader
 
-import com.toolbox.allinone.ui.theme.QfSurface
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,6 +24,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import com.toolbox.allinone.ui.theme.LocalThemeDark
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -31,7 +34,6 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.toolbox.allinone.notify.StatusNotifier
 import com.toolbox.allinone.ui.QfRoutes
-import com.toolbox.allinone.ui.theme.QfTopAppBar
 import ui.feice.mochi.basic.MochiChip
 import ui.feice.mochi.material3.MochiMaterialTheme
 import kotlinx.coroutines.Dispatchers
@@ -56,7 +58,15 @@ import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProg
  */
 @Composable
 fun ReaderSourceCenterScreen(navController: NavController) {
-    MochiMaterialTheme(useMochiControls = true) { ReaderSourceCenterScreenContent(navController) }
+    MochiMaterialTheme(useMochiControls = true) {
+        // 与阅读空间共用同一套暖纸书卷主题，独立路由进入时也不退回全局配色。
+        val isDark = LocalThemeDark.current
+        MaterialTheme(colorScheme = readerColorScheme(isDark)) {
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(readerBackgroundColors(isDark)))) {
+                ReaderSourceCenterScreenContent(navController)
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -163,23 +173,12 @@ private fun ReaderSourceCenterScreenContent(navController: NavController) {
     }
 
     Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = {
-            QfTopAppBar(
-                title = { Text("换源与更新") },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.Default.ArrowBack, "返回")
-                    }
-                },
-                actions = {
-                    IconButton(onClick = {
-                        if (checkingAll) return@IconButton
-                        checkAll()
-                    }, enabled = !checkingAll) {
-                        if (checkingAll) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                        else Icon(Icons.Default.Refresh, "检查全部")
-                    }
-                },
+            ReaderHubTopBar(
+                title = "换源与更新",
+                subtitle = "检查更新 · 按章节标题对齐换源",
+                onBack = { navController.popBackStack() },
             )
         },
     ) { padding ->
@@ -189,7 +188,13 @@ private fun ReaderSourceCenterScreenContent(navController: NavController) {
             contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp),
         ) {
             item {
-                QfSurface(modifier = Modifier.fillMaxWidth()) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    tonalElevation = 0.dp,
+                ) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.SwapHoriz, null, tint = MaterialTheme.colorScheme.primary)
@@ -282,9 +287,15 @@ private fun ReaderSourceBookCard(
     onSwitch: () -> Unit,
 ) {
     val hasUpdate = snapshot?.hasUpdate == true
-    Card(
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-        border = if (hasUpdate) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null,
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            1.dp,
+            if (hasUpdate) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+        ),
+        tonalElevation = 0.dp,
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

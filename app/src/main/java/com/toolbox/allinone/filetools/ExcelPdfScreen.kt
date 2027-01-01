@@ -1,5 +1,7 @@
 package com.toolbox.allinone.filetools
 
+import com.toolbox.allinone.ui.theme.QfTopAppBarBack
+
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -46,7 +48,6 @@ import com.toolbox.allinone.ui.theme.QfSlider as Slider
 import androidx.compose.material3.Surface
 import com.toolbox.allinone.ui.theme.QfSwitch as Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -195,18 +196,10 @@ private fun ExcelPdfScreenContent(navController: NavController) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text("Excel 转 PDF", fontWeight = FontWeight.Bold)
-                        Text("工作表预览 · 纸张设置 · 分页导出", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "返回")
-                    }
-                },
+            QfTopAppBarBack(
+                onBack = { navController.popBackStack() },
+                title = "Excel 转 PDF",
+                subtitle = "工作表预览 · 纸张设置 · 分页导出",
             )
         },
     ) { padding ->

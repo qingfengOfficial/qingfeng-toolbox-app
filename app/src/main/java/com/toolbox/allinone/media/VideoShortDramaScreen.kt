@@ -793,6 +793,7 @@ fun VideoShortDramaScreen(
     }
 
     if (showReleasedDialog) {
+        VideoThemeScope {
         AlertDialog(
             onDismissRequest = { showReleasedDialog = false },
             title = { Text("预约短剧已上线") },
@@ -829,10 +830,12 @@ fun VideoShortDramaScreen(
                 TextButton(onClick = { showReleasedDialog = false }) { Text("关闭") }
             },
         )
+        }
     }
 
     if (showEpisodes) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        VideoThemeScope {
         ModalBottomSheet(
             shape = QfPopupDefaults.sheetShape,
             onDismissRequest = { showEpisodes = false },
@@ -914,6 +917,7 @@ fun VideoShortDramaScreen(
                 }
                 Spacer(Modifier.height(12.dp))
             }
+        }
         }
     }
 }

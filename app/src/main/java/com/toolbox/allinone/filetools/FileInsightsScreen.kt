@@ -1,5 +1,7 @@
 package com.toolbox.allinone.filetools
 
+import com.toolbox.allinone.ui.theme.QfTopAppBarBack
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -25,7 +27,6 @@ import androidx.compose.material3.MaterialTheme
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -120,9 +121,9 @@ private fun FileInsightsScreenContent(navController: NavController) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("文件分析") },
-                navigationIcon = { IconButton(onClick = { navController.popBackStack() }) { Icon(Icons.Default.ArrowBack, "返回") } },
+            QfTopAppBarBack(
+                onBack = { navController.popBackStack() },
+                title = "文件分析",
                 actions = {
                     if (scanning) IconButton(onClick = { scanGeneration++; scanJob?.cancel(); scanning = false; summary = "扫描已取消" }) { Icon(Icons.Default.Close, "取消扫描") }
                     IconButton(onClick = { launcher.launch(null) }) { Icon(Icons.Default.Refresh, "重新选择") }

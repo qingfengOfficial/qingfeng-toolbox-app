@@ -154,6 +154,7 @@ internal fun VideoSourcePromptDialog(
         job.cancel()
     }
 
+    VideoThemeScope {
     AlertDialog(
         // 点弹窗外部空白不关闭，避免误触打断正在查看/获取的提示；获取中按返回键等同于点「取消获取」。
         onDismissRequest = { if (busy) cancelFetch() else onDismiss() },
@@ -334,6 +335,7 @@ internal fun VideoSourcePromptDialog(
             ) { Text(if (busy) "取消获取" else "稍后") }
         },
     )
+    }
 }
 
 @Composable

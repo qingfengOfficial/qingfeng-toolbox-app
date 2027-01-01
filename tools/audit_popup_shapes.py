@@ -25,6 +25,17 @@ MENU_RE = re.compile(r"(?<![A-Za-z0-9_])DropdownMenu\s*\(")
 EXPOSED_MENU_RE = re.compile(r"(?<![A-Za-z0-9_])ExposedDropdownMenu\s*\(")
 FULLSCREEN_WHITELIST = {"ui/screens/PhoneLabScreen.kt", "ui/screens/WeatherMapFullScreenV3.kt"}
 MENU_WRAPPER_WHITELIST = {"ui/theme/QfPopupMenu.kt"}
+# 音乐模块使用独立「音乐主题」：弹层形状由 musicDialogShape()/musicSheetShape() 统一提供，
+# 不跟随全局 QfPopupDefaults；这是模块自有主题的合法例外（与阅读/影厅/视频一致）。
+MUSIC_THEME_PREFIX = "media/Music"
+
+
+def is_music_theme(rel: str) -> bool:
+    return rel.startswith(MUSIC_THEME_PREFIX) and rel.endswith(".kt")
+
+
+def music_shape_ok(rel: str, shape: str, expected: str) -> bool:
+    return is_music_theme(rel) and expected in shape
 
 
 def strip_comments(src: str) -> str:
@@ -182,13 +193,13 @@ def main() -> int:
             shape = params.get("shape", "")
             where = f"{rel}:{line}"
             if kind == "AlertDialog":
-                if shape and "QfPopupDefaults.dialogShape" not in shape:
+                if shape and "QfPopupDefaults.dialogShape" not in shape and not music_shape_ok(rel, shape, "musicDialogShape()"):
                     violations.append(f"{where} AlertDialog 显式 shape 未走共享 token：{shape}")
             elif kind in ("DatePickerDialog", "TimePickerDialog"):
-                if "QfPopupDefaults.dialogShape" not in shape:
+                if "QfPopupDefaults.dialogShape" not in shape and not music_shape_ok(rel, shape, "musicDialogShape()"):
                     violations.append(f"{where} {kind} 缺少 QfPopupDefaults.dialogShape")
             elif kind == "ModalBottomSheet":
-                if "QfPopupDefaults.sheetShape" not in shape:
+                if "QfPopupDefaults.sheetShape" not in shape and not music_shape_ok(rel, shape, "musicSheetShape()"):
                     violations.append(f"{where} ModalBottomSheet 缺少 QfPopupDefaults.sheetShape")
             else:
                 if rel in FULLSCREEN_WHITELIST:
@@ -196,7 +207,8 @@ def main() -> int:
                 if "usePlatformDefaultWidth = false" not in body:
                     continue
                 if ("QfPopupDefaults.dialogShape" not in dialog_window
-                        and "QfPopupDefaults.sideSheetShape" not in dialog_window):
+                        and "QfPopupDefaults.sideSheetShape" not in dialog_window
+                        and not (is_music_theme(rel) and "musicDialogShape()" in dialog_window)):
                     violations.append(f"{where} 自定义全宽 Dialog 外层 Surface 未使用 QfPopupDefaults.dialogShape / sideSheetShape")
     print(f"扫描：AlertDialog {counts['AlertDialog']} 个，"
           f"ModalBottomSheet {counts['ModalBottomSheet']} 个，"

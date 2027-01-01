@@ -1,5 +1,7 @@
 package com.toolbox.allinone.widget
 
+import com.toolbox.allinone.ui.theme.QfTopAppBar
+
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.Intent
@@ -51,7 +53,6 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -235,8 +236,8 @@ private fun WidgetConfigContent(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(text = "配置小组件", maxLines = 1) },
+            QfTopAppBar(
+                title = { Text(text = "配置小组件", maxLines = 1, fontWeight = FontWeight.Bold) },
                 actions = { TextButton(onClick = onCancel) { Text(text = "取消") } }
             )
         },

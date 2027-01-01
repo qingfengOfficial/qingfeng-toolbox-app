@@ -204,7 +204,7 @@ import ui.feice.mochi.basic.MochiTextField
 
 
 /** Video-only cinema palette from the supplied design brief. It deliberately does not share the music glass theme or the reader paper theme. */
-private fun videoColorScheme(isDark: Boolean) = if (isDark) {
+internal fun videoColorScheme(isDark: Boolean) = if (isDark) {
     darkColorScheme(
         primary = Color(0xFF6C7AFF), onPrimary = Color(0xFF10132D),
         primaryContainer = Color(0xFF2D356E), onPrimaryContainer = Color(0xFFE0E3FF),

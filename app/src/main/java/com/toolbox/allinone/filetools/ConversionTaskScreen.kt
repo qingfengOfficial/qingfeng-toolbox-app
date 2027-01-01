@@ -1,5 +1,7 @@
 package com.toolbox.allinone.filetools
 
+import com.toolbox.allinone.ui.theme.QfTopAppBarBack
+
 import com.toolbox.allinone.ui.theme.QfSurface
 import androidx.compose.foundation.layout.height
 import com.toolbox.allinone.ui.theme.QfWavyLoadingProgress
@@ -24,7 +26,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -48,13 +49,9 @@ fun ConversionTaskScreen(navController: NavController) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("转换任务") },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "返回")
-                    }
-                },
+            QfTopAppBarBack(
+                onBack = { navController.popBackStack() },
+                title = "转换任务",
                 actions = {
                     IconButton(onClick = {
                         scope.launch(Dispatchers.IO) {

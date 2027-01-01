@@ -892,12 +892,7 @@ private fun ReaderHubScreenContent(navController: NavController) {
     }
     MaterialTheme(colorScheme = readerColorScheme(isDark)) {
         Box(
-            Modifier.fillMaxSize().background(
-                Brush.verticalGradient(
-                    if (isDark) listOf(Color(0xFF191713), Color(0xFF211D17), Color(0xFF15130F))
-                    else listOf(Color(0xFFF8F3E8), Color(0xFFF1E8D8), Color(0xFFFBF8F1))
-                )
-            )
+            Modifier.fillMaxSize().background(Brush.verticalGradient(readerBackgroundColors(isDark)))
         ) {
             Column(Modifier.fillMaxSize()) {
                 ReaderHubTopBar(
@@ -1782,7 +1777,13 @@ private fun shelfBookToCustomNovel(book: ShelfBook): OnlineNovel? {
     )
 }
 
-private fun readerColorScheme(isDark: Boolean) = if (isDark) {
+internal fun readerBackgroundColors(isDark: Boolean): List<Color> = if (isDark) {
+    listOf(Color(0xFF191713), Color(0xFF211D17), Color(0xFF15130F))
+} else {
+    listOf(Color(0xFFF8F3E8), Color(0xFFF1E8D8), Color(0xFFFBF8F1))
+}
+
+internal fun readerColorScheme(isDark: Boolean) = if (isDark) {
     darkColorScheme(
         primary = Color(0xFFD6A76D), onPrimary = Color(0xFF2A1C0E),
         primaryContainer = Color(0xFF4B3824), onPrimaryContainer = Color(0xFFF8E9D0),
@@ -1805,7 +1806,7 @@ private fun readerColorScheme(isDark: Boolean) = if (isDark) {
 }
 
 @Composable
-private fun ReaderHubTopBar(title: String, subtitle: String, onBack: () -> Unit) {
+internal fun ReaderHubTopBar(title: String, subtitle: String, onBack: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(15.dp),

@@ -1,5 +1,7 @@
 package com.toolbox.allinone.automation
 
+import com.toolbox.allinone.ui.theme.QfTopAppBarBack
+
 import com.toolbox.allinone.ui.theme.QfSurface
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -82,9 +84,9 @@ fun AutomationScreen(navController: NavController) {
 
     Scaffold(
         topBar = {
-            androidx.compose.material3.TopAppBar(
-                title = { Text("自动化") },
-                navigationIcon = { IconButton(onClick = { navController.popBackStack() }) { Icon(Icons.Default.ArrowBack, "返回") } },
+            QfTopAppBarBack(
+                onBack = { navController.popBackStack() },
+                title = "自动化",
                 actions = { IconButton(onClick = { editing = AutomationRule(repository.newId(), "新自动化") }) { Icon(Icons.Default.AddAlarm, "新建自动化") } }
             )
         }
