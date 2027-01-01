@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import com.toolbox.allinone.core.AppLogger
 import com.toolbox.allinone.feel.HoldToConfirmButton
 import com.toolbox.allinone.ui.theme.QfEmptyPanel
+import com.toolbox.allinone.ui.theme.QfShape
 import com.toolbox.allinone.ui.theme.QfLoadingPanel
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
 import com.toolbox.allinone.ui.theme.QfTopAppBarBack
@@ -281,10 +282,19 @@ fun ErrorLogScreen(onBack: () -> Unit) {
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             if (entries.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    DiagnosticStatTile("日志", entries.size.toString(), MaterialTheme.colorScheme.primary, Modifier.weight(1f))
+                    DiagnosticStatTile("崩溃", entries.count { it.isCrash }.toString(), MaterialTheme.colorScheme.error, Modifier.weight(1f))
+                    DiagnosticStatTile("错误", totalErrors.toString(), MaterialTheme.colorScheme.error, Modifier.weight(1f))
+                    DiagnosticStatTile("警告", totalWarns.toString(), MaterialTheme.colorScheme.tertiary, Modifier.weight(1f))
+                }
                 MochiTextField(
                     value = query,
                     onValueChange = { query = it },
-                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp),
                     placeholder = "搜索文件名或日志内容",
                     singleLine = true,
                     leading = { Icon(Icons.Default.Search, null) },
@@ -294,7 +304,7 @@ fun ErrorLogScreen(onBack: () -> Unit) {
                         }
                     },
                     clearButton = false,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = QfShape.capsule,
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
@@ -397,13 +407,46 @@ fun ErrorLogScreen(onBack: () -> Unit) {
 }
 
 @Composable
+private fun DiagnosticStatTile(
+    label: String,
+    value: String,
+    accent: androidx.compose.ui.graphics.Color,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier,
+        shape = QfShape.medium,
+        color = accent.copy(alpha = 0.10f),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+            verticalArrangement = Arrangement.spacedBy(1.dp),
+        ) {
+            Text(
+                value,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = accent,
+                maxLines = 1,
+            )
+            Text(
+                label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
 private fun LogBadge(text: String, color: androidx.compose.ui.graphics.Color) {
-    Surface(shape = RoundedCornerShape(8.dp), color = color.copy(alpha = 0.12f)) {
+    Surface(shape = QfShape.capsule, color = color.copy(alpha = 0.12f)) {
         Text(
             text,
             style = MaterialTheme.typography.labelSmall,
             color = color,
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
         )
     }
 }

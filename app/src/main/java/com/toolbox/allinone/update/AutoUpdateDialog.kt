@@ -1,5 +1,6 @@
 package com.toolbox.allinone.update
 
+import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -55,49 +57,82 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.LifecycleOwner
 import com.toolbox.allinone.core.AppVersion
 import com.toolbox.allinone.feel.QfModalEntrance
 import com.toolbox.allinone.ui.theme.QfButton as Button
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
 import kotlinx.coroutines.delay
+import java.util.concurrent.atomic.AtomicBoolean
 import com.toolbox.allinone.ui.theme.QfPopupDefaults
 
-/** 每次 Activity 回到前台时执行一次检查；无更新/离线时不打扰用户。 */
+/**
+ * 进程级自动更新检查闸门：一次冷启动进程只自动检查一次。
+ *
+ * 页面切换、导航重组、Activity 旋转重建、从文件选择器返回都不会重新触发自动检查；
+ * 用户想主动检查时仍可从「设置 → 软件更新」进入（不经过本闸门）。
+ */
+private object AutoUpdateCheckSession {
+    private val started = AtomicBoolean(false)
+
+    fun tryBeginAutoCheck(): Boolean = started.compareAndSet(false, true)
+}
+
+/** 同一版本只在自动检查中提示一次；用户关闭后不再重复弹出，新版本发布才会再次提示。 */
+private object AutoUpdatePromptStore {
+    private const val PREFS = "qf_update_prompt"
+    private const val KEY_PROMPTED_VERSION = "prompted_version"
+
+    fun wasPrompted(context: Context, version: String): Boolean {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return prefs.getString(KEY_PROMPTED_VERSION, null) == version
+    }
+
+    fun markPrompted(context: Context, version: String) {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        prefs.edit().putString(KEY_PROMPTED_VERSION, version).apply()
+    }
+}
+
+/**
+ * 冷启动自动更新检查：只在进程内第一次进入前台时检查一次。
+ *
+ * 修复旧逻辑的两个问题：
+ * 1. 旧实现把 LifecycleObserver 挂在 Activity 上并在每次 ON_RESUME 检查；页面切换/重建或
+ *    Compose 子树重入时 observer 会立刻收到当前 RESUMED 状态，导致更新弹窗反复弹出。
+ * 2. 旧实现只用 remember 记住 promptedVersion，组件重建后丢失；现在 prompt 状态落到本机
+ *    SharedPreferences，同一版本提示过就不再打扰。
+ */
 @Composable
 fun AutoUpdateDialog(onDismiss: () -> Unit = {}) {
     val context = LocalContext.current
-    // MainActivity supplies the Activity context to the root Compose tree.
-    // Using its LifecycleOwner avoids pulling in a newer lifecycle-compose API.
-    val lifecycleOwner = context as? LifecycleOwner
+    val lifecycleOwner = LocalLifecycleOwner.current
     var foregroundEntry by remember { mutableIntStateOf(0) }
     var updateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
-    var promptedVersion by remember { mutableStateOf<String?>(null) }
     val currentVersion = remember {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
             .getOrNull() ?: AppVersion.NAME
     }
 
-    if (lifecycleOwner != null) {
-        DisposableEffect(lifecycleOwner) {
-            val observer = LifecycleEventObserver { _, event ->
-                if (event == Lifecycle.Event.ON_RESUME) foregroundEntry += 1
-            }
-            lifecycleOwner.lifecycle.addObserver(observer)
-            onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) foregroundEntry += 1
         }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     LaunchedEffect(foregroundEntry) {
         if (foregroundEntry == 0) return@LaunchedEffect
+        // 进程内只允许一次自动检查；任何页面切换或重组都不会再进入。
+        if (!AutoUpdateCheckSession.tryBeginAutoCheck()) return@LaunchedEffect
         delay(900)
         when (val result = Updater.checkDetailed(currentVersion)) {
             is UpdateCheckResult.Available -> {
-                // Check again on every foreground entry, but do not reopen the same
-                // release dialog after the user has dismissed it in this process.
-                if (promptedVersion != result.info.version) {
-                    promptedVersion = result.info.version
+                val version = result.info.version
+                if (!AutoUpdatePromptStore.wasPrompted(context, version)) {
+                    // 展示前先落盘标记：即使弹窗被系统回收/重建，也不会再次自动弹出。
+                    AutoUpdatePromptStore.markPrompted(context, version)
                     updateInfo = result.info
                 }
             }
@@ -124,21 +159,19 @@ fun UpdateAvailableDialog(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
-    val lifecycleOwner = context as? LifecycleOwner
+    val lifecycleOwner = LocalLifecycleOwner.current
     val controller = remember(info.version, info.downloadUrl) { UpdateDownloadController(context) }
     val state by controller.state.collectAsState()
 
     DisposableEffect(controller) {
         onDispose { controller.dispose() }
     }
-    if (lifecycleOwner != null) {
-        DisposableEffect(lifecycleOwner, controller) {
-            val observer = LifecycleEventObserver { _, event ->
-                if (event == Lifecycle.Event.ON_RESUME) controller.onHostResume()
-            }
-            lifecycleOwner.lifecycle.addObserver(observer)
-            onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    DisposableEffect(lifecycleOwner, controller) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) controller.onHostResume()
         }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     var closing by remember { mutableStateOf(false) }

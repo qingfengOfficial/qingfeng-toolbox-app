@@ -811,7 +811,7 @@ private fun GlobalTaskStrip(appContainer: AppContainer, onOpen: () -> Unit, modi
             ThemeStyle.GLASS -> QfShapes26.card
             ThemeStyle.IOS -> QfShapes26.section
             ThemeStyle.GOOGLE -> RoundedCornerShape(16.dp)
-            ThemeStyle.VOYAGE -> RoundedCornerShape(12.dp)
+            ThemeStyle.VOYAGE -> RoundedCornerShape(24.dp)
             else -> RoundedCornerShape(16.dp)
         }
         val stripSurface = when (themeStyle) {

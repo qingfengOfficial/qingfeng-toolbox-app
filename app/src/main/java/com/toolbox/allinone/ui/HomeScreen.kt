@@ -218,28 +218,28 @@ private fun homeThemeVisual(): HomeThemeVisual {
             glass -> QfShapes26.card
             google -> RoundedCornerShape(20.dp)
             ios -> QfShapes26.card
-            voyage -> RoundedCornerShape(16.dp)
+            voyage -> RoundedCornerShape(28.dp)
             else -> RoundedCornerShape(24.dp)
         },
         cardShape = when {
             glass -> QfShapes26.card
             google -> RoundedCornerShape(16.dp)
             ios -> QfShapes26.section
-            voyage -> RoundedCornerShape(12.dp)
+            voyage -> RoundedCornerShape(24.dp)
             else -> RoundedCornerShape(20.dp)
         },
         controlShape = when {
             glass -> QfContinuousShape(14.dp)
             google -> RoundedCornerShape(12.dp)
             ios -> QfContinuousShape(14.dp)
-            voyage -> RoundedCornerShape(9.dp)
+            voyage -> RoundedCornerShape(16.dp)
             else -> RoundedCornerShape(13.dp)
         },
         chipShape = when {
             glass -> QfShapes26.capsule
             google -> RoundedCornerShape(99.dp)
             ios -> QfContinuousShape(14.dp)
-            voyage -> RoundedCornerShape(9.dp)
+            voyage -> RoundedCornerShape(16.dp)
             else -> RoundedCornerShape(99.dp)
         },
         surface = when {
@@ -369,7 +369,7 @@ fun HomeScreen(navController: NavHostController) {
         ThemeStyle.GLASS -> RoundedCornerShape(22.dp)
         ThemeStyle.GOOGLE -> RoundedCornerShape(28.dp)
         ThemeStyle.IOS -> RoundedCornerShape(16.dp)
-        ThemeStyle.VOYAGE -> RoundedCornerShape(14.dp)
+        ThemeStyle.VOYAGE -> RoundedCornerShape(28.dp)
         else -> RoundedCornerShape(18.dp)
     }
     val openGlobalSearch: () -> Unit = {
@@ -1041,7 +1041,7 @@ private fun HomeOverviewCard(
         glass -> RoundedCornerShape(28.dp)
         google -> RoundedCornerShape(28.dp)
         ios -> RoundedCornerShape(24.dp)
-        voyage -> RoundedCornerShape(18.dp)
+        voyage -> RoundedCornerShape(30.dp)
         else -> RoundedCornerShape(26.dp)
     }
     val start = MaterialTheme.colorScheme.primary

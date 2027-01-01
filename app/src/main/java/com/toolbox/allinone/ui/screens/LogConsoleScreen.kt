@@ -1,69 +1,73 @@
 package com.toolbox.allinone.ui.screens
 
-import com.toolbox.allinone.ui.theme.QfTopAppBar
-import com.toolbox.allinone.feel.QfAccordionItem
-import com.toolbox.allinone.feel.QfAccordionDefaults
-
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.File
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.toolbox.allinone.core.log.LogAnalyzer
 import com.toolbox.allinone.core.log.LogEntry
 import com.toolbox.allinone.core.log.LogLevel
-import com.toolbox.allinone.core.log.LogAnalyzer
 import com.toolbox.allinone.core.log.LogcatBridge
 import com.toolbox.allinone.core.log.LogExporter
 import com.toolbox.allinone.core.log.LogGuard
 import com.toolbox.allinone.core.log.QfLog
 import com.toolbox.allinone.feel.HoldToConfirmButton
-import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.flow.debounce
-import androidx.compose.runtime.snapshotFlow
+import com.toolbox.allinone.feel.QfAccordionDefaults
+import com.toolbox.allinone.feel.QfAccordionItem
+import com.toolbox.allinone.ui.theme.LocalThemeDark
+import com.toolbox.allinone.ui.theme.QfShape
+import com.toolbox.allinone.ui.theme.QfTopAppBarBack
 import com.toolbox.allinone.ui.theme.QfButton as Button
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 import ui.feice.mochi.basic.MochiChip
 import ui.feice.mochi.basic.MochiTextField
 
-
-
 /**
- * 应用内 catlog：控制台（本进程 logcat）/ 应用日志 / 崩溃快照 / 设备信息。
+ * 应用内 catlog：控制台（本进程 logcat）/ 应用日志 / 崩溃快照 / 分析 / 设备信息。
  *
  * 性能约定：日志正文不进 State，靠 [QfLog.version] / [LogcatBridge.version] 的
  * 防抖订阅触发整块重取，避免每来一行就重组整棵 UI。
@@ -72,6 +76,7 @@ import ui.feice.mochi.basic.MochiTextField
 @Composable
 fun LogConsoleScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val dark = LocalThemeDark.current
     var tab by remember { mutableIntStateOf(0) }
     var minLevel by remember { mutableStateOf(LogLevel.V) }
     var query by remember { mutableStateOf("") }
@@ -87,6 +92,11 @@ fun LogConsoleScreen(onBack: () -> Unit) {
     }
     LaunchedEffect(Unit) {
         snapshotFlow { LogcatBridge.version.value }.debounce(220).collect { catTick = it }
+    }
+
+    fun refreshTicks() {
+        appTick = System.nanoTime()
+        catTick = System.nanoTime()
     }
 
     val scope = rememberCoroutineScope()
@@ -115,26 +125,26 @@ fun LogConsoleScreen(onBack: () -> Unit) {
         query = ""
     }
 
+    val tabTitles = listOf("控制台", "应用日志", "崩溃", "分析", "设备")
+    val lineCount = if (tab == 0) LogcatBridge.lineCount() else QfLog.size()
+
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            QfTopAppBar(
-                title = { Text("日志控制台", fontWeight = FontWeight.Bold) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "返回") } },
+            QfTopAppBarBack(
+                onBack = onBack,
+                title = "日志控制台",
+                subtitle = "本机实时诊断 · 数据不会上传",
                 actions = {
-                    IconButton(onClick = {
-                        if (searching) {
-                            searching = false
-                            query = ""
-                        } else {
-                            searching = true
-                        }
-                    }) { Icon(Icons.Default.Search, "搜索") }
-                    IconButton(onClick = { follow = !follow }) {
-                        Icon(if (follow) Icons.Default.Pause else Icons.Default.PlayArrow, if (follow) "暂停跟随" else "继续跟随")
-                    }
-                    IconButton(onClick = { appTick = System.nanoTime(); catTick = System.nanoTime() }) {
-                        Icon(Icons.Default.Refresh, "刷新")
+                    if (tab <= 1) {
+                        IconButton(onClick = {
+                            if (searching) {
+                                searching = false
+                                query = ""
+                            } else {
+                                searching = true
+                            }
+                        }) { Icon(Icons.Default.Search, if (searching) "关闭搜索" else "搜索") }
                     }
                     IconButton(onClick = { exportZip.launch("qingfeng-logs.zip") }) { Icon(Icons.Default.Share, "导出") }
                     IconButton(onClick = { showClear = true }) { Icon(Icons.Default.DeleteSweep, "清空") }
@@ -143,73 +153,159 @@ fun LogConsoleScreen(onBack: () -> Unit) {
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            ScrollableTabRow(
-                selectedTabIndex = tab,
-                containerColor = Color.Transparent,
-                edgePadding = 8.dp,
-                divider = {}
+            // 顶部工作台：状态、刷新/暂停、分类切换、等级筛选与搜索统一收进一张卡片。
+            Surface(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                shape = QfShape.large,
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 1.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)),
             ) {
-                listOf("控制台", "应用日志", "崩溃", "分析", "设备").forEachIndexed { index, title ->
-                    Tab(
-                        selected = tab == index,
-                        onClick = { tab = index },
-                        text = { Text(title, fontSize = 13.sp, maxLines = 1) }
-                    )
-                }
-            }
-
-            if (tab <= 1) {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    listOf(LogLevel.V, LogLevel.D, LogLevel.I, LogLevel.W, LogLevel.E).forEach { lv ->
-                        MochiChip(
-                            label = lv.letter,
-                            selected = minLevel == lv,
-                            onClick = { minLevel = lv },
-                            modifier = Modifier.height(30.dp),
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Box(
+                            Modifier
+                                .size(8.dp)
+                                .background(
+                                    if (follow) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                                    CircleShape,
+                                )
+                        )
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text(
+                                if (follow) "实时跟随中" else "已暂停跟随",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                when (tab) {
+                                    0 -> "$lineCount 行 logcat"
+                                    1 -> "$lineCount 条应用日志"
+                                    2 -> "崩溃现场快照"
+                                    3 -> "近 4000 条智能摘要"
+                                    else -> "运行环境与线程卡顿"
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        LogActionPill(
+                            icon = Icons.Default.Refresh,
+                            label = "刷新",
+                            onClick = { refreshTicks() },
+                        )
+                        LogActionPill(
+                            icon = if (follow) Icons.Default.Pause else Icons.Default.PlayArrow,
+                            label = if (follow) "暂停" else "继续",
+                            onClick = { follow = !follow },
+                            emphasized = !follow,
                         )
                     }
-                    Spacer(Modifier.weight(1f))
-                    Text(
-                        when (tab) {
-                            0 -> "${LogcatBridge.lineCount()} 行"
-                            else -> "${QfLog.size()} 条"
-                        },
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
 
-                if (searching) {
-                    MochiTextField(
-                        value = query,
-                        onValueChange = { query = it },
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-                        placeholder = "过滤 tag / 内容",
-                        singleLine = true,
-                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp, fontFamily = FontFamily.Monospace),
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        tabTitles.forEachIndexed { index, title ->
+                            val selected = tab == index
+                            Surface(
+                                onClick = { tab = index },
+                                shape = QfShape.capsule,
+                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                            ) {
+                                Text(
+                                    title,
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                    color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    }
+
+                    if (tab <= 1) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                listOf(LogLevel.V, LogLevel.D, LogLevel.I, LogLevel.W, LogLevel.E).forEach { lv ->
+                                    MochiChip(
+                                        label = lv.letter,
+                                        selected = minLevel == lv,
+                                        onClick = { minLevel = lv },
+                                        modifier = Modifier.height(32.dp),
+                                    )
+                                }
+                            }
+                            Text(
+                                if (tab == 0) "${LogcatBridge.lineCount()} 行" else "${QfLog.size()} 条",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+
+                        if (searching) {
+                            MochiTextField(
+                                value = query,
+                                onValueChange = { query = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                placeholder = "过滤 tag / 内容",
+                                singleLine = true,
+                                shape = QfShape.capsule,
+                                textStyle = androidx.compose.ui.text.TextStyle(
+                                    fontSize = 13.sp,
+                                    fontFamily = FontFamily.Monospace,
+                                ),
+                            )
+                        }
+                    }
                 }
             }
 
             status?.let {
-                Text(
-                    it,
-                    fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
-                )
+                Surface(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 2.dp),
+                    shape = QfShape.capsule,
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                ) {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                }
             }
 
-            when (tab) {
-                0 -> ConsoleTab(minLevel, query, follow, catTick)
-                1 -> AppLogTab(minLevel, query, follow, appTick)
-                2 -> CrashTab()
-                3 -> AnalysisTab(appTick)
-                else -> DeviceTab()
+            Surface(
+                modifier = Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 12.dp),
+                shape = QfShape.large,
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 1.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.38f)),
+            ) {
+                when (tab) {
+                    0 -> ConsoleTab(minLevel, query, follow, catTick, dark)
+                    1 -> AppLogTab(minLevel, query, follow, appTick, dark)
+                    2 -> CrashTab()
+                    3 -> AnalysisTab(appTick, dark)
+                    else -> DeviceTab()
+                }
             }
         }
     }
@@ -239,7 +335,35 @@ fun LogConsoleScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun ConsoleTab(minLevel: LogLevel, query: String, follow: Boolean, tick: Long) {
+private fun LogActionPill(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    emphasized: Boolean = false,
+) {
+    Surface(
+        onClick = onClick,
+        shape = QfShape.capsule,
+        color = if (emphasized) {
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+        },
+        contentColor = if (emphasized) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+    ) {
+        Row(
+            modifier = Modifier.heightIn(min = 38.dp).padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Icon(icon, null, modifier = Modifier.size(16.dp))
+            Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun ConsoleTab(minLevel: LogLevel, query: String, follow: Boolean, tick: Long, dark: Boolean) {
     val filtered = remember(tick, minLevel, query) {
         val q = query.trim()
         LogcatBridge.snapshot(3000).filter { line ->
@@ -262,25 +386,34 @@ private fun ConsoleTab(minLevel: LogLevel, query: String, follow: Boolean, tick:
 
     LazyColumn(
         state = listState,
-        modifier = Modifier.fillMaxSize().background(Color(0x66000000)),
-        contentPadding = PaddingValues(8.dp)
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
     ) {
+        if (filtered.isEmpty()) {
+            item {
+                EmptyHint(
+                    title = "暂无匹配日志",
+                    body = "没有符合当前等级或关键词的 logcat 行，试试调低筛选等级或清空搜索词。"
+                )
+            }
+        }
         items(filtered) { line ->
             Text(
                 text = line,
                 fontFamily = FontFamily.Monospace,
-                fontSize = 10.sp,
-                lineHeight = 13.sp,
-                color = logcatColor(line),
+                fontSize = 11.sp,
+                lineHeight = 16.sp,
+                color = logcatColor(line, dark),
                 maxLines = 6,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 1.dp),
             )
         }
     }
 }
 
 @Composable
-private fun AppLogTab(minLevel: LogLevel, query: String, follow: Boolean, tick: Long) {
+private fun AppLogTab(minLevel: LogLevel, query: String, follow: Boolean, tick: Long, dark: Boolean) {
     val entries = remember(tick, minLevel, query) {
         QfLog.snapshot(
             levels = LogLevel.entries.filter { it.weight >= minLevel.weight }.toSet(),
@@ -298,35 +431,83 @@ private fun AppLogTab(minLevel: LogLevel, query: String, follow: Boolean, tick: 
     }
     LazyColumn(
         state = listState,
-        modifier = Modifier.fillMaxSize().background(Color(0x66000000)),
-        contentPadding = PaddingValues(8.dp)
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        items(entries, key = { it.id }) { entry -> AppLogRow(entry) }
+        items(entries, key = { it.id }) { entry -> AppLogRow(entry, dark) }
     }
 }
 
 @Composable
-private fun AppLogRow(entry: LogEntry) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 1.dp)) {
-        Text(
-            text = "${QfLog.formatTime(entry.timeMillis)} ${entry.level.letter} ${entry.tag}: ${entry.message}",
-            fontFamily = FontFamily.Monospace,
-            fontSize = 10.sp,
-            lineHeight = 13.sp,
-            color = levelColor(entry.level),
-            maxLines = 8,
-            overflow = TextOverflow.Ellipsis
-        )
-        if (entry.stackTrace != null) {
-            Text(
-                text = entry.stackTrace!!.lineSequence().take(10).joinToString("\n"),
-                fontFamily = FontFamily.Monospace,
-                fontSize = 9.sp,
-                lineHeight = 12.sp,
-                color = levelColor(entry.level).copy(alpha = 0.75f),
-                maxLines = 10,
-                overflow = TextOverflow.Ellipsis
-            )
+private fun AppLogRow(entry: LogEntry, dark: Boolean) {
+    val accent = levelColor(entry.level, dark)
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = accent.copy(alpha = if (dark) 0.11f else 0.07f),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Surface(
+                shape = QfShape.capsule,
+                color = accent.copy(alpha = if (dark) 0.20f else 0.14f),
+            ) {
+                Text(
+                    entry.level.letter,
+                    modifier = Modifier.widthIn(min = 24.dp).padding(horizontal = 6.dp, vertical = 4.dp),
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = accent,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        entry.tag,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = accent,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    Text(
+                        QfLog.formatTime(entry.timeMillis),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontFamily = FontFamily.Monospace,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Text(
+                    text = entry.message,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 11.sp,
+                    lineHeight = 16.sp,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 8,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (entry.stackTrace != null) {
+                    Text(
+                        text = entry.stackTrace.lineSequence().take(10).joinToString("\n"),
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 10.sp,
+                        lineHeight = 14.sp,
+                        color = accent.copy(alpha = 0.82f),
+                        maxLines = 10,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
         }
     }
 }
@@ -368,7 +549,7 @@ private fun CrashTab() {
                         text = content.take(20000),
                         fontFamily = FontFamily.Monospace,
                         fontSize = 10.sp,
-                        lineHeight = 13.sp,
+                        lineHeight = 14.sp,
                         modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())
                     )
                 }
@@ -382,32 +563,78 @@ private fun CrashTab() {
 }
 
 @Composable
-private fun AnalysisTab(tick: Long) {
+private fun AnalysisTab(tick: Long, dark: Boolean) {
     val context = LocalContext.current
     var manual by remember { mutableIntStateOf(0) }
     val summary = remember(tick, manual) { LogAnalyzer.summarize(QfLog.snapshot(limit = 4000)) }
     val text = remember(summary) { summary.toText() }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        Text("日志分析（近 ${summary.total} 条）", fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.height(8.dp))
-        SelectionContainer {
-            Text(text, fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 18.sp)
+    val errors = (summary.byLevel[LogLevel.E] ?: 0) + (summary.byLevel[LogLevel.F] ?: 0)
+    val warns = summary.byLevel[LogLevel.W] ?: 0
+    val topTag = summary.topTags.firstOrNull()
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AnalysisMetric("样本", summary.total.toString(), MaterialTheme.colorScheme.primary, Modifier.weight(1f))
+            AnalysisMetric("错误", errors.toString(), levelColor(LogLevel.E, dark), Modifier.weight(1f))
+            AnalysisMetric("警告", warns.toString(), levelColor(LogLevel.W, dark), Modifier.weight(1f))
         }
-        Spacer(Modifier.height(16.dp))
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = QfShape.medium,
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.38f),
+        ) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "高频 Tag" + (topTag?.let { " · ${it.first} ×${it.second}" } ?: ""),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                SelectionContainer {
+                    Text(text, fontFamily = FontFamily.Monospace, fontSize = 11.sp, lineHeight = 17.sp)
+                }
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { manual++ }) { Text("重新分析") }
+            Button(onClick = { manual++ }) { Text("重新分析") }
             OutlinedButton(onClick = { copyToClipboard(context, text) }) { Text("复制结论") }
         }
-        Spacer(Modifier.height(20.dp))
-        Text("判定说明", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-        Spacer(Modifier.height(6.dp))
-        Text(
-            "· E/F 计数持续增长说明有确定性缺陷，优先看“崩溃”与最近错误原文。\n" +
-                "· W 集中出现且伴随主线程卡顿，多为阻塞主线程的 I/O。\n" +
-                "· 重复报错达到 3 次即列入条目，常见于网络、解码、文件权限。",
-            fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = QfShape.medium,
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.26f),
+        ) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("判定说明", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                Text(
+                    "· E/F 计数持续增长说明有确定性缺陷，优先看“崩溃”与最近错误原文。\n" +
+                        "· W 集中出现且伴随主线程卡顿，多为阻塞主线程的 I/O。\n" +
+                        "· 重复报错达到 3 次即列入条目，常见于网络、解码、文件权限。",
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AnalysisMetric(label: String, value: String, accent: Color, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = QfShape.medium,
+        color = accent.copy(alpha = 0.10f),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = accent)
+            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 
@@ -419,7 +646,10 @@ private fun DeviceTab() {
     LaunchedEffect(Unit) {
         report = QfLog.environmentReport(context) + "\n主线程最大卡顿: ${LogGuard.maxStall()}ms\n"
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = {
                 report = QfLog.environmentReport(context) + "\n主线程最大卡顿: ${LogGuard.maxStall()}ms\n"
@@ -428,9 +658,20 @@ private fun DeviceTab() {
             }) { Text("刷新并复制") }
             OutlinedButton(onClick = { copyToClipboard(context, report) }) { Text("复制") }
         }
-        Spacer(Modifier.height(12.dp))
-        SelectionContainer {
-            Text(report, fontFamily = FontFamily.Monospace, fontSize = 11.sp, lineHeight = 16.sp)
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = QfShape.medium,
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.34f),
+        ) {
+            SelectionContainer {
+                Text(
+                    report,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 11.sp,
+                    lineHeight = 17.sp,
+                    modifier = Modifier.padding(12.dp),
+                )
+            }
         }
     }
 }
@@ -442,18 +683,44 @@ private fun EmptyHint(title: String, body: String) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(title, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.height(6.dp))
-        Text(body, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)) {
+            Icon(
+                Icons.Default.Search,
+                null,
+                modifier = Modifier.padding(12.dp).size(24.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(title, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleSmall)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            body,
+            fontSize = 12.sp,
+            lineHeight = 18.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
-private fun levelColor(level: LogLevel): Color = when (level) {
-    LogLevel.V -> Color(0xFF9E9E9E)
-    LogLevel.D -> Color(0xFF64B5F6)
-    LogLevel.I -> Color(0xFF81C784)
-    LogLevel.W -> Color(0xFFFFB74D)
-    LogLevel.E, LogLevel.F -> Color(0xFFE57373)
+private fun levelColor(level: LogLevel, dark: Boolean = false): Color {
+    if (dark) {
+        return when (level) {
+            LogLevel.V -> Color(0xFF9E9E9E)
+            LogLevel.D -> Color(0xFF64B5F6)
+            LogLevel.I -> Color(0xFF81C784)
+            LogLevel.W -> Color(0xFFFFB74D)
+            LogLevel.E, LogLevel.F -> Color(0xFFE57373)
+        }
+    }
+    return when (level) {
+        LogLevel.V -> Color(0xFF6B7280)
+        LogLevel.D -> Color(0xFF2563EB)
+        LogLevel.I -> Color(0xFF15803D)
+        LogLevel.W -> Color(0xFFB45309)
+        LogLevel.E, LogLevel.F -> Color(0xFFB91C1C)
+    }
 }
 
 private fun logcatLevel(line: String): LogLevel? {
@@ -468,7 +735,7 @@ private fun logcatLevel(line: String): LogLevel? {
     return null
 }
 
-private fun logcatColor(line: String): Color = levelColor(logcatLevel(line) ?: LogLevel.V)
+private fun logcatColor(line: String, dark: Boolean = false): Color = levelColor(logcatLevel(line) ?: LogLevel.V, dark)
 
 private fun copyToClipboard(context: Context, text: String) {
     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
