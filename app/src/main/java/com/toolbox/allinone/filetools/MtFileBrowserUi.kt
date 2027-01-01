@@ -1,6 +1,7 @@
 package com.toolbox.allinone.filetools
 
 import com.toolbox.allinone.ui.theme.QfDropdownMenu
+import com.toolbox.allinone.feel.QfIconMorphButton
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -44,7 +45,6 @@ import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ContentCut
@@ -56,7 +56,6 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.InsertDriveFile
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SelectAll
@@ -190,14 +189,14 @@ internal fun MtBrowserTopBar(
             Modifier.fillMaxWidth().statusBarsPadding().height(62.dp).padding(start = 2.dp, end = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = if (selectionMode) onExitSelection else onMenu, modifier = Modifier.size(46.dp)) {
-                Icon(
-                    if (selectionMode) Icons.Default.Close else Icons.Default.Menu,
-                    contentDescription = if (selectionMode) "退出选择" else "本地存储与文件夹",
-                    tint = p.onTopBar,
-                    modifier = Modifier.size(26.dp),
-                )
-            }
+            QfIconMorphButton(
+                open = selectionMode,
+                onToggle = { if (selectionMode) onExitSelection() else onMenu() },
+                modifier = Modifier.size(46.dp),
+                tint = p.onTopBar,
+                openTint = p.accent,
+                description = if (selectionMode) "退出选择" else "本地存储与文件夹",
+            )
             Column(
                 Modifier
                     .weight(1f)

@@ -1,6 +1,7 @@
 package com.toolbox.allinone.filetools.cloud
 
 import com.toolbox.allinone.ui.theme.QfDropdownMenu
+import com.toolbox.allinone.feel.QfUploadProgressButton
 import com.toolbox.allinone.ui.theme.QfWavyProgress
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -29,7 +30,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.CloudDownload
-import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
@@ -102,6 +102,11 @@ fun CloudDriveScreen(navController: NavController) {
     var activityMessage by remember { mutableStateOf("") }
     var transferProgress by remember { mutableFloatStateOf(0f) }
     var transferVisible by remember { mutableStateOf(false) }
+    var uploadCardActive by remember { mutableStateOf(false) }
+    var uploadCardCompleted by remember { mutableStateOf(false) }
+    var uploadCardProgress by remember { mutableFloatStateOf(0f) }
+    var uploadCardTitle by remember { mutableStateOf("上传文件") }
+    var uploadCardSubtitle by remember { mutableStateOf("选择本地文件上传到云枢个人空间") }
     var dialog by remember { mutableStateOf("") }
     var editingEntry by remember { mutableStateOf<CloudDriveRepository.Entry?>(null) }
     var textValue by remember { mutableStateOf("") }
@@ -124,11 +129,20 @@ fun CloudDriveScreen(navController: NavController) {
         }
     }
 
+    fun uploadUriLabel(uri: android.net.Uri): String =
+        uri.lastPathSegment.orEmpty().substringAfterLast('/').ifBlank { "upload.bin" }
+
     val uploadLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) {
             scope.launch {
+                uploadCardActive = true
+                uploadCardCompleted = false
+                uploadCardProgress = 0f
+                uploadCardTitle = if (uris.size == 1) uploadUriLabel(uris.first()) else "上传 ${uris.size} 个文件"
+                uploadCardSubtitle = "准备上传…"
                 transferVisible = true
                 transferProgress = 0f
+                var succeeded = false
                 try {
                     uris.forEachIndexed { index, uri ->
                         runCatching {
@@ -137,18 +151,34 @@ fun CloudDriveScreen(navController: NavController) {
                                 android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION,
                             )
                         }
-                        activityMessage = "正在上传 ${index + 1}/${uris.size}：${uri.lastPathSegment.orEmpty().takeLast(36)}"
+                        val displayName = uploadUriLabel(uri)
+                        activityMessage = "正在上传 ${index + 1}/${uris.size}：${displayName.takeLast(36)}"
+                        uploadCardTitle = if (uris.size == 1) displayName else "上传 ${index + 1}/${uris.size}：${displayName}"
                         repository.uploadUri(uri, currentFolderId) { sent, total ->
-                            transferProgress = if (total <= 0L) 1f else (sent.toDouble() / total.toDouble()).toFloat().coerceIn(0f, 1f)
+                            val fileFraction = if (total <= 0L) 1f else (sent.toDouble() / total.toDouble()).toFloat().coerceIn(0f, 1f)
+                            transferProgress = fileFraction
+                            uploadCardProgress = ((index + fileFraction) / uris.size).coerceIn(0f, 1f)
+                            uploadCardSubtitle = if (total <= 0L) "正在上传…" else "${formatBytes(sent)} / ${formatBytes(total)}"
                         }
                     }
+                    uploadCardProgress = 1f
+                    uploadCardTitle = if (uris.size == 1) uploadUriLabel(uris.first()) else "已上传 ${uris.size} 个文件"
+                    uploadCardSubtitle = "已同步到云枢个人空间"
                     activityMessage = "上传完成，已同步到云枢个人空间"
+                    succeeded = true
                     refresh()
                 } catch (failure: Exception) {
                     error = failure.message ?: "上传失败；可重新选择同一文件继续已保存的分片"
                     refresh()
                 } finally {
                     transferVisible = false
+                    uploadCardActive = false
+                    uploadCardCompleted = succeeded
+                    if (!succeeded) {
+                        uploadCardProgress = 0f
+                        uploadCardTitle = "上传文件"
+                        uploadCardSubtitle = "选择本地文件上传到云枢个人空间"
+                    }
                 }
             }
         }
@@ -382,16 +412,29 @@ fun CloudDriveScreen(navController: NavController) {
                         Text("单文件上限 ${formatBytes(current.maxFileBytes)} · 权限 ${current.role.ifBlank { role }}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
+                QfUploadProgressButton(
+                    title = uploadCardTitle,
+                    subtitle = uploadCardSubtitle,
+                    progress = uploadCardProgress,
+                    uploading = uploadCardActive,
+                    completed = uploadCardCompleted,
+                    onClick = { uploadLauncher.launch(arrayOf("*/*")) },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                    enabled = role != "viewer" && !uploadCardActive,
+                    diameter = 56.dp,
+                    onSuccessSettled = {
+                        if (!uploadCardActive) {
+                            uploadCardCompleted = false
+                            uploadCardProgress = 0f
+                            uploadCardTitle = "上传文件"
+                            uploadCardSubtitle = "选择本地文件上传到云枢个人空间"
+                        }
+                    },
+                )
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Button(onClick = { uploadLauncher.launch(arrayOf("*/*")) }, modifier = Modifier.weight(1f), enabled = role != "viewer") {
-                        Icon(Icons.Default.CloudUpload, null)
-                        Spacer(Modifier.width(6.dp))
-                        Text("上传文件")
-                    }
-                    OutlinedButton(onClick = { dialog = "create" }, modifier = Modifier.weight(1f), enabled = role != "viewer") {
+                    OutlinedButton(onClick = { dialog = "create" }, modifier = Modifier.fillMaxWidth(), enabled = role != "viewer") {
                         Icon(Icons.Default.CreateNewFolder, null)
                         Spacer(Modifier.width(6.dp))
                         Text("新建文件夹")

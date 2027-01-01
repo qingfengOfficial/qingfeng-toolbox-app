@@ -61,6 +61,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.toolbox.allinone.feel.QfPaperPlaneSendButton
 import com.toolbox.allinone.ui.theme.QfButton as Button
 import com.toolbox.allinone.ui.theme.QfEmptyState
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
@@ -108,6 +109,7 @@ fun FileShareScreen(
     var status by remember { mutableStateOf("正在初始化局域网服务…") }
     var discovering by remember { mutableStateOf(false) }
     var transferJob by remember { mutableStateOf<Job?>(null) }
+    var sendSucceeded by remember { mutableStateOf(false) }
     var transferStartedAtMs by remember { mutableStateOf(0L) }
     // key = 设备地址:端口#文件序号；value = (已传百分比, 该文件字节数) 用于按字节加权总进度
     val progressMap = remember { mutableStateMapOf<String, Pair<Int, Long>>() }
@@ -144,6 +146,7 @@ fun FileShareScreen(
                 }
             }
             files = (files + uris).distinct()
+            sendSucceeded = false
             status = "已加入 ${uris.size} 个文件，可继续添加或直接发送"
         }
     }
@@ -154,6 +157,7 @@ fun FileShareScreen(
                 status = "正在扫描文件夹…"
                 val collected = withContext(Dispatchers.IO) { collectTreeFiles(context, treeUri) }
                 folderSpecs = (folderSpecs + collected).distinctBy { it.id }
+                sendSucceeded = false
                 status = "文件夹扫描完成：新增 ${collected.size} 个文件"
             }
         }
@@ -226,6 +230,7 @@ fun FileShareScreen(
             return
         }
         files = (files + uri).distinct()
+        sendSucceeded = false
         tab = ShareTab.SEND
         status = "已加入待发送列表：${item.name}"
     }
@@ -243,6 +248,7 @@ fun FileShareScreen(
         if (transferJob != null || (files.isEmpty() && folderSpecs.isEmpty())) return
         val selected = files
         val selectedFolders = folderSpecs
+        sendSucceeded = false
         progressMap.clear()
         transferStartedAtMs = System.currentTimeMillis()
         transferJob = scope.launch {
@@ -279,6 +285,7 @@ fun FileShareScreen(
                     status = "发送完成 · ${destinations.size} 台设备 · ${results.size} 个文件"
                     files = emptyList()
                     folderSpecs = emptyList()
+                    sendSucceeded = true
                 } else {
                     status = "多设备发送完成 ${success}/${results.size}，请检查失败项目"
                 }
@@ -587,15 +594,14 @@ fun FileShareScreen(
                                     }
                                 }
                             }
-                            Button(
+                            QfPaperPlaneSendButton(
+                                label = "发送 ${files.size + folderSpecs.size} 个文件",
                                 onClick = { val targets = peers.filter { p -> "${p.address}:${p.port}" in selectedPeerKeys }; targets.firstOrNull()?.let { startSend(it, destinations = targets) } },
+                                modifier = Modifier.fillMaxWidth(),
                                 enabled = transferJob == null && selectedPeerKeys.isNotEmpty() && (files.isNotEmpty() || folderSpecs.isNotEmpty()),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Icon(Icons.Default.Send, null)
-                                Spacer(Modifier.width(8.dp))
-                                Text("发送 ${files.size + folderSpecs.size} 个文件")
-                            }
+                                sending = transferJob != null,
+                                sent = sendSucceeded,
+                            )
                             if (transferJob != null) {
                                 OutlinedButton(
                                     onClick = { transferJob?.cancel(); status = "已取消发送" },
