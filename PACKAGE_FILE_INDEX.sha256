@@ -821,7 +821,7 @@ bd404c76dd8e42a58b2bb593683977ee18c2982e7dd6a0c970d3aa469c9c7d01  ./app/src/main
 a13588d91bd3efe5bc55bf0c6d100dcd2d6b38665e2e1d37c367fce3f3c39d22  ./app/src/main/java/com/toolbox/allinone/media/onlinecinema/CinemaTheme.kt
 2baad5b414d3e89ba6e618520ed0320d41734733209a8ed8a34fa048d6c419bc  ./app/src/main/java/com/toolbox/allinone/media/onlinecinema/CinemaWatchStore.kt
 551c3bc34704e6c338f07fa4caf2c96c51e388ee1aef17240f6c170a649dd764  ./app/src/main/java/com/toolbox/allinone/media/onlinecinema/IptvEpg.kt
-9b02f94aa62182a02d0b247ab33eb437088e3d87367ddcfc6907a27d41257d7b  ./app/src/main/java/com/toolbox/allinone/media/onlinecinema/NextPlayerCinemaControls.kt
+f6aa0b4b10a7307ebc785e46dddea1460a5397d4dccc13bc042c45d0d2e68e49  ./app/src/main/java/com/toolbox/allinone/media/onlinecinema/NextPlayerCinemaControls.kt
 980dde6328e457de36ebefaeb839d9782ac8e24c459b0653605e2a7f6f064191  ./app/src/main/java/com/toolbox/allinone/media/onlinecinema/OnlineCinemaModels.kt
 cd09834420f5e47a3ed434aec2f8483632d31f0a51e366fece123fc35177119c  ./app/src/main/java/com/toolbox/allinone/media/onlinecinema/OnlineCinemaPlayerScreen.kt
 62c2612d11370bae27eab82b038c13e331a0f23586ffc332e21e4563c3cefec9  ./app/src/main/java/com/toolbox/allinone/media/onlinecinema/OnlineCinemaRepository.kt
@@ -900,7 +900,7 @@ d5e3c4e7899c0044c0de475f9648b6677cf1859a05373c2978bdb4d2e3b2738d  ./app/src/main
 f70aebdc88c3747ff5561a4b825224b692dfb4aa3a1efa2da85ccd8f53afba29  ./app/src/main/java/com/toolbox/allinone/ui/FeatureLiquidGlassCapsuleNav.kt
 b3b6c8c4c5bf2fe10e34d090729ae774db4974b1afcb3da5fbc3ad30dd9e8bf9  ./app/src/main/java/com/toolbox/allinone/ui/HomeScreen.kt
 2e02cfa871b5c546dcfc227f29425e708e6dc5a83c53b555c3464ed81c40ee17  ./app/src/main/java/com/toolbox/allinone/ui/LiquidCapsuleNav.kt
-15d1504ebc0c42a5380d763da3392a3f794b4af559e4c103ab2d18934bacd112  ./app/src/main/java/com/toolbox/allinone/ui/MainScreen.kt
+0d822cc52680c5faadfea8295a5edaf9886ffafefa22fd37607d6a27111b1ed9  ./app/src/main/java/com/toolbox/allinone/ui/MainScreen.kt
 df509c24f3796a6851e403326c65b8a42d0de6de1e2a7ae724c35139f819cc9b  ./app/src/main/java/com/toolbox/allinone/ui/ModuleCapsuleNavBar.kt
 ae6824e35d3235fc45ea757d93b60d995dc32cc4215f854bc900a1d074c5534a  ./app/src/main/java/com/toolbox/allinone/ui/Navigation.kt
 6c006cdcbc7e7acff2ce426531c07d96e57fb54e238fde2c54fc9e4411569a61  ./app/src/main/java/com/toolbox/allinone/ui/QfRoutes.kt
@@ -933,7 +933,7 @@ c0d9c964ad452b088aa0adf35422bd8bc605c8721a033d13198ef91b4395bc6a  ./app/src/main
 9a28501731abc9aa483484b5773feef4f26d71bd2d65a910989589c1510ca2f0  ./app/src/main/java/com/toolbox/allinone/ui/screens/KizitonwoseCalendarScreen.kt
 faa1cfd350f26a147ef0aea8fc261f92de18cbe18ef83f198b1b6efb39dee8be  ./app/src/main/java/com/toolbox/allinone/ui/screens/LevelScreen.kt
 cfff46874ff409fe058f0c526ff9736f72f5b59ec5bbe16723f9004013e80280  ./app/src/main/java/com/toolbox/allinone/ui/screens/LifeToolsScreen.kt
-d946faec0bd89b0ad033eef1786ce8238a80c097aabcbce681cee12894b62433  ./app/src/main/java/com/toolbox/allinone/ui/screens/LogConsoleScreen.kt
+4f87ea1754126e800079cd5323fa50aec229d150e2d5732a270655e8c3aa2c02  ./app/src/main/java/com/toolbox/allinone/ui/screens/LogConsoleScreen.kt
 21d030d037776e039206c31d3a92ecd1d09db3fbfff273028046e105867d9a45  ./app/src/main/java/com/toolbox/allinone/ui/screens/MagnifierScreen.kt
 95152dea51d7f2233bfcbdc1316f29bb6c19e276083bae2a0e76f7dbbf3c4d11  ./app/src/main/java/com/toolbox/allinone/ui/screens/MemoScreen.kt
 b869d393013a3e2c327ca8a4b872321e5a395de826dd071f406e98ac14744480  ./app/src/main/java/com/toolbox/allinone/ui/screens/MergedToolWorkspace.kt
@@ -987,7 +987,7 @@ df6bd6dd676d43027efd199a1eac775fa6436e27fc62f84aeb4bf7b428e98972  ./app/src/main
 b4dcd257024392d2e4ead853a1b62a343b1856e54b76de2d9504485c59f3df99  ./app/src/main/java/com/toolbox/allinone/ui/theme/QfFeatureThemeTokens.kt
 742c25da5ee58471e0e2dd119ee8d5a11b793ccb4033bc53cb6fbf9ea7f09491  ./app/src/main/java/com/toolbox/allinone/ui/theme/QfHazeGlass.kt
 d1ac92c6e94b008bd6dd6a70785dee5e5310a3efda84f31415978951073cc00a  ./app/src/main/java/com/toolbox/allinone/ui/theme/QfIos26.kt
-b9caf60b13aaa8728488cbbb3a5533cf416ec1837b9f0b5dc0a913892922a343  ./app/src/main/java/com/toolbox/allinone/ui/theme/QfIosControls.kt
+23ddf5d471d1b5198422ec98edef318e8f6ae8377b3eb2b624f60fd0e6d3970b  ./app/src/main/java/com/toolbox/allinone/ui/theme/QfIosControls.kt
 d53b629e257fd08ca9626fa61b6845d46bce6deb066c0b7ff8051305cb91241a  ./app/src/main/java/com/toolbox/allinone/ui/theme/QfLiquidGlassMessageButton.kt
 e405f5d556fbf1338c843e6fed0a3acd1e99278bed98a6580feb52b0f2c41444  ./app/src/main/java/com/toolbox/allinone/ui/theme/QfMochiMainCompat.kt
 05047260b190e9e6df643d87a25b84594e645ca4c5b1eff21e81188bf598dffe  ./app/src/main/java/com/toolbox/allinone/ui/theme/QfMochiMotion.kt
