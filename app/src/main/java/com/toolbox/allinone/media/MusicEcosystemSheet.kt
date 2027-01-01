@@ -61,6 +61,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.toolbox.allinone.ui.theme.LocalThemeDark
+import com.toolbox.allinone.update.GithubAccel
+import com.toolbox.allinone.update.GithubAccelProbeCancelledException
+import com.toolbox.allinone.update.GithubAccelProbeHub
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import ui.feice.mochi.basic.MochiTextField
 import ui.feice.mochi.material3.MochiMaterialTheme
@@ -988,22 +992,47 @@ private fun MusicEcosystemSheetContent(
                     onClick = {
                         importingUrl = true
                         importResult = null
+                        val rawUrl = urlText.trim()
                         scope.launch {
-                            val result = MusicSourceStore.fetchUrlText(urlText.trim())
-                            if (result.text.isNullOrBlank()) {
-                                importResult = result.error ?: "拉取失败，请检查 URL 或网络"
-                            } else {
-                                val parsed = MusicSourceStore.parseLxJs(result.text, urlText.trim())
-                                if (parsed == null) {
-                                    importResult = "未识别到音源脚本内容"
+                            try {
+                                val probeUrl = runCatching {
+                                    MusicSourceStore.normalizeLxScriptUrl(
+                                        java.net.URL(MusicSourceStore.encodeUrlForRequest(rawUrl))
+                                    ).toString()
+                                }.getOrNull()
+                                val preferred = if (probeUrl != null && GithubAccel.isAccelerable(probeUrl)) {
+                                    GithubAccelProbeHub.probeWithDialog(
+                                        rawUrl = probeUrl,
+                                        title = "音乐源加速线路",
+                                        subtitle = "导入音源脚本前先探测各加速地址延迟，自动选择最低延迟线路",
+                                        actionHint = "即将开始导入音源脚本；如需中止请点右侧「取消」。",
+                                    ).map { it.url }
                                 } else {
-                                    MusicSourceStore.upsertLxSource(context, parsed)
-                                    refreshLx()
-                                    importResult = "成功导入「${parsed.name}」${parsed.version}"
-                                    onSourcesChanged()
+                                    emptyList()
                                 }
+                                val result = MusicSourceStore.fetchUrlText(rawUrl, preferred)
+                                if (result.text.isNullOrBlank()) {
+                                    importResult = result.error ?: "拉取失败，请检查 URL 或网络"
+                                } else {
+                                    val parsed = MusicSourceStore.parseLxJs(result.text, rawUrl)
+                                    if (parsed == null) {
+                                        importResult = "未识别到音源脚本内容"
+                                    } else {
+                                        MusicSourceStore.upsertLxSource(context, parsed)
+                                        refreshLx()
+                                        importResult = "成功导入「${parsed.name}」${parsed.version}"
+                                        onSourcesChanged()
+                                    }
+                                }
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (cancelled: GithubAccelProbeCancelledException) {
+                                importResult = "已取消导入音源"
+                            } catch (failure: Exception) {
+                                importResult = "拉取失败：${failure.message.orEmpty().take(80)}"
+                            } finally {
+                                importingUrl = false
                             }
-                            importingUrl = false
                         }
                     }
                 ) { Text("导入") }

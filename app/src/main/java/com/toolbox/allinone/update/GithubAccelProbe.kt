@@ -59,6 +59,7 @@ data class GithubAccelProbeState(
     val routes: List<AccelRoute>,
     val probing: Boolean,
     val selectedUrl: String? = null,
+    val actionHint: String = "即将开始下载；如需中止请点右侧「取消」。",
 )
 
 /** 探活流程被程序主动中断（宿主页面销毁或用户点弹窗内「取消」）时抛出。 */
@@ -88,6 +89,7 @@ object GithubAccelProbeHub {
         subtitle: String,
         force: Boolean = true,
         holdMs: Long = 1600L,
+        actionHint: String = "即将开始下载；如需中止请点右侧「取消」。",
     ): List<AccelRoute> {
         if (rawUrl.isBlank()) return emptyList()
         val pending = GithubAccel.candidates(rawUrl)
@@ -99,6 +101,7 @@ object GithubAccelProbeHub {
                 subtitle = subtitle,
                 routes = pending.map { it.copy(probed = false, latencyMs = -1L, failure = null) },
                 probing = true,
+                actionHint = actionHint,
             )
             val ranked = try {
                 // 探活放在独立作用域：用户点击取消后立即返回，不等待阻塞中的 HTTP 探活线程收尾。
@@ -143,6 +146,7 @@ object GithubAccelProbeHub {
                 routes = ranked,
                 probing = false,
                 selectedUrl = best?.url,
+                actionHint = actionHint,
             )
             val cancelledDuringHold = withTimeoutOrNull(holdMs) { cancelSignal.await() } != null
             _state.value = null
@@ -331,7 +335,7 @@ fun GithubAccelProbeHost() {
                                     color = if (best != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                                 )
                                 Text(
-                                    "即将开始下载；如需中止请点右侧「取消」。",
+                                    current.actionHint,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )

@@ -6,16 +6,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -38,6 +37,8 @@ import androidx.compose.ui.unit.dp
 import com.toolbox.allinone.ui.theme.QfButton as Button
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
+import com.toolbox.allinone.update.GithubAccelProbeCancelledException
+import com.toolbox.allinone.update.GithubAccelProbeHub
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -52,6 +53,10 @@ import java.util.Locale
 /** 云端书源服务（Yiove 公开书源库，非官方接口，仅作为用户主动导入的候选来源）。 */
 internal const val READER_CLOUD_BOOK_SOURCE_API = "https://shuyuan-api.yiove.com"
 internal const val READER_CLOUD_BOOK_SOURCE_PAGE_SIZE = 20
+
+/** 单条云端书源的导入 JSON 地址；单条导入与加速探活共用同一口径。 */
+internal fun readerCloudBookSourceImportUrl(id: String): String =
+    "$READER_CLOUD_BOOK_SOURCE_API/import/book-source/${java.net.URLEncoder.encode(id.trim(), "UTF-8")}"
 
 /** 单次「一键导入全部」最多抓取的书源条数（按当前筛选最新排序），避免云端全库数万条拖垮本机。 */
 internal const val READER_CLOUD_BOOK_SOURCE_BATCH_MAX = 100
@@ -83,6 +88,21 @@ internal fun formatReaderCloudBookSourceDate(epochSeconds: Long): String {
     return runCatching {
         SimpleDateFormat("yyyy-MM-dd", Locale.CHINA).format(Date(millis))
     }.getOrDefault("")
+}
+
+/**
+ * 云端书源读取前的线路探活弹窗：复用全局 [GithubAccelProbeHub] 弹窗展示真实延迟。
+ * Yiove 公开接口不是 GitHub 地址，因此这里只探测云端书源接口本身（单条原始线路）；
+ * 从 URL 导入 GitHub 书源文件时仍会走完整的 GitHub 多线路加速探活。
+ */
+private suspend fun probeCloudBookSourceRoute(rawUrl: String, subtitle: String) {
+    GithubAccelProbeHub.probeWithDialog(
+        rawUrl = rawUrl,
+        title = "云端书源加速线路",
+        subtitle = subtitle,
+        holdMs = 900L,
+        actionHint = "即将开始读取云端书源；如需中止请点右侧「取消」。",
+    )
 }
 
 /**
@@ -150,6 +170,10 @@ internal fun ReaderCloudBookSourceDialog(
         actionError = null
         scope.launch {
             try {
+                probeCloudBookSourceRoute(
+                    rawUrl = readerCloudBookSourceImportUrl(item.id),
+                    subtitle = "读取「${item.name.take(18)}」前先探测云端书源接口延迟",
+                )
                 val result = withContext(Dispatchers.IO) {
                     val text = repository.cloudBookSourceImportText(item.id)
                     val preview = repository.previewImportText(text)
@@ -161,6 +185,10 @@ internal fun ReaderCloudBookSourceDialog(
                 } else {
                     onPreviewReady(text, preview)
                 }
+            } catch (cancelled: GithubAccelProbeCancelledException) {
+                actionError = "已取消读取云端书源"
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
             } catch (failure: Exception) {
                 actionError = "读取书源失败：${failure.message.orEmpty().take(140)}"
             } finally {
@@ -176,6 +204,10 @@ internal fun ReaderCloudBookSourceDialog(
         scope.launch {
             try {
                 batchProgress = 0 to 0
+                probeCloudBookSourceRoute(
+                    rawUrl = "$READER_CLOUD_BOOK_SOURCE_API/shuyuan/book-sources?page=1&page_size=1",
+                    subtitle = "批量读取当前筛选最新 $READER_CLOUD_BOOK_SOURCE_BATCH_MAX 条前先探测云端书源接口延迟",
+                )
                 val first = withContext(Dispatchers.IO) {
                     repository.cloudBookSources(keyword, 1, READER_CLOUD_BOOK_SOURCE_PAGE_SIZE)
                 }
@@ -235,6 +267,10 @@ internal fun ReaderCloudBookSourceDialog(
                     ReaderLog.i("ReaderCloud", "一键导入当前筛选：云端共 ${first.total} 条，本批读取最新 ${items.size} 条（上限 $READER_CLOUD_BOOK_SOURCE_BATCH_MAX），失败 $failed 条")
                 }
                 onPreviewReady(text, preview)
+            } catch (cancelled: GithubAccelProbeCancelledException) {
+                actionError = "已取消一键导入"
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
             } catch (failure: Exception) {
                 actionError = "一键导入失败：${failure.message.orEmpty().take(140).ifBlank { "网络异常" }}"
             } finally {
@@ -259,8 +295,8 @@ internal fun ReaderCloudBookSourceDialog(
         },
         text = {
             Column(
-                Modifier.fillMaxWidth().heightIn(max = 470.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                Modifier.fillMaxWidth().heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(
                     "搜索公开书源库并选择要导入的书源。列表只读取元信息，不会自动导入或执行书源脚本；点击「导入」后会进入现有书源预览，由你确认后再保存。「一键导入全部书源」会抓取当前筛选下最新 $READER_CLOUD_BOOK_SOURCE_BATCH_MAX 条并合并到同一预览中统一确认（云端全库数万条，避免一次导入过多导致卡顿）。",
@@ -313,53 +349,53 @@ internal fun ReaderCloudBookSourceDialog(
                     )
                 }
                 val data = pageData
-                Box(Modifier.fillMaxWidth().height(240.dp)) {
-                    when {
-                        loading && data == null -> {
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    CircularProgressIndicator(Modifier.size(26.dp), strokeWidth = 2.dp)
-                                    Text(
-                                        "正在读取云端书源…",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
-                        }
-                        loadError != null -> {
+                when {
+                    loading && data == null -> {
+                        Box(Modifier.fillMaxWidth().padding(vertical = 28.dp), contentAlignment = Alignment.Center) {
                             Column(
-                                Modifier.fillMaxSize(),
-                                verticalArrangement = Arrangement.Center,
                                 horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
+                                CircularProgressIndicator(Modifier.size(26.dp), strokeWidth = 2.dp)
                                 Text(
-                                    "读取失败：$loadError",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.error,
-                                    textAlign = TextAlign.Center,
-                                )
-                                TextButton(onClick = { load(lastRequestPage, lastRequestKeyword) }) { Text("重试") }
-                            }
-                        }
-                        data == null || data.items.isEmpty() -> {
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Text(
-                                    if (activeKeyword.isBlank()) "云端书源库暂时没有返回内容" else "没有找到相关书源",
-                                    style = MaterialTheme.typography.bodySmall,
+                                    "正在读取云端书源…",
+                                    style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                         }
-                        else -> {
-                            LazyColumn(
-                                Modifier.fillMaxSize(),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                items(data.items, key = { it.id }) { item ->
+                    }
+                    loadError != null -> {
+                        Column(
+                            Modifier.fillMaxWidth().padding(vertical = 20.dp),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(
+                                "读取失败：$loadError",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                                textAlign = TextAlign.Center,
+                            )
+                            TextButton(onClick = { load(lastRequestPage, lastRequestKeyword) }) { Text("重试") }
+                        }
+                    }
+                    data == null || data.items.isEmpty() -> {
+                        Box(Modifier.fillMaxWidth().padding(vertical = 28.dp), contentAlignment = Alignment.Center) {
+                            Text(
+                                if (activeKeyword.isBlank()) "云端书源库暂时没有返回内容" else "没有找到相关书源",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    else -> {
+                        Column(
+                            Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            data.items.forEach { item ->
+                                key(item.id) {
                                     ReaderCloudBookSourceRow(
                                         item = item,
                                         importing = importingId == item.id,

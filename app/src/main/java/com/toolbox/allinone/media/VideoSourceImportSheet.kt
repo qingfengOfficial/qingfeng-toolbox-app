@@ -35,6 +35,10 @@ import com.toolbox.allinone.ui.theme.QfButton as Button
 import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
+import com.toolbox.allinone.update.GithubAccel
+import com.toolbox.allinone.update.GithubAccelProbeCancelledException
+import com.toolbox.allinone.update.GithubAccelProbeHub
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -100,8 +104,8 @@ private fun readBoundedVideoImport(input: java.io.InputStream, maxBytes: Int): B
  * 读取在线视频源文本（.py Spider / JSON / TXT / 接口清单）。
  * 支持 GitHub blob 自动改写 raw、raw.githubusercontent 失败回退 jsDelivr，最多 4 MB。
  */
-internal suspend fun fetchVideoSourceFromUrl(raw: String): Pair<String, String> = withContext(Dispatchers.IO) {
-    val candidates = videoSourceUrlCandidates(raw)
+internal suspend fun fetchVideoSourceFromUrl(raw: String, preferredUrls: List<String> = emptyList()): Pair<String, String> = withContext(Dispatchers.IO) {
+    val candidates = (preferredUrls.asSequence() + videoSourceUrlCandidates(raw).asSequence()).distinct().toList()
     require(candidates.isNotEmpty()) { "请输入有效的 HTTP/HTTPS 地址" }
     var lastError: String? = null
     for (candidate in candidates) {
@@ -212,14 +216,33 @@ internal fun VideoSourceImportSheet(
                         loading = true
                         message = "正在读取在线视频源…"
                         messageIsError = false
+                        val rawUrl = url.trim()
                         scope.launch {
-                            val fetched = runCatching { fetchVideoSourceFromUrl(url) }
-                            loading = false
-                            fetched.onSuccess { (name, text) ->
+                            try {
+                                val probeUrl = videoSourceUrlCandidates(rawUrl).firstOrNull { GithubAccel.isAccelerable(it) }
+                                val preferred = if (probeUrl != null) {
+                                    GithubAccelProbeHub.probeWithDialog(
+                                        rawUrl = probeUrl,
+                                        title = "视频源加速线路",
+                                        subtitle = "读取在线视频源前先探测各加速地址延迟，自动选择最低延迟线路",
+                                        actionHint = "即将开始读取在线视频源；如需中止请点右侧「取消」。",
+                                    ).map { it.url }
+                                } else {
+                                    emptyList()
+                                }
+                                val (name, text) = fetchVideoSourceFromUrl(rawUrl, preferred)
+                                loading = false
                                 message = "已读取 $name（${text.length} 字符），正在打开预览…"
                                 messageIsError = false
                                 consumeText(name, text)
-                            }.onFailure { error ->
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (cancelled: GithubAccelProbeCancelledException) {
+                                loading = false
+                                message = "已取消读取在线视频源"
+                                messageIsError = false
+                            } catch (error: Exception) {
+                                loading = false
                                 message = error.message ?: "读取失败"
                                 messageIsError = true
                             }

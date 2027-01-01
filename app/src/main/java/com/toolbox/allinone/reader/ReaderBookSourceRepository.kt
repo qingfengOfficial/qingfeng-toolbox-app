@@ -253,19 +253,27 @@ class ReaderBookSourceRepository(context: Context) {
         )
     }
 
-    suspend fun fetchImportTextFromUrl(address: String): String = withContext(Dispatchers.IO) {
-        val target = address.trim()
+    suspend fun fetchImportTextFromUrl(address: String, preferredUrls: List<String> = emptyList()): String = withContext(Dispatchers.IO) {
+        val target = normalizeReaderBookSourceGithubUrl(address)
         require(target.length <= 2048 && (target.startsWith("https://", true) || target.startsWith("http://", true))) {
             "请输入有效的 HTTP/HTTPS 书源 JSON 地址"
         }
-        // 依次尝试：原地址 → 多镜像候选（jsdelivr 多子域），任一成功即返回；
+        // 依次尝试：加速探活排序后的线路（若有）→ 原地址 → 多镜像候选（jsdelivr 多子域），任一成功即返回；
         // 失败信息逐条累积，全部失败时抛出带明细的异常，便于 UI 展示到底哪个域名不通。
-        val candidates = (sequenceOf(target) + mirrorCandidates(target)).distinct().toList()
-        ReaderLog.i(logTag, "书源导入地址探测：${candidates.size} 个候选（原地址+镜像）")
+        val preferred = preferredUrls.map { it.trim() }.filter {
+            it.length <= 2048 && (it.startsWith("https://", true) || it.startsWith("http://", true))
+        }
+        val candidates = (preferred.asSequence() + sequenceOf(target) + mirrorCandidates(target)).distinct().toList()
+        ReaderLog.i(logTag, "书源导入地址探测：${candidates.size} 个候选（${if (preferred.isNotEmpty()) "加速排序+" else ""}原地址+镜像）")
         val failures = mutableListOf<String>()
-        for ((index, candidate) in candidates.withIndex()) {
+        for (candidate in candidates) {
             try {
-                val text = fetchImportContent(candidate, connectTimeoutMs = if (index == 0) 10_000 else 8_000, readTimeoutMs = if (index == 0) 12_000 else 10_000)
+                val timeoutBase = candidate == target
+                val text = fetchImportContent(
+                    candidate,
+                    connectTimeoutMs = if (timeoutBase || preferred.isNotEmpty()) 10_000 else 8_000,
+                    readTimeoutMs = if (timeoutBase || preferred.isNotEmpty()) 12_000 else 10_000,
+                )
                 ReaderLog.i(logTag, "书源导入成功：$candidate（${text.length} 字符）")
                 return@withContext text
             } catch (failure: Exception) {
@@ -334,9 +342,7 @@ class ReaderBookSourceRepository(context: Context) {
         require(safeId.length in 4..80 && safeId.all { it.isLetterOrDigit() || it == '-' || it == '_' }) {
             "无效的云端书源编号"
         }
-        fetchImportTextFromUrl(
-            "$READER_CLOUD_BOOK_SOURCE_API/import/book-source/${URLEncoder.encode(safeId, "UTF-8")}"
-        )
+        fetchImportTextFromUrl(readerCloudBookSourceImportUrl(safeId))
     }
 
     /**

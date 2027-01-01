@@ -352,16 +352,16 @@ object MusicSourceStore {
     }
 
     /** 将 GitHub 的 /blob/ 文件页转换为 raw 内容 URL；其他链接保持原样。 */
-    private fun normalizeLxScriptUrl(url: java.net.URL): java.net.URL {
+    internal fun normalizeLxScriptUrl(url: java.net.URL): java.net.URL {
         val host = url.host.lowercase()
         if (host != "github.com" && host != "www.github.com") return url
         val parts = url.path.split('/').filter { it.isNotBlank() }
-        val blobIndex = parts.indexOf("blob")
-        if (blobIndex != 2 || parts.size < 5) return url
+        val blobIndex = parts.indexOf("blob").takeIf { it == 2 } ?: parts.indexOf("raw").takeIf { it == 2 } ?: return url
+        if (parts.size < 5) return url
         val owner = parts[0]
         val repository = parts[1]
-        val branch = parts[3]
-        val filePath = parts.drop(4).joinToString("/")
+        val branch = parts[blobIndex + 1]
+        val filePath = parts.drop(blobIndex + 2).joinToString("/")
         if (owner.isBlank() || repository.isBlank() || branch.isBlank() || filePath.isBlank()) return url
         return java.net.URL("https://raw.githubusercontent.com/$owner/$repository/$branch/$filePath")
     }
@@ -427,8 +427,23 @@ object MusicSourceStore {
     private fun isHexDigit(c: Char): Boolean =
         c in '0'..'9' || c in 'a'..'f' || c in 'A'..'F'
 
-    /** 拉取 URL 文本；强制 HTTP(S)、超时与大小上限，避免无限读取。 */
-    suspend fun fetchUrlText(url: String): UrlFetchResult = withContext(Dispatchers.IO) {
+    /** 拉取 URL 文本；强制 HTTP(S)、超时与大小上限，避免无限读取。preferredUrls 为加速探活后的优先线路。 */
+    suspend fun fetchUrlText(url: String, preferredUrls: List<String> = emptyList()): UrlFetchResult = withContext(Dispatchers.IO) {
+        val candidates = (preferredUrls.asSequence() + sequenceOf(url))
+            .map { it.trim() }
+            .filter { it.isNotBlank() }
+            .distinct()
+            .toList()
+        var last = UrlFetchResult(error = "拉取失败，请检查 URL 或网络")
+        for (candidate in candidates) {
+            val result = fetchUrlTextOnce(candidate)
+            if (!result.text.isNullOrBlank()) return@withContext result
+            last = result
+        }
+        last
+    }
+
+    private suspend fun fetchUrlTextOnce(url: String): UrlFetchResult = withContext(Dispatchers.IO) {
         var connection: java.net.HttpURLConnection? = null
         try {
             val inputUrl = java.net.URL(encodeUrlForRequest(url))

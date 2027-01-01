@@ -1245,8 +1245,12 @@ private fun ReaderHubScreenContent(navController: NavController) {
                         scope.launch {
                             sourceImportBusy = true
                             try {
-                                val input = bookSourceRepository.fetchImportTextFromUrl(sourceImportUrl)
+                                val input = fetchBookSourceTextFromUrlWithAccel(bookSourceRepository, sourceImportUrl)
                                 prepareSourcePreview(input)
+                            } catch (cancelled: ReaderBookSourceImportCancelledException) {
+                                sourceMessage = "已取消导入书源"
+                            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                throw cancelled
                             } catch (failure: Exception) {
                                 sourceMessage = when {
                                     failure.message.orEmpty().contains("HTTP ", true) -> "读取失败（${failure.message}）：该地址可能已失效，或手机网络无法访问该域名，请检查链接后重试。"
