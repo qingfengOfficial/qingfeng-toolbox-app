@@ -112,12 +112,41 @@ private enum class SettingsPage(val title: String, val subtitle: String) {
 private const val AUTHOR_COOLAPK_URL = "https://www.coolapk.com/u/39332281"
 private const val COOLAPK_PACKAGE = "com.coolapk.market"
 private const val AUTHOR_GITHUB_URL = "https://github.com/qingfengOfficial"
+// b23.tv/oHaJda2 跳转后的稳定个人主页地址（2027-01-01 解析：302 → space.bilibili.com/2052730929）。
+private const val AUTHOR_BILIBILI_URL = "https://space.bilibili.com/2052730929"
+private const val QQ_GROUP_NUMBER = "1142359954"
+// QQ 群资料卡 scheme；仅唤起手机 QQ，未安装时由 joinQqGroup 兜底复制群号。
+private const val QQ_GROUP_JOIN_URL = "mqqapi://card/show_pslcard?src_type=internal&version=1&uin=1142359954&card_type=group&source=qrcode"
+private const val QQ_PACKAGE = "com.tencent.mobileqq"
 private const val PROJECT_GITHUB_URL = "https://github.com/qingfengOfficial/qingfeng-toolbox-app"
 private const val PROJECT_ISSUES_URL = "https://github.com/qingfengOfficial/qingfeng-toolbox-app/issues"
 private fun openGitHub(context: Context) {
     val uri = Uri.parse(AUTHOR_GITHUB_URL)
     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
         .onFailure { /* 无浏览器时忽略 */ }
+}
+
+private fun openBilibili(context: Context) {
+    val uri = Uri.parse(AUTHOR_BILIBILI_URL)
+    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+        .onFailure { /* 无浏览器时忽略 */ }
+}
+
+private fun joinQqGroup(context: Context) {
+    val qqIntent = Intent(Intent.ACTION_VIEW, Uri.parse(QQ_GROUP_JOIN_URL)).apply { setPackage(QQ_PACKAGE) }
+    runCatching { context.startActivity(qqIntent) }
+        .onFailure {
+            // 未安装 QQ 或系统拦截群卡片 scheme 时，兜底复制群号供用户手动搜索加入。
+            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+            val copied = clipboard?.let { cm ->
+                runCatching { cm.setPrimaryClip(android.content.ClipData.newPlainText("QQ 讨论群", QQ_GROUP_NUMBER)) }.isSuccess
+            } ?: false
+            android.widget.Toast.makeText(
+                context,
+                if (copied) "群号 $QQ_GROUP_NUMBER 已复制，请打开 QQ 搜索加入" else "QQ 讨论群：$QQ_GROUP_NUMBER",
+                android.widget.Toast.LENGTH_LONG
+            ).show()
+        }
 }
 
 private fun openProjectPage(context: Context) {
@@ -778,6 +807,34 @@ fun SettingsScreen(
                             Text("GitHub 主页", maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelLarge, fontSize = 13.sp)
                         }
                     }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        OutlinedButton(
+                            onClick = { openBilibili(context) },
+                            modifier = Modifier.weight(1f).feelClickRipple(shape = QfButtonDefaults.outlinedShape),
+                            shape = QfButtonDefaults.outlinedShape,
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                        ) {
+                            Icon(Icons.Default.OndemandVideo, null, modifier = Modifier.size(17.dp))
+                            Spacer(Modifier.width(5.dp))
+                            Text("哔哩哔哩主页", maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelLarge, fontSize = 13.sp)
+                        }
+                        OutlinedButton(
+                            onClick = { joinQqGroup(context) },
+                            modifier = Modifier.weight(1f).feelClickRipple(shape = QfButtonDefaults.outlinedShape),
+                            shape = QfButtonDefaults.outlinedShape,
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                        ) {
+                            Icon(Icons.Default.Group, null, modifier = Modifier.size(17.dp))
+                            Spacer(Modifier.width(5.dp))
+                            Text("QQ 讨论群", maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelLarge, fontSize = 13.sp)
+                        }
+                    }
+                    Text(
+                        "QQ 讨论群号：$QQ_GROUP_NUMBER",
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }

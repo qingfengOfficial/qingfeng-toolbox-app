@@ -88,7 +88,7 @@ check("QfShape 已显式导入", "import com.toolbox.allinone.ui.theme.QfShape" 
 check("QfButtonDefaults 已显式导入", "import com.toolbox.allinone.ui.theme.QfButtonDefaults" in settings)
 
 # 动作按钮：两个主操作 = 主题默认 tonal 色；四个次操作 = 主题描边；形状全部来自 QfButtonDefaults
-check("关于页 6 个动作按钮全部使用 QfButtonDefaults 主题形状", about.count("QfButtonDefaults.shape") >= 4 and about.count("QfButtonDefaults.outlinedShape") >= 8)
+check("关于页 8 个动作按钮全部使用 QfButtonDefaults 主题形状", about.count("QfButtonDefaults.shape") >= 4 and about.count("QfButtonDefaults.outlinedShape") >= 12)
 check("两个主操作 FilledTonalButton 不再覆盖颜色（走主题 secondaryContainer/onSecondaryContainer）", all(
     token in about for token in (
         "FilledTonalButton(\n                            onClick = { showSoftwareUpdate = true }",
@@ -97,9 +97,9 @@ check("两个主操作 FilledTonalButton 不再覆盖颜色（走主题 secondar
 ) and "filledTonalButtonColors" not in about and "containerColor" not in about and "contentColor" not in about)
 check("所有动作按钮统一主题内边距与高度（10dp 垂直）", about.count(
     "contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)"
-) == 6)
-check("所有动作按钮统一接入 feelClickRipple 与主题形状", about.count("feelClickRipple(shape = QfButtonDefaults.") == 6)
-check("两个主操作无阴影，保留 13sp SemiBold 字阶", about.count("elevation = null") == 2 and about.count("fontSize = 13.sp") == 6)
+) == 8)
+check("所有动作按钮统一接入 feelClickRipple 与主题形状", about.count("feelClickRipple(shape = QfButtonDefaults.") == 8)
+check("两个主操作无阴影，全部动作按钮保留 13sp 字阶", about.count("elevation = null") == 2 and about.count("fontSize = 13.sp") == 8)
 
 # 其余关于页元素也走主题形状/字阶
 check("版本/作者/构建类型徽章改用 QfShape.capsule", about.count("Surface(shape = QfShape.capsule") == 3)
