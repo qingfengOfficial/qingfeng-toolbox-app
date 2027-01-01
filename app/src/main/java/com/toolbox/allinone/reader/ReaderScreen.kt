@@ -2,6 +2,7 @@ package com.toolbox.allinone.reader
 import com.toolbox.allinone.feel.FeelDial
 import com.toolbox.allinone.feel.QfBookmarkToggleButton
 import com.toolbox.allinone.feel.QfHighlightSearchText
+import com.toolbox.allinone.feel.QfReadingProgressRing
 import kotlin.math.roundToInt
 import com.toolbox.allinone.ui.theme.QfPopupDefaults
 
@@ -2490,29 +2491,26 @@ private fun ReaderScreenContent(
                                     color = fg.copy(alpha = 0.42f),
                                 )
                                 Spacer(Modifier.height(2.dp))
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        "${(displayProgress * 100).toInt()}",
-                                        fontSize = 30.sp,
-                                        lineHeight = 32.sp,
-                                        fontFamily = FontFamily.Serif,
-                                        fontWeight = FontWeight.Medium,
-                                        color = fg,
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    QfReadingProgressRing(
+                                        progress = { displayProgress },
+                                        modifier = Modifier.size(56.dp),
+                                        strokeWidth = 4.dp,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        trackColor = fg.copy(alpha = 0.14f),
+                                        contentColor = fg,
+                                        textSize = 13.sp,
+                                        glow = 0.2f,
                                     )
-                                    Text(
-                                        "%",
-                                        fontSize = 10.sp,
-                                        color = fg.copy(alpha = 0.46f),
-                                        modifier = Modifier.padding(start = 1.dp, top = 12.dp),
-                                    )
-                                    Spacer(Modifier.width(11.dp))
                                     Box(
                                         Modifier
                                             .width(1.dp)
-                                            .height(13.dp)
+                                            .height(22.dp)
                                             .background(fg.copy(alpha = 0.12f)),
                                     )
-                                    Spacer(Modifier.width(11.dp))
                                     Text(
                                         pageLabel,
                                         fontSize = 10.5.sp,

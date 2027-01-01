@@ -20,6 +20,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -82,6 +83,7 @@ import com.toolbox.allinone.feel.QfCopyConfirmButton
 import com.toolbox.allinone.feel.QfMovingBorderButton
 import com.toolbox.allinone.feel.QfSlideToConfirmButton
 import com.toolbox.allinone.feel.QfSubmitButton
+import com.toolbox.allinone.feel.qfScrollProgressLine
 import com.toolbox.allinone.ui.theme.QfButtonDefaults
 import ui.feice.mochi.basic.MochiSwitch as MochiSwitchControl
 import ui.feice.mochi.list.MochiListCard
@@ -276,12 +278,14 @@ fun SettingsScreen(
         }
     }
 
+    val settingsListState = rememberLazyListState()
     // R130：设置页主列表接入组件库主题桥，分组卡片、设置行与开关统一改用官方组件。
     MochiMaterialTheme(useMochiControls = true) {
     LazyColumn(
+        state = settingsListState,
         // SettingsScreen 无 Scaffold：edge-to-edge 下顶部直接顶到状态栏，
         // 底部悬浮胶囊导航占 ~92dp → 顶部避状态栏 + bottom=110dp
-        modifier = Modifier.fillMaxSize().statusBarsPadding(),
+        modifier = Modifier.fillMaxSize().statusBarsPadding().qfScrollProgressLine(settingsListState),
         contentPadding = PaddingValues(top = 8.dp, bottom = 110.dp)) {
         if (currentPage != SettingsPage.ROOT) {
             item { SettingsSubpageHeader(currentPage) { currentPage = SettingsPage.ROOT } }

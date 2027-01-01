@@ -34,6 +34,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import com.toolbox.allinone.feel.qfScrollProgress
+import com.toolbox.allinone.feel.qfScrollProgressLine
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -2147,6 +2149,18 @@ private fun WeatherScreenV3Content(previewData: WeatherData? = null, previewStar
                     Brush.verticalGradient(
                         listOf(sky.first().copy(alpha = 0.88f), Color.Transparent)
                     )
+                )
+        )
+        Box(
+            Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .height(4.dp)
+                .zIndex(1f)
+                .qfScrollProgressLine(
+                    progress = { listState.qfScrollProgress() },
+                    color = Color.White.copy(alpha = 0.92f),
+                    trackColor = Color.White.copy(alpha = 0.14f),
                 )
         )
         if (showWeatherMapFull) {

@@ -2,6 +2,8 @@ package com.toolbox.allinone.reader
 
 import com.toolbox.allinone.ui.theme.QfDropdownMenu
 import com.toolbox.allinone.feel.QfMagneticButton
+import com.toolbox.allinone.feel.QfReadingProgressRing
+import com.toolbox.allinone.feel.qfScrollProgressLine
 import com.toolbox.allinone.feel.QfViewFlipButton
 import com.toolbox.allinone.core.AppContainer
 import org.json.JSONObject
@@ -51,6 +53,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -1961,9 +1964,11 @@ private fun ShelfPage(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
+    val shelfListState = rememberLazyListState()
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
-            Modifier.fillMaxSize().padding(horizontal = 16.dp),
+            state = shelfListState,
+            modifier = Modifier.fillMaxSize().qfScrollProgressLine(shelfListState).padding(horizontal = 16.dp),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 10.dp, bottom = 112.dp),
             verticalArrangement = Arrangement.spacedBy(13.dp),
         ) {
@@ -3613,23 +3618,38 @@ private fun ReaderBookInfoPage(
                                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
                             ) {
-                                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Default.AutoStories, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                                        Spacer(Modifier.width(6.dp))
-                                        Text("阅读进度", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                                        Text("${progress.coerceIn(0, 100)}%", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                                    }
-                                    LinearProgressIndicator(
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                ) {
+                                    QfReadingProgressRing(
                                         progress = { progress.coerceIn(0, 100) / 100f },
-                                        modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)),
+                                        modifier = Modifier.size(64.dp),
+                                        strokeWidth = 5.dp,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                                        contentColor = MaterialTheme.colorScheme.primary,
+                                        textSize = 15.sp,
                                     )
-                                    Text(
-                                        if (chapterCount != null) "第 ${chapterIndex + 1} / $chapterCount 章"
-                                        else "第 ${chapterIndex + 1} 章 · 进度自动保存",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(Icons.Default.AutoStories, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                                            Spacer(Modifier.width(6.dp))
+                                            Text("阅读进度", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                        }
+                                        Text(
+                                            if (chapterCount != null) "第 ${chapterIndex + 1} / $chapterCount 章"
+                                            else "第 ${chapterIndex + 1} 章 · 进度自动保存",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        Text(
+                                            "继续上次阅读位置",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                                        )
+                                    }
                                 }
                             }
                         }

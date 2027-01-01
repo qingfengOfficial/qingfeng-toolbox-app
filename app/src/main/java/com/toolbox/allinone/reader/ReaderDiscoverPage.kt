@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -69,6 +70,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.toolbox.allinone.feel.QfElasticTabs
 import com.toolbox.allinone.feel.QfStaggerList
+import com.toolbox.allinone.feel.qfScrollProgressLine
 import com.toolbox.allinone.ui.theme.QfButton
 import com.toolbox.allinone.ui.theme.QfStatePanel
 import com.toolbox.allinone.ui.theme.QfTextButton
@@ -273,9 +275,11 @@ internal fun ReaderDiscoverPage(
         }
     }
     val failedGroupCount = discoverGroups.count { it.error != null && it.books.isEmpty() }
+    val listState = rememberLazyListState()
 
     LazyColumn(
-        Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        state = listState,
+        modifier = Modifier.fillMaxSize().qfScrollProgressLine(listState).padding(horizontal = 16.dp),
         contentPadding = PaddingValues(top = 4.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {

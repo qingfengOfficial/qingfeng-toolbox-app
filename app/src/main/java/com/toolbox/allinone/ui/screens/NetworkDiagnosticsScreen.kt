@@ -1,5 +1,7 @@
 package com.toolbox.allinone.ui.screens
 
+import com.toolbox.allinone.feel.QfNavIndicatorTab
+import com.toolbox.allinone.feel.QfNavIndicatorTabs
 import com.toolbox.allinone.ui.theme.QfSurface
 import com.toolbox.allinone.ui.theme.QfTintedSurface
 import androidx.compose.foundation.horizontalScroll
@@ -244,6 +246,21 @@ fun NetworkDiagnosticsScreen(navController: NavController) {
         }
     }
 
+    val diagTabs = remember {
+        DiagMode.entries.map { item ->
+            QfNavIndicatorTab(
+                id = item.name,
+                label = item.label,
+                icon = when (item) {
+                    DiagMode.PING -> Icons.Default.NetworkCheck
+                    DiagMode.DNS -> Icons.Default.Dns
+                    DiagMode.TCP -> Icons.Default.Lan
+                    DiagMode.SUBNET -> Icons.Default.Calculate
+                    DiagMode.WOL -> Icons.Default.PowerSettingsNew
+                },
+            )
+        }
+    }
     Scaffold(
         topBar = {
             QfTopAppBar(
@@ -267,28 +284,11 @@ fun NetworkDiagnosticsScreen(navController: NavController) {
         ) {
             item {
                 Spacer(Modifier.height(8.dp))
-                TabRow(selectedTabIndex = mode.ordinal) {
-                    DiagMode.entries.forEach { item ->
-                        Tab(
-                            selected = mode == item,
-                            onClick = { switchMode(item) },
-                            text = { Text(item.label) },
-                            icon = {
-                                Icon(
-                                    when (item) {
-                                        DiagMode.PING -> Icons.Default.NetworkCheck
-                                        DiagMode.DNS -> Icons.Default.Dns
-                                        DiagMode.TCP -> Icons.Default.Lan
-                                        DiagMode.SUBNET -> Icons.Default.Calculate
-                                        DiagMode.WOL -> Icons.Default.PowerSettingsNew
-                                    },
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            },
-                        )
-                    }
-                }
+                QfNavIndicatorTabs(
+                    tabs = diagTabs,
+                    selectedIndex = mode.ordinal,
+                    onSelect = { index -> DiagMode.entries.getOrNull(index)?.let { switchMode(it) } },
+                )
             }
 
             if (mode == DiagMode.SUBNET) {
