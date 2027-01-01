@@ -2616,11 +2616,20 @@ fun VideoCenterScreen(navController: NavController) {
                             onRefresh = {
                                 cloudCatalogLoading = true
                                 scope.launch {
-                                    cloudCatalog = runCatching { VideoCloudSources.refreshCatalog(context) }.getOrNull()
+                                    val refreshed = runCatching {
+                                        VideoCloudSources.refreshCatalogWithProbe(context)
+                                    }
+                                    val loaded = refreshed.getOrNull()
+                                    if (loaded != null) cloudCatalog = loaded
                                     cloudCatalogLoading = false
-                                    statusIsError = false
-                                    statusMessage = cloudCatalog?.let { "已刷新云端影视源清单（${it.sources.size} 条，${it.origin}）" }
-                                        ?: "刷新云端影视源清单失败，请稍后重试"
+                                    val failure = refreshed.exceptionOrNull()
+                                    statusIsError = failure != null
+                                    statusMessage = when {
+                                        loaded != null -> "已刷新云端影视源清单（${loaded.sources.size} 条，${loaded.origin}）"
+                                        failure is com.toolbox.allinone.update.GithubAccelProbeCancelledException ->
+                                            "已取消刷新云端影视源清单"
+                                        else -> "刷新云端影视源清单失败，请稍后重试"
+                                    }
                                 }
                             },
                             onInstall = { cloud ->

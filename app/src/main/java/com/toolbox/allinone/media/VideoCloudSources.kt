@@ -163,19 +163,53 @@ internal object VideoCloudSources {
 
     suspend fun refreshCatalog(context: Context): VideoCloudCatalog = readCatalog(context, force = true)
 
-    private suspend fun readCatalog(context: Context, force: Boolean): VideoCloudCatalog {
+    /**
+     * 显式刷新：先弹 GitHub 加速探活弹窗（与云端音源/脚本下载同一套体验），
+     * 再用探活结果里的最低延迟线路读取清单；用户取消探活时不落兜底清单。
+     * 首次进入视频模块的自动读取仍走静默探活，避免与「还没有影视源」提醒叠两层弹窗。
+     */
+    suspend fun refreshCatalogWithProbe(
+        context: Context,
+        title: String = "云端影视源加速线路",
+        subtitle: String = "读取云端影视源清单前先探测各 GitHub 加速地址延迟，自动选择最低延迟线路",
+    ): VideoCloudCatalog {
+        val primary = CATALOG_URLS.first()
+        val routes = runCatching {
+            GithubAccelProbeHub.probeWithDialog(
+                rawUrl = primary,
+                title = title,
+                subtitle = subtitle,
+                actionHint = "即将读取云端影视源清单；如需中止请点右侧「取消」。",
+            )
+        }.getOrElse { error ->
+            if (error is GithubAccelProbeCancelledException) throw error
+            emptyList()
+        }
+        return readCatalog(context, force = true, preRanked = routes.takeIf { it.isNotEmpty() })
+    }
+
+    private suspend fun readCatalog(
+        context: Context,
+        force: Boolean,
+        preRanked: List<AccelRoute>? = null,
+    ): VideoCloudCatalog {
         val primary = CATALOG_URLS.first()
         var purgeOk = false
         if (force) {
-            GithubAccel.invalidate(primary)
             purgeOk = runCatching { MusicSourceStore.fetchUrlText(PURGE_URL).text?.contains("finished") == true }
                 .getOrDefault(false)
         }
-        val ordered = runCatching { GithubAccel.orderedUrls(primary, force) }
-            .getOrDefault(listOf(primary))
-        val jsdelivrFirst = CATALOG_URLS.filter { it.contains("jsdelivr", ignoreCase = true) }
+        // 统一走 GitHubAccel 探活排序（所有加速前缀 + 官方直连）。
+        // 旧实现强制刷新时把 jsDelivr 插到最前，导致「加载云端源」绕过 GitHub 加速、优先打 jsDelivr。
+        val ranked = when {
+            preRanked != null -> preRanked
+            else -> runCatching { GithubAccel.rank(primary, force) }.getOrDefault(emptyList())
+        }
+        val ordered = ranked.map { it.url }.ifEmpty { listOf(primary) }
+        val usable = ranked.filter { it.usable }.map { it.url }
         val lines = buildList {
-            if (force) addAll(jsdelivrFirst)
+            // 探活可用线路按延迟从低到高优先；失败线路保留在后面兜底；jsDelivr 只作为最后备选。
+            addAll(usable)
             addAll(ordered)
             addAll(CATALOG_URLS.drop(1))
         }.distinct()
@@ -317,7 +351,7 @@ internal object VideoCloudSources {
             host.equals("raw.githubusercontent.com", true) -> "GitHub raw 直连"
             host.contains("jsdelivr", true) -> "jsDelivr"
             host.contains("githubusercontent", true) || host.contains("github.com", true) -> "GitHub $host"
-            else -> "$host（加速）"
+            else -> "$host（GitHub 加速）"
         }
     }
 

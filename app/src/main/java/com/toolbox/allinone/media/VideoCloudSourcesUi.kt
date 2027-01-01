@@ -187,9 +187,16 @@ internal fun VideoSourcePromptDialog(
                             onClick = {
                                 scope.launch {
                                     loading = true
-                                    val refreshed = VideoCloudSources.refreshCatalog(context)
-                                    catalog = refreshed
-                                    selected = refreshed.sources.filter { it.recommended }.map { it.id }.toSet()
+                                    val refreshed = runCatching {
+                                        VideoCloudSources.refreshCatalogWithProbe(context)
+                                    }.getOrNull()
+                                    if (refreshed != null) {
+                                        catalog = refreshed
+                                        selected = refreshed.sources.filter { it.recommended }.map { it.id }.toSet()
+                                        result = null
+                                    } else {
+                                        result = "已取消刷新云端影视源清单"
+                                    }
                                     loading = false
                                 }
                             },
