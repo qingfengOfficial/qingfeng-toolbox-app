@@ -203,9 +203,21 @@ private fun formatDramaClock(milliseconds: Long): String {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VideoShortDramaScreen(
+    navController: NavController,
+    payload: String,
+    encodedTitle: String,
+    startIndex: Int,
+) {
+    VideoThemeScope {
+        VideoShortDramaScreenContent(navController, payload, encodedTitle, startIndex)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun VideoShortDramaScreenContent(
     navController: NavController,
     payload: String,
     encodedTitle: String,

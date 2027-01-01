@@ -118,6 +118,32 @@ fun OnlineCinemaPlayerScreen(
     watchKind: String = "",
     resumeMs: Long = 0L,
 ) {
+    // 播放器是黑底影院场景，固定使用深色影院配色，菜单/弹窗/按钮不再跟随全局浅色主题。
+    CinemaThemeScope(dark = true) {
+        OnlineCinemaPlayerScreenContent(
+            navController = navController,
+            encodedUrl = encodedUrl,
+            encodedTitle = encodedTitle,
+            live = live,
+            encodedSeries = encodedSeries,
+            encodedFilm = encodedFilm,
+            watchKind = watchKind,
+            resumeMs = resumeMs,
+        )
+    }
+}
+
+@Composable
+private fun OnlineCinemaPlayerScreenContent(
+    navController: NavController,
+    encodedUrl: String,
+    encodedTitle: String,
+    live: Boolean,
+    encodedSeries: String,
+    encodedFilm: String,
+    watchKind: String,
+    resumeMs: Long,
+) {
     val context = LocalContext.current
     val view = LocalView.current
     val pipSupported = remember(context) {

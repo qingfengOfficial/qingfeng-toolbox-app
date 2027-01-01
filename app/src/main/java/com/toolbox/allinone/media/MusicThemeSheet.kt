@@ -32,7 +32,7 @@ import com.toolbox.allinone.ui.theme.QfHorizontalDivider as HorizontalDivider
  */
 @Composable
 fun MusicThemeSheet(onDismiss: () -> Unit) {
-    MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
+    MusicThemeScope {
         MochiMaterialTheme(useMochiControls = true) { MusicThemeSheetContent(onDismiss) }
     }
 }
@@ -54,7 +54,7 @@ private fun MusicThemeSheetContent(onDismiss: () -> Unit) {
         text = {
             // 弹窗走独立 Window，不继承 MusicHomeScreen 的嵌套 MaterialTheme——
             // 必须在这里单独包音乐配色，否则弹窗内配色仍是全局主题（架构评审 P0-2）
-            MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
+            MusicThemeScope {
                 Column(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(12.dp)

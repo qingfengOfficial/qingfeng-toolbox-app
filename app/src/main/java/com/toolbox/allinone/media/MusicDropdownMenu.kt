@@ -29,7 +29,7 @@ internal fun MusicDropdownMenu(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val dark = LocalThemeDark.current
-    MaterialTheme(colorScheme = musicColorScheme(dark)) {
+    MusicThemeScope {
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = onDismissRequest,

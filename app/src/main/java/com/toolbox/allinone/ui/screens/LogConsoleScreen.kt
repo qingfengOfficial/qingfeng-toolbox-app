@@ -1,6 +1,7 @@
 package com.toolbox.allinone.ui.screens
 
 import com.toolbox.allinone.ui.theme.QfTopAppBar
+import com.toolbox.allinone.ui.theme.QfSurface
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -348,7 +349,7 @@ private fun CrashTab() {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp)) {
         items(files) { file ->
             val open = expanded == file.name
-            Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+            QfSurface(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                 Column(Modifier.padding(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.BugReport, null, tint = MaterialTheme.colorScheme.error)

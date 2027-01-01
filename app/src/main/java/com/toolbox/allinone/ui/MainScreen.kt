@@ -39,7 +39,7 @@ import com.toolbox.allinone.media.MediaPlayerScreen
 import com.toolbox.allinone.media.MusicHomeScreen
 import com.toolbox.allinone.media.MusicLibraryScreen
 import com.toolbox.allinone.media.RadioScreen
-import com.toolbox.allinone.media.musicColorScheme
+import com.toolbox.allinone.media.MusicRouteTheme
 import com.toolbox.allinone.core.androidUiProfile
 import com.toolbox.allinone.core.storage.safeString
 import com.toolbox.allinone.ui.animation.*
@@ -555,7 +555,7 @@ fun MainScreen(
                 route = "music_search?kw={kw}",
                 arguments = listOf(androidx.navigation.navArgument("kw") { defaultValue = "" }),
             ) { entry ->
-                MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
+                MusicRouteTheme {
                     com.toolbox.allinone.media.MusicSearchScreen(
                         navController = navController,
                         initialKeyword = entry.arguments?.getString("kw").orEmpty(),
@@ -565,24 +565,24 @@ fun MainScreen(
             }
             // 音乐二级页面统一包音乐配色，避免跳转后主题割裂。
             composable(QfTypedRoute.MusicRecognize.route) {
-                MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
+                MusicRouteTheme {
                     com.toolbox.allinone.media.MusicRecognizeScreen(navController)
                 }
             }
             composable(QfTypedRoute.MusicRankings.route) {
-                MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
+                MusicRouteTheme {
                     com.toolbox.allinone.media.MusicRankingsScreen(navController, appContainer)
                 }
             }
             composable(QfTypedRoute.MusicRecommendations.route) {
-                MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
+                MusicRouteTheme {
                     com.toolbox.allinone.media.MusicPlaylistRecommendationsScreen(navController)
                 }
             }
             composable(QfTypedRoute.MusicAlbum.PATTERN) { entry ->
                 val catalogId = entry.arguments?.getString("catalogId")?.toLongOrNull()
                 if (catalogId != null) {
-                    MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
+                    MusicRouteTheme {
                         com.toolbox.allinone.media.MusicCatalogDetailScreen(
                             navController = navController,
                             type = com.toolbox.allinone.media.MusicSearchType.ALBUM,
@@ -594,7 +594,7 @@ fun MainScreen(
             composable(QfTypedRoute.MusicArtist.PATTERN) { entry ->
                 val catalogId = entry.arguments?.getString("catalogId")?.toLongOrNull()
                 if (catalogId != null) {
-                    MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
+                    MusicRouteTheme {
                         com.toolbox.allinone.media.MusicCatalogDetailScreen(
                             navController = navController,
                             type = com.toolbox.allinone.media.MusicSearchType.ARTIST,
@@ -606,7 +606,7 @@ fun MainScreen(
             composable(QfTypedRoute.OnlinePlaylist.PATTERN) { entry ->
                 val playlistId = entry.arguments?.getString("playlistId")?.toLongOrNull()
                 if (playlistId != null) {
-                    MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
+                    MusicRouteTheme {
                         com.toolbox.allinone.media.OnlinePlaylistScreenHost(navController, playlistId)
                     }
                 } else {
@@ -614,41 +614,41 @@ fun MainScreen(
                 }
             }
             composable(QfTypedRoute.LocalPlaylists.route) {
-                MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
+                MusicRouteTheme {
                     com.toolbox.allinone.media.PlaylistListScreen(navController)
                 }
             }
             // MUSIC_CLOUD 独立路由已删除：收藏页作为 CLOUD Tab 内嵌于 MusicHomeScreen（B 方案收口），
             // 不再保留双渲染入口，避免同一页面两条路径两种外壳
             composable(QfTypedRoute.MusicHistory.route) {
-                MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
+                MusicRouteTheme {
                     com.toolbox.allinone.media.MusicHistoryScreen(navController, appContainer)
                 }
             }
             composable(QfTypedRoute.MusicDaily.route) {
-                MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
+                MusicRouteTheme {
                     com.toolbox.allinone.media.MusicDailyScreen(navController, appContainer)
                 }
             }
             composable(QfTypedRoute.MusicReport.route) {
-                MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
+                MusicRouteTheme {
                     com.toolbox.allinone.media.MusicReportScreen(navController, appContainer)
                 }
             }
             composable(QfTypedRoute.MusicProfile.route) {
-                MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
+                MusicRouteTheme {
                     com.toolbox.allinone.media.MusicProfileScreen(navController, appContainer)
                 }
             }
             composable(QfTypedRoute.MusicDownloads.route) {
-                MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
+                MusicRouteTheme {
                     com.toolbox.allinone.media.MusicDownloadScreen(navController)
                 }
             }
             composable(QfTypedRoute.PlaylistDetail.PATTERN) { entry ->
                 val playlistId = entry.arguments?.getString("playlistId")
                 if (!playlistId.isNullOrBlank()) {
-                    MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
+                    MusicRouteTheme {
                         com.toolbox.allinone.media.PlaylistDetailScreen(navController, playlistId)
                     }
                 } else {
@@ -658,7 +658,7 @@ fun MainScreen(
             composable(MediaPlayerRoute.pattern) {
                 // 播放器纳入音乐模块独立主题作用域：包音乐配色，使播放器跟随音乐主题
                 // （否则注册在全局 NavHost 时跳出 musicColorScheme 作用域，配色与迷你条/导航割裂）
-                MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
+                MusicRouteTheme {
                     // uri 优先取路由暂存的（FilePreview 等直接场景），否则播放器内部回退到 MediaState.uri
                     val uri = MediaPlayerRoute.consumeUri()
                     if (uri != null) {

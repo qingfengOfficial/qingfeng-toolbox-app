@@ -24,7 +24,8 @@ def check(name: str, cond: bool) -> None:
 # 视频自有主题
 check("视频中心配色开放为模块内可见", "internal fun videoColorScheme(isDark: Boolean)" in read("media/VideoCenterScreen.kt"))
 check("新增视频主题作用域并注入视频配色", "internal fun VideoThemeScope(" in read("media/VideoTheme.kt")
-      and "MaterialTheme(colorScheme = videoColorScheme(LocalThemeDark.current)" in read("media/VideoTheme.kt"))
+      and "colorScheme = videoColorScheme(dark)" in read("media/VideoTheme.kt")
+      and "VideoThemeScope(LocalThemeDark.current, content)" in read("media/VideoTheme.kt"))
 check("云端影视源提醒弹窗包裹视频主题", "VideoThemeScope {\n    AlertDialog(" in read("media/VideoCloudSourcesUi.kt"))
 short = read("media/VideoShortDramaScreen.kt")
 check("短剧上线提醒弹窗包裹视频主题", "if (showReleasedDialog) {\n        VideoThemeScope {" in short)
@@ -37,7 +38,7 @@ check("阅读配色/背景/顶部栏开放给模块内复用",
       and "internal fun readerBackgroundColors(isDark: Boolean)" in hub
       and "internal fun ReaderHubTopBar(" in hub)
 center = read("reader/ReaderSourceCenterScreen.kt")
-check("阅读换源更新页包裹阅读暖纸配色", "MaterialTheme(colorScheme = readerColorScheme(isDark))" in center)
+check("阅读换源更新页包裹阅读暖纸配色", "ReaderHubTheme {" in center)
 check("阅读换源更新页使用阅读暖纸渐变背景", "Brush.verticalGradient(readerBackgroundColors(isDark))" in center)
 check("阅读换源更新页使用阅读顶部栏", "ReaderHubTopBar(" in center and "QfTopAppBar" not in center)
 check("阅读换源更新页卡片使用 18dp 暖纸圆角", "shape = RoundedCornerShape(18.dp)" in center and "QfSurface(" not in center)

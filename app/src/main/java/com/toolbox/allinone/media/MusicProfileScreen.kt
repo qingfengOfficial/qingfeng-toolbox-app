@@ -161,7 +161,7 @@ fun MusicProfileScreen(
                 subtitle = "本机听歌数据 · 无需登录",
             )
         },
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
     ) { padding ->
         val current = portrait
         if (loading && current == null) {

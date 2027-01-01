@@ -19,7 +19,19 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import com.toolbox.allinone.core.storage.safeBoolean
 import com.toolbox.allinone.core.storage.safeString
+import androidx.compose.runtime.CompositionLocalProvider
+import com.toolbox.allinone.ui.theme.LocalQfIosPalette
+import com.toolbox.allinone.ui.theme.LocalQfPopupCorner
+import com.toolbox.allinone.ui.theme.LocalQfShapeScale
 import com.toolbox.allinone.ui.theme.LocalThemeDark
+import com.toolbox.allinone.ui.theme.LocalThemeFontFamilyChoice
+import com.toolbox.allinone.ui.theme.LocalThemeStyle
+import com.toolbox.allinone.ui.theme.QfShapeScale
+import com.toolbox.allinone.ui.theme.ThemeStyle
+import com.toolbox.allinone.ui.theme.qfIosPalette
+import com.toolbox.allinone.ui.theme.qfShapesForStyle
+import com.toolbox.allinone.ui.theme.qfThemeTypography
+import ui.feice.mochi.material3.MochiMaterialTheme
 import com.toolbox.allinone.ui.theme.QfContinuousShape
 import com.toolbox.allinone.ui.theme.QfShapes26
 import com.toolbox.allinone.ui.theme.ThemePresets
@@ -136,6 +148,10 @@ private fun voyageColorScheme(isDark: Boolean): androidx.compose.material3.Color
             onSurfaceVariant = MusicVoyage.CreamMuted,
             outline = Color(0xFF9A7E69),
             outlineVariant = MusicVoyage.EspressoLine,
+            error = Color(0xFFE7A09A),
+            onError = Color(0xFF2A0F0C),
+            errorContainer = Color(0xFF5A211B),
+            onErrorContainer = Color(0xFFFFDAD6),
             surfaceTint = MusicVoyage.ClayLight,
             surfaceBright = Color(0xFF3A2E25),
             surfaceDim = Color(0xFF14100D),
@@ -171,6 +187,10 @@ private fun voyageColorScheme(isDark: Boolean): androidx.compose.material3.Color
             onSurfaceVariant = MusicVoyage.InkMuted,
             outline = Color(0xFF9C8572),
             outlineVariant = MusicVoyage.PaperLine,
+            error = Color(0xFFA63B32),
+            onError = Color.White,
+            errorContainer = Color(0xFFF8D7D2),
+            onErrorContainer = Color(0xFF3A0A06),
             surfaceTint = MusicVoyage.Clay,
             surfaceBright = Color(0xFFFFFAF2),
             surfaceDim = Color(0xFFE8DDCE),
@@ -222,6 +242,10 @@ fun musicColorScheme(isDark: Boolean): androidx.compose.material3.ColorScheme {
             onSurfaceVariant = Color(0xFFF0F4F8),
             outline = Color(0xFFA8B2BC),
             outlineVariant = Color(0xFF66717C),
+            error = Color(0xFFF2B8B5),
+            onError = Color(0xFF601410),
+            errorContainer = Color(0xFF8C1D18),
+            onErrorContainer = Color(0xFFF9DEDC),
             surfaceTint = musicBlend(seed, Color.White, 0.28f),
             surfaceBright = Color(0xFF2D323B),
             surfaceDim = Color(0xFF0F1216),
@@ -256,6 +280,10 @@ fun musicColorScheme(isDark: Boolean): androidx.compose.material3.ColorScheme {
             onSurfaceVariant = Color(0xFF4A4F57),
             outline = Color(0xFF9AA1AC),
             outlineVariant = Color(0xFFC9CDD6),
+            error = Color(0xFFB3261E),
+            onError = Color.White,
+            errorContainer = Color(0xFFF9DEDC),
+            onErrorContainer = Color(0xFF410E0B),
             surfaceTint = musicBlend(seed, Color.Black, 0.10f),
             surfaceBright = Color.White,
             surfaceDim = Color(0xFFE5E8EF),
@@ -383,6 +411,61 @@ fun musicSheetCardBorderColor(): Color? {
 fun musicSheetCardBorder(): BorderStroke? =
     musicSheetCardBorderColor()?.let { BorderStroke(1.dp, it) }
 
+/** 音乐主题对应的全局风格枚举：让 Qf 组件（顶栏/按钮/弹层）也跟随音乐主题，而不是全局风格。 */
+internal fun musicThemeStyle(): ThemeStyle = when {
+    MusicThemeState.isVoyage() -> ThemeStyle.VOYAGE
+    MusicThemeState.isIos() -> ThemeStyle.IOS
+    MusicThemeState.style == "glass" -> ThemeStyle.GLASS
+    else -> ThemeStyle.NATIVE
+}
+
+/** 音乐自有圆角尺度：与 musicSurfaceShape / musicDialogShape / musicSheetShape 对齐。 */
+internal fun musicShapeScale(): QfShapeScale = when {
+    MusicThemeState.isVoyage() -> QfShapeScale(extraSmall = 6.dp, small = 10.dp, medium = 14.dp, large = 18.dp, extraLarge = 20.dp)
+    MusicThemeState.isIos() -> QfShapeScale(extraSmall = 8.dp, small = 12.dp, medium = 16.dp, large = 20.dp, extraLarge = 26.dp)
+    MusicThemeState.style == "glass" -> QfShapeScale(extraSmall = 10.dp, small = 14.dp, medium = 20.dp, large = 22.dp, extraLarge = 28.dp)
+    else -> QfShapeScale(extraSmall = 8.dp, small = 12.dp, medium = 16.dp, large = 18.dp, extraLarge = 20.dp)
+}
+
+/**
+ * 音乐模块完整主题作用域：配色 + 形状 + 字阶 + Qf 风格局部令牌。
+ * 所有音乐页面（主页面、独立二级路由、弹层）都应进入该作用域，避免混入全局主题的圆角/衬线/字距。
+ */
+@Composable
+fun MusicThemeScope(content: @Composable () -> Unit) {
+    val dark = LocalThemeDark.current
+    val style = musicThemeStyle()
+    val scale = musicShapeScale()
+    val shapes = remember(style) { qfShapesForStyle(style, scale) }
+    val fontChoice = LocalThemeFontFamilyChoice.current
+    val typography = remember(style, fontChoice) { qfThemeTypography(style, fontChoice) }
+    val seed = musicSeedColor()
+    CompositionLocalProvider(
+        LocalThemeStyle provides style,
+        LocalQfShapeScale provides scale,
+        LocalQfPopupCorner provides scale.extraLarge,
+        LocalQfIosPalette provides qfIosPalette(dark, seed),
+    ) {
+        MaterialTheme(
+            colorScheme = musicColorScheme(dark),
+            shapes = shapes,
+            typography = typography,
+        ) {
+            // Mochi 控件库只读取当前 MaterialTheme 映射；放在音乐 MaterialTheme 内层，避免继续使用全局 Mochi 配色。
+            MochiMaterialTheme(useMochiControls = true) { content() }
+        }
+    }
+}
+
+/** 音乐独立路由外壳：完整音乐主题 + 音乐环境背景（暖纸渐变光斑 / iOS 与玻璃纯色分组画布）。 */
+@Composable
+fun MusicRouteTheme(content: @Composable () -> Unit) {
+    val accent = if (MusicThemeState.isVoyage()) MusicVoyage.Clay to MusicVoyage.Amber else musicAccentPalette("music-route")
+    MusicThemeScope {
+        MusicAmbientBackdrop(accent = accent) { content() }
+    }
+}
+
 /** 音乐模块通用底部弹层：显式包音乐配色，自动套音乐主题圆角与画布色。 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -390,7 +473,7 @@ fun MusicThemeBottomSheet(
     onDismissRequest: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
+    MusicThemeScope {
         ModalBottomSheet(
             onDismissRequest = onDismissRequest,
             shape = musicSheetShape(),
@@ -411,7 +494,7 @@ fun MusicThemeAlertDialog(
     title: (@Composable () -> Unit)? = null,
     text: (@Composable () -> Unit)? = null,
 ) {
-    MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
+    MusicThemeScope {
         AlertDialog(
             onDismissRequest = onDismissRequest,
             confirmButton = confirmButton,

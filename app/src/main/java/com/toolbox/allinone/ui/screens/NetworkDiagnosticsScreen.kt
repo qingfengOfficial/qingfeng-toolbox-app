@@ -1,6 +1,7 @@
 package com.toolbox.allinone.ui.screens
 
 import com.toolbox.allinone.ui.theme.QfSurface
+import com.toolbox.allinone.ui.theme.QfTintedSurface
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -510,7 +511,7 @@ fun NetworkDiagnosticsScreen(navController: NavController) {
 
 @Composable
 private fun SummaryTile(label: String, value: String, color: Color, modifier: Modifier = Modifier) {
-    Card(modifier = modifier) {
+    QfSurface(modifier = modifier) {
         Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(value, color = color, fontWeight = FontWeight.Bold, fontSize = 18.sp)
             Text(label, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -724,9 +725,10 @@ private fun IpSubnetPanel() {
                 appendLine("地址总数：${IpSubnetCalculator.formatCount(result.totalAddresses)}")
                 appendLine("可用主机数：${IpSubnetCalculator.formatCount(result.usableAddresses)}")
             }.trim()
-            Card(
+            QfTintedSurface(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {

@@ -5,13 +5,25 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import androidx.compose.ui.unit.dp
+import com.toolbox.allinone.ui.theme.LocalQfPopupCorner
+import com.toolbox.allinone.ui.theme.LocalQfShapeScale
+import com.toolbox.allinone.ui.theme.LocalThemeFontFamilyChoice
+import com.toolbox.allinone.ui.theme.LocalThemeStyle
+import com.toolbox.allinone.ui.theme.QfShapeScale
 import com.toolbox.allinone.ui.theme.QfVoyagePalette
+import com.toolbox.allinone.ui.theme.ThemeStyle
+import com.toolbox.allinone.ui.theme.qfShapesForStyle
+import com.toolbox.allinone.ui.theme.qfThemeTypography
+import ui.feice.mochi.material3.MochiMaterialTheme
 
 /** 阅读器的一套配色：纸面、正文、浮动控件。 */
 data class ReaderPalette(
@@ -82,25 +94,38 @@ fun ReaderThemeScope(theme: ReaderTheme, content: @Composable () -> Unit) {
             onPrimary = onAccent,
             primaryContainer = Color(0xFF3B3122),
             onPrimaryContainer = Color(0xFFF2DDBA),
+            inversePrimary = accent,
             secondary = Color(0xFFB8C39A),
             onSecondary = Color(0xFF1E2416),
             secondaryContainer = Color(0xFF2E3527),
             onSecondaryContainer = Color(0xFFD8E2C4),
+            tertiary = Color(0xFFE6B79E),
+            onTertiary = Color(0xFF3E1B13),
+            tertiaryContainer = Color(0xFF5A2C20),
+            onTertiaryContainer = Color(0xFFFFDCCF),
             background = palette.background,
             onBackground = palette.foreground,
             surface = palette.chrome.copy(alpha = 1f),
             onSurface = palette.foreground,
             surfaceVariant = Color(0xFF2A2A30),
             onSurfaceVariant = palette.foreground.copy(alpha = 0.66f),
+            surfaceTint = accent,
+            surfaceBright = Color(0xFF3A3630),
+            surfaceDim = palette.background,
+            surfaceContainerLowest = palette.background,
             surfaceContainerLow = palette.chrome.copy(alpha = 1f),
             surfaceContainer = palette.chrome.copy(alpha = 1f),
             surfaceContainerHigh = Color(0xFF32323A),
+            surfaceContainerHighest = Color(0xFF3A3A42),
+            inverseSurface = palette.foreground,
+            inverseOnSurface = palette.background,
             outline = palette.foreground.copy(alpha = 0.30f),
             outlineVariant = palette.foreground.copy(alpha = 0.16f),
             error = Color(0xFFE08A80),
             onError = Color(0xFF2A0F0C),
             errorContainer = Color(0xFF3A1E1A),
             onErrorContainer = Color(0xFFF3C7C2),
+            scrim = Color.Black,
         )
     } else {
         lightColorScheme(
@@ -108,24 +133,56 @@ fun ReaderThemeScope(theme: ReaderTheme, content: @Composable () -> Unit) {
             onPrimary = onAccent,
             primaryContainer = Color(0xFFF1E1C8),
             onPrimaryContainer = Color(0xFF3A2A17),
+            inversePrimary = accent,
             secondary = Color(0xFF64704B),
             onSecondary = Color.White,
             secondaryContainer = Color(0xFFE2E8D5),
             onSecondaryContainer = Color(0xFF2C3620),
+            tertiary = Color(0xFF9A5C2E),
+            onTertiary = Color.White,
+            tertiaryContainer = Color(0xFFF4DEC6),
+            onTertiaryContainer = Color(0xFF43240F),
             background = palette.background,
             onBackground = palette.foreground,
             surface = palette.chrome.copy(alpha = 1f),
             onSurface = palette.foreground,
             surfaceVariant = Color(0xFFEDE3D0),
             onSurfaceVariant = palette.foreground.copy(alpha = 0.66f),
+            surfaceTint = accent,
+            surfaceBright = Color(0xFFFFFDF8),
+            surfaceDim = Color(0xFFE5D9C2),
+            surfaceContainerLowest = Color(0xFFFFFEFA),
             surfaceContainerLow = palette.chrome.copy(alpha = 1f),
             surfaceContainer = palette.chrome.copy(alpha = 1f),
             surfaceContainerHigh = Color(0xFFE6DAC3),
+            surfaceContainerHighest = Color(0xFFDDCEB3),
+            inverseSurface = Color(0xFF2E2A22),
+            inverseOnSurface = palette.background,
             outline = palette.foreground.copy(alpha = 0.30f),
             outlineVariant = palette.foreground.copy(alpha = 0.14f),
+            error = Color(0xFFA63B32),
+            onError = Color.White,
+            errorContainer = Color(0xFFF8D7D2),
+            onErrorContainer = Color(0xFF3A0A06),
+            scrim = Color.Black,
         )
     }
-    MaterialTheme(colorScheme = scheme, content = content)
+    val style = ThemeStyle.VOYAGE
+    val scale = remember {
+        QfShapeScale(extraSmall = 6.dp, small = 10.dp, medium = 14.dp, large = 18.dp, extraLarge = 24.dp)
+    }
+    val shapes = remember { qfShapesForStyle(style, scale) }
+    val fontChoice = LocalThemeFontFamilyChoice.current
+    val typography = remember(fontChoice) { qfThemeTypography(style, fontChoice) }
+    CompositionLocalProvider(
+        LocalThemeStyle provides style,
+        LocalQfShapeScale provides scale,
+        LocalQfPopupCorner provides 24.dp,
+    ) {
+        MaterialTheme(colorScheme = scheme, shapes = shapes, typography = typography) {
+            MochiMaterialTheme(useMochiControls = true) { content() }
+        }
+    }
 }
 
 /**

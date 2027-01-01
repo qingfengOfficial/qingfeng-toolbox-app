@@ -42,8 +42,9 @@ check("MusicGlass 提供音乐主题弹窗包装器",
 check("MusicGlass 提供卡片描边令牌", "fun musicSheetCardBorder(): BorderStroke?" in glass
       and "musicSheetCardBorderColor()?.let { BorderStroke(1.dp, it) }" in glass)
 check("音乐弹层包装器在 MusicHomeScreen 作用域外也会显式包音乐配色",
-      "musicColorScheme(LocalThemeDark.current)" in glass
-      and glass.count("musicColorScheme(LocalThemeDark.current)") >= 2)
+      "fun MusicThemeScope(" in glass
+      and "colorScheme = musicColorScheme(dark)" in glass
+      and glass.count("MusicThemeScope {") >= 2)
 
 # ── 底部弹层全覆盖 ──────────────────────────────────────────
 mbs_left = []
@@ -59,8 +60,8 @@ if mbs_left:
     print("    remaining:", mbs_left)
 check("22 处音乐底部弹层已切到 MusicThemeBottomSheet", mbs_calls >= 22)
 check("音源工作台/自定义音源仍保留自己的显式音乐主题包裹",
-      "musicColorScheme(LocalThemeDark.current)" in read("MusicEcosystemSheet.kt")
-      and "musicColorScheme(LocalThemeDark.current)" in read("MusicLxSheet.kt"))
+      "MusicThemeScope {" in read("MusicEcosystemSheet.kt")
+      and "MusicThemeScope {" in read("MusicLxSheet.kt"))
 check("队列侧栏底色跟随音乐主题画布",
       "color = musicSheetCanvasColor()" in read("MusicQueuePanelSheet.kt"))
 
@@ -82,10 +83,10 @@ check("提醒/下载/导航/我的等页面弹窗切到 MusicThemeAlertDialog",
           "MusicRecognizeScreen.kt", "MusicAccountCenterSheet.kt",
       )))
 check("提醒时间/日期选择弹窗也包音乐配色并使用音乐弹窗圆角",
-      "MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current))" in read("MusicReminderSheet.kt")
+      "MusicThemeScope {" in read("MusicReminderSheet.kt")
       and "shape = musicDialogShape()" in read("MusicReminderSheet.kt"))
 check("账号中心登录 WebView 弹窗包音乐配色并走音乐圆角/卡片底色",
-      "MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current))" in read("MusicAccountCenterSheet.kt")
+      "MusicThemeScope {" in read("MusicAccountCenterSheet.kt")
       and "shape = musicDialogShape()" in read("MusicAccountCenterSheet.kt")
       and "color = musicSheetCardColor()" in read("MusicAccountCenterSheet.kt"))
 

@@ -691,7 +691,7 @@ fun MusicAccountCenterSheet(
             onDismissRequest = { closeLoginPage() },
             properties = DialogProperties(usePlatformDefaultWidth = false),
         ) {
-            MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
+            MusicThemeScope {
             Surface(
                 modifier = Modifier.fillMaxWidth(0.98f).fillMaxHeight(0.94f).padding(5.dp),
                 shape = musicDialogShape(),

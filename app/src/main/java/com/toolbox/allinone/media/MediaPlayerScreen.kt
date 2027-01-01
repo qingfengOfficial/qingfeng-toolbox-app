@@ -739,7 +739,7 @@ fun MediaPlayerScreen(
     val playerInk = if (voyagePlayer) MusicVoyage.Cream else Color.White
     val playerMuted = playerInk.copy(alpha = 0.72f)
 
-    MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
+    MusicThemeScope {
     Box(
         modifier = Modifier
             .fillMaxSize()

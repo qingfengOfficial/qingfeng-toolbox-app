@@ -1,6 +1,7 @@
 package com.toolbox.allinone.media.videotools
 
 import com.toolbox.allinone.ui.theme.QfSurface
+import com.toolbox.allinone.ui.theme.QfTintedSurface
 import com.toolbox.allinone.ui.theme.QfWavyLoadingProgress
 import com.toolbox.allinone.ui.theme.QfWavyProgress
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -34,8 +35,6 @@ import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.VolumeOff
 import com.toolbox.allinone.ui.theme.QfButton as Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import com.toolbox.allinone.ui.theme.QfCircularProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -496,8 +495,9 @@ fun VideoToolkitScreen(navController: NavController) {
                             )
 
                             planPreview?.let { plan ->
-                                Card(
-                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                                QfTintedSurface(
+                                    color = MaterialTheme.colorScheme.surfaceVariant,
+                                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                 ) {
                                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Text("计划摘要", fontWeight = FontWeight.SemiBold)
@@ -1062,7 +1062,11 @@ fun VideoToolkitScreen(navController: NavController) {
             }
 
             outputFile?.let { file ->
-                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+                QfTintedSurface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                ) {
                     Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.CheckCircle, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)

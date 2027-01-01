@@ -36,7 +36,7 @@ import com.toolbox.allinone.ui.theme.QfSwitch as Switch
 /** R101「自定义音源」详情面板：优选模式、音质检测矩阵、来源统计、运行日志与加密格式说明。 */
 @Composable
 fun MusicLxSheet(onDismiss: () -> Unit) {
-    MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
+    MusicThemeScope {
         MochiMaterialTheme(useMochiControls = true) { MusicLxSheetContent(onDismiss) }
     }
 }

@@ -2,6 +2,7 @@
 
 package com.toolbox.allinone.filetools
 
+import com.toolbox.allinone.ui.theme.QfTintedSurface
 import com.toolbox.allinone.ui.theme.QfDropdownMenu
 import com.toolbox.allinone.ui.theme.QfWavyLoadingProgress
 import com.toolbox.allinone.ui.theme.QfPopupDefaults
@@ -1358,9 +1359,10 @@ private fun EmptyContent(text: String) {
 
 @Composable
 private fun ViewerError(message: String) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-        modifier = Modifier.fillMaxWidth()
+    QfTintedSurface(
+        modifier = Modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

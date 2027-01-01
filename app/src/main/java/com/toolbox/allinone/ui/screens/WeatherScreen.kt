@@ -1,5 +1,7 @@
 package com.toolbox.allinone.ui.screens
 import com.toolbox.allinone.ui.theme.QfTopAppBar
+import com.toolbox.allinone.ui.theme.QfTintedSurface
+import com.toolbox.allinone.ui.theme.QfCardDefaults
 import com.toolbox.allinone.ui.theme.QfCapabilityPanel
 import com.toolbox.allinone.ui.theme.QfQuickAction
 import com.toolbox.allinone.ui.theme.QfQuickActionRail
@@ -745,7 +747,10 @@ private fun ProviderCapabilityCard(provider: String) {
         )
         else -> emptyList()
     }
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .55f))) {
+    QfTintedSurface(
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .55f),
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    ) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Text("当前服务能力", fontWeight = FontWeight.SemiBold)
             rows.forEach { (name, detail, available) ->
@@ -803,7 +808,10 @@ fun WeatherSettingsSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = .48f))) {
+                QfTintedSurface(
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = .48f),
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                ) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Text("数据源管理", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         Text("每个服务独立保存密钥。未完成接口适配的服务不会显示为可选项，避免切换后请求失败或混用数据。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -825,6 +833,7 @@ fun WeatherSettingsSheet(
                 choices.forEach { (id, title, summary) ->
                     Card(
                         modifier = Modifier.fillMaxWidth().clickable { selected = id },
+                        shape = QfCardDefaults.shape,
                         colors = CardDefaults.cardColors(
                             containerColor = if (selected == id) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface
                         ),
@@ -873,7 +882,10 @@ fun WeatherSettingsSheet(
                         secure = !revealKey, onRevealChange = { revealKey = it },
                         supportingText = "使用独立加密槽位保存，不与和风天气或自定义接口共用密钥。"
                     )
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .65f))) {
+                    QfTintedSurface(
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .65f),
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    ) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text("免费层能力说明", fontWeight = FontWeight.SemiBold)
                             Text("接口地址：api.weatherapi.com/v1。官方免费层当前标注每月 100,000 次调用、3 日预报；当前已适配实时天气、逐小时预报、未来 3 日预报和城市搜索。为避免把套餐受限功能误标为可用，本版本请求未启用 AQI / alerts，空气质量、官方预警和生活指数会明确显示未提供。套餐规则以服务商控制台为准。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -904,7 +916,10 @@ fun WeatherSettingsSheet(
             }
             if (selected == "openmeteo" || selected == "visualcrossing" || selected == "metno" || selected == "caiyun") {
                 item {
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .65f))) {
+                    QfTintedSurface(
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .65f),
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    ) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
                                 when (selected) {
@@ -960,7 +975,9 @@ fun WeatherSettingsSheet(
                         Text(if (testingConnection) "正在测试实时天气接口…" else "测试当前配置连通性")
                     }
                     connectionTestResult?.let { result ->
-                        Card(colors = CardDefaults.cardColors(containerColor = if (result.success) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = .65f) else MaterialTheme.colorScheme.errorContainer.copy(alpha = .65f))) {
+                        val testContainer = if (result.success) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = .65f) else MaterialTheme.colorScheme.errorContainer.copy(alpha = .65f)
+                        val testContent = if (result.success) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onErrorContainer
+                        QfTintedSurface(color = testContainer, contentColor = testContent) {
                             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text(if (result.success) "接口测试成功" else "接口测试失败", fontWeight = FontWeight.SemiBold, color = if (result.success) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onErrorContainer)
                                 Text("数据源：${result.sourceLabel} · ${result.elapsedMs} ms${result.httpStatus?.let { " · HTTP $it" } ?: ""}", style = MaterialTheme.typography.bodySmall)

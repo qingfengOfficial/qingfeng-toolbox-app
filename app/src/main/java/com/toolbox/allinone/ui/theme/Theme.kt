@@ -100,6 +100,8 @@ enum class NavigationStyle { NATIVE, GLASS, CAPSULE }
 
 val LocalThemeStyle = staticCompositionLocalOf { ThemeStyle.NATIVE }
 val LocalThemeDark = staticCompositionLocalOf { false }
+/** 用户全局字体偏好；功能自有主题复用它，但字体族默认按功能自身风格取。 */
+val LocalThemeFontFamilyChoice = staticCompositionLocalOf { "default" }
 val LocalMotionScale = staticCompositionLocalOf { 1f }
 val LocalMotionEnabled = staticCompositionLocalOf { true }
 val LocalHapticEnabled = staticCompositionLocalOf { true }
@@ -203,6 +205,10 @@ private fun buildLightScheme(seed: Color, amoled: Boolean, glass: Boolean) = lig
     onSurface = Color(0xFF11151A),
     surfaceVariant = if (glass) Color(0xFFE9EEF5) else Color(0xFFE8EDF3),
     onSurfaceVariant = Color(0xFF4B5560),
+    error = Color(0xFFBA1A1A),
+    onError = Color.White,
+    errorContainer = Color(0xFFFFDAD6),
+    onErrorContainer = Color(0xFF410002),
     outline = if (glass) Color(0xFF929DA8) else Color(0xFF8B96A1),
     outlineVariant = if (glass) Color(0xFFB8C1CA) else Color(0xFFD5DCE4),
     surfaceTint = seed,
@@ -238,6 +244,10 @@ private fun buildDarkScheme(seed: Color, amoled: Boolean, glass: Boolean) = dark
     onSurface = Color(0xFFF4F7FA),
     surfaceVariant = if (glass) Color(0xFF2C333C) else Color(0xFF222932),
     onSurfaceVariant = Color(0xFFAEB8C3),
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005),
+    errorContainer = Color(0xFF93000A),
+    onErrorContainer = Color(0xFFFFDAD6),
     outline = if (glass) Color(0xFF8A96A1) else Color(0xFF7C8894),
     outlineVariant = if (glass) Color(0xFF46505A) else Color(0xFF333C46),
     surfaceTint = blend(seed, Color.White, 0.28f),
@@ -281,6 +291,7 @@ private fun buildGoogleLightScheme() = lightColorScheme(
     onSurface = Color(0xFF1C1B1F),
     surfaceVariant = Color(0xFFE7E0EC),
     onSurfaceVariant = Color(0xFF49454F),
+    surfaceTint = Color(0xFF6750A4),
     surfaceDim = Color(0xFFDED8E1),
     surfaceBright = Color(0xFFFFFBFE),
     surfaceContainerLowest = Color(0xFFFFFFFF),
@@ -319,6 +330,7 @@ private fun buildGoogleDarkScheme(amoled: Boolean) = darkColorScheme(
     onSurface = Color(0xFFE6E1E5),
     surfaceVariant = Color(0xFF49454F),
     onSurfaceVariant = Color(0xFFCAC4D0),
+    surfaceTint = Color(0xFFD0BCFF),
     surfaceDim = Color(0xFF141218),
     surfaceBright = Color(0xFF3B383E),
     surfaceContainerLowest = if (amoled) Color.Black else Color(0xFF0F0D13),
@@ -617,6 +629,103 @@ private fun animateQfColorScheme(target: ColorScheme, motionEnabled: Boolean, mo
     )
 }
 
+/**
+ * 按指定主题风格生成 Material 字阶。
+ *
+ * 功能自有主题（音乐 / 视频 / 阅读 / 影厅）必须传入自己的风格，
+ * 否则会继承全局主题的衬线、字距与 iOS 字阶，导致功能内文字风格串味。
+ */
+fun qfThemeTypography(style: ThemeStyle, fontFamilyChoice: String = "default"): Typography {
+        // 用户选择的字体优先于主题默认字体；暖纸主题仍以衬线为默认，iOS/玻璃用更紧字距和更轻标题重量。
+        val chosenFamily = when (fontFamilyChoice) {
+            "serif" -> FontFamily.Serif
+            "mono" -> FontFamily.Monospace
+            "sans" -> FontFamily.SansSerif
+            else -> null
+        }
+        val displayFamily = chosenFamily ?: if (style == ThemeStyle.VOYAGE) FontFamily.Serif else FontFamily.SansSerif
+        val bodyFamily = chosenFamily ?: FontFamily.SansSerif
+        // 字距以 em 为基准按字号角色分级（Apple Design：大字号收紧、小字号放松；
+        // 暖纸大标题保留印刷感微正字距；Google/Native 保留 Material 默认字距）。
+        val headingTracking: Float = when (style) {
+            ThemeStyle.IOS -> -0.022f
+            ThemeStyle.GLASS -> -0.014f
+            ThemeStyle.VOYAGE -> 0.012f
+            ThemeStyle.GOOGLE -> 0f
+            ThemeStyle.NATIVE -> 0f
+        }
+        val headingWeight = when (style) {
+            // iOS 大标题/Nav 标题用 Bold；玻璃主题标题用 Medium，避免和 iOS 抢层级。
+            ThemeStyle.IOS -> FontWeight.Bold
+            ThemeStyle.GLASS -> FontWeight.Medium
+            ThemeStyle.VOYAGE -> FontWeight.SemiBold
+            ThemeStyle.GOOGLE -> null
+            ThemeStyle.NATIVE -> null
+        }
+        // iOS 正文与说明字距收紧 0.2sp；标签用 Medium 字重（对齐 iOS 语义字阶）。
+        val bodyTracking = if (style == ThemeStyle.IOS) (-0.2).sp else 0.sp
+        val labelWeight = if (style == ThemeStyle.IOS) FontWeight.Medium else null
+        fun TextStyle.asHeading(): TextStyle {
+            val sizeSp = fontSize.value
+            val roleRatio = when {
+                sizeSp >= 32f -> 1f
+                sizeSp >= 22f -> 0.76f
+                sizeSp >= 16f -> 0.52f
+                else -> if (headingTracking < 0f) 0.18f else 0.45f
+            }
+            val tracking = if (headingTracking == 0f) letterSpacing else (sizeSp * headingTracking * roleRatio).sp
+            return copy(
+                fontFamily = displayFamily,
+                letterSpacing = tracking,
+                fontWeight = headingWeight ?: fontWeight
+            )
+        }
+        // iOS 采用 Apple 语义字阶（Large Title 到 Caption 1），正文 17sp、说明 13sp、最小标签 11sp；
+        // 其它主题继续使用 Material 3 默认字阶，只叠加字距/字体族主题差异。
+        val baseTypography = if (style == ThemeStyle.IOS) {
+            Typography().let { base ->
+                base.copy(
+                    displayLarge = base.displayLarge.copy(fontSize = 40.sp, lineHeight = 46.sp),
+                    displayMedium = base.displayMedium.copy(fontSize = 36.sp, lineHeight = 42.sp),
+                    displaySmall = base.displaySmall.copy(fontSize = 34.sp, lineHeight = 40.sp),
+                    headlineLarge = base.headlineLarge.copy(fontSize = 32.sp, lineHeight = 38.sp),
+                    headlineMedium = base.headlineMedium.copy(fontSize = 28.sp, lineHeight = 34.sp),
+                    headlineSmall = base.headlineSmall.copy(fontSize = 24.sp, lineHeight = 30.sp),
+                    titleLarge = base.titleLarge.copy(fontSize = 22.sp, lineHeight = 28.sp),
+                    titleMedium = base.titleMedium.copy(fontSize = 17.sp, lineHeight = 22.sp),
+                    titleSmall = base.titleSmall.copy(fontSize = 15.sp, lineHeight = 20.sp),
+                    bodyLarge = base.bodyLarge.copy(fontSize = 17.sp, lineHeight = 24.sp),
+                    bodyMedium = base.bodyMedium.copy(fontSize = 15.sp, lineHeight = 20.sp),
+                    bodySmall = base.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                    labelLarge = base.labelLarge.copy(fontSize = 15.sp, lineHeight = 20.sp),
+                    labelMedium = base.labelMedium.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                    labelSmall = base.labelSmall.copy(fontSize = 11.sp, lineHeight = 14.sp),
+                )
+            }
+        } else {
+            Typography()
+        }
+        baseTypography.let { base ->
+            base.copy(
+                displayLarge = base.displayLarge.asHeading(),
+                displayMedium = base.displayMedium.asHeading(),
+                displaySmall = base.displaySmall.asHeading(),
+                headlineLarge = base.headlineLarge.asHeading(),
+                headlineMedium = base.headlineMedium.asHeading(),
+                headlineSmall = base.headlineSmall.asHeading(),
+                titleLarge = base.titleLarge.asHeading(),
+                titleMedium = base.titleMedium.asHeading(),
+                titleSmall = base.titleSmall.asHeading(),
+                bodyLarge = base.bodyLarge.copy(fontFamily = bodyFamily, letterSpacing = bodyTracking),
+                bodyMedium = base.bodyMedium.copy(fontFamily = bodyFamily, letterSpacing = bodyTracking),
+                bodySmall = base.bodySmall.copy(fontFamily = bodyFamily, letterSpacing = bodyTracking),
+                labelLarge = base.labelLarge.copy(fontFamily = bodyFamily, fontWeight = labelWeight),
+                labelMedium = base.labelMedium.copy(fontFamily = bodyFamily, fontWeight = labelWeight),
+                labelSmall = base.labelSmall.copy(fontFamily = bodyFamily, fontWeight = labelWeight)
+            )
+        }
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ToolboxTheme(
@@ -758,97 +867,7 @@ fun ToolboxTheme(
     val backgroundUri = prefs.safeString(ThemeKeys.BACKGROUND_URI, "").orEmpty()
     val backgroundAlpha = prefs.safeFloat(ThemeKeys.BACKGROUND_ALPHA, 0.55f).coerceIn(0.15f, 0.85f)
     val glassStrength = prefs.safeFloat(ThemeKeys.GLASS_STRENGTH, 1f).coerceIn(0.6f, 1.4f)
-    val appTypography = remember(style, fontFamilyChoice) {
-        // 用户选择的字体优先于主题默认字体；暖纸主题仍以衬线为默认，iOS/玻璃用更紧字距和更轻标题重量。
-        val chosenFamily = when (fontFamilyChoice) {
-            "serif" -> FontFamily.Serif
-            "mono" -> FontFamily.Monospace
-            "sans" -> FontFamily.SansSerif
-            else -> null
-        }
-        val displayFamily = chosenFamily ?: if (style == ThemeStyle.VOYAGE) FontFamily.Serif else FontFamily.SansSerif
-        val bodyFamily = chosenFamily ?: FontFamily.SansSerif
-        // 字距以 em 为基准按字号角色分级（Apple Design：大字号收紧、小字号放松；
-        // 暖纸大标题保留印刷感微正字距；Google/Native 保留 Material 默认字距）。
-        val headingTracking: Float = when (style) {
-            ThemeStyle.IOS -> -0.022f
-            ThemeStyle.GLASS -> -0.014f
-            ThemeStyle.VOYAGE -> 0.012f
-            ThemeStyle.GOOGLE -> 0f
-            ThemeStyle.NATIVE -> 0f
-        }
-        val headingWeight = when (style) {
-            // iOS 大标题/Nav 标题用 Bold；玻璃主题标题用 Medium，避免和 iOS 抢层级。
-            ThemeStyle.IOS -> FontWeight.Bold
-            ThemeStyle.GLASS -> FontWeight.Medium
-            ThemeStyle.VOYAGE -> FontWeight.SemiBold
-            ThemeStyle.GOOGLE -> null
-            ThemeStyle.NATIVE -> null
-        }
-        // iOS 正文与说明字距收紧 0.2sp；标签用 Medium 字重（对齐 iOS 语义字阶）。
-        val bodyTracking = if (style == ThemeStyle.IOS) (-0.2).sp else 0.sp
-        val labelWeight = if (style == ThemeStyle.IOS) FontWeight.Medium else null
-        fun TextStyle.asHeading(): TextStyle {
-            val sizeSp = fontSize.value
-            val roleRatio = when {
-                sizeSp >= 32f -> 1f
-                sizeSp >= 22f -> 0.76f
-                sizeSp >= 16f -> 0.52f
-                else -> if (headingTracking < 0f) 0.18f else 0.45f
-            }
-            val tracking = if (headingTracking == 0f) letterSpacing else (sizeSp * headingTracking * roleRatio).sp
-            return copy(
-                fontFamily = displayFamily,
-                letterSpacing = tracking,
-                fontWeight = headingWeight ?: fontWeight
-            )
-        }
-        // iOS 采用 Apple 语义字阶（Large Title 到 Caption 1），正文 17sp、说明 13sp、最小标签 11sp；
-        // 其它主题继续使用 Material 3 默认字阶，只叠加字距/字体族主题差异。
-        val baseTypography = if (style == ThemeStyle.IOS) {
-            Typography().let { base ->
-                base.copy(
-                    displayLarge = base.displayLarge.copy(fontSize = 40.sp, lineHeight = 46.sp),
-                    displayMedium = base.displayMedium.copy(fontSize = 36.sp, lineHeight = 42.sp),
-                    displaySmall = base.displaySmall.copy(fontSize = 34.sp, lineHeight = 40.sp),
-                    headlineLarge = base.headlineLarge.copy(fontSize = 32.sp, lineHeight = 38.sp),
-                    headlineMedium = base.headlineMedium.copy(fontSize = 28.sp, lineHeight = 34.sp),
-                    headlineSmall = base.headlineSmall.copy(fontSize = 24.sp, lineHeight = 30.sp),
-                    titleLarge = base.titleLarge.copy(fontSize = 22.sp, lineHeight = 28.sp),
-                    titleMedium = base.titleMedium.copy(fontSize = 17.sp, lineHeight = 22.sp),
-                    titleSmall = base.titleSmall.copy(fontSize = 15.sp, lineHeight = 20.sp),
-                    bodyLarge = base.bodyLarge.copy(fontSize = 17.sp, lineHeight = 24.sp),
-                    bodyMedium = base.bodyMedium.copy(fontSize = 15.sp, lineHeight = 20.sp),
-                    bodySmall = base.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
-                    labelLarge = base.labelLarge.copy(fontSize = 15.sp, lineHeight = 20.sp),
-                    labelMedium = base.labelMedium.copy(fontSize = 13.sp, lineHeight = 18.sp),
-                    labelSmall = base.labelSmall.copy(fontSize = 11.sp, lineHeight = 14.sp),
-                )
-            }
-        } else {
-            Typography()
-        }
-        baseTypography.let { base ->
-            base.copy(
-                displayLarge = base.displayLarge.asHeading(),
-                displayMedium = base.displayMedium.asHeading(),
-                displaySmall = base.displaySmall.asHeading(),
-                headlineLarge = base.headlineLarge.asHeading(),
-                headlineMedium = base.headlineMedium.asHeading(),
-                headlineSmall = base.headlineSmall.asHeading(),
-                titleLarge = base.titleLarge.asHeading(),
-                titleMedium = base.titleMedium.asHeading(),
-                titleSmall = base.titleSmall.asHeading(),
-                bodyLarge = base.bodyLarge.copy(fontFamily = bodyFamily, letterSpacing = bodyTracking),
-                bodyMedium = base.bodyMedium.copy(fontFamily = bodyFamily, letterSpacing = bodyTracking),
-                bodySmall = base.bodySmall.copy(fontFamily = bodyFamily, letterSpacing = bodyTracking),
-                labelLarge = base.labelLarge.copy(fontFamily = bodyFamily, fontWeight = labelWeight),
-                labelMedium = base.labelMedium.copy(fontFamily = bodyFamily, fontWeight = labelWeight),
-                labelSmall = base.labelSmall.copy(fontFamily = bodyFamily, fontWeight = labelWeight)
-            )
-        }
-    }
-
+    val appTypography = remember(style, fontFamilyChoice) { qfThemeTypography(style, fontFamilyChoice) }
     if (!view.isInEditMode) {
         val activity = context as? Activity
         SideEffect {
@@ -877,6 +896,7 @@ fun ToolboxTheme(
         LocalContentColor provides animatedColorScheme.onBackground,
         LocalThemeStyle provides style,
         LocalThemeDark provides resolvedDark,
+        LocalThemeFontFamilyChoice provides fontFamilyChoice,
         LocalQfIosPalette provides qfIosPalette(resolvedDark, seed),
         LocalMotionScale provides motionScale,
         LocalMotionEnabled provides motionEnabled,

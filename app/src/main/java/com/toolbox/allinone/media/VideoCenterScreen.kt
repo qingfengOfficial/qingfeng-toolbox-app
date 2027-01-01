@@ -208,23 +208,45 @@ internal fun videoColorScheme(isDark: Boolean) = if (isDark) {
     darkColorScheme(
         primary = Color(0xFF6C7AFF), onPrimary = Color(0xFF10132D),
         primaryContainer = Color(0xFF2D356E), onPrimaryContainer = Color(0xFFE0E3FF),
+        inversePrimary = Color(0xFF8B95FF),
         secondary = Color(0xFFB8BFFF), onSecondary = Color(0xFF252B56),
+        secondaryContainer = Color(0xFF3A4178), onSecondaryContainer = Color(0xFFE1E3FF),
+        tertiary = Color(0xFF8B95FF), onTertiary = Color(0xFF10132D),
+        tertiaryContainer = Color(0xFF343C76), onTertiaryContainer = Color(0xFFE0E3FF),
         background = Color(0xFF0F0F12), onBackground = Color(0xFFEDEDEF),
         surface = Color(0xFF1A1A1F), onSurface = Color(0xFFEDEDEF),
         surfaceVariant = Color(0xFF24242A), onSurfaceVariant = Color(0xFFA0A0AA),
-        outlineVariant = Color(0xFF383840), error = Color(0xFFFF453A),
-        tertiary = Color(0xFF8B95FF), onTertiary = Color(0xFF10132D),
+        surfaceTint = Color(0xFF6C7AFF), surfaceBright = Color(0xFF2D2D35), surfaceDim = Color(0xFF0B0B0E),
+        surfaceContainerLowest = Color(0xFF0B0B0E), surfaceContainerLow = Color(0xFF141418),
+        surfaceContainer = Color(0xFF1A1A1F), surfaceContainerHigh = Color(0xFF24242A),
+        surfaceContainerHighest = Color(0xFF2E2E36),
+        inverseSurface = Color(0xFFEDEDEF), inverseOnSurface = Color(0xFF1A1A1F),
+        outline = Color(0xFF8A8A96), outlineVariant = Color(0xFF383840),
+        error = Color(0xFFFF453A), onError = Color(0xFF690005),
+        errorContainer = Color(0xFF93000A), onErrorContainer = Color(0xFFFFDAD6),
+        scrim = Color(0xFF000000),
     )
 } else {
     lightColorScheme(
         primary = Color(0xFF5A67D8), onPrimary = Color.White,
         primaryContainer = Color(0xFFE1E4FF), onPrimaryContainer = Color(0xFF1D245F),
+        inversePrimary = Color(0xFFB8BFFF),
         secondary = Color(0xFF454F9F), onSecondary = Color.White,
+        secondaryContainer = Color(0xFFDDE0FF), onSecondaryContainer = Color(0xFF141B4D),
+        tertiary = Color(0xFF6C7AFF), onTertiary = Color(0xFF10132D),
+        tertiaryContainer = Color(0xFFE1E4FF), onTertiaryContainer = Color(0xFF1D245F),
         background = Color(0xFFF5F5F7), onBackground = Color(0xFF1C1C1E),
         surface = Color(0xFFFFFFFF), onSurface = Color(0xFF1C1C1E),
         surfaceVariant = Color(0xFFE9E9F0), onSurfaceVariant = Color(0xFF555560),
-        outlineVariant = Color(0xFFD7D7E2), error = Color(0xFFBA1A1A),
-        tertiary = Color(0xFF6C7AFF), onTertiary = Color(0xFF10132D),
+        surfaceTint = Color(0xFF5A67D8), surfaceBright = Color(0xFFFFFFFF), surfaceDim = Color(0xFFE4E4EA),
+        surfaceContainerLowest = Color(0xFFFFFFFF), surfaceContainerLow = Color(0xFFFAFAFC),
+        surfaceContainer = Color(0xFFF0F0F4), surfaceContainerHigh = Color(0xFFE9E9F0),
+        surfaceContainerHighest = Color(0xFFE0E0E8),
+        inverseSurface = Color(0xFF2B2B30), inverseOnSurface = Color(0xFFF2F2F5),
+        outline = Color(0xFF747480), outlineVariant = Color(0xFFD7D7E2),
+        error = Color(0xFFBA1A1A), onError = Color.White,
+        errorContainer = Color(0xFFFFDAD6), onErrorContainer = Color(0xFF410002),
+        scrim = Color(0xFF000000),
     )
 }
 
@@ -1240,7 +1262,7 @@ fun VideoCenterScreen(navController: NavController) {
     }
 
     if (showImportPreview && pendingImport != null) {
-        MaterialTheme(colorScheme = videoColorScheme(cinemaDark)) {
+        VideoThemeScope(cinemaDark) {
         val payload = pendingImport!!
         AlertDialog(
             onDismissRequest = { showImportPreview = false; pendingImport = null },
@@ -1375,7 +1397,7 @@ fun VideoCenterScreen(navController: NavController) {
     }
 
     if (showServerEditor) {
-        MaterialTheme(colorScheme = videoColorScheme(cinemaDark)) {
+        VideoThemeScope(cinemaDark) {
         VideoServerEditorDialog(
             initial = serverToEdit,
             existingToken = serverToEdit?.let { SecureVaultStore.get(context, "video_server_key_${it.id}").orEmpty() }.orEmpty(),
@@ -1400,7 +1422,7 @@ fun VideoCenterScreen(navController: NavController) {
     }
 
     if (serverToDelete != null) {
-        MaterialTheme(colorScheme = videoColorScheme(cinemaDark)) {
+        VideoThemeScope(cinemaDark) {
         AlertDialog(
             onDismissRequest = { serverToDelete = null },
             title = { Text("移除媒体服务器？") },
@@ -1422,7 +1444,7 @@ fun VideoCenterScreen(navController: NavController) {
         LaunchedEffect(showTmdbKeyDialog) {
             if (showTmdbKeyDialog && tmdbKeyDraft.isBlank()) tmdbKeyDraft = SecureVaultStore.get(context, "video_tmdb_v3_key").orEmpty()
         }
-        MaterialTheme(colorScheme = videoColorScheme(cinemaDark)) {
+        VideoThemeScope(cinemaDark) {
         AlertDialog(
             onDismissRequest = { showTmdbKeyDialog = false },
             title = { Text("TMDB 元数据配置") },
@@ -1455,7 +1477,7 @@ fun VideoCenterScreen(navController: NavController) {
     }
 
     if (selectedMetadata != null) {
-        MaterialTheme(colorScheme = videoColorScheme(cinemaDark)) {
+        VideoThemeScope(cinemaDark) {
         val hit = selectedMetadata!!
         AlertDialog(
             onDismissRequest = { selectedMetadata = null },
@@ -1516,7 +1538,7 @@ fun VideoCenterScreen(navController: NavController) {
     }
 
     sourceInfoToShow?.let { source ->
-        MaterialTheme(colorScheme = videoColorScheme(cinemaDark)) {
+        VideoThemeScope(cinemaDark) {
             VideoApiInfoDialog(
                 source = source,
                 status = sourceStatuses.firstOrNull { it.sourceId == source.id },
@@ -1528,7 +1550,7 @@ fun VideoCenterScreen(navController: NavController) {
     }
 
     cmsDetailEntry?.let { series ->
-        MaterialTheme(colorScheme = videoColorScheme(cinemaDark)) {
+        VideoThemeScope(cinemaDark) {
             VideoCmsDetailDialog(
                 entry = series,
                 onDismiss = { cmsDetailEntry = null },
@@ -1550,7 +1572,7 @@ fun VideoCenterScreen(navController: NavController) {
     }
 
     if (showDlnaCast) {
-        MaterialTheme(colorScheme = videoColorScheme(cinemaDark)) {
+        VideoThemeScope(cinemaDark) {
             val target = currentEntry
             DlnaCastSheet(
                 videoUrl = target?.url.orEmpty(),
@@ -1561,7 +1583,7 @@ fun VideoCenterScreen(navController: NavController) {
     }
 
     if (showSourceImporter) {
-        MaterialTheme(colorScheme = videoColorScheme(cinemaDark)) {
+        VideoThemeScope(cinemaDark) {
             VideoSourceImportSheet(
                 onDismiss = { showSourceImporter = false },
                 onImportPython = { name, text ->
@@ -1589,7 +1611,7 @@ fun VideoCenterScreen(navController: NavController) {
     }
 
     if (showBulkImport) {
-        MaterialTheme(colorScheme = videoColorScheme(cinemaDark)) {
+        VideoThemeScope(cinemaDark) {
             val cloudSources = sources.filter { VideoCloudSources.isCloudSource(it) }
             val userSources = sources.filterNot { VideoCloudSources.isCloudSource(it) }
             VideoApiBulkImportDialog(
@@ -1627,7 +1649,7 @@ fun VideoCenterScreen(navController: NavController) {
     }
 
     if (showSourceEditor) {
-        MaterialTheme(colorScheme = videoColorScheme(cinemaDark)) {
+        VideoThemeScope(cinemaDark) {
         VideoSourceEditorDialog(
             initial = sourceToEdit,
             onDismiss = { showSourceEditor = false; sourceToEdit = null },
@@ -1656,7 +1678,7 @@ fun VideoCenterScreen(navController: NavController) {
         }
     }
     if (sourceToDelete != null) {
-        MaterialTheme(colorScheme = videoColorScheme(cinemaDark)) {
+        VideoThemeScope(cinemaDark) {
         AlertDialog(
             onDismissRequest = { sourceToDelete = null },
             title = { Text("删除视频接口？") },
@@ -1707,7 +1729,7 @@ fun VideoCenterScreen(navController: NavController) {
         )
     }
     cloudSourceToRemove?.let { removing ->
-        MaterialTheme(colorScheme = videoColorScheme(cinemaDark)) {
+        VideoThemeScope(cinemaDark) {
             AlertDialog(
                 onDismissRequest = { cloudSourceToRemove = null },
                 title = { Text("移除云端影视源？") },
@@ -1732,7 +1754,7 @@ fun VideoCenterScreen(navController: NavController) {
     }
 
     if (currentEntry != null && !videoFloatingWindow) {
-        MaterialTheme(colorScheme = videoColorScheme(cinemaDark)) {
+        VideoThemeScope(cinemaDark) {
         VideoPlayerPage(
             entry = currentEntry!!,
             player = player,
@@ -1855,7 +1877,7 @@ fun VideoCenterScreen(navController: NavController) {
         return
     }
 
-    MaterialTheme(colorScheme = videoColorScheme(cinemaDark)) {
+    VideoThemeScope(cinemaDark) {
     // 与音乐模块一致：内容区占满全屏，顶栏与底部胶囊导航悬浮覆盖在内容之上，
     // 列表内容可滚动到胶囊背后（不再用 Scaffold 的 innerPadding 把内容截在导航上方）。
     val density = LocalDensity.current

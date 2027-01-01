@@ -1,6 +1,7 @@
 package com.toolbox.allinone.ui.screens
 
 import com.toolbox.allinone.ui.theme.QfSurface
+import com.toolbox.allinone.ui.theme.QfTintedSurface
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -26,8 +27,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -238,10 +237,7 @@ fun CompassScreen() {
 
         // ── Compass dial ───────────────────────────────────────────
         item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.extraLarge,
-            ) {
+            QfSurface(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -426,10 +422,7 @@ private fun CompassDial(azimuth: Float) {
 // ── Level / horizon tool card ─────────────────────────────────────
 @Composable
 private fun LevelCard(pitch: Float, roll: Float, isLevel: Boolean) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-    ) {
+    QfSurface(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -494,11 +487,10 @@ private fun LevelCard(pitch: Float, roll: Float, isLevel: Boolean) {
 // ── Calibration banner ────────────────────────────────────────────
 @Composable
 private fun CalibrationBanner() {
-    Card(
+    QfTintedSurface(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.errorContainer,
-        ),
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
     ) {
         Row(
             modifier = Modifier.padding(14.dp),
@@ -530,11 +522,10 @@ private fun CalibrationBanner() {
 // ── Waiting sensor data card ─────────────────────────────────────
 @Composable
 private fun WaitingSensorCard() {
-    Card(
+    QfTintedSurface(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-        ),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
     ) {
         Row(
             modifier = Modifier.padding(14.dp),
@@ -595,11 +586,10 @@ private fun NoSensorCard() {
 // ── Usage tips ────────────────────────────────────────────────────
 @Composable
 private fun TipsCard() {
-    Card(
+    QfTintedSurface(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-        ),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(

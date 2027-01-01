@@ -54,7 +54,7 @@ check("圆角按音乐主题：面板 28/26、弹窗 28/26、卡片 22/20/18/16"
 
 # ── 音源工作台 ──────────────────────────────────────────────
 check("MusicEcosystemSheet 显式包音乐配色（musicColorScheme + LocalThemeDark）",
-      "MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current))" in eco)
+      "MusicThemeScope {" in eco)
 check("ModalBottomSheet 使用音乐主题形状/画布色",
       "shape = musicSheetShape()" in eco and "containerColor = musicSheetCanvasColor()" in eco)
 check("分区卡、信息卡、指标卡、源卡片统一走音乐主题卡片底色与描边",
@@ -72,14 +72,14 @@ check("弹窗统一走 musicDialogShape",
 
 # ── 自定义音源 / 音源提醒 / 音乐主题弹窗 ─────────────────────
 check("MusicLxSheet 包音乐配色并跟随音乐主题表面",
-      "MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current))" in lx
+      "MusicThemeScope {" in lx
       and "shape = musicSheetShape()" in lx and "containerColor = musicSheetCanvasColor()" in lx
       and "musicSheetCardColor(raised = true)" in lx and "musicSurfaceShape()" in lx)
 check("MusicSourcePromptDialog 包音乐配色并使用音乐主题弹窗形状/底色",
-      "MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current))" in prompt
+      "MusicThemeScope {" in prompt
       and "shape = musicDialogShape()" in prompt and "containerColor = musicSheetCardColor()" in prompt)
 check("MusicThemeSheet 外层包音乐配色并使用音乐主题弹窗形状/底色",
-      "MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current))" in theme
+      "MusicThemeScope {" in theme
       and "shape = musicDialogShape()" in theme and "containerColor = musicSheetCardColor()" in theme)
 
 # ── 边界 ────────────────────────────────────────────────────

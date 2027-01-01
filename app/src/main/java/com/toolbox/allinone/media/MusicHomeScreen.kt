@@ -140,7 +140,7 @@ fun MusicHomeScreen(
     // A 方案：音乐模块独立配色——用音乐自己的 ColorScheme 包裹全部音乐内容，
     // 让所有 colorScheme.primary/tertiary/... 跟随音乐配色，而不是全局主题
     val musicDark = LocalThemeDark.current
-    androidx.compose.material3.MaterialTheme(colorScheme = musicColorScheme(musicDark)) {
+    MusicThemeScope {
     MusicAmbientBackdrop(accent = ambientPalette) {
         Box(Modifier.fillMaxSize()) {
             // 内容区（顶部预留统一顶栏空间；底部不留 padding，让列表内容一直延伸到屏幕底部，

@@ -276,7 +276,7 @@ private fun MusicReminderSheetContent(
     }
 
     if (showDatePicker) {
-        MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
+        MusicThemeScope {
             QfDatePickerDialog(
                 initialDate = date,
                 onDateSelected = {
@@ -295,7 +295,7 @@ private fun MusicReminderSheetContent(
             initialMinute = time.minute,
             is24Hour = true,
         )
-        MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
+        MusicThemeScope {
             TimePickerDialog(
                 onDismissRequest = { showTimePicker = false },
                 confirmButton = {

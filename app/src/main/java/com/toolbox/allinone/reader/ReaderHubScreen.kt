@@ -131,7 +131,16 @@ import com.toolbox.allinone.filetools.FileReaderRoute
 import com.toolbox.allinone.ui.QfRoutes
 import com.toolbox.allinone.ui.QfTypedRoute
 import com.toolbox.allinone.ui.navigateTyped
+import androidx.compose.runtime.CompositionLocalProvider
+import com.toolbox.allinone.ui.theme.LocalQfPopupCorner
+import com.toolbox.allinone.ui.theme.LocalQfShapeScale
 import com.toolbox.allinone.ui.theme.LocalThemeDark
+import com.toolbox.allinone.ui.theme.LocalThemeFontFamilyChoice
+import com.toolbox.allinone.ui.theme.LocalThemeStyle
+import com.toolbox.allinone.ui.theme.QfShapeScale
+import com.toolbox.allinone.ui.theme.ThemeStyle
+import com.toolbox.allinone.ui.theme.qfShapesForStyle
+import com.toolbox.allinone.ui.theme.qfThemeTypography
 import com.toolbox.allinone.ui.theme.QfMotionFlavor
 import com.toolbox.allinone.ui.theme.qfMotionLanguage
 import com.toolbox.allinone.ui.theme.QfStatePanel
@@ -890,7 +899,7 @@ private fun ReaderHubScreenContent(navController: NavController) {
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    MaterialTheme(colorScheme = readerColorScheme(isDark)) {
+    ReaderHubTheme {
         Box(
             Modifier.fillMaxSize().background(Brush.verticalGradient(readerBackgroundColors(isDark)))
         ) {
@@ -1787,22 +1796,72 @@ internal fun readerColorScheme(isDark: Boolean) = if (isDark) {
     darkColorScheme(
         primary = Color(0xFFD6A76D), onPrimary = Color(0xFF2A1C0E),
         primaryContainer = Color(0xFF4B3824), onPrimaryContainer = Color(0xFFF8E9D0),
+        inversePrimary = Color(0xFFD6A76D),
         secondary = Color(0xFFB8C49A), onSecondary = Color(0xFF202916),
+        secondaryContainer = Color(0xFF2E3527), onSecondaryContainer = Color(0xFFD8E2C4),
+        tertiary = Color(0xFFE6B79E), onTertiary = Color(0xFF3E1B13),
+        tertiaryContainer = Color(0xFF5A2C20), onTertiaryContainer = Color(0xFFFFDCCF),
         background = Color(0xFF191713), onBackground = Color(0xFFF3EBDD),
         surface = Color(0xFF24211B), onSurface = Color(0xFFF3EBDD),
         surfaceVariant = Color(0xFF383127), onSurfaceVariant = Color(0xFFC9BDAA),
-        outlineVariant = Color(0xFF665947), error = Color(0xFFE7A09A),
+        surfaceTint = Color(0xFFD6A76D), surfaceBright = Color(0xFF332E25), surfaceDim = Color(0xFF12100D),
+        surfaceContainerLowest = Color(0xFF0F0D0A), surfaceContainerLow = Color(0xFF1D1A15),
+        surfaceContainer = Color(0xFF24211B), surfaceContainerHigh = Color(0xFF2E2921),
+        surfaceContainerHighest = Color(0xFF383127),
+        inverseSurface = Color(0xFFF3EBDD), inverseOnSurface = Color(0xFF2A251E),
+        outline = Color(0xFF9C8B75), outlineVariant = Color(0xFF665947),
+        error = Color(0xFFE7A09A), onError = Color(0xFF2A0F0C),
+        errorContainer = Color(0xFF5A211B), onErrorContainer = Color(0xFFFFDAD6),
+        scrim = Color.Black,
     )
 } else {
     lightColorScheme(
         primary = Color(0xFF80552B), onPrimary = Color.White,
         primaryContainer = Color(0xFFF0DDC1), onPrimaryContainer = Color(0xFF2D1D0C),
+        inversePrimary = Color(0xFF80552B),
         secondary = Color(0xFF64704B), onSecondary = Color.White,
+        secondaryContainer = Color(0xFFE2E8D5), onSecondaryContainer = Color(0xFF2C3620),
+        tertiary = Color(0xFF9A5C2E), onTertiary = Color.White,
+        tertiaryContainer = Color(0xFFF4DEC6), onTertiaryContainer = Color(0xFF43240F),
         background = Color(0xFFF8F3E8), onBackground = Color(0xFF29241D),
         surface = Color(0xFFFFFCF5), onSurface = Color(0xFF29241D),
         surfaceVariant = Color(0xFFEAE0D0), onSurfaceVariant = Color(0xFF6D6254),
-        outlineVariant = Color(0xFFD0C1AB), error = Color(0xFFA63B32),
+        surfaceTint = Color(0xFF80552B), surfaceBright = Color(0xFFFEFBF5), surfaceDim = Color(0xFFE8DDCA),
+        surfaceContainerLowest = Color(0xFFFFFEFA), surfaceContainerLow = Color(0xFFFCF7EC),
+        surfaceContainer = Color(0xFFFFFCF5), surfaceContainerHigh = Color(0xFFF0E6D4),
+        surfaceContainerHighest = Color(0xFFE7D9C3),
+        inverseSurface = Color(0xFF2E2A22), inverseOnSurface = Color(0xFFF8F3E8),
+        outline = Color(0xFF8F7A63), outlineVariant = Color(0xFFD0C1AB),
+        error = Color(0xFFA63B32), onError = Color.White,
+        errorContainer = Color(0xFFF8D7D2), onErrorContainer = Color(0xFF3A0A06),
+        scrim = Color.Black,
     )
+}
+
+/** 阅读空间统一主题作用域：暖纸配色 + 纸卷圆角尺度 + 字阶 + Qf 风格令牌。 */
+@Composable
+internal fun ReaderHubTheme(content: @Composable () -> Unit) {
+    val isDark = LocalThemeDark.current
+    val style = ThemeStyle.VOYAGE
+    val scale = remember {
+        QfShapeScale(extraSmall = 6.dp, small = 10.dp, medium = 14.dp, large = 18.dp, extraLarge = 24.dp)
+    }
+    val shapes = remember { qfShapesForStyle(style, scale) }
+    val fontChoice = LocalThemeFontFamilyChoice.current
+    val typography = remember(fontChoice) { qfThemeTypography(style, fontChoice) }
+    CompositionLocalProvider(
+        LocalThemeStyle provides style,
+        LocalQfShapeScale provides scale,
+        LocalQfPopupCorner provides 24.dp,
+    ) {
+        MaterialTheme(
+            colorScheme = readerColorScheme(isDark),
+            shapes = shapes,
+            typography = typography,
+        ) {
+            MochiMaterialTheme(useMochiControls = true) { content() }
+        }
+    }
 }
 
 @Composable

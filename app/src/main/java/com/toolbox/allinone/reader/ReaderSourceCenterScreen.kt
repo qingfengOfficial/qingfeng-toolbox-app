@@ -61,7 +61,7 @@ fun ReaderSourceCenterScreen(navController: NavController) {
     MochiMaterialTheme(useMochiControls = true) {
         // 与阅读空间共用同一套暖纸书卷主题，独立路由进入时也不退回全局配色。
         val isDark = LocalThemeDark.current
-        MaterialTheme(colorScheme = readerColorScheme(isDark)) {
+        ReaderHubTheme {
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(readerBackgroundColors(isDark)))) {
                 ReaderSourceCenterScreenContent(navController)
             }

@@ -909,7 +909,7 @@ fun OnlineCinemaScreen(
     }
     val favoriteChannels = remember(channels, favoriteChannelIds) { channels.filter { it.id in favoriteChannelIds } }
 
-    MaterialTheme(colorScheme = cinemaColorScheme(LocalThemeDark.current)) {
+    CinemaThemeScope(LocalThemeDark.current) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         // 嵌入模式：不重复消费系统栏 inset，由外层视频中心统一提供悬浮栏与内容内边距。

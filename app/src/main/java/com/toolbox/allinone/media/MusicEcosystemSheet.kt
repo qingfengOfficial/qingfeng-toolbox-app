@@ -81,7 +81,7 @@ fun MusicEcosystemSheet(
     onDismiss: () -> Unit,
     onSourcesChanged: () -> Unit = {},
 ) {
-    MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) {
+    MusicThemeScope {
         MochiMaterialTheme(useMochiControls = true) {
             MusicEcosystemSheetContent(onDismiss, onSourcesChanged)
         }

@@ -47,7 +47,7 @@ check("音乐菜单底色区分暖纸/iOS/玻璃/原生", "musicMenuContainerCol
       and "MusicVoyage.card(dark)" in menu
       and "MusicThemeState.isIos() || MusicThemeState.style == \"glass\"" in menu
       and "MaterialTheme.colorScheme.surfaceContainerHigh" in menu)
-check("音乐菜单显式包音乐配色", "MaterialTheme(colorScheme = musicColorScheme(dark))" in menu)
+check("音乐菜单显式包音乐主题作用域", "MusicThemeScope {" in menu)
 check("音乐菜单内容色取音乐 onSurface", "LocalContentColor provides MaterialTheme.colorScheme.onSurface" in menu)
 
 # 审计白名单

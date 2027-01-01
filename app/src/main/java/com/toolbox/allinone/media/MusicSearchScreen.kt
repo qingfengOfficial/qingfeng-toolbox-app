@@ -287,7 +287,7 @@ private fun MusicSearchScreenContent(
         }
     }
 
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Column(Modifier.fillMaxSize().background(Color.Transparent)) {
         // 顶部：返回 + 搜索框（自动聚焦）
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),

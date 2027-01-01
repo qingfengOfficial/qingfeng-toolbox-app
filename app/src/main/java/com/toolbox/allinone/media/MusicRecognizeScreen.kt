@@ -392,7 +392,7 @@ fun MusicRecognizeScreen(
     bridge.onFingerprint = { fp -> fpDeferred?.complete(fp) }
     bridge.onError = { msg -> fpDeferred?.completeExceptionally(IllegalStateException("指纹引擎：$msg")) }
 
-    MusicAmbientBackdrop(accent = accent to accent2) {
+    Box(Modifier.fillMaxSize()) {
         Column(
             Modifier
                 .fillMaxSize()

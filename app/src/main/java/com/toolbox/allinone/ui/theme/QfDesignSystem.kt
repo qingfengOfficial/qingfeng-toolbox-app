@@ -18,7 +18,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -332,6 +334,29 @@ fun QfSurface(
         }
     }
 }
+/**
+ * 带语义底色的 Qf 卡片（primaryContainer / errorContainer / surfaceVariant 等）。
+ * 形状仍取 QfCardDefaults.shape，文字色与容器色成对传入，避免自定义底色卡片退回 M3 默认 12dp 圆角。
+ */
+@Composable
+fun QfTintedSurface(
+    modifier: Modifier = Modifier,
+    color: Color,
+    contentColor: Color = contentColorFor(color),
+    content: @Composable BoxScope.() -> Unit,
+) {
+    MochiSurface(
+        modifier = modifier,
+        shape = QfCardDefaults.shape,
+        color = color,
+        contentColor = contentColor,
+    ) {
+        CompositionLocalProvider(LocalContentColor provides contentColor) {
+            Box(Modifier.fillMaxWidth()) { Box(content = content) }
+        }
+    }
+}
+
 
 @Composable
 fun QfMetaRow(
