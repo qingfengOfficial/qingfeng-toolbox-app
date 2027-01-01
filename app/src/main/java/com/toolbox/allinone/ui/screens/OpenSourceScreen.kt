@@ -16,10 +16,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.toolbox.allinone.feel.QfAutoHideNavHost
 import com.toolbox.allinone.ui.theme.FeatureHero
 import com.toolbox.allinone.ui.theme.QfTopAppBarBack
 import androidx.compose.ui.unit.sp
@@ -308,44 +309,50 @@ private val ossGroups = listOf(
 @Composable
 fun OpenSourceScreen(onBack: () -> Unit = {}) {
     val context = LocalContext.current
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().statusBarsPadding(),
-        contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        item {
+    val listState = rememberLazyListState()
+    QfAutoHideNavHost(
+        modifier = Modifier.fillMaxSize(),
+        topBar = {
             QfTopAppBarBack(
                 onBack = onBack,
                 title = "开源与合规",
                 subtitle = "上游项目、许可证与本地改动"
             )
-        }
-        item {
-            FeatureHero(
-                title = "源码参考与使用",
-                subtitle = "用到的上游项目、许可证，以及改了什么；每条都能追溯到具体模块。",
-                icon = Icons.Default.Code,
-                eyebrow = "透明与可追溯",
-                accent = MaterialTheme.colorScheme.primary
-            )
-        }
-        item { LicenseCard() }
-        ossGroups.forEach { group ->
+        },
+    ) { topInset ->
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, top = topInset + 10.dp, end = 16.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
             item {
-                Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(group.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text(
-                        group.subtitle,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                FeatureHero(
+                    title = "源码参考与使用",
+                    subtitle = "用到的上游项目、许可证，以及改了什么；每条都能追溯到具体模块。",
+                    icon = Icons.Default.Code,
+                    eyebrow = "透明与可追溯",
+                    accent = MaterialTheme.colorScheme.primary
+                )
+            }
+            item { LicenseCard() }
+            ossGroups.forEach { group ->
+                item {
+                    Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(group.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(
+                            group.subtitle,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                items(group.items) { item ->
+                    OssRow(item) { openUrl(context, item.url) }
                 }
             }
-            items(group.items) { item ->
-                OssRow(item) { openUrl(context, item.url) }
-            }
+            item { UsageNotesCard() }
         }
-        item { UsageNotesCard() }
     }
 }
 

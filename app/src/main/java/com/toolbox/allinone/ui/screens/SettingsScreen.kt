@@ -75,6 +75,7 @@ import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
 import com.toolbox.allinone.ui.theme.QfSwitch as Switch
 import com.toolbox.allinone.ui.theme.QfSwitch
+import com.toolbox.allinone.feel.QfStaggeredText
 import com.toolbox.allinone.feel.feelEnter
 import com.toolbox.allinone.feel.feelClickRipple
 import com.toolbox.allinone.feel.HoldToConfirmButton
@@ -574,7 +575,12 @@ fun SettingsScreen(
                             )
                         }
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text("清风工具箱", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            QfStaggeredText(
+                                text = "清风工具箱",
+                                modifier = Modifier.fillMaxWidth(),
+                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)) {
                                     Text(

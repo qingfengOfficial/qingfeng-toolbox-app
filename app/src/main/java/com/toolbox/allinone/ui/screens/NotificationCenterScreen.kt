@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.toolbox.allinone.feel.QfExpandableStatusPill
 import com.toolbox.allinone.ui.theme.QfTopAppBarBack
 import com.toolbox.allinone.core.AppContainer
 import com.toolbox.allinone.data.db.NotificationRecordEntity
@@ -51,6 +52,10 @@ fun NotificationCenterScreen(navController: NavController) {
 
     val features = remember(records) {
         records.map { it.feature.ifBlank { "工具箱" } }.distinct().sorted()
+    }
+    val unreadRecords = remember(records) { records.filter { !it.read } }
+    val unreadTitles = remember(unreadRecords) {
+        unreadRecords.map { it.title.ifBlank { it.message }.ifBlank { "新通知" } }
     }
     // 记录被清空或筛选来源消失时，自动回到“全部”，避免停留在永久的空结果。
     LaunchedEffect(features) {
@@ -92,6 +97,20 @@ fun NotificationCenterScreen(navController: NavController) {
             )
         }
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (historyEnabled && records.isNotEmpty()) {
+                item(key = "unread_status_pill") {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        QfExpandableStatusPill(
+                            messages = unreadTitles,
+                            onReadFirst = {
+                                unreadRecords.firstOrNull()?.let { first ->
+                                    scope.launch { container.notifications.markRead(first.id) }
+                                }
+                            },
+                        )
+                    }
+                }
+            }
             item {
                 MochiListCard(Modifier.fillMaxWidth()) {
                     Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
