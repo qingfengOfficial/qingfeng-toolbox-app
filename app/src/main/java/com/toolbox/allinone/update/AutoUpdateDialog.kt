@@ -80,31 +80,15 @@ private object AutoUpdateCheckSession {
 
 /**
  * 更新提示状态：
- * - 同一版本每天最多自动提示一次（当天关闭后不再复弹，次日可再次提醒）；
- * - 用户点「今日不再提示」后，当天所有自动更新提示都静默，次日恢复；
+ * - 只记录用户主动点「今日不再提示」的日期；当天所有自动更新提示静默，次日恢复；
+ * - 不在本机持久化“今天已弹过”：每次冷启动只检查一次，有更新仍会正常提示；
  * - 手动「设置 → 软件更新」检查不受这里限制。
  */
 internal object AutoUpdatePromptStore {
     private const val PREFS = "qf_update_prompt"
-    private const val KEY_PROMPTED_VERSION = "prompted_version"
-    private const val KEY_PROMPTED_DATE = "prompted_date"
     private const val KEY_SNOOZE_DATE = "snooze_date"
 
     private fun today(): String = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
-
-    fun wasPrompted(context: Context, version: String): Boolean {
-        val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        return prefs.getString(KEY_PROMPTED_VERSION, null) == version &&
-            prefs.getString(KEY_PROMPTED_DATE, null) == today()
-    }
-
-    fun markPrompted(context: Context, version: String) {
-        val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        prefs.edit()
-            .putString(KEY_PROMPTED_VERSION, version)
-            .putString(KEY_PROMPTED_DATE, today())
-            .apply()
-    }
 
     fun isSnoozedToday(context: Context): Boolean {
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -120,11 +104,11 @@ internal object AutoUpdatePromptStore {
 /**
  * 冷启动自动更新检查：只在进程内第一次进入前台时检查一次。
  *
- * 修复旧逻辑的两个问题：
+ * 修复旧逻辑的问题：
  * 1. 旧实现把 LifecycleObserver 挂在 Activity 上并在每次 ON_RESUME 检查；页面切换/重建或
  *    Compose 子树重入时 observer 会立刻收到当前 RESUMED 状态，导致更新弹窗反复弹出。
- * 2. 旧实现只用 remember 记住 promptedVersion，组件重建后丢失；现在 prompt 状态落到本机
- *    SharedPreferences，同一版本提示过就不再打扰。
+ * 2. 进程级闸门保证一次冷启动只自动检查并提示一次；用户未选「今日不再提示」时，下次冷启动
+ *    仍会正常检测并提示，不被“今天已弹过”的持久化标记静默。
  */
 @Composable
 fun AutoUpdateDialog(onDismiss: () -> Unit = {}) {
@@ -154,12 +138,8 @@ fun AutoUpdateDialog(onDismiss: () -> Unit = {}) {
         delay(900)
         when (val result = Updater.checkDetailed(currentVersion)) {
             is UpdateCheckResult.Available -> {
-                val version = result.info.version
-                if (!AutoUpdatePromptStore.wasPrompted(context, version)) {
-                    // 展示前先落盘标记：即使弹窗被系统回收/重建，也不会再次自动弹出。
-                    AutoUpdatePromptStore.markPrompted(context, version)
-                    updateInfo = result.info
-                }
+                // 进程级闸门已保证本次冷启动只提示一次；这里直接展示，不再被“今日已弹过”拦截。
+                updateInfo = result.info
             }
             is UpdateCheckResult.UpToDate -> Unit
             is UpdateCheckResult.Failed -> {

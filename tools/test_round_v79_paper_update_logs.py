@@ -33,12 +33,12 @@ check("主界面悬浮任务条暖纸 24dp",
 auto = read("update/AutoUpdateDialog.kt")
 check("自动更新使用进程级 AtomicBoolean 闸门",
       "object AutoUpdateCheckSession" in auto and "AtomicBoolean(false)" in auto and "tryBeginAutoCheck()" in auto)
-check("自动更新使用本机持久化版本标记",
-      "object AutoUpdatePromptStore" in auto and "KEY_PROMPTED_VERSION" in auto and "getSharedPreferences" in auto)
+check("自动更新提示状态仅保存今日不再提示日期",
+      "object AutoUpdatePromptStore" in auto and "KEY_SNOOZE_DATE" in auto and "getSharedPreferences" in auto and "KEY_PROMPTED_VERSION" not in auto)
 check("自动更新仅首次前台 ON_RESUME 检查", "if (foregroundEntry == 0) return@LaunchedEffect" in auto)
 check("自动更新使用 LocalLifecycleOwner 而非 context cast",
       "LocalLifecycleOwner.current" in auto and "context as? LifecycleOwner" not in auto)
-check("自动更新展示前先落盘避免重建复弹", auto.index("AutoUpdatePromptStore.markPrompted") < auto.index("updateInfo = result.info"))
+check("自动更新有可用版本直接展示", "updateInfo = result.info" in auto and "AutoUpdatePromptStore.markPrompted" not in auto)
 check("删除旧的进程内 promptedVersion remember", "var promptedVersion" not in auto)
 
 log = read("ui/screens/LogConsoleScreen.kt")

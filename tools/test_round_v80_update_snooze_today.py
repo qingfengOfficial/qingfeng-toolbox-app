@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""v80：更新弹窗支持「今日不再提示」，同一版本当天只提示一次。"""
+"""v80：更新弹窗支持「今日不再提示」；仅在用户主动选择后当天静默，冷启动仍会正常检测提示。"""
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -19,13 +19,13 @@ def check(name: str, ok: bool) -> None:
     print(f"  PASS {name}")
 
 
-check("提示状态持久化日期键", "KEY_PROMPTED_DATE" in auto and "KEY_SNOOZE_DATE" in auto)
+check("提示状态仅持久化今日不再提示日期键", "KEY_SNOOZE_DATE" in auto and "KEY_PROMPTED_DATE" not in auto and "KEY_PROMPTED_VERSION" not in auto)
 check("今日不再提示状态读写", "fun isSnoozedToday(context: Context)" in auto and "fun snoozeToday(context: Context)" in auto)
 block = auto[auto.index("LaunchedEffect(foregroundEntry)"):auto.index("updateInfo?.let")]
 check("自动检查先判断今日不再提示", block.index("isSnoozedToday(context)") < block.index("tryBeginAutoCheck()"))
-check("同一版本仅当天去重（跨天恢复提醒）",
-      'prefs.getString(KEY_PROMPTED_VERSION, null) == version &&' in auto and 'prefs.getString(KEY_PROMPTED_DATE, null) == today()' in auto)
-check("标记提示时同时写入日期", ".putString(KEY_PROMPTED_DATE, today())" in auto)
+check("有更新直接展示，不被“今天已弹过”拦截",
+      "UpdateCheckResult.Available" in block and "updateInfo = result.info" in block and "wasPrompted" not in block)
+check("不再持久化同日已提示去重", "wasPrompted" not in auto and "markPrompted" not in auto)
 check("自动更新弹窗传入今日不再提示回调", "onSnoozeToday = {" in auto and "updateInfo = null" in auto)
 check("弹窗按钮文案今日不再提示", auto.count('Text("今日不再提示")') >= 2)
 check("手动更新弹窗也支持今日不再提示并写入状态",
