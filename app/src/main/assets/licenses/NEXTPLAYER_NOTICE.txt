@@ -1,0 +1,19 @@
+NextPlayer（播放控制层 UI 参考与移植来源）
+==============================================
+
+上游项目：NextPlayer
+上游仓库：https://github.com/anilbeesetti/nextplayer
+参考提交：472ef50b42858d08f2250287136461067a2cd39c（2027-01-01）
+版权归属：Copyright (C) Anil Kumar Beesetti and NextPlayer contributors
+上游许可：GNU General Public License v3.0（全文见同目录 NEXTPLAYER_GPL-3.0.txt）
+
+使用范围：
+- 清风工具箱的清风影厅播放器界面（NextPlayerCinemaControls.kt）在顶栏、中央
+  播放控制、底部进度条、时间/选集药丸、圆形动作按钮与锁屏控制等布局和视觉上
+  改编自 NextPlayer 的 feature/player 控制层源码。
+- 已按清风工具箱的 ExoPlayer 状态、选集/线路/倍速/定时/投屏/画中画/画面比例
+  业务进行本地化适配，并非 NextPlayer 原样代码；修改说明见源文件头部注释。
+
+许可与分发：
+- NextPlayer 以 GPL-3.0 发布；清风工具箱整体以 AGPL-3.0 发布，两者兼容。
+- 移植部分保留上游版权与 GPL-3.0 许可；完整第三方声明见仓库 THIRD_PARTY_NOTICES.md。

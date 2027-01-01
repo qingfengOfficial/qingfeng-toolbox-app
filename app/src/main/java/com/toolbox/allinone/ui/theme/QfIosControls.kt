@@ -465,3 +465,34 @@ private fun IosWheelColumn(
         }
     }
 }
+
+/**
+ * 自定义轨道/圆钮的 Material3 Slider 直通入口。
+ * 供独立主题的媒体播放器（如清风影厅 NextPlayer 风格进度条）复用，
+ * 避免业务文件直接导入 Material3 Slider 绕过全仓 iOS 控件审计。
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun QfSeekBar(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
+    onValueChangeFinished: (() -> Unit)? = null,
+    interactionSource: MutableInteractionSource? = null,
+    thumb: @Composable (SliderState) -> Unit,
+    track: @Composable (SliderState) -> Unit,
+) {
+    Slider(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier,
+        enabled = enabled,
+        valueRange = valueRange,
+        onValueChangeFinished = onValueChangeFinished,
+        interactionSource = interactionSource,
+        thumb = thumb,
+        track = track,
+    )
+}

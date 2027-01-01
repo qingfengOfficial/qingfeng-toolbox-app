@@ -663,3 +663,11 @@ Round103 adds a small MethodChannel contract (`getStartTab` / `onHostStartTab`) 
 - 涉及变更：新增 `core/storage/SafePrefs.kt`、`tools/audit_r142_startup_safety.py`、`app/src/test/java/com/toolbox/allinone/ui/QfTypedRouteStartupTest.kt`；修改 `QfTypedRoutes.kt`、`MainActivity.kt`、`DiagnosticScreen.kt`、`Theme.kt`、`MainScreen.kt`、`Navigation.kt`、`HomeScreen.kt`、`ToolLayoutStore.kt`、`WaterIntakeStore.kt`、`MusicGlass.kt`、`ReaderReadingStatsStore.kt`、`tools/check_dex_runtime_classes.py`、`tools/audit_mochi_integration.py`、`app/build.gradle.kts`；不改变任何上游许可与版权声明。
 - 行为与版本边界：versionCode 26 / versionName 2.6 不变；只输出 arm64-v8a release APK。
 - 验证边界：静态审计、JVM 初始化单测、release 编译打包与 APK 签名/dex 字节码校验；未真机/模拟器运行。
+
+## 五十七、v81 清风影厅播放控制层移植 NextPlayer UI
+
+- 上游与许可：`https://github.com/anilbeesetti/nextplayer`（GNU GPL-3.0，Copyright (C) Anil Kumar Beesetti and NextPlayer contributors），参考提交 `472ef50b42858d08f2250287136461067a2cd39c`；许可原文与声明见 `app/src/main/assets/licenses/NEXTPLAYER_GPL-3.0.txt`、`NEXTPLAYER_NOTICE.txt`。清风工具箱整体为 AGPL-3.0，与 GPL-3.0 兼容。
+- 移植范围：新增 `media/onlinecinema/NextPlayerCinemaControls.kt`，将 NextPlayer 的 `ControlsTopView`、`ControlsMiddleView`、`ControlsBottomView`、`PlayerSeekbar`（SimpleSlider）、`PlayerButton`、`PlayerLockedControls` 的布局与视觉适配到清风影厅：圆形按钮、顶栏标题/自适应内联动作/更多、中央上一集/64dp 播放暂停/下一集、底部时间药丸/当前集药丸/细轨进度条/横滑动作行、锁屏解锁钮。
+- 修改说明：移除 NextPlayer 的 Koin/ViewModel、Media3 compose progress state、章节/音轨/解码器等播放器内部依赖，改接清风影厅现有 ExoPlayer 状态与选集、线路、倍速、睡眠定时、投屏、画中画、画面比例、重载业务；手势快进/快退与亮度/音量 HUD 保留本地样式。
+- 行为边界：只替换清风影厅 `OnlineCinemaPlayerScreen.kt` 的控制层 UI，未改播放源、云端源加速、选集/线路/剧集进度/片尾卡/云源播放逻辑；未改 `VideoCenterScreen.kt` 本地视频中心；versionCode 26 / versionName 2.6 不变。
+- 验证边界：仅静态改码与静态测试；未运行 Gradle 编译、未打包 APK、未推送、未真机/模拟器运行。
