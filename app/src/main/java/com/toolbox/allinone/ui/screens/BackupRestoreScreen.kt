@@ -42,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.toolbox.allinone.data.backup.BackupRestoreManager
+import com.toolbox.allinone.feel.QfProgressSteps
 import com.toolbox.allinone.ui.theme.FeatureHero
 import com.toolbox.allinone.ui.theme.QfButton as Button
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
@@ -94,6 +95,13 @@ fun BackupRestoreScreen(onBack: () -> Unit) {
     var pendingImport by remember { mutableStateOf<BackupPreview?>(null) }
     var history by remember { mutableStateOf(loadBackupHistory(context)) }
     val timestamp = remember { SimpleDateFormat("yyyyMMdd_HHmm", Locale.ROOT).format(Date()) }
+    val restoreStep = when {
+        busy -> 2
+        status?.startsWith("恢复完成") == true && !isError -> 3
+        pendingImport != null -> 1
+        status?.startsWith("恢复失败") == true -> 2
+        else -> 0
+    }
 
     fun finishRestore(preview: BackupPreview) {
         scope.launch {
@@ -244,6 +252,21 @@ fun BackupRestoreScreen(onBack: () -> Unit) {
                     eyebrow = "本地数据管理",
                     accent = MaterialTheme.colorScheme.primary,
                 )
+            }
+            item {
+                MochiListCard(Modifier.fillMaxWidth()) {
+                    QfProgressSteps(
+                        labels = listOf("选择备份", "核对内容", "合并恢复", "完成"),
+                        hints = listOf(
+                            "选择要恢复的备份文件并解析预览",
+                            "核对备份内容与数量，确认后才会写入",
+                            "正在合并写入本机数据",
+                            "恢复完成，可在下方查看摘要",
+                        ),
+                        currentStep = restoreStep,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 12.dp),
+                    )
+                }
             }
             item {
                 MochiListCard(Modifier.fillMaxWidth()) {

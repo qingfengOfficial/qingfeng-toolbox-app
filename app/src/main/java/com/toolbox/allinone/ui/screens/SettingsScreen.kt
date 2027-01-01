@@ -75,6 +75,7 @@ import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
 import com.toolbox.allinone.ui.theme.QfSwitch as Switch
 import com.toolbox.allinone.ui.theme.QfSwitch
+import com.toolbox.allinone.feel.QfNotificationBellToggle
 import com.toolbox.allinone.feel.QfStaggeredText
 import com.toolbox.allinone.feel.feelEnter
 import com.toolbox.allinone.feel.feelClickRipple
@@ -385,7 +386,7 @@ fun SettingsScreen(
         item { SettingsSection("通知与交互", "触觉反馈、状态通知与自动化提醒") }
         item {
             SettingsCard {
-                SettingsSwitch("通知开关", "天气预警、计时器、测速结果等状态通知", Icons.Default.Notifications, showNotif) { showNotif = it; save("show_notif", it) }
+                SettingsNotificationBellRow("通知开关", "天气预警、计时器、测速结果等状态通知", Icons.Default.Notifications, showNotif) { showNotif = it; save("show_notif", it) }
                 SettingsDivider()
                 SettingsSwitch("通知历史", "仅记录清风工具箱自己的通知，不读取第三方应用", Icons.Default.History, notificationHistory) { notificationHistory = it; save("notification_history", it) }
                 SettingsDivider()
@@ -1531,6 +1532,23 @@ fun SettingsSwitch(title: String, subtitle: String, icon: ImageVector, checked: 
             MochiSwitchControl(
                 checked = checked,
                 onCheckedChange = onCheckedChange,
+            )
+        },
+    )
+}
+
+@Composable
+private fun SettingsNotificationBellRow(title: String, subtitle: String, icon: ImageVector, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    // FeelCurve notification-bell：通知开关开启时铃铛摇摆、提示波扩散，关闭时红点收起。
+    MochiListRow(
+        title = title,
+        subtitle = subtitle.takeIf { it.isNotBlank() },
+        leading = { SettingsLeadingIcon(icon) },
+        trailing = {
+            QfNotificationBellToggle(
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                contentDescription = title,
             )
         },
     )

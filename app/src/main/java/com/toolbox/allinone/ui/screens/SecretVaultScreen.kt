@@ -55,13 +55,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.toolbox.allinone.feel.QfPasswordRevealText
+import com.toolbox.allinone.feel.QfPasswordVisibilityButton
 import com.toolbox.allinone.security.SecureVaultStore
 import com.toolbox.allinone.ui.theme.FeatureHero
 import com.toolbox.allinone.ui.theme.QfButton as Button
@@ -443,13 +442,13 @@ private fun SecretVaultCard(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        displayValue,
+                    QfPasswordRevealText(
+                        visible = revealed,
+                        plain = displayValue,
+                        masked = "••••••••••••",
                         style = MaterialTheme.typography.bodyMedium,
-                        fontFamily = if (revealed) FontFamily.Monospace else FontFamily.Default,
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
                     )
                     if (revealed) {
                         IconButton(onClick = onHide, modifier = Modifier.size(44.dp)) {
@@ -546,18 +545,25 @@ private fun SecretVaultEditor(initial: SecretVaultItem?, onDismiss: () -> Unit, 
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = "密钥 / API Key *",
                 singleLine = true,
-                secure = true,
+                secure = !secretVisible,
                 trailing = {
-                    IconButton(onClick = { secretVisible = !secretVisible }) {
-                        Icon(
-                            if (secretVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                            if (secretVisible) "隐藏密钥" else "显示密钥"
-                        )
-                    }
+                    QfPasswordVisibilityButton(
+                        open = secretVisible,
+                        onOpenChange = { secretVisible = it },
+                        timeoutSeconds = 6,
+                        onTimeout = { secretVisible = false },
+                    )
                 },
                 clearButton = false,
                 shape = RoundedCornerShape(14.dp),
             )
+            if (secretVisible) {
+                Text(
+                    "密钥已明文显示，6 秒后自动隐藏",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
             error?.let {
                 Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }

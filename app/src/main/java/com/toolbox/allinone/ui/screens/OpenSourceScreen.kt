@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -40,6 +41,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.toolbox.allinone.feel.QfAutoHideNavHost
+import com.toolbox.allinone.feel.QfFlipCard
 import com.toolbox.allinone.feel.QfScrambleText
 import com.toolbox.allinone.feel.qfScrollVelocitySkew
 import com.toolbox.allinone.feel.rememberQfScrollVelocitySkewConnection
@@ -374,30 +376,66 @@ fun OpenSourceScreen(onBack: () -> Unit = {}) {
 
 @Composable
 private fun LicenseCard() {
-    Surface(
+    QfFlipCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
-        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f))
-    ) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                Icon(Icons.Default.Description, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
-                Text("本项目许可", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        label = "本项目许可",
+        frontDescription = "本项目许可摘要，点按查看许可文件",
+        backDescription = "许可文件清单，点按翻回摘要",
+        front = {
+            Surface(
+                modifier = Modifier.fillMaxWidth().fillMaxHeight(),
+                shape = RoundedCornerShape(22.dp),
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f))
+            ) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Icon(Icons.Default.Description, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                        Text("本项目许可", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    }
+                    Text(
+                        "清风工具箱以 AGPL-3.0 发布。上游代码的版权归各自作者所有，本项目的修改不改变其原有许可；" +
+                            "分发本应用时应同时提供本项目的完整源码。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        "点按查看许可文件",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
             }
-            Text(
-                "清风工具箱以 AGPL-3.0 发布。上游代码的版权归各自作者所有，本项目的修改不改变其原有许可；" +
-                    "分发本应用时应同时提供本项目的完整源码。",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                "许可全文与 NOTICE 随源码提供：licenses/、reader-core/NOTICE/、app/src/main/assets/licenses/FASTSHARE_MIT.txt、LYRICO_APACHE-2.0.txt、GARBAGE_SORT_NOTICE.txt、MOODIST_MIT.txt、BAZI_NOTICE.txt、MOLAN_NOTICE.txt、CALC_REF_GPL-3.0.txt、UNIT_REF_GPL-3.0.txt。",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary
-            )
+        },
+        back = {
+            Surface(
+                modifier = Modifier.fillMaxWidth().fillMaxHeight(),
+                shape = RoundedCornerShape(22.dp),
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f))
+            ) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Icon(Icons.Default.Description, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                        Text("许可全文与 NOTICE", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    }
+                    Text(
+                        "许可全文与 NOTICE 随源码提供：licenses/、reader-core/NOTICE/、app/src/main/assets/licenses/FASTSHARE_MIT.txt、LYRICO_APACHE-2.0.txt、GARBAGE_SORT_NOTICE.txt、MOODIST_MIT.txt、BAZI_NOTICE.txt、MOLAN_NOTICE.txt、CALC_REF_GPL-3.0.txt、UNIT_REF_GPL-3.0.txt。",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        "点按翻回摘要",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
         }
-    }
+    )
 }
 
 @Composable

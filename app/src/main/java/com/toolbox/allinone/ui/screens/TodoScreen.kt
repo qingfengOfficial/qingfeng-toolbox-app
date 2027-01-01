@@ -38,6 +38,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -59,6 +60,7 @@ import ui.feice.mochi.material3.MochiMaterialTheme
 import com.toolbox.allinone.ui.animation.AnimatedItemVisibility
 import com.toolbox.allinone.feel.BurstStar
 import com.toolbox.allinone.feel.QfDrawCheckbox
+import com.toolbox.allinone.feel.QfSwipeToDeleteRow
 import com.toolbox.allinone.feel.FeelSpec
 import com.toolbox.allinone.feel.rememberCountUp
 import com.toolbox.allinone.feel.rememberFeelConfig
@@ -93,7 +95,12 @@ fun TodoScreen(navController: NavController) {
     var draftImportant by remember { mutableStateOf(false) }
     var draftDue by remember { mutableStateOf<Long?>(null) }
     var filter by remember { mutableStateOf("全部") }
+    var swipedId by remember { mutableStateOf<Long?>(null) }
     val showAll: () -> Unit = { filter = "全部" }
+
+    LaunchedEffect(filter) {
+        swipedId = null
+    }
 
     fun persist() = saveTodos(context, items)
 
@@ -274,29 +281,49 @@ fun TodoScreen(navController: NavController) {
             } else {
                 itemsIndexed(visible, key = { _, it -> it.id }) { index, item ->
                     AnimatedItemVisibility(index) {
-                    TodoRow(
-                        modifier = Modifier.animateItem(),
-                        item = item,
-                        onToggleDone = {
-                            val index = items.indexOfFirst { it.id == item.id }
-                            if (index >= 0) {
-                                items[index] = item.copy(done = !item.done)
+                        QfSwipeToDeleteRow(
+                            open = swipedId == item.id,
+                            onOpenChange = { open ->
+                                swipedId = when {
+                                    open -> item.id
+                                    swipedId == item.id -> null
+                                    else -> swipedId
+                                }
+                            },
+                            onDelete = {
+                                val index = items.indexOfFirst { it.id == item.id }
+                                if (index >= 0) items.removeAt(index)
+                                if (swipedId == item.id) swipedId = null
                                 persist()
-                            }
-                        },
-                        onToggleImportant = {
-                            val index = items.indexOfFirst { it.id == item.id }
-                            if (index >= 0) {
-                                items[index] = item.copy(important = !item.important)
-                                persist()
-                            }
-                        },
-                        onDelete = {
-                            val index = items.indexOfFirst { it.id == item.id }
-                            if (index >= 0) items.removeAt(index)
-                            persist()
+                            },
+                            modifier = Modifier.animateItem(),
+                        ) {
+                            TodoRow(
+                                modifier = Modifier,
+                                item = item,
+                                onToggleDone = {
+                                    val index = items.indexOfFirst { it.id == item.id }
+                                    if (index >= 0) {
+                                        items[index] = item.copy(done = !item.done)
+                                        if (swipedId == item.id) swipedId = null
+                                        persist()
+                                    }
+                                },
+                                onToggleImportant = {
+                                    val index = items.indexOfFirst { it.id == item.id }
+                                    if (index >= 0) {
+                                        items[index] = item.copy(important = !item.important)
+                                        persist()
+                                    }
+                                },
+                                onDelete = {
+                                    val index = items.indexOfFirst { it.id == item.id }
+                                    if (index >= 0) items.removeAt(index)
+                                    if (swipedId == item.id) swipedId = null
+                                    persist()
+                                }
+                            )
                         }
-                    )
                     }
                 }
             }
