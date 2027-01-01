@@ -160,7 +160,8 @@ fun FeatureHero(
     eyebrow: String = "清风工具",
     modifier: Modifier = Modifier,
     accent: Color = MaterialTheme.colorScheme.primary,
-    trailing: (@Composable BoxScope.() -> Unit)? = null
+    trailing: (@Composable BoxScope.() -> Unit)? = null,
+    titleContent: (@Composable () -> Unit)? = null
 ) {
     QfSurface(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -179,14 +180,18 @@ fun FeatureHero(
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(eyebrow, style = MaterialTheme.typography.labelMedium, color = accent, fontWeight = FontWeight.SemiBold)
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
+                if (titleContent != null) {
+                    titleContent()
+                } else {
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             trailing?.let { Box(contentAlignment = Alignment.Center, content = it) }

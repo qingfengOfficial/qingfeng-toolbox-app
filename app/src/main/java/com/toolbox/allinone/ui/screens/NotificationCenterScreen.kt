@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.toolbox.allinone.feel.QfExpandableStatusPill
+import com.toolbox.allinone.feel.QfJellyToggle
 import com.toolbox.allinone.ui.theme.QfTopAppBarBack
 import com.toolbox.allinone.core.AppContainer
 import com.toolbox.allinone.data.db.NotificationRecordEntity
@@ -26,8 +27,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
-import com.toolbox.allinone.ui.theme.QfSwitch as Switch
-import com.toolbox.allinone.ui.theme.QfSwitch
 import ui.feice.mochi.list.MochiListCard
 import ui.feice.mochi.basic.MochiChip
 import ui.feice.mochi.basic.MochiTextField
@@ -115,7 +114,13 @@ fun NotificationCenterScreen(navController: NavController) {
                 MochiListCard(Modifier.fillMaxWidth()) {
                     Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) { Text("只记录清风工具箱自己的通知", fontWeight = FontWeight.SemiBold); Text("不会读取其他应用通知，也不需要 NotificationListenerService", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                        QfSwitch(historyEnabled, { historyEnabled = it; context.getSharedPreferences("toolbox_prefs", 0).edit().putBoolean("notification_history", it).apply() })
+                        QfJellyToggle(
+                            checked = historyEnabled,
+                            onCheckedChange = {
+                                historyEnabled = it
+                                context.getSharedPreferences("toolbox_prefs", 0).edit().putBoolean("notification_history", it).apply()
+                            },
+                        )
                     }
                 }
             }

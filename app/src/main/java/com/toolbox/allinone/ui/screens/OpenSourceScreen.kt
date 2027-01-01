@@ -18,7 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -36,9 +36,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.toolbox.allinone.feel.QfAutoHideNavHost
+import com.toolbox.allinone.feel.QfScrambleText
+import com.toolbox.allinone.feel.qfScrollVelocitySkew
+import com.toolbox.allinone.feel.rememberQfScrollVelocitySkewConnection
+import com.toolbox.allinone.feel.rememberQfScrollVelocitySkewState
 import com.toolbox.allinone.ui.theme.FeatureHero
 import com.toolbox.allinone.ui.theme.QfTopAppBarBack
 import androidx.compose.ui.unit.sp
@@ -310,6 +315,8 @@ private val ossGroups = listOf(
 fun OpenSourceScreen(onBack: () -> Unit = {}) {
     val context = LocalContext.current
     val listState = rememberLazyListState()
+    val skewState = rememberQfScrollVelocitySkewState()
+    val skewConnection = rememberQfScrollVelocitySkewConnection(skewState, listState)
     QfAutoHideNavHost(
         modifier = Modifier.fillMaxSize(),
         topBar = {
@@ -322,13 +329,20 @@ fun OpenSourceScreen(onBack: () -> Unit = {}) {
     ) { topInset ->
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().nestedScroll(skewConnection),
             contentPadding = PaddingValues(start = 16.dp, top = topInset + 10.dp, end = 16.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item {
                 FeatureHero(
                     title = "源码参考与使用",
+                    titleContent = {
+                        QfScrambleText(
+                            text = "源码参考与使用",
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    },
                     subtitle = "用到的上游项目、许可证，以及改了什么；每条都能追溯到具体模块。",
                     icon = Icons.Default.Code,
                     eyebrow = "透明与可追溯",
@@ -347,8 +361,10 @@ fun OpenSourceScreen(onBack: () -> Unit = {}) {
                         )
                     }
                 }
-                items(group.items) { item ->
-                    OssRow(item) { openUrl(context, item.url) }
+                itemsIndexed(group.items) { index, item ->
+                    Box(Modifier.fillMaxWidth().qfScrollVelocitySkew(skewState, index)) {
+                        OssRow(item) { openUrl(context, item.url) }
+                    }
                 }
             }
             item { UsageNotesCard() }

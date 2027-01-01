@@ -58,7 +58,7 @@ import ui.feice.mochi.list.MochiListCard
 import ui.feice.mochi.material3.MochiMaterialTheme
 import com.toolbox.allinone.ui.animation.AnimatedItemVisibility
 import com.toolbox.allinone.feel.BurstStar
-import com.toolbox.allinone.feel.FeelCheckBox
+import com.toolbox.allinone.feel.QfDrawCheckbox
 import com.toolbox.allinone.feel.FeelSpec
 import com.toolbox.allinone.feel.rememberCountUp
 import com.toolbox.allinone.feel.rememberFeelConfig
@@ -327,7 +327,7 @@ private fun TodoRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Spacer(Modifier.width(8.dp))
-            FeelCheckBox(checked = item.done, onCheckedChange = { onToggleDone() })
+            QfDrawCheckbox(checked = item.done, onCheckedChange = { onToggleDone() }, size = 28.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     item.title,

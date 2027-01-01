@@ -45,6 +45,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DonutLarge
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import com.toolbox.allinone.feel.QfBulkActionBar
 import com.toolbox.allinone.feel.QfStorageQuota
 import com.toolbox.allinone.feel.QfStorageSegment
 import com.toolbox.allinone.feel.rememberCountUp
@@ -218,7 +219,7 @@ fun FileCleanerScreen(navController: NavController) {
         },
         bottomBar = {
             // 底部固定清理栏：始终可见，不用滚到底部才能删
-            AnimatedVisibility(visible = selectedItems.isNotEmpty(), enter = androidx.compose.animation.fadeIn(), exit = androidx.compose.animation.fadeOut()) {
+            QfBulkActionBar(visible = selectedItems.isNotEmpty()) {
                 Surface(
                     tonalElevation = 8.dp,
                     shadowElevation = 12.dp,
