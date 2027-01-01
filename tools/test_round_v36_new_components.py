@@ -27,7 +27,7 @@ check("多选栏保留全部七项操作与横向滚动", all(x in browser for x
 check("多选操作项保留禁用透明度", "if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)" in browser)
 
 theme = read(APP / "ui/screens/ThemeStudioScreen.kt")
-check("主题工作室保存使用分体按钮", "QfSplitButton(" in theme and 'text = "保存方案"' in theme)
+check("主题工作室保存使用 FeelCurve 分区保存按钮", "QfSplitSaveButton(" in theme and 'label = "保存方案"' in theme)
 check("分体按钮下拉支持保存并立即应用", "保存并立即应用" in theme and "saveCurrentProfile(true)" in theme)
 check("方案名称输入框整行显示", "modifier = Modifier.fillMaxWidth(),\n                            label = { Text(\"方案名称\") }" in theme)
 

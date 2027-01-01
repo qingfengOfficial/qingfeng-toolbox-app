@@ -1,5 +1,6 @@
 package com.toolbox.allinone.ui.screens
 import com.toolbox.allinone.ui.theme.QfSurface
+import com.toolbox.allinone.feel.QfSplitSaveButton
 import com.toolbox.allinone.ui.theme.QfTopAppBar
 
 import android.app.Activity
@@ -429,10 +430,9 @@ fun ThemeStudioScreen(onBack: () -> Unit) {
                             placeholder = "例如：夜间暖纸",
                             singleLine = true,
                         )
-                        QfSplitButton(
-                            text = "保存方案",
-                            icon = Icons.Default.Save,
-                            onClick = { saveCurrentProfile(false) },
+                        QfSplitSaveButton(
+                            label = "保存方案",
+                            onSave = { saveCurrentProfile(false) },
                             enabled = profileName.isNotBlank(),
                             menuItems = listOf(
                                 QfSplitMenuItem(
@@ -441,6 +441,7 @@ fun ThemeStudioScreen(onBack: () -> Unit) {
                                     onClick = { saveCurrentProfile(true) },
                                 )
                             ),
+                            secondaryResultLabel = "已应用",
                         )
                         if (savedProfiles.isEmpty()) {
                             Text("还没有保存的方案。可先用下方主题文件导出备份。", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
