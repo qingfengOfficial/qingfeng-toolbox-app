@@ -80,24 +80,34 @@ private object AutoUpdateCheckSession {
 
 /**
  * 更新提示状态：
- * - 只记录用户主动点「今日不再提示」的日期；当天所有自动更新提示静默，次日恢复；
+ * - 只记录用户主动点「今日不再提示」的日期与当前安装包时间戳；同一天同一安装包内自动更新提示静默；
+ * - 安装新 APK 后安装包时间戳变化，旧安装的“今日不再提示”自动失效，冷启动会重新检测提示；
  * - 不在本机持久化“今天已弹过”：每次冷启动只检查一次，有更新仍会正常提示；
  * - 手动「设置 → 软件更新」检查不受这里限制。
  */
 internal object AutoUpdatePromptStore {
     private const val PREFS = "qf_update_prompt"
     private const val KEY_SNOOZE_DATE = "snooze_date"
+    private const val KEY_SNOOZE_BUILD_TIME = "snooze_build_time"
 
     private fun today(): String = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
 
+    private fun buildTime(context: Context): Long = runCatching {
+        context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
+    }.getOrDefault(0L)
+
     fun isSnoozedToday(context: Context): Boolean {
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        return prefs.getString(KEY_SNOOZE_DATE, null) == today()
+        return prefs.getString(KEY_SNOOZE_DATE, null) == today() &&
+            prefs.getLong(KEY_SNOOZE_BUILD_TIME, -1L) == buildTime(context)
     }
 
     fun snoozeToday(context: Context) {
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        prefs.edit().putString(KEY_SNOOZE_DATE, today()).apply()
+        prefs.edit()
+            .putString(KEY_SNOOZE_DATE, today())
+            .putLong(KEY_SNOOZE_BUILD_TIME, buildTime(context))
+            .apply()
     }
 }
 
