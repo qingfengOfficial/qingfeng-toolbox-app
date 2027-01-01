@@ -78,19 +78,42 @@ private object AutoUpdateCheckSession {
     fun tryBeginAutoCheck(): Boolean = started.compareAndSet(false, true)
 }
 
-/** 同一版本只在自动检查中提示一次；用户关闭后不再重复弹出，新版本发布才会再次提示。 */
-private object AutoUpdatePromptStore {
+/**
+ * 更新提示状态：
+ * - 同一版本每天最多自动提示一次（当天关闭后不再复弹，次日可再次提醒）；
+ * - 用户点「今日不再提示」后，当天所有自动更新提示都静默，次日恢复；
+ * - 手动「设置 → 软件更新」检查不受这里限制。
+ */
+internal object AutoUpdatePromptStore {
     private const val PREFS = "qf_update_prompt"
     private const val KEY_PROMPTED_VERSION = "prompted_version"
+    private const val KEY_PROMPTED_DATE = "prompted_date"
+    private const val KEY_SNOOZE_DATE = "snooze_date"
+
+    private fun today(): String = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
 
     fun wasPrompted(context: Context, version: String): Boolean {
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        return prefs.getString(KEY_PROMPTED_VERSION, null) == version
+        return prefs.getString(KEY_PROMPTED_VERSION, null) == version &&
+            prefs.getString(KEY_PROMPTED_DATE, null) == today()
     }
 
     fun markPrompted(context: Context, version: String) {
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        prefs.edit().putString(KEY_PROMPTED_VERSION, version).apply()
+        prefs.edit()
+            .putString(KEY_PROMPTED_VERSION, version)
+            .putString(KEY_PROMPTED_DATE, today())
+            .apply()
+    }
+
+    fun isSnoozedToday(context: Context): Boolean {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return prefs.getString(KEY_SNOOZE_DATE, null) == today()
+    }
+
+    fun snoozeToday(context: Context) {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        prefs.edit().putString(KEY_SNOOZE_DATE, today()).apply()
     }
 }
 
@@ -124,6 +147,8 @@ fun AutoUpdateDialog(onDismiss: () -> Unit = {}) {
 
     LaunchedEffect(foregroundEntry) {
         if (foregroundEntry == 0) return@LaunchedEffect
+        // 用户今天已选「今日不再提示」：直接跳过自动检查，不消耗本次进程检查闸门，次日回到前台仍会检查。
+        if (AutoUpdatePromptStore.isSnoozedToday(context)) return@LaunchedEffect
         // 进程内只允许一次自动检查；任何页面切换或重组都不会再进入。
         if (!AutoUpdateCheckSession.tryBeginAutoCheck()) return@LaunchedEffect
         delay(900)
@@ -148,6 +173,11 @@ fun AutoUpdateDialog(onDismiss: () -> Unit = {}) {
             info = info,
             currentVersion = currentVersion,
             onDismiss = { updateInfo = null; onDismiss() },
+            onSnoozeToday = {
+                AutoUpdatePromptStore.snoozeToday(context)
+                updateInfo = null
+                onDismiss()
+            },
         )
     }
 }
@@ -157,6 +187,7 @@ fun UpdateAvailableDialog(
     info: UpdateInfo,
     currentVersion: String,
     onDismiss: () -> Unit,
+    onSnoozeToday: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -326,6 +357,7 @@ fun UpdateAvailableDialog(
                         state = state,
                         controller = controller,
                         closeDialog = closeDialog,
+                        onSnoozeToday = onSnoozeToday,
                     )
                 }
             }
@@ -496,6 +528,7 @@ private fun ColumnScope.UpdateDialogActions(
     state: UpdateDownloadUiState,
     controller: UpdateDownloadController,
     closeDialog: () -> Unit,
+    onSnoozeToday: (() -> Unit)? = null,
 ) {
     when (state.status) {
         UpdateDownloadStatus.IDLE -> {
@@ -515,6 +548,12 @@ private fun ColumnScope.UpdateDialogActions(
                     }
                     OutlinedButton(onClick = closeDialog) { Text("稍后") }
                 }
+                if (onSnoozeToday != null) {
+                    TextButton(
+                        onClick = onSnoozeToday,
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                    ) { Text("今日不再提示") }
+                }
             } else {
                 Text(
                     "该版本暂未提供 APK 安装包，无法在应用内下载安装。",
@@ -524,6 +563,12 @@ private fun ColumnScope.UpdateDialogActions(
                 )
                 OutlinedButton(onClick = closeDialog, modifier = Modifier.fillMaxWidth()) {
                     Text("稍后")
+                }
+                if (onSnoozeToday != null) {
+                    TextButton(
+                        onClick = onSnoozeToday,
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                    ) { Text("今日不再提示") }
                 }
             }
         }

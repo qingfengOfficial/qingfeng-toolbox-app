@@ -349,6 +349,10 @@ fun SoftwareUpdateDialog(onDismiss: () -> Unit = {}) {
             info = info,
             currentVersion = currentName,
             onDismiss = { showUpdateDialog = null },
+            onSnoozeToday = {
+                AutoUpdatePromptStore.snoozeToday(context)
+                showUpdateDialog = null
+            },
         )
     }
 }
