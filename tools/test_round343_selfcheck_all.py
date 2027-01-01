@@ -7,6 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from qf_static_common import (  # noqa: E402
+    doc_exists,
     JAVA, MEDIA, ROOT, check, check_brand_free, check_common, brackets_balanced, read,
 )
 
@@ -50,7 +51,7 @@ check("async(" not in block, "全部自检 must stay serial (no async)")
 check("checkingAll = true" in block and "checkingAll = false" in block, "checkingAll state must reset")
 
 # ---- 3. 文档与门禁 ----
-check((ROOT / "CHANGELOG_v2.6_R113.md").exists(), "missing CHANGELOG_v2.6_R113.md")
+check(doc_exists("CHANGELOG_v2.6_R113.md"), "missing CHANGELOG_v2.6_R113.md")
 check((ROOT / "reports/ROUND343_R113_SELFCHECK_ALL_20261226.md").exists(), "missing ROUND343 report")
 
 check_common(

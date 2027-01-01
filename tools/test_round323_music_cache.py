@@ -456,7 +456,7 @@ check("task-20261225-r9\\d" in r92_test_src or "task-20261225-r(?:9\\d|1\\d{2,})
       or "task-\\d{8}-r\\d{2,}" in r92_test_src,
       "R92 test loop-state check should allow R93+")
 
-changelog = ROOT / "CHANGELOG_v2.6_R93.md"
+changelog = ROOT / "CHANGELOG_v2.6.md"
 report = ROOT / "reports/ROUND323_R93_VOYAGE_MUSIC_CACHE_20261225.md"
 for path in [changelog, report, EXPERIENCE]:
     check(path.exists(), f"missing R93 doc/experience: {path}")

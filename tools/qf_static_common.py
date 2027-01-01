@@ -20,7 +20,39 @@ EXPERIENCE = Path("/home/user/.doubao/agent_mode/workspace/experience")
 BRAND_WORDS = ["Voyage", "彩云", "Open-Meteo", "国家预警", "MeloX", "Moodist"]
 
 
+_CHANGELOG_TEXT_CACHE = None
+
+
+def _changelog_archive_text() -> str:
+    global _CHANGELOG_TEXT_CACHE
+    if _CHANGELOG_TEXT_CACHE is None:
+        archive = ROOT / "CHANGELOG_v2.6.md"
+        _CHANGELOG_TEXT_CACHE = archive.read_text(encoding="utf-8") if archive.exists() else ""
+    return _CHANGELOG_TEXT_CACHE
+
+
+def archived_changelog_section(name: str):
+    """R64–R122 单轮 changelog 已合并进 CHANGELOG_v2.6.md；按标记切回原单轮内容。"""
+    m = re.search(
+        rf"<!-- CHANGELOG_START:{re.escape(name)} -->(.*?)<!-- CHANGELOG_END:{re.escape(name)} -->",
+        _changelog_archive_text(), re.S)
+    return m.group(1) if m else None
+
+
+def doc_exists(name: str) -> bool:
+    if (ROOT / name).exists():
+        return True
+    if re.fullmatch(r"CHANGELOG_v2\.6_R\d+\.md", name):
+        return archived_changelog_section(name) is not None
+    return False
+
+
 def read(p: Path) -> str:
+    p = Path(p)
+    if not p.exists() and re.fullmatch(r"CHANGELOG_v2\.6_R\d+\.md", p.name):
+        section = archived_changelog_section(p.name)
+        if section is not None:
+            return section
     return p.read_text(encoding="utf-8")
 
 
@@ -183,7 +215,8 @@ def check_common(
                  "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS", "FOREGROUND_SERVICE_SPECIAL_USE"]:
         check(perm not in manifest, f"{round_tag} must not add permission: {perm}")
     for name in [changelog_name, report_name]:
-        check((ROOT / name).exists(), f"missing {round_tag} doc: {name}")
+        check(doc_exists(name) if name == changelog_name else (ROOT / name).exists(),
+              f"missing {round_tag} doc: {name}")
     exp = EXPERIENCE / experience_name
     check(exp.exists(), f"missing {round_tag} experience file")
     changelog = read(ROOT / changelog_name)

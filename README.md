@@ -14,6 +14,12 @@ https://github.com/qingfengOfficial/qingfeng-kit/releases/latest
 
 https://github.com/qingfengOfficial/qingfeng-music-sources
 
+## 变更日志与源码包整理
+
+- 根目录不再散落单轮变更文件：`CHANGELOG_v2.6_R64.md`–`CHANGELOG_v2.6_R122.md` 已全部合并进 `CHANGELOG_v2.6.md` 的“逐轮变更归档”并按轮次倒序保留原文；`CHANGELOG_v2.7.md`–`CHANGELOG_v3.3.md` 已合并至 `docs/changelog/CHANGELOG_v2.7_v3.3.md`。
+- v2.3/v2.5 的源码包整理与发布套件说明已合并至 `docs/archive/LEGACY_PACKAGING_v2.3_v2.5.md`；`PACKAGE_FILE_INDEX.sha256` 记录当前源码包索引。
+- 训练/构建临时日志、`.gradle/`、`build/`、`.kotlin/`、`local.properties` 与签名文件不进入源码包。
+
 ## 当前版本（v2.6 / versionCode 26，R122 持续增强）
 
 > 版本号保持 v2.6 / versionCode 26 不变；以下增强以应用内公告与报告累积交付，不再递增版本号。

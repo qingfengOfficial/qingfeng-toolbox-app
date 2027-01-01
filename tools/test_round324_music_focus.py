@@ -482,7 +482,7 @@ check("R(?:9\\d|1\\d{2,})" in r93_test_src and
       'stats.get("total_nodes", 0) >= 73' in r93_test_src,
       "R93 test must allow R94+ README header and graph growth")
 
-changelog = ROOT / "CHANGELOG_v2.6_R94.md"
+changelog = ROOT / "CHANGELOG_v2.6.md"
 report = ROOT / "reports/ROUND324_R94_VOYAGE_MUSIC_FOCUS_20261225.md"
 for path in [changelog, report, EXPERIENCE]:
     check(path.exists(), f"missing R94 doc/experience: {path}")

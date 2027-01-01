@@ -645,7 +645,7 @@ check("music_report" not in gradle and "MusicReport" not in gradle, "report must
 
 # ---------- 6. 变更记录 / 报告 / 经验 ----------
 
-changelog = ROOT / "CHANGELOG_v2.6_R88.md"
+changelog = ROOT / "CHANGELOG_v2.6.md"
 report = ROOT / "reports/ROUND318_R88_VOYAGE_MUSIC_REPORT_20261225.md"
 ex = Path("/home/user/.doubao/agent_mode/workspace/experience/qingfeng-toolbox-r88-music-report.md")
 for path in [changelog, report, ex]:

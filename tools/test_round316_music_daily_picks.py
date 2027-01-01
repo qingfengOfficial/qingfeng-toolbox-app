@@ -259,7 +259,7 @@ def mirror_select(candidates: list[dict], history: list[dict], prefs: dict, day_
 picks_kt = MEDIA / "MusicDailyPicks.kt"
 screen_kt = MEDIA / "MusicDailyScreen.kt"
 test_kt = ROOT / "tools/test_round316_music_daily_picks.py"
-changelog = ROOT / "CHANGELOG_v2.6_R86.md"
+changelog = ROOT / "CHANGELOG_v2.6.md"
 report = ROOT / "reports/ROUND316_R86_VOYAGE_MUSIC_DAILY_PICKS_20261225.md"
 exp = Path("/home/user/.doubao/agent_mode/workspace/experience/qingfeng-toolbox-r86-music-daily-picks.md")
 

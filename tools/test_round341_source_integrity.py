@@ -9,6 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from qf_static_common import (  # noqa: E402
+    doc_exists,
     JAVA, MEDIA, ROOT, check, check_brand_free, check_common, brackets_balanced, read,
 )
 
@@ -89,7 +90,7 @@ if sample_dir.exists():
             check(text_hash == actual, f"{sid} utf-8 round trip hash must match bytes")
 
 # ---- 5. 文档与门禁 ----
-check((ROOT / "CHANGELOG_v2.6_R111.md").exists(), "missing CHANGELOG_v2.6_R111.md")
+check(doc_exists("CHANGELOG_v2.6_R111.md"), "missing CHANGELOG_v2.6_R111.md")
 check((ROOT / "reports/ROUND341_R111_SOURCE_INTEGRITY_20261226.md").exists(), "missing ROUND341 report")
 
 check_common(

@@ -8,6 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from qf_static_common import (  # noqa: E402
+    doc_exists,
     JAVA, MEDIA, ROOT, check, check_brand_free, check_common, brackets_balanced, read,
 )
 
@@ -180,7 +181,7 @@ check(relation(26, 26) == "SAME", "same versionCode must be SAME")
 check(relation(25, 26) == "OLDER", "older versionCode must be OLDER")
 
 # ---- 9. 文档与门禁 ----
-check((ROOT / "CHANGELOG_v2.6_R110.md").exists(), "missing CHANGELOG_v2.6_R110.md")
+check(doc_exists("CHANGELOG_v2.6_R110.md"), "missing CHANGELOG_v2.6_R110.md")
 check((ROOT / "reports/ROUND340_R110_ACCEL_LOCAL_UPDATE_20261226.md").exists(), "missing ROUND340 report")
 
 check_common(

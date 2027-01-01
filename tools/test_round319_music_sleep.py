@@ -503,7 +503,7 @@ check("MusicSleep" not in gradle and "music_sleep" not in gradle, "sleep timer m
 r88_test = read(R88_TEST)
 check("R(8[8-9]|9\\d+" in r88_test or "R(8[8-9]|9\\d+|1\\d{2,})" in r88_test, "R88 test README regex should allow R89")
 
-changelog = ROOT / "CHANGELOG_v2.6_R89.md"
+changelog = ROOT / "CHANGELOG_v2.6.md"
 report = ROOT / "reports/ROUND319_R89_VOYAGE_MUSIC_SLEEP_20261225.md"
 ex = Path("/home/user/.doubao/agent_mode/workspace/experience/qingfeng-toolbox-r89-music-sleep.md")
 for path in [changelog, report, ex]:

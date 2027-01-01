@@ -9,6 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from qf_static_common import (  # noqa: E402
+    doc_exists,
     JAVA, MEDIA, ROOT, check, check_brand_free, check_common, brackets_balanced, read,
 )
 
@@ -135,7 +136,7 @@ check(abs(gate - warm) < 400, "prompt gate should live next to warmup")
 # ---- 本地化资产与旧模型已清理 ----
 check(not (ROOT / "app/src/main/assets/lx_sources").exists(), "assets/lx_sources must be removed")
 check(not (MEDIA / "MusicBundledSource.kt").exists(), "MusicBundledSource.kt must be removed")
-check(not (ROOT / "CHANGELOG_v2.6_R108.md").exists(), "R108 changelog should be replaced by R109")
+check(not doc_exists("CHANGELOG_v2.6_R108.md"), "R108 changelog should be replaced by R109")
 check(not (ROOT / "reports/ROUND338_R108_BUILTIN_SOURCES_20261226.md").exists(),
       "R108 report should be replaced by R109")
 

@@ -7,6 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from qf_static_common import (  # noqa: E402
+    doc_exists,
     JAVA, MEDIA, ROOT, check, check_brand_free, check_common, brackets_balanced, read,
 )
 
@@ -85,7 +86,7 @@ check("MusicSourceSelfCheck.run(context, src)" in cb_slice, "单源卡片回调�
 check("checkingCloudId = cloud.id" in cb_slice, "单源自检必须置 checkingCloudId")
 
 # ---- 4. 文档与门禁 ----
-check((ROOT / "CHANGELOG_v2.6_R112.md").exists(), "missing CHANGELOG_v2.6_R112.md")
+check(doc_exists("CHANGELOG_v2.6_R112.md"), "missing CHANGELOG_v2.6_R112.md")
 check((ROOT / "reports/ROUND342_R112_MUSIC_SELFCHECK_20261226.md").exists(), "missing ROUND342 report")
 
 check_common(

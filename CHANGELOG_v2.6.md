@@ -759,3 +759,4145 @@
 - 单包构建：`app/build.gradle.kts` 的 ABI splits 改为仅 `arm64-v8a` 且 `isUniversalApk = false`，release 目录只产出 `app-arm64-v8a-release.apk`。
 - 验证：`audit_r142_startup_safety.py` 全 PASS；主题/组件/首页/组件库/质量门禁（908 文件，Errors 0 / warnings 0）/安全回归 17/17/本地更新静态核对全过；`testReleaseUnitTest` 4/4 通过；`:app:assembleRelease` 成功；`apksigner` v2 验签通过；`aapt2` 核对 `v2.6 / versionCode 26`、`native-code: arm64-v8a`；APK dex 关键类自检与 `QfTypedRoute.<clinit>` 字节码核对通过（仅 `LazyKt.lazy`，不急切触碰 data object）。产物 SHA256 `45104992a2c4b0664bb4f6376efec13b99e0b2bf08a1037275b59fc3b5f981b8`，详见 `reports/ROUND142_STARTUP_DESIGN_AUDIT_RELEASE_20261227.md`。
 - 边界：未改版本号、签名、依赖、主题定义/配色、数据持久化键与页面业务逻辑；当前环境无真机/模拟器，未做真机启动实测。
+
+
+---
+
+# 逐轮变更归档（R64–R122，已合并）
+
+> 原根目录 `CHANGELOG_v2.6_R64.md` 至 `CHANGELOG_v2.6_R122.md` 单轮文件已合并到本文件，按轮次倒序排列；原文件名保留为斜体索引，便于历史报告与测试追溯。
+
+## 合并索引
+
+- `CHANGELOG_v2.6_R122.md` → 见下方“CHANGELOG_v2.6_R122”
+- `CHANGELOG_v2.6_R121.md` → 见下方“CHANGELOG_v2.6_R121”
+- `CHANGELOG_v2.6_R120.md` → 见下方“CHANGELOG_v2.6_R120”
+- `CHANGELOG_v2.6_R119.md` → 见下方“CHANGELOG_v2.6_R119”
+- `CHANGELOG_v2.6_R118.md` → 见下方“CHANGELOG_v2.6_R118”
+- `CHANGELOG_v2.6_R117.md` → 见下方“CHANGELOG_v2.6_R117”
+- `CHANGELOG_v2.6_R116.md` → 见下方“CHANGELOG_v2.6_R116”
+- `CHANGELOG_v2.6_R115.md` → 见下方“CHANGELOG_v2.6_R115”
+- `CHANGELOG_v2.6_R114.md` → 见下方“CHANGELOG_v2.6_R114”
+- `CHANGELOG_v2.6_R113.md` → 见下方“CHANGELOG_v2.6_R113”
+- `CHANGELOG_v2.6_R112.md` → 见下方“CHANGELOG_v2.6_R112”
+- `CHANGELOG_v2.6_R111.md` → 见下方“CHANGELOG_v2.6_R111”
+- `CHANGELOG_v2.6_R110.md` → 见下方“CHANGELOG_v2.6_R110”
+- `CHANGELOG_v2.6_R109.md` → 见下方“CHANGELOG_v2.6_R109”
+- `CHANGELOG_v2.6_R107.md` → 见下方“CHANGELOG_v2.6_R107”
+- `CHANGELOG_v2.6_R106.md` → 见下方“CHANGELOG_v2.6_R106”
+- `CHANGELOG_v2.6_R105.md` → 见下方“CHANGELOG_v2.6_R105”
+- `CHANGELOG_v2.6_R104.md` → 见下方“CHANGELOG_v2.6_R104”
+- `CHANGELOG_v2.6_R103.md` → 见下方“CHANGELOG_v2.6_R103”
+- `CHANGELOG_v2.6_R102.md` → 见下方“CHANGELOG_v2.6_R102”
+- `CHANGELOG_v2.6_R101.md` → 见下方“CHANGELOG_v2.6_R101”
+- `CHANGELOG_v2.6_R100.md` → 见下方“CHANGELOG_v2.6_R100”
+- `CHANGELOG_v2.6_R99.md` → 见下方“CHANGELOG_v2.6_R99”
+- `CHANGELOG_v2.6_R98.md` → 见下方“CHANGELOG_v2.6_R98”
+- `CHANGELOG_v2.6_R97.md` → 见下方“CHANGELOG_v2.6_R97”
+- `CHANGELOG_v2.6_R96.md` → 见下方“CHANGELOG_v2.6_R96”
+- `CHANGELOG_v2.6_R95.md` → 见下方“CHANGELOG_v2.6_R95”
+- `CHANGELOG_v2.6_R94.md` → 见下方“CHANGELOG_v2.6_R94”
+- `CHANGELOG_v2.6_R93.md` → 见下方“CHANGELOG_v2.6_R93”
+- `CHANGELOG_v2.6_R92.md` → 见下方“CHANGELOG_v2.6_R92”
+- `CHANGELOG_v2.6_R91.md` → 见下方“CHANGELOG_v2.6_R91”
+- `CHANGELOG_v2.6_R90.md` → 见下方“CHANGELOG_v2.6_R90”
+- `CHANGELOG_v2.6_R89.md` → 见下方“CHANGELOG_v2.6_R89”
+- `CHANGELOG_v2.6_R88.md` → 见下方“CHANGELOG_v2.6_R88”
+- `CHANGELOG_v2.6_R87.md` → 见下方“CHANGELOG_v2.6_R87”
+- `CHANGELOG_v2.6_R86.md` → 见下方“CHANGELOG_v2.6_R86”
+- `CHANGELOG_v2.6_R85.md` → 见下方“CHANGELOG_v2.6_R85”
+- `CHANGELOG_v2.6_R84.md` → 见下方“CHANGELOG_v2.6_R84”
+- `CHANGELOG_v2.6_R83.md` → 见下方“CHANGELOG_v2.6_R83”
+- `CHANGELOG_v2.6_R82.md` → 见下方“CHANGELOG_v2.6_R82”
+- `CHANGELOG_v2.6_R81.md` → 见下方“CHANGELOG_v2.6_R81”
+- `CHANGELOG_v2.6_R80.md` → 见下方“CHANGELOG_v2.6_R80”
+- `CHANGELOG_v2.6_R79.md` → 见下方“CHANGELOG_v2.6_R79”
+- `CHANGELOG_v2.6_R78.md` → 见下方“CHANGELOG_v2.6_R78”
+- `CHANGELOG_v2.6_R77.md` → 见下方“CHANGELOG_v2.6_R77”
+- `CHANGELOG_v2.6_R76.md` → 见下方“CHANGELOG_v2.6_R76”
+- `CHANGELOG_v2.6_R75.md` → 见下方“CHANGELOG_v2.6_R75”
+- `CHANGELOG_v2.6_R74.md` → 见下方“CHANGELOG_v2.6_R74”
+- `CHANGELOG_v2.6_R73.md` → 见下方“CHANGELOG_v2.6_R73”
+- `CHANGELOG_v2.6_R72.md` → 见下方“CHANGELOG_v2.6_R72”
+- `CHANGELOG_v2.6_R71.md` → 见下方“CHANGELOG_v2.6_R71”
+- `CHANGELOG_v2.6_R70.md` → 见下方“CHANGELOG_v2.6_R70”
+- `CHANGELOG_v2.6_R69.md` → 见下方“CHANGELOG_v2.6_R69”
+- `CHANGELOG_v2.6_R68.md` → 见下方“CHANGELOG_v2.6_R68”
+- `CHANGELOG_v2.6_R67.md` → 见下方“CHANGELOG_v2.6_R67”
+- `CHANGELOG_v2.6_R66.md` → 见下方“CHANGELOG_v2.6_R66”
+- `CHANGELOG_v2.6_R65.md` → 见下方“CHANGELOG_v2.6_R65”
+- `CHANGELOG_v2.6_R64.md` → 见下方“CHANGELOG_v2.6_R64”
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R122.md -->
+
+## CHANGELOG_v2.6_R122
+
+# CHANGELOG v2.6 · R122 · 内容哈希记忆化（LruCache 按脚本文本为键）
+
+> 版本号仍为 **2.6 / versionCode 26**，工具中心仍 **125 项**，未新增依赖 / 权限 / Service。
+> 按约束**未运行 Gradle 编译与打包、未真机**；以下为源码 + 静态核对。
+
+## 一句话
+
+R120 让 `stateOf` 每次都算内容哈希，而 `stateOf` 与 `statusLabel` 会在列表每次重组时对同一条脚本各算一遍
+（一条 74–127KB）——十几条源时每次重绘就是几 MB 的 SHA-256。本轮把它**缓存起来**：同一段脚本文本只算一次。
+**判定逻辑一行没改**，只省重复计算。
+
+## 1. 改了什么（`media/MusicCloudSources.kt`）
+
+```kotlin
+import android.util.LruCache
+
+private const val CONTENT_SHA_MEMO_ENTRIES = 16
+private val contentShaMemo = LruCache<String, String>(CONTENT_SHA_MEMO_ENTRIES)
+
+fun contentSha(installed: LxJsSource): String? {
+    val content = installed.content
+    if (content.isBlank()) return null          // fileUri 模式无文本缓存 → 退回版本号比较
+    contentShaMemo.get(content)?.let { return it }
+    val sha = sha256Hex(content)
+    contentShaMemo.put(content, sha)
+    return sha
+}
+```
+
+调用方一行没动：`stateOf` 的 `val localSha = contentSha(installed)`、`contentVerified`、
+面板的 `MusicCloudSources.contentSha(it)?.take(8)`、`install()` 的短路比对，全部自动受益。
+
+## 2. 键为什么用「脚本文本」，不用 `(id, length)`
+
+上一轮（R120 之后）的设想是 `(id, length) → sha` 的 LruCache。**本轮否掉了这个键**：
+
+- 作者**原地改一两个字、长度不变**时，`(id, length)` 会命中旧哈希 → `stateOf` 判「已一致」→
+  正好把 R120 要发现的那类「同版本号被换内容」吃掉；
+- 用内容本身做键：内容变了键就变了，**不可能命中旧值**；
+- 成本可接受：Kotlin/JVM 的 `String` 不可变，`equals` 同实例先比引用（O(1)），`hashCode` 首次算出后缓存在 String 对象里，
+  所以命中是一次哈希表查找；键存的就是原字符串引用，**不复制脚本文本**；
+- 容量 16 条：脚本对象本来就在 `lxSources` 内存里，被挤出去的重新算一次即可；最坏多占 ~16 × 127KB ≈ 2MB（且与原对象共享）。
+
+反过来，`sha256Hex` 本身**不做缓存**：清单文本、下载文本只算一两次，缓存它们只白占内存，还可能记错。
+
+## 3. 测试
+
+`tools/test_round352_content_hash_memo.py`：
+
+1. 结构断言：`LruCache` 导入、容量常量 16、`contentShaMemo` 实例、`get → sha256Hex → put` 的顺序、空内容判空；
+2. **反弱键断言**：缓存读写实参必须是 `content`，不得出现 `installed.id`、`.length` 之类键；不得暴露 `remove/evictAll` 手工失效入口；
+3. `sha256Hex` 内不得出现缓存；
+4. **行为复刻（Python 真跑一份等价 LRU）**：同内容第二次命中不重算；**等长不同内容得到不同哈希**；
+   空内容返回 null 且不计数；容量 16 塞满后再插第 17 条时最旧一条被挤掉（重建）、未被淘汰的仍命中；
+5. `check_common` 17 参口径（公告 / OpenSource / README / CHANGELOG / 报告 / 经验）。
+
+**历史断言**：`test_round350`（R120）此前写死 `installed.content.takeIf { it.isNotBlank() }?.let { sha256Hex(it) }`，
+本轮 `contentSha` 改写后该断言过时 → 按新结构改为「取 content → 空内容判空 → 先查缓存再算」三条，非删断言。
+
+## 4. 验证
+
+- `python3 tools/test_round352_content_hash_memo.py` → PASS
+- R109–R121 回归全 PASS（`test_round339`…`test_round351`）
+- **顺带清掉 8 个历史噪声测试**（R87–R94：`test_round317`…`test_round324`）——它们把 README 版本头正则写死到 R99、把 `loop-state.task_id` 写死成 `task-20261225-r9x`，轮次进到 R122 后必挂。只放宽了正则（加 `1\d{2,}` 分支、`task-\d{8}-r\d{2,}` 分支）并同步它们的互查元断言，**断言语义没放宽**；`tools/test_round3*.py` 38 个现在 **全 PASS**。
+- `lh validate`：177 节点 / 293 边；门禁 `can_stop=YES`；`校验索引.py` 通过
+
+## 5. 未做 / 边界
+
+- **未编译、未真机**：「掉帧是否真的没了」只能靠真机看，本轮只保证不再重复计算。
+- 16 条容量是拍的经验值：清单超过 16 条且同时装载 16 个以上已获取源时，最旧的会被挤掉重算（每条仍只算一次，只是可能多算）。
+  若以后源数到几十条，可改成按字节计（`sizeOf` 覆盖率）——本轮没做，因为需要真机先确认有压力。
+- 无并发压测：`LruCache` 自身线程安全；`contentSha` 若在多个线程同时首次遇到同一内容，可能各算一次、put 两次（结果相同，无害）。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R122.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R121.md -->
+
+## CHANGELOG_v2.6_R121
+
+# CHANGELOG v2.6 · R121 · 云端音源列表按日期列出、用户自己勾选
+
+> 版本号仍为 **2.6 / versionCode 26**，工具中心仍 **125 项**，未新增依赖 / 权限 / Service。
+> 按约束**未运行 Gradle 编译与打包、未真机点按**；以下为源码 + 静态核对 + 可复现的网络实测。
+
+## 一句话
+
+进音乐页的音源提醒改成「把云端清单整份列出来、按收录日期倒序、勾几个装几个」，
+顺带修掉两处会让这套列表看起来「不可用」的真实缺陷：**弹窗读的是代码内置清单**、
+**含中文的脚本地址没做百分号编码（GitHub raw 直接 400）**。
+
+## 1. 列表按收录日期倒序（`MusicCloudSources.kt`）
+
+| 项 | 做法 | 为什么这么做 |
+| --- | --- | --- |
+| 新字段 `added` | `YYYY-MM-DD`，清单手工维护，`parseCatalog` 读取 | 只做排序与展示，**不参与**「要不要更新」的判定（那是 R120 内容哈希的事） |
+| 新字段 `risk` | 自由文本，如「混淆加密不可审计」「许可未声明」 | 自选的前提是看得见代价，不能只把好处摆在勾选框旁边 |
+| `sortedByDate()` | `sortedWith(compareByDescending { normalizeDate(added) })` | `YYYY-MM-DD` 定长，字典序等于时间序，不用解析日期；`sortedWith` 是**稳定排序**，同一天的多条保持清单原顺序 |
+| `normalizeDate()` | 只认 10 位且第 5、8 位是 `-`、其余全是数字 | `2026/12/26`、`12-26`、`近期` 一律判「未标」，不给它们编造位置 |
+| 未标日期 | 空串参与降序比较 → 自然沉到末尾，UI 显式写「未标日期」 | 不拿今天顶上，也不按版本号假装顺序 |
+| `dateLabel()` / `latestDate()` | `12-26 收录` / 列表头「最近收录 2026-12-26」 | 面板与弹窗共用同一套文案，避免两处各写一份 |
+
+## 2. 进音乐页提醒：从「一键推荐」改成「云端清单 + 多选」（`MusicSourcePrompt.kt`）
+
+改之前（R109 起）：
+
+- 列的是 `MusicCloudSources.FALLBACK.filter { it.recommended }`——**代码内置**清单，往仓库加源对这个弹窗无效；
+- 按钮是「一键获取推荐」，装哪几个由代码替你决定。
+
+改之后：
+
+- `LaunchedEffect` 里**真读** `MusicCloudSources.loadCatalog(context)`，读不到才回退兜底并在弹窗里写明「云端清单没取到」；
+- 全部条目按 `sortedByDate` 排列，每条一个 `Checkbox`，行内显示 `名称 v版本 · 12-26 收录` 与 `平台 · 许可`，`risk` 非空时红字单列一行；
+- 默认只勾 `recommended` 的条目（给个起点），用户改动后完全按用户的勾选走；
+- 按钮文案随状态变化：`读取中…` → `请勾选` → `获取选中 N 个` → `获取中…`；
+- 列表区 `heightIn(max = 300.dp)` + `verticalScroll`：条目会越加越多，不设上限会把按钮挤出屏幕；
+- 勾选状态按 `source.id` 存 `Set<String>`，**不按下标**——清单刷新后顺序会变，按下标存会错位到别的源上；
+- 串行安装：并发下载同一个 GitHub 前缀会互相抢探活缓存，串行还能让第一条先可用。
+
+## 3. 面板同步（`MusicEcosystemSheet.kt`）
+
+- `applyCatalog` 里统一 `sortedByDate(catalog.sources)`，面板、`更新全部`、自检遍历共用同一份日期序，避免三处各排一次还排得不一样；
+- 卡片 meta 追加 `dateLabel()`；新增 `risk` 参数并在状态行上方红字渲染（获取之前就该看到）。
+
+## 4. 清单（`deploy/music-sources.json`）
+
+三条补 `"added": "2026-12-26"`（R108/R111 实际收录日），`note` 里补上新字段说明。文件 2436 B → **2698 B**，仍需重新签名后才能被 App 采用（R115 fail closed）。
+
+## 5. 顺带修掉的真 bug：含中文路径的 URL 没编码 → GitHub raw 400
+
+**现象**：清单里墨澜两条的路径是 `墨澜音乐源v2.4.0.js`（中文未编码）。`java.net.URL` 不会替调用方编码，
+`HttpURLConnection` 把字符按平台编码直接写进请求行，GitHub raw 收到原始 UTF-8 字节就回 **400**。
+用户在 App 里只会看到「服务器返回 400（请求失败）」，最容易被误判成**源失效**。
+
+**复现**（本机 2026-12-27）：
+
+```
+# 1) curl 未编码
+curl -s -o /dev/null -w "%{http_code}\n" \
+  "https://raw.githubusercontent.com/baiji6/molanyinyueyuan/main/墨澜音乐源v2.4.0.js"
+# → 400
+
+# 2) 原始 socket 复刻 HttpURLConnection（请求行里直接写 UTF-8 路径）
+python3 - <<'PY'
+import socket, ssl
+host="raw.githubusercontent.com"
+raw_path="/baiji6/molanyinyueyuan/main/墨澜音乐源v2.4.0.js"
+req=("GET "+raw_path+" HTTP/1.1\r\nHost: "+host+
+     "\r\nUser-Agent: Dalvik/2.1.0\r\nAccept: text/javascript, */*\r\nConnection: close\r\n\r\n").encode("utf-8")
+ctx=ssl.create_default_context()
+with socket.create_connection((host,443),timeout=20) as s:
+    with ctx.wrap_socket(s,server_hostname=host) as ss:
+        ss.sendall(req); print(ss.recv(200).split(b"\r\n")[0].decode("latin1"))
+PY
+# → HTTP/1.1 400 Bad Request
+
+# 3) 百分号编码后
+# → 200 / 126,684 B（raw 与 jsDelivr 均一致）
+```
+
+**修法**（`MusicSourceStore.encodeUrlForRequest` / `encodeUrlPart`）：
+
+1. 纯 ASCII 的 URL 原样返回——绝大多数地址不走这段，零风险零开销；
+2. 已存在的 `%XX` 原样保留，**不二次编码**成 `%25XX`（否则 jsDelivr 的 `@main`、已编码的中文路径全废）；
+3. 只编码 `path` / `query` / `fragment`，`scheme://authority` 段原样（主机名不会有中文）；
+4. 按**码点**编码，代理对被拆成两个半字符时不会写出乱码字节。
+
+## 6. 未做 / 边界
+
+- **未编译、未真机**：勾选框点击、300dp 列表滚动、`Checkbox` 在 360dp 下与名称换行的关系，全部待真机验收。
+- **日期排序暂时看不出差异**：清单仅 3 条且同日收录（2026-12-26 是它们真实进清单的日子）。日期字段的价值在以后加源自动置顶、以及让用户看见某条多久没更新，不是这一轮就能「看得见的效果」。
+- **墨澜 2.4.1 加不进清单**：上游仓库实测 404（raw 与 jsDelivr 都 404），用户本地那份 `墨澜音乐源v2.4.1.js` 属未发布版本，不列入云端清单。
+- **未扩容清单**：用户此前上传的栖弦 / 宇宙 / 洛雪等 ZIP 仍缺公网可分发的稳定地址与许可声明，镜像到本仓库涉及再分发，需用户明确表态后再做。
+- `sha256Hex(content)` 仍无记忆化（R120 遗留）：十几条源时每张卡片每次重组都算一遍 74–127KB 的哈希，可能掉帧。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R121.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R120.md -->
+
+## CHANGELOG_v2.6_R120
+
+# R120：音源更新按内容哈希判定（不再只看版本号）
+
+> 版本号仍 **2.6 / versionCode 26**，工具中心仍 125 项，无新增依赖 / 权限 / Service / 资产。
+
+## 一、问题：版本号是作者随手写的字符串，内容才是事实
+
+原判定（R109–R119）：
+
+```kotlin
+compareVersion(installed.version, cloud.version) < 0 -> OUTDATED
+compareVersion > 0 -> LOCAL_NEWER
+else -> INSTALLED            // 版本号相同 → 判定「已一致」
+```
+
+三个现实情况让「版本号相同 = 内容相同」不成立：
+
+1. **作者原地改脚本不升版本号**——修 bug、换接口、改加密，版本号还是 `4.0.2`；
+2. **版本号写在脚本头里**（`@version`），清单里的 `version` 是手工抄的，两边经常不一致；
+3. **同一版本号多渠道分发**——raw 分支被强推、jsDelivr 缓存旧、作者回滚。
+
+结果是：用户永远看到「已获取 v4.0.2（与清单一致）」，实际内容是三天前的。
+
+## 二、改法：内容哈希优先，版本号降级为「区分语义」
+
+```kotlin
+fun stateOf(sources, cloud): MusicCloudState {
+    val installed = installedOf(...) ?: return NOT_INSTALLED
+    val cloudSha = cloud.sha256  // 清单声明
+    val localSha = contentSha(installed)  // 本机脚本实际内容的 SHA-256
+    if (cloudSha != null && localSha != null) {
+        if (localSha == cloudSha) return INSTALLED              // 内容一致才算已一致
+        return if (compareVersion(installed.version, cloud.version) < 0)
+            OUTDATED                                            // 有新版
+        else
+            CONTENT_CHANGED                                     // 同版本内容被换
+    }
+    // 清单没哈希 / fileUri 无文本缓存 → 退回版本号比较
+    ...
+}
+```
+
+- **`CONTENT_CHANGED` 是新状态**：文案「v4.0.2 版本号没变，但内容已不同（本机 3f2a1b9c），点击按内容更新」，
+  按钮「按内容更新」，状态色同 `LOCAL_NEWER`（tertiary，提醒「看起来一样其实不一样」）；
+- **`needsUpdate(state)`** 把 `OUTDATED` + `CONTENT_CHANGED` 统一成「需要更新」，
+  「更新全部」的计数、卡片按钮、状态色全部走这一个判定，避免两处口径漂移；
+- **`contentVerified(installed, cloud)`** 供 UI 说明「是不是内容级核对」；
+  清单没写 `sha256` 时卡片显示「未声明校验值（只能比版本号）」，不假装核对过。
+
+### 顺带的省流量：内容一致就不下载
+
+```kotlin
+if (cloudSha != null && localSha != null && cloudSha == localSha) return Result.success(installed)
+return download(context, cloud)
+```
+
+「重新获取」是高频误点，以前每次都会完整下一次；现在内容一致直接返回。
+
+## 三、保留与放弃
+
+| 项 | 处置 |
+| --- | --- |
+| 本机版本高于清单 → 阻止降级 | **保留**（R114 的 `LOCAL_NEWER`）。哈希不同但清单版本更低时仍拒绝，要旧版走「回滚到兜底」 |
+| 下载后按清单 `sha256` 校验 | **保留**（R111）。本轮改的是「是否需要更新」的判定，不是「下载内容是否可信」 |
+| 清单签名（R115） | 不动。签的是清单，清单里的 `sha256` 因此可信 |
+| 版本号 | 仍显示，用来区分「有新版」和「同版本被换内容」 |
+
+## 四、验证（无编译条件下）
+
+- 静态测试 `tools/test_round350_content_hash.py`：
+  - `stateOf` 里哈希比较在版本号比较**之前**；
+  - `CONTENT_CHANGED` 分支只在「哈希不同 且 版本不更低」时出现；
+  - `needsUpdate` 覆盖两态；`install` 的短路在 `download` 之前；
+  - UI 三处口径（批量筛选、按钮文案、状态色）都走 `needsUpdate` / 新状态；
+  - 清单无哈希时的退回路径仍存在；
+- **Python 复刻判定表**跑六种组合（见下表）；
+- R109–R119 十一轮回归全 PASS。
+
+| 本机哈希 | 清单哈希 | 版本关系 | 期望状态 |
+| --- | --- | --- | --- |
+| A | A | 相同 | INSTALLED |
+| A | A | 本机更高 | INSTALLED（内容一致，不判降级） |
+| A | B | 清单更高 | OUTDATED |
+| A | B | 相同 | CONTENT_CHANGED |
+| A | B | 本机更高 | LOCAL_NEWER（保持防降级） |
+| 算不出 | B | 相同 | INSTALLED（退回版本号，卡片标注只比版本） |
+
+## 五、边界与风险
+
+1. **未编译、未真机**：`stateOf` 在每张卡片都会调一次 `sha256Hex(content)`——脚本 74–127KB，
+   列表 3 条时开销可接受，但若用户导入十几个源，每次重组都全量哈希会卡。真机需实测滚动帧率；
+   若掉帧，下一步加「按 (id, content.length, sha) 记忆化」。
+2. **`fileUri` 模式仍只能比版本号**：脚本内容每次从文件读，没有缓存文本，算不出哈希（本轮不做读文件哈希，避免每帧 IO）。
+3. **清单没写 `sha256` 就不算内容级核对**：这不是「假装安全」，UI 明确写着。
+4. **`CONTENT_CHANGED` 不触发防降级**：同版本双向改动都会提示更新，用户可能被「改回旧内容」误导——
+   这是「作者不升版本号」的代价，靠清单签名（谁改的清单）与用户判断兜底。
+5. 未新增依赖 / 权限 / Service / 资产；版本仍 2.6 / 26；工具中心 125 项；未运行 Gradle。
+
+## 六、下一轮接口
+
+- **哈希记忆化**：`contentSha` 加 `LruCache(id + length → sha)`；
+- **fileUri 源的内容哈希**：读取时顺手算一次并缓存（需处理 SAF 权限失效）；
+- **清单侧治理**：`deploy/sign_catalog.sh` 已能在发布时校验「清单 sha256 = 线上脚本实际 sha256」，可加进发布前检查。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R120.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R119.md -->
+
+## CHANGELOG_v2.6_R119
+
+# R119：首选失效后一键重学（单平台、面板触发）
+
+> 版本号仍 **2.6 / versionCode 26**，工具中心仍 125 项，无新增依赖 / 权限 / Service / 资产。
+
+## 一、动机：撤销解决了「别用坏源」，没解决「谁才好」
+
+R118 让首选源在连续失败后自动撤销，回到到达顺序。逻辑上正确，但对用户是**信息净损失**：
+
+```
+重学前：QQ 首选 星澜（学于 4 天前）→ 失效撤销 → QQ 无偏好
+```
+
+原本至少知道「墨澜比星澜快」，撤销后连这条也没了，等于退回 R117 之前。
+要补回来只有一条路：重跑测量。但**谁来触发、跑多大**是关键。
+
+## 二、三个刻意的设计
+
+### 1. 播放侧绝不发请求
+
+撤销发生在 `recordProbeFailure`——播放失败的热路径上。若在那里直接跑一次「搜索 + 取链」：
+
+- 当前这首歌正在回退，多出来的请求会挤占 8s 探测预算；
+- 失败时通常是网络最差的时刻（429、DNS 抖动），重学结果必然失真；
+- R116 已明确「矩阵代价 ≈ 源数 × 5，所以要单独入口」——热路径更不该偷偷跑。
+
+所以播放侧**只写标记**：`relearn_<平台> = 时间戳`。
+
+### 2. 重学只测一个平台
+
+`runMatrix` 新增 `platforms` 参数（默认 `PLATFORM_LABELS`，原行为不变），进度分母改为
+`sources.size * platforms.size`，循环改用传入平台：
+
+| 场景 | 请求量 |
+| --- | --- |
+| 平台矩阵（全量） | 源数 × 5 |
+| 重学一个平台 | 源数 × 1 |
+
+修一个平台的结论，不必付整张矩阵的代价。
+
+### 3. 结论要被新数据取代，而不是叠着
+
+- `record()` 写入某平台新结论时，一并删 `relearn_<平台>` 与 `expired_<平台>`；
+- `clearRelearn()` 单独清（防御 `picks` 为空、该平台本次没来得及写）；
+- 否则会出现「面板还挂着红字『首选已失效』，但偏好其实已经是新的」——自相矛盾。
+
+## 三、实现清单
+
+| 层 | 文件 | 变更 |
+| --- | --- | --- |
+| 自检 | `MusicSourceSelfCheck.kt` | `runMatrix(..., platforms = PLATFORM_LABELS)`；`total = sources.size * platforms.size`；循环改 `platforms` |
+| 偏好 | `MusicSourcePreference.kt` | `KEY_RELEARN_PREFIX`；撤销时写 `relearn_`；`pendingRelearn` / `clearRelearn`；`record` 清 `relearn_`+`expired_`；`clear` 连带清 |
+| 面板 | `MusicEcosystemSheet.kt` | `relearnTargets` / `relearning` 状态；「待重学：QQ · 酷狗（只测该平台，不动其它结论）」+「重学 QQ」；跑完刷新 `prefLine`、`relearnTargets`、写日志 |
+
+面板交互顺序：失效红字 → 待重学行 → 按钮。一次只测列表第一个平台，跑完可再点下一个（不并发，避免请求叠加）。
+
+## 四、验证（无编译条件下）
+
+- 静态测试 `tools/test_round349_pick_relearn.py`：
+  - `runMatrix` 的 `platforms` 默认值与分母计算；
+  - `pendingRelearn`/`clearRelearn`/`record` 清理三处键操作；
+  - **播放侧零重学**（`MusicSourceScheduler`/`MusicPlaybackResolver` 内不出现 `runMatrix` 调用）；
+  - 面板状态与按钮接线；
+- R109–R118 十轮回归全 PASS。
+
+## 五、边界与风险
+
+1. **未编译、未真机**：`runMatrix` 多一个默认参数，调用点全部兼容（默认值），但真机需确认重学按钮在
+   「矩阵运行中 / 全部自检中」确实被禁用（`enabled` 条件已串上）。
+2. **一次只重学一个平台**，多平台失效要点多次；这是为「请求量可控」付的代价。
+3. **重学用同一关键词**（`KEYWORD = "晴天"`）：单曲测量仍是快照，只是更新了一点。
+4. **不自动**：用户不点就一直是「按到达顺序」——这是有意的，避免应用在后台自行发网络请求。
+5. 未新增依赖 / 权限 / Service / 资产；版本仍 2.6 / 26；工具中心 125 项；未运行 Gradle。
+
+## 六、下一轮接口
+
+- **批量重学**：`pendingRelearn` 已返回列表，加一个「全部重学」串行循环即可（代价 = 平台数 × 源数）；
+- **后台延迟重学**：撤销时写标记 + `WorkManager` 在充电/空闲时跑，用户无感（需新增依赖，得先确认）；
+- **按失败率而非次数**：`miss_` 目前只存连续次数。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R119.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R118.md -->
+
+## CHANGELOG_v2.6_R118
+
+# R118：首选源自愈（过期 + 连续失败撤销）
+
+> 版本号仍 **2.6 / versionCode 26**，工具中心仍 125 项，无新增依赖 / 权限 / Service / 资产。
+
+## 一、动机：R117 的结论是「一次性快照」
+
+R117 把「平台矩阵测出的同平台最快源」存成偏好并接进调度。但这条结论有两个默认假设，两个都不成立：
+
+1. **假设结论永远有效**——上游脚本会改（星澜 4.0.2 → 4.1）、线路会劣化（加速源 429）；
+2. **假设只学一次就够**——用户不会每天去点「平台矩阵」，面板上也不会提醒他结论已旧。
+
+结果就是：某平台的首选脚本坏了，之后**每一首歌**都会先试这个坏源，白烧一轮 8s 探测预算，
+而用户完全不知道为什么变慢了。
+
+## 二、两条自愈路径
+
+### 1. 过期：满 7 天当作没学
+
+```kotlin
+private const val MAX_AGE_MS = 7L * 24 * 60 * 60 * 1000
+
+fun best(context, platformLabel): String? = rawBest(...).takeIf { !isStale(context) }
+fun rawBest(...)  // 不看时效：面板要区分「没学过」和「学过但过期了」
+fun isStale(...)  // learned_at > 7 天
+```
+
+`rankOf` 走 `best()`，所以超期后排序自动回到到达顺序，不需要用户操作。
+`summary()` 改用 `rawBest()` 并追加「（已过期）」，否则面板会静默消失，用户以为从没学过。
+
+### 2. 连续失败：2 次撤销该平台偏好
+
+```kotlin
+const val FAILURE_THRESHOLD = 2
+
+fun noteFailure(context, sourceLabel, reason): Boolean   // 返回「本次刚撤销」
+fun noteSuccess(context, sourceLabel)                    // 一次成功即清零
+fun expiredNotes(context): List<String>                  // 撤销原因，供面板红字
+```
+
+四个刻意的限定：
+
+- **只给「该平台首选」记账**。否则每个脚本都要记一本账，存储与语义都失控（`if (current != script) return false`）；
+- **一次成功即清零**。只有「连续」失败才作数，偶发抽风不误杀；
+- **撤销 ≠ 剔除**。只删偏好键，候选一个不删——坏源仍会被试到，只是不再排最前（调度层本就不负责过滤）；
+- **与平台健康度解耦**。`MusicSourceHealthManager` 仍按平台记熔断冷却；脚本级撤销只影响同平台次序。
+
+### 3. 接在调度器上（两行）
+
+```kotlin
+fun recordProbeSuccess(...) { ...; MusicSourcePreference.noteSuccess(context, source) }
+fun recordProbeFailure(...) {
+    ...; val prefRevoked = MusicSourcePreference.noteFailure(context, source, reason)
+    if (prefRevoked) MusicLog.trace(traceId, "scheduler.preference", "revoked", ...)
+}
+```
+
+调用点传的是候选的复合 source（`"QQ · 星澜聚合音源 · JS"`），`scriptNameOf` 能切出脚本名；
+`LxRuntime` 里传的是纯 `sourceId`，切不出脚本名 → 直接跳过，不误记。
+
+### 4. 面板：撤销要可解释
+
+```
+首选已失效 · QQ → 星澜聚合音源（连续 2 次失败 · lx_music_url_empty）· 跑一次平台矩阵可重新学习
+```
+
+红字，且在「首选源：…」常驻行下方。用户至少知道「为什么又不按首选走了」。
+
+## 三、验证（无编译条件下）
+
+- 静态测试 `tools/test_round348_preference_selfheal.py`：过期判定、阈值、只记首选、成功清零、
+  撤销不删候选、trace 存在、面板红字、文档口径；
+- **Python 复刻状态机**跑三条用例：非首选失败不记账 / 首选连续两次失败被撤销 / 中间成功一次则不清算；
+- R109–R117 九轮回归全 PASS。
+
+## 四、边界与风险
+
+1. **未编译、未真机**：`recordProbeFailure` 在探测热路径上多一次 `SharedPreferences` 读+写（`apply()` 异步）。
+   真机需确认：失败密集时不掉帧、`scheduler.preference/revoked` 只在真撤销时出现。
+2. **面板提示不实时**：`expiredNotes` 在 composable 求值，播放中撤销要**下次打开面板**才可见。
+   想要实时可加一个 `mutableStateOf` + 监听（本轮未做）。
+3. **7 天是拍的**：没有数据支撑这个具体数值，取「一周」是因为它既比一次会话长得多、又不至于让上游大改后还留着旧结论。
+4. **撤销后不会自动重学**：只回到到达顺序。要重学仍需手动跑矩阵（下一步可接「撤销后自动跑单平台矩阵」）。
+5. 未新增依赖 / 权限 / Service / 资产；版本仍 2.6 / 26；工具中心 125 项；未运行 Gradle。
+
+## 五、下一轮接口
+
+- **撤销后自动重学**：`noteFailure` 返回 true 处已有 trace 与平台名，接 `MusicSourceSelfCheck.probePlatform` 单格即可；
+- **实时失效提示**：把 `expiredNotes` 提成 `remember { mutableStateOf(...) }` + 播放侧回调；
+- **按失败率而非次数**：`miss_` 目前只存连续次数，要存「尝试/失败」两个计数才能算比率。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R118.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R117.md -->
+
+## CHANGELOG_v2.6_R117
+
+# R117：每平台首选源（矩阵结论喂给播放调度）
+
+> 版本号仍 **2.6 / versionCode 26**，工具中心仍 125 项，无新增依赖 / 权限 / Service / 资产。
+
+## 一、动机：同平台的几个脚本，在调度里是「同一个人」
+
+R116 的矩阵能告出「QQ 上星澜 5.3s、墨澜 1.2s」。但播放侧并不看这个结论——
+
+`MusicPlaybackResolver` 把 JS 候选交给 `MusicSourceScheduler.plan` 时，候选的 source 是复合串：
+
+```
+"QQ · 星澜聚合音源 · JS"
+```
+
+`platformLabel()` 会把它解析成 `"QQ"`，于是**平台健康度、熔断冷却、得分全部按平台算**。
+同一平台的两个脚本拿到完全相同的 `score`/`coolingDown`，排序链最后只剩一位：
+
+```kotlin
+.thenBy { it.index }   // 到达顺序
+```
+
+结果就是「谁先回谁赢」。矩阵刚测出墨澜比星澜快 4 倍，播放时一点用没有。
+
+## 二、实现
+
+### 1. 先把「取链耗时」单独量出来
+
+`SelfCheckOutcome` 新增 `resolveMs`（默认 0，既有构造调用不受影响）：
+
+- `elapsedMs` 是整次探测（含搜索）；
+- `resolveMs` 只算 `musicUrl` 那一段。
+
+用整次耗时排序会被「搜索快慢」污染——搜索走的是原生接口，跟脚本好坏无关。
+
+### 2. 逐平台取首选
+
+```kotlin
+fun picks(outcomes): List<PlatformPick>
+```
+
+- 只看「声明了该平台且取链成功」的行；
+- 按 `resolveMs` 升序（为 0 时退回 `elapsedMs`），同分保持原顺序（`minWithOrNull` + 稳定比较器）；
+- 输出既含首选，也含 `1/1 可用` 这样的分数，便于判断「首选是否独苗」。
+
+### 3. 存成偏好：只存第一名
+
+`media/MusicSourcePreference.kt`（新文件）：
+
+| 成员 | 作用 |
+| --- | --- |
+| `record(context, picks)` | 写 `pref_<平台> = 脚本名`；该平台「无可用源」时**移除旧键** |
+| `best(context, 平台)` | 读首选脚本名 |
+| `rankOf(context, sourceLabel, scriptName)` | 排序键：0 = 首选，1 = 其它（原生候选恒 1） |
+| `scriptNameOf(source)` | `"QQ · 星澜聚合音源 · JS"` → `"星澜聚合音源"`；原生候选返回 null |
+| `summary(context)` | 面板一行：「首选源：QQ 墨澜 · …」 |
+| `clear(context)` | 清空，回到到达顺序 |
+
+只存第一名、不存完整排序：矩阵只跑了一首样例曲，「第一名」比「第三名」可信得多，存全序会把噪声当结论。
+
+### 4. 接到调度排序链上（唯一改播放路径的地方）
+
+```kotlin
+val scriptRank = MusicSourcePreference.rankOf(context, rawSource, MusicSourcePreference.scriptNameOf(rawSource))
+...
+.sortedWith(
+    compareByDescending { it.decision.preferred }
+        .thenByDescending { it.decision.remembered }
+        .thenBy { it.decision.coolingDown }
+        .thenBy { it.decision.score }        // 平台健康度
+        .thenBy { it.decision.scriptRank }   // ← R117 新增
+        .thenBy { it.index }                 // 原到达顺序
+)
+```
+
+两个刻意的位置选择：
+
+1. **排在健康度与冷却之后**：首选脚本正在熔断冷却时，不能被硬拉到最前白烧一轮探测；
+2. **只在同平台内生效**：跨平台候选的 `score` 不同，前面那位已经分出胜负，`scriptRank` 不会把「QQ 的首选」压到「酷狗的健康源」前面。
+
+`trace` 里追加 `/脚本名(pref)`，事后能核对「这次为什么先试它」。
+
+### 5. 面板
+
+- 矩阵跑完自动 `picks` → `record` → 刷新摘要；
+- 结果区每平台一行「首选 · QQ → 墨澜聚合音源（1.2s，2/2 可用）」；
+- 面板常驻一行「首选源：… · 播放时同平台内优先用它取链」（不展开矩阵也看得到）；
+- 「清空首选」→ `clear` + 提示「播放时回到同平台按到达顺序」。
+
+## 三、验证（无编译条件下）
+
+- 静态测试 `tools/test_round347_platform_pick.py`：接口、排序键位置（必须 `score` 之后、`index` 之前）、
+  `scriptNameOf` 不把平台名当脚本名、`record` 清理无可用源、面板接线；
+- **用 Python 复刻 `picks` 与排序逻辑**跑样例：星澜 QQ 5320ms / 墨澜 QQ 1180ms →
+  选 **墨澜**（证明按取链耗时而非到达顺序）；酷狗、网易云无成功 → 「无可用源」；
+- 回归 R109–R116 全 PASS。
+
+## 四、边界与风险
+
+1. **未编译、未真机**：这是本轮唯一改到播放热路径的地方（排序链多一位）。真机要看两件事：
+   `scheduler.plan` 的 trace 里 `order=` 是否出现 `(pref)`、以及首选脚本不可用时是否仍能正常回退到其它脚本。
+2. **结论时效性**：来自一次矩阵（样例曲「晴天」），是「此刻这台机器上的相对快慢」，
+   不是长期质量评分；上游恢复/劣化后需要重跑矩阵。当前**没有自动过期**，只在「该平台无可用源」时清键。
+3. **只改次序，不改预算**：并发上限（`MusicNetworkPolicy.maxRaceCandidates`）、候选竞速数、
+   8s 单源超时、220ms 收集窗口全部不动——所以即使偏好指向坏的源，也只是「先试它」，不会卡住整层。
+4. **不覆盖的情况**：原生/跨源候选不参与偏好（切不出脚本名）；非 LX 链路完全不受影响。
+5. 未新增依赖 / 权限 / Service / 资产；版本仍 2.6 / 26；工具中心 125 项；未运行 Gradle 编译与打包。
+
+## 五、下一轮接口
+
+- 想让偏好自动过期：`learned_at` 已存，加一句「超过 N 天视为无效」即可；
+- 想存全序而不是首选：把 `pref_<平台>` 从「脚本名」改成「脚本名→名次」分隔串，`rankOf` 返回名次；
+- 想做「播放失败时自动重跑该平台矩阵」：`probePlatform` 已是单格函数，失败计数（`MusicSourceScheduler.recordProbeFailure`）已存在，可直接接线。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R117.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R116.md -->
+
+## CHANGELOG_v2.6_R116
+
+# R116：平台矩阵自检（每源 × 每平台真跑一次）
+
+> 版本号仍 **2.6 / versionCode 26**，工具中心仍 125 项，无新增依赖 / 权限 / Service / 资产。
+
+## 一、动机：上一轮的自检回答不了「QQ 几个源能用」
+
+R113 的「全部自检」是**每源一次**：按 `tx → kw → kg → wy → mg` 顺序试，**第一个成功的平台就返回**。
+它回答的是「这个源能不能播」，但在两个真问题上失明：
+
+1. 用户问「我这三套源，QQ 到底几个能用？」——全部自检只报每个源自己命中的那个平台，
+   星澜走 QQ、墨澜走 QQ 时看到的是两条「QQ 成功」，酷狗/网易云/咪咕 全在暗处；
+2. 某个平台的源集体失效时，全部自检会在「第一个成功平台」那里提前返回，**这个平台的失败根本不会出现在任何一行输出里**。
+
+矩阵要的就是这两点：把所有格子都点亮，再按平台横着看。
+
+## 二、实现
+
+### 1. `MusicSourceSelfCheck`：`runMatrix` / `probePlatform`
+
+```
+for 源 in 已安装源:
+    engine = LxRuntime.engineFor(...)
+    for 平台 in PLATFORM_LABELS:        // QQ / 酷我 / 酷狗 / 网易云 / 咪咕
+        probePlatform(engine, metas, 源, 平台, "晴天", startedAt)
+        onProgress("星澜 · QQ（2/15）")
+```
+
+- **串行**，理由与 R113 相同：并发会互抢上游限流，失败原因也会相互干扰；
+- **只跑已安装源**：没获取的源没有脚本，探测无意义；
+- 引擎创建失败 → 该源所有格子记「未探测 · 脚本未能加载，整源跳过」，不逐格重试；
+- `probePlatform` 的四类结果与「全部自检」共用**同一套失败分类**
+  （`encrypted_unsupported` / `timeout` / `empty` / `invalid_result` / 其它），避免两处口径漂移。
+
+### 2. 平台别名归一（否则 QQ 会被拆成两列）
+
+不同脚本把 QQ 写成 `tx` 或 `qq`、酷我写成 `kw` 或 `kuwo`（LX 协议历史遗留）。矩阵先按标签归一：
+
+| 标签 | 别名 |
+| --- | --- |
+| QQ | `tx` / `qq` |
+| 酷我 | `kw` / `kuwo` |
+| 酷狗 | `kg` / `kugou` |
+| 网易云 | `wy` / `netease` |
+| 咪咕 | `mg` / `migu` |
+
+列顺序固定为 `PLATFORM_LABELS`，不跟随脚本声明顺序——否则不同源排列不同，每次重跑排版都跳。
+
+### 3. 分母口径：未声明 ≠ 失败
+
+这是这轮唯一需要想清楚的产品判断。
+
+```
+QQ 2/2（星澜聚合音源 1180ms、墨澜聚合音源 5320ms）；未声明：宇宙音源
+网易云 0/2（星澜聚合音源 脚本返回空、墨澜聚合音源 搜不到）
+```
+
+- 分母 = **声明了该平台的源数**；
+- 压根没声明该平台的源（`lx.send` 里没有这个源）记在「未声明：…」，
+  因为它属**覆盖范围**，不是故障；把它算失败会让人以为「5 个源里 3 个坏了」；
+- 声明了但没实现 `musicUrl` 动作 → 计入失败，原因写「未实现取链」——这是脚本作者的责任；
+- 失败原因压到 14 字以内（`shortReason`），否则 360dp 一行放不下。
+
+### 4. 面板
+
+- 位置：「更新全部 N / 全部自检」同一排动作行，新增「平台矩阵」，四者互斥禁用（矩阵运行中其它按钮全灰）；
+- 运行中：`平台矩阵：星澜 · QQ（2/15）` 实时刷新，让人知道还在跑哪一格，而不是一个转圈；
+- 结束：表头「矩阵：3 源 × 5 平台，每格一次真实搜索 + 取链」+ 每平台一行；点「收起矩阵」清空；
+- 同时写一条 LX 日志（`summarizeMatrix` 一行），事后可翻。
+
+## 三、代价（说清为什么单独一个按钮）
+
+| 入口 | 请求量 | 回答 |
+| --- | --- | --- |
+| 全部自检 | ≈ 源数（每源到首个成功平台即停） | 这个源能不能播 |
+| 平台矩阵 | ≈ 源数 × 5（每格一次搜索 + 一次取链） | 哪个平台有几个源能用 |
+
+3 源时约 15 格、每格两次上游请求，串行跑完约半分钟到一分钟（上游快慢决定）。
+所以**不做成「全部自检」的默认行为**，也不与其合并。
+
+## 四、实测与验证（无编译条件下能做到的）
+
+- `tools/test_round346_platform_matrix.py`：静态断言接口、别名表、分母口径、面板接线、退出后清空；
+- 用 Python 复刻 `summarizeByPlatform` 的字符串逻辑跑样例输入，确认输出为
+  `QQ 2/2（…）；未声明：宇宙音源` 这种形态（分母不含未声明项）；
+- **未做**：真机跑矩阵（需要编译 + 已安装源 + 上游可用）。因此「矩阵在真机上耗时多久、360dp 下三个动作按钮是否换行」
+  仍是未验证项。上游当日实测仅 QQ 可取链（R109 记录），真机上矩阵大概率呈现「QQ 有绿、其余红」，这是**上游状态**不是实现缺陷。
+
+## 五、边界
+
+1. 矩阵只证「此刻这一格能否取到可播地址」，不证「每首歌可播」；同一源不同曲目版权不同。
+2. 只读公网搜索与脚本自身 `musicUrl`，不注入 Cookie / 会员凭据；QMCv2 加密地址仍拒播（不解密）。
+3. 未做结果持久化到卡片（矩阵是一次性的诊断视图）；未做「每平台单独重试某一格」；未做导出。
+4. 未新增依赖 / 权限 / Service / 资产；版本仍 2.6 / 26；工具中心 125 项；未运行 Gradle 编译与打包。
+
+## 六、给下一轮的接口
+
+- 想把矩阵结果留下来做趋势：`SelfCheckOutcome` 已带 `checkedAt`，加个 `matrix_history` 列表即可；
+- 想单格重试：`probePlatform` 已是单格函数，只需把它从 `private` 放开并传 `source + platformLabel`；
+- 想按平台给推荐（「QQ 用星澜、网易云用别的」）：`summarizeByPlatform` 的输出已含每平台耗时，可直接取最快者。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R116.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R115.md -->
+
+## CHANGELOG_v2.6_R115
+
+# R115：云端音源清单签名（ECDSA P-256 / 公钥内置 / fail closed）
+
+> 版本号仍 **2.6 / versionCode 26**，工具中心仍 125 项，无新增依赖 / 权限 / Service / 资产。
+
+## 一、动机：sha256 是自证的
+
+R111 给清单加了 `sha256`：应用下载脚本后比对哈希，不符就换线路。它解决的是「清单 ↔ 脚本」一致。
+但它把信任根留在了「清单仓库的写权限」上——**谁能改 `music-sources.json`，谁就能把自己的脚本哈希写进去**，
+哈希校验照样通过。整条链 R111+R114 缺的正好是最前面那一段。
+
+签名要补的就是这一段：把信任根从「GitHub 账号」换到**安装包里内置的公钥**。
+
+```
+内置公钥（随 APK） → 验签清单（.sig） → 清单里的脚本 sha256 → 下载到的脚本
+```
+
+三段都不可伪造：改清单要私钥，改脚本要撞哈希。
+
+## 二、实现
+
+### 1. `media/MusicCloudSignature.kt`（新文件，不引依赖）
+
+| 成员 | 作用 |
+| --- | --- |
+| `PUBLIC_KEYS` | 内置公钥列表（X.509 SPKI base64），**第一个是当前主键**，轮换时新键排最前、旧键保留一个版本过渡 |
+| `Result` | `SIGNED` / `BAD_SIGNATURE` / `NO_SIGNATURE` / `NO_KEY`：把「没签名」「签名不对」「公钥坏了」分开，才能给出可执行的提示 |
+| `verify(text, signatureBase64)` | 对清单文本的 UTF-8 字节验签；逐把内置公钥试，任一把通过即 `SIGNED` |
+| `keyFingerprint()` | 公钥 SHA-256 前 8 位（当前 `faca2206`），用于面板显示与文档核对 |
+| `label(result)` | 面板文案 |
+
+只用平台自带的 `Signature.getInstance("SHA256withECDSA")` + `KeyFactory.getInstance("EC")` + `X509EncodedKeySpec`，
+**没有**引入 BouncyCastle 或任何加密库（测试里对 `org.bouncycastle` / `com.google.crypto` 有反向断言）。
+
+签名格式选**分离签名**（同目录 `<清单>.sig`，单行 base64），不把签名塞进 JSON：
+JSON 里塞签名会陷入「签名要不要包含签名字段」的鸡生蛋问题，分离文件没有这个坑。
+
+### 2. `MusicCloudSources.readCatalog`：逐线路验签，fail closed
+
+在「解析出条目」之后、「返回清单」之前插入：
+
+```kotlin
+val signature = MusicCloudSignature.verify(text, fetchCatalogText(signedUrl(target)))
+if (signature != MusicCloudSignature.Result.SIGNED) {
+    lastError = "清单" + MusicCloudSignature.label(signature) + " @ " + hostOf(target)
+    continue
+}
+```
+
+- 先解析再验签：格式都不对的线路没必要多花一次请求取 `.sig`；
+- **一条线路不过就换下一条，全不过就回退代码内置的 `FALLBACK`**（`fromRemote=false`，`signature` 记为 `SIGNED`，
+  因为它就在 APK 里，与公钥同级可信），并把逐线路原因带回 `signatureNote`；
+- `signedUrl(url)` 把 `.sig` **插在查询串之前**：`...json?nocache=169…` 后面直接拼 `.sig` 会请求
+  `...json?nocache=169….sig` 这种不存在的路径（R114 的 `nocache` 与 R115 的 `.sig` 正好会撞上）。
+- `MusicCloudCatalog` 增 `signature` / `signatureNote`；`catalogLine()` 末尾追加签名结论，
+  兜底清单显示「内置兜底（无需签名）」。
+
+### 3. 面板：签名失败要看得见
+
+`MusicEcosystemSheet` 在既有 `cloudNote` 之下加一条**仅当回退兜底且 `signatureNote` 非空**时出现的红字：
+
+> 清单签名未通过（清单未签名（按策略不采用） @ raw.githubusercontent.com）。为避免被替换成伪造清单，
+> 已用内置兜底清单；若你刚改过清单仓库，请重新执行 deploy/sign_catalog.sh 并上传 .sig。
+
+为什么不并进 `cloudNote`：被拒签与「网络不可用」的处置完全不同——前者要人去看仓库，后者等会儿再试。
+
+### 4. 维护端：`deploy/sign_catalog.sh`
+
+```
+bash deploy/sign_catalog.sh              # 签名 + 本地验签 + 指纹比对
+bash deploy/sign_catalog.sh --publish    # 追加：上传 .sig + 线上回读验签
+```
+
+脚本把「改完清单忘记重签」这类事故尽量挡在本地：
+
+1. 字节自检：**无 BOM、LF、合法 UTF-8**——带 BOM 或 CRLF 时，App 读成 String 再 `toByteArray(UTF_8)` 的字节与原文件不同，
+   签名必然对不上；
+2. `openssl dgst -sha256 -sign` 生成签名，立刻 `-verify` 自检；
+3. **App 内置公钥指纹比对**：从 `MusicCloudSignature.kt` 抠出 base64 与本地公钥 DER 逐字节比，不一致直接报错退出
+   （否则会「本地签得好好的，装机全灭」）；
+4. `--publish` 上传 `contents/music-sources.json.sig`（已存在必须带既有 `sha`），然后按 raw / jsDelivr
+   两条线上地址**下载清单+签名做真验签**。
+
+> 关掉一个伪判据：线上回读**不比字节**。ECDSA 每次签名带随机数 k，重签同内容必然产生不同字节，两者都合法；
+> 早期版本按 `cmp` 比对，重签一次就误报「CDN 旧副本」。现在只判「线上清单 + 线上签名能否用本地公钥验通」。
+
+## 三、实测
+
+本机 `openssl` + Python `cryptography` + `OpenJDK 11`（**只有 JRE，没有 javac**）。
+
+| 项 | 结果 |
+| --- | --- |
+| 生成密钥 | P-256，私钥 227 B（chmod 600，只在 `~/.config/qingfeng/`，不进仓库），公钥 SPKI DER 91 B / base64 124 字符 |
+| 分离签名 | 96 字符 base64 / DER 71 B（以 `MEUCIC…` / `0x30 0x45` 开头） |
+| `openssl dgst -sha256 -verify` | **Verified OK** |
+| Python `cryptography`（ECDSA P-256 + SHA-256，DER 签名） | 通过；把 `updated` 里一个字符改掉后**拒绝** |
+| App 内置公钥拼接复原 | 与 `deploy` 公钥逐字节一致，DER 可解析为 `secp256r1` |
+| 上传仓库 | `music-sources.json.sig` commit `da240c166b`（首次 `8fd8d41b12`） |
+| 线上 raw 回读 | 200 / 96 B / **验签通过** · 清单与本地字节一致 |
+| 线上 jsDelivr 回读 | 200 / 96 B / **验签通过** · 清单与本地字节一致 |
+| 清单仓库 README | 新增「签名（自 R115 起强制）」一节：改完必须 `--publish`，否则所有用户回退兜底 |
+| 静态核对 | `tools/test_round345_catalog_signature.py` 全 PASS（含内置公钥真解码、91 B SPKI、指纹与公告一致） |
+
+## 四、未验证 / 边界（按约束如实列出）
+
+1. **Kotlin 侧未编译**（用户未给编译许可；本机也只有 JRE 无 `javac`，无法跑等价 Java 程序）。
+   因此 `Signature.getInstance("SHA256withECDSA") + KeyFactory EC + X509EncodedKeySpec` 这一路径属于**静态核对**：
+   代码用的是 JCA 标准用法，签名格式为 DER（`0x30 0x45`，Java 默认接受的 ECDSA 编码），
+   但「真机验签通过」需要等编译与装机验证。
+2. **fail closed 的代价**：清单改完忘了重签 → 所有用户的云端清单一律失效、回退到 3 条内置兜底。这是有意选择
+   （宁可少功能不可被替换），已写进仓库 README、脚本结尾提示与面板红字三处。
+3. **未做**：签名对 `sources[].urls` 的逐脚本二次签名（脚本仍靠清单里的 sha256，属链内传递，不需独立签名）；
+   公钥吊销/过期机制（当前只有轮换顺序）；`NO_KEY` 分支无实机复现路径。
+4. 版本号仍 2.6 / versionCode 26，工具中心 125 项，未新增依赖 / 权限 / Service / 资产；
+   未运行 Gradle 编译与打包，静态核对不能替代编译与真机验收。
+
+## 五、给下一轮的接口
+
+- 若要「按平台汇总自检」（如「QQ 3/3」）：`MusicSourceSelfCheck.runAll` 已有逐源 `outcomes`，只需在 `summarize` 外
+  再加一层按平台分组，但要接受「5 平台 × N 源」的请求量翻数倍。
+- 若要轮换公钥：新键 `PUBLIC_KEYS` 排最前 → 用新私钥重签并上传 → 旧键保留到用户覆盖安装完成后再删。
+- 若要「未签名仍可用但标注」：把 `readCatalog` 里的 `!= SIGNED → continue` 改成 `!= BAD_SIGNATURE → continue`，
+  但那样等于放弃这一轮的意义（任何 MITM 去掉 `.sig` 即可绕过），不建议。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R115.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R114.md -->
+
+## CHANGELOG_v2.6_R114
+
+# R114：音源管理闭环（清单强制刷新 / 防降级 / 回滚 / 删除 / 批量更新）
+
+> 版本号仍 **2.6 / versionCode 26**，工具中心仍 125 项，无新增依赖 / 权限 / Service / 资产。
+
+## 一、动机：这条线有个真实缺陷
+
+R109–R113 把「云端清单 + 实时下载 + 校验 + 自检」做通了，但管理面是缺的，而且缺的正好是这套设计的立身之本：
+
+1. **「改清单不用发版」在改完后的十几分钟里是假的。** R111 实测：改完 `music-sources.json` 后 raw 直连十余分钟仍返回旧版（CDN 边缘缓存），而 `loadCatalog` 恰好把 raw 排在首位。用户改了清单，打开应用看到的还是旧的，且界面没有任何线索说明「这是缓存」。
+2. **卡片只有「获取/设主源」两个动作。** 清单滞后、被手动装了清单外新版时，点卡片会**把可用脚本降级**；想退回内置版本没有入口；想删掉本地脚本只能去下面「我的音源」列表里找。
+3. **有新版时只能一条一条点。** 「全部自检」有了，「全部更新」没有。
+
+## 二、实现
+
+### 1. 强制刷新（唯一能「立刻」拿到新清单的手段）
+
+`MusicCloudSources.readCatalog(context, force)`：`loadCatalog` 走 `force=false`，新增 `refreshCatalog` 走 `force=true`。强制刷新做三件事：
+
+- `GithubAccel.invalidate(primary)`：清掉 10 分钟探活缓存（否则线路顺序还是旧的）；
+- `purgeJsdelivr()`：GET 一次 `https://purge.jsdelivr.net/gh/qingfengOfficial/qingfeng-music-sources@main/music-sources.json`，然后把 jsDelivr 线路提到最前；
+- raw 地址追加 `?nocache=<秒级时间戳>`。
+
+**为什么不是 GitHub Contents API**（先写出来，避免下一轮又走一遍）：实测两次否决——
+1. 本项目 `fetchUrlText` 固定发 `Accept: text/javascript, application/javascript, text/plain, */*`，API 直接回 **415 Unsupported Media Type**（带 token 也一样）；
+2. 未认证限额 **60 次/小时按出口 IP 计**，本机一次探测就把 `x-ratelimit-remaining` 打到 0 并持续 403。
+
+两条合计，它在真机上不是「慢一点」，而是「基本不可用」。jsDelivr purge 反而实测可用：200、`status=finished`、约 1.6s，随后取到 2436 B / SHA-256 `496e8ddf…`（与仓库一致）。
+
+### 2. 线路与时间可观测
+
+`MusicCloudCatalog` 新增 `origin / updated / fetchedAt / forced`；`catalogLine(catalog)` 生成一行：
+
+```
+清单：GitHub raw 直连 · 更新于 2026-12-26 · 读取于 12-26 19:52
+```
+
+「有没有变」按**清单全文 SHA-256** 判，而不是按 `updated` 日期——同一天改两次日期不变，按日期判会误报「与上次一致」。内容确实没变时追加提示：「清单内容与上次完全一致（updated=…，命中 …）；已请求 jsDelivr 清缓存 / jsDelivr 清缓存请求未成功。刚改过清单仓库时，raw 侧通常还要 5–10 分钟」。**只提示，不假装成功**。
+
+### 3. 卡片动作闭环
+
+`CloudSourceCard` 由「右侧竖排两个 TextButton」改为「底部横排动作行」，动作表由状态决定：
+
+| 状态 | 主按钮 | 其他 |
+|---|---|---|
+| NOT_INSTALLED | 获取 | — |
+| OUTDATED | 更新到 vX | 自检 / 设为主源 / 回滚到兜底 / 删除 |
+| INSTALLED | 重新获取 | 自检 / 设为主源 / 回滚到兜底 / 删除 |
+| LOCAL_NEWER | （无） | 自检 / 设为主源 / 回滚到兜底 / 删除 |
+
+竖排改横排的原因很直接：三个按钮竖排会把卡片撑到近三行高，再加「回滚/删除」就必然把状态文字挤成省略号。
+
+### 4. 防降级（本轮最重要的一条语义修正）
+
+`stateOf` 新增 `LOCAL_NEWER`（本机版本 > 清单版本）。`install()` 前置比较：命中即返回失败「本机已装 vX，高于清单 vY；已阻止降级（清单可能滞后）」。要旧版必须显式走 `rollbackToFallback()`——它取 **代码内置 `FALLBACK` 的同 id 条目**下载（不是拿云端清单里那条重下，那等于没回滚），仍照常做 sha256 校验。
+
+`removeInstalled()` 只删本机脚本、不动云端清单，确认文案明确写「不会改动云端清单」。
+
+### 5. 更新全部
+
+`outdatedClouds` 非空时出现「更新全部 N」，**串行**逐个 `install`，结束给「已更新 N 个音源到清单版本」或「成功 X，失败 Y（前两条原因）」。不并发：并发会互抢上游限流，失败原因也会串味（与 R113 全部自检同一取舍）。
+
+## 三、验证
+
+- `tools/test_round344_cloud_manage.py`：PASS。
+- 回归：`test_round339 / 340 / 341 / 342 / 343` 与 `325–337` 全 PASS。
+- 网络实测（2026-12-26）：
+
+| 探测 | 结果 |
+|---|---|
+| `purge.jsdelivr.net` 本清单 | 200，`status=finished`，1563 ms |
+| purge 后 jsDelivr 取清单 | 200，2436 B，SHA-256 `496e8ddfde0b10a5…`，`updated=2026-12-26` |
+| raw 原样 / `+nocache` | 均 200、2436 B、同 sha（今日无旧缓存可复现，**未证明** nocache 生效） |
+| GitHub API `Accept: application/javascript` | 未认证 403（`remaining=0`）；带 token 415 |
+
+## 四、边界与已知噪声
+
+- **未运行 Gradle、未装机、未真机点按**：底部动作行在 360dp 宽度下四个按钮是否换行、`更新全部` 串行时的耗时体感、强制刷新的 1.6s + 探活等待，都需真机看。
+- raw 的 `nocache` 与 jsDelivr purge 是缓解手段，不是保证；本应用不持有仓库凭据，无法强制刷新 raw 缓存。
+- 清单仍未签名：`sha256` 只保证「清单↔脚本」一致，清单仓库自身被改仍可指向任意脚本（是否加签名待定）。
+- 测试断言口径修正：`strip_kotlin` 会抹掉字符串字面量内容（含中文），因此「文案存在」类断言必须查**原文**——`test_round342` 与 `test_round344` 已改为查 raw，旧写法等于永远通过。
+
+## 五、改动文件
+
+- `media/MusicCloudSources.kt`：`MusicCloudCatalog` 四字段、`LOCAL_NEWER`、`refreshCatalog/readCatalog(force)`、`purgeJsdelivr`、`withCacheBuster`、`originLabel`、`catalogLine`、`parseCatalogDocument`、`fallbackOf`、`install` 防降级 + `download` 拆分、`rollbackToFallback`、`removeInstalled`
+- `media/MusicEcosystemSheet.kt`：强制刷新按钮、清单行、更新全部、卡片动作行、云端删除确认
+- `ui/screens/OpenSourceScreen.kt`：新增 R114 分组（jsDelivr purge 公开服务 / raw 缓存穿透 / 防降级与回滚）
+- `core/AppVersion.kt`：R114 公告
+- `README.md`：R114 条目
+- `tools/test_round344_cloud_manage.py`（新增）、`test_round339/341/342`（断言同步到 R114 实现）
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R114.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R113.md -->
+
+## CHANGELOG_v2.6_R113
+
+# R113：全部自检（一次跑完已安装音源，给一句汇总）
+
+> 版本号仍 **2.6 / versionCode 26**，工具中心仍 125 项，无新增依赖 / 权限 / Service。
+
+## 一、动机
+
+R112 只能一个一个点：「这个能不能播」问三遍就得点三次，而且结果分散在各张卡片里，没法一眼比较，也没法把结论贴给别人。
+
+## 二、实现
+
+### 1. `MusicSourceSelfCheck.summarize(outcomes)`
+
+把一批结果压成一句：
+
+```
+3 个源：2 通过（星澜 QQ 1180ms、墨澜 QQ 5320ms）；1 未通过（墨澜旧版：返回加密地址（QMCv2），本应用不解密）
+```
+
+- 只统计**本次真正跑过**的源，不写「整体可用」这种夸大结论；
+- 未通过取 `detail` 前 40 字，避免汇总行过长；
+- 空列表返回「没有可自检的音源（先获取或导入一个）」。
+
+### 2. 面板：标题栏「全部自检」
+
+`MusicEcosystemSheet` 的「云端音源」标题栏，在**存在已安装源**时出现「全部自检」：
+
+- 串行执行（有意不并发）：一次点出 3 个源各打一次上游搜索 + 取链，并发容易触发上游限流，也让耗时互相干扰；
+- 过程中标题栏显示「自检中…」、当前源卡片转圈，按钮禁用防重复点；
+- 每个源跑完立刻 `record(...)` 落 `qf_self_check` + 写 LX 诊断日志，中途退出也不丢已完成的部分；
+- 结束后 `importResult` 显示汇总，并往日志写一条「全部自检：…」（全通过记普通，有失败记警告）。
+
+### 3. 边界
+
+- 只跑**已安装**的源，未获取的源不会因为自检去下载脚本；
+- 结论限定为「当前能否取到可播地址」，不代表每平台每首歌可播；
+- 仍是只读公网搜索 + 脚本自身取链，不注入 Cookie / 会员凭据。
+
+## 三、验证
+
+| 检查 | 结果 |
+| --- | --- |
+| `tools/test_round343_selfcheck_all.py` | PASS |
+| `test_round342` / `341` / `340` / `339` | PASS |
+| `test_round325`–`337` 回归 | PASS |
+| `lh validate` | 通过（146 节点 / 240 边） |
+| 长任务门禁 `--can-stop` | `can_stop=YES` |
+| `校验索引.py` | 通过 |
+
+未运行 Gradle、未装机：串行耗时（3 源约 10–20s）、按钮禁用态、汇总文案换行都要真机看。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R113.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R112.md -->
+
+## CHANGELOG_v2.6_R112
+
+# R112：音源自检（真取链验证，几秒看出能不能播）
+
+> 版本号仍 **2.6 / versionCode 26**，工具中心仍 125 项，无新增依赖 / 权限 / Service。
+
+## 一、为什么做这个
+
+前几轮把音源从「随包内置」改成「云端清单 + 实时下载」，又补了 sha256 与加密地址识别，但**「这个源到底能不能播」仍然只能靠放一首歌碰运气**：
+
+- 诊断页（`MusicLxController.inspect`）只做脚本握手，**故意不搜歌、不取链**，所以矩阵里各平台一律显示「待测」；
+- 测速面板要求「先播放一首歌」才有样例，新装源的人根本走不到这一步。
+
+R112 用一个固定样例曲把整条链路跑通，结果直接给结论 + 原因。
+
+## 二、实现
+
+### 1. 新增 `media/MusicSourceSelfCheck.kt`
+
+| 组成 | 说明 |
+| --- | --- |
+| `SelfCheckOutcome` | `sourceId/name/ok/headline/detail/platformId/urlHost/elapsedMs/checkedAt`，`oneLine()` 生成卡片摘要 |
+| `run(context, source, keyword)` | 握手 → 选平台 → 取真实歌曲 → 调 `musicUrl` → 判定；失败不抛异常，按原因分类返回 |
+| `runAll(context, sources)` | 批量（保留给「全部自检」用） |
+| `record/lastLine/log` | 结果写 `qf_self_check`（按源 id 存一行摘要）+ 写既有 LX 诊断日志环形缓冲 |
+
+链路细节：
+
+1. `LxRuntime.engineFor(context, source)` 拿该源引擎；`lastSources` 为空 → 「脚本没有声明音源」。
+2. 平台顺序 `tx/qq → kw → kg → wy → mg`；脚本没声明某平台就跳过并记原因。
+3. `LxMusicResolver.search(平台, "晴天", 5)` 拿**真实歌曲 id**（不是硬编码 songmid，避免上游改 id 就永远失败）。
+4. `LxMusicResolver.resolveUrl(engine, 平台, item, LxQualityPolicy.select("128k", meta.qualitys))`。
+5. 成功：`ok=true`，headline = 「QQ 取链成功 1234ms」，detail = 曲目 / 音质 / 域名。
+6. 失败：读 `engine.lastActionOutcome(平台, "musicUrl")` 翻成中文原因（见下）。
+
+### 2. `LxJsEngine` 记录动作结局
+
+新增 `lastOutcomes`（`sourceId|action` → `outcome`），在 `invokeSourceActionLocked` 写 trace 处同步写入；对外 `fun lastActionOutcome(sourceId, action = "musicUrl"): String?`。
+
+这样自检能区分：`encrypted_unsupported`（加密地址）/ `timeout` / `empty` / `invalid_result` / 其它（后端失效或无版权）。
+
+### 3. UI（`MusicEcosystemSheet`）
+
+- 云端音源卡片：已安装时尾部出现「自检」按钮（进行中显示转圈，与安装共用 `CircularProgressIndicator` 位）。
+- 点击后 `importResult` 先显示「正在自检…」，完成后显示一行结论；同时 `MusicSourceSelfCheck.record(...)` 持久化。
+- 卡片状态行下方新增「上次自检：…」，打开面板时按当前源列表懒加载（`LaunchedEffect(lxSources)`）。
+
+## 三、隐私与边界
+
+- 只读公网搜索 + 脚本自身的取链接口；**不注入 Cookie、不带会员凭据、不上传任何信息**；不采集用户歌单。
+- 样例曲是写死的「晴天」+ 128k：只验证「源能不能取到可播地址」，不代表每个平台/每首歌都能播。
+- 结果为真机网络下的即时状态，上游后端随时可能变；卡片显示的是**上次自检**，不是"永久可用"。
+- 「全部自检」逻辑（`runAll`）已备好，UI 暂只做单源自检，避免一次点出 3 个源 × 5 个平台的连环请求。
+
+## 四、验证
+
+| 检查 | 结果 |
+| --- | --- |
+| `tools/test_round342_music_selfcheck.py` | PASS |
+| `test_round339` / `test_round340` / `test_round341` | PASS（清单/加速层/完整性未受影响） |
+| `test_round325`–`337` 回归 | PASS |
+| `lh validate` | 通过（145 节点 / 239 边） |
+| 长任务门禁 `--can-stop` | `can_stop=YES` |
+| `校验索引.py` | 通过 |
+
+未运行 Gradle、未装机、未真机点「自检」——自检按钮的实际表现、样例搜索是否被墙、加密判定文案都要真机再确认。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R112.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R111.md -->
+
+## CHANGELOG_v2.6_R111
+
+# R111：音源清单独立仓库 + 脚本 sha256 校验 + 加密源识别（v2.6 / versionCode 26）
+
+> 版本号仍为 **2.6 / versionCode 26**。本轮的判定标准是**可验证的取证**：清单在网络上真能取到、字节与本地一致，脚本哈希能对得上，加密结果被明确识别而不是当成可播地址。
+
+## 一、清单仓库真正落地
+
+| 项 | 内容 |
+| --- | --- |
+| 仓库 | `github.com/qingfengOfficial/qingfeng-music-sources`（public，默认分支 `main`） |
+| 内容 | `music-sources.json`（清单）+ `README.md`（字段与更新约定） |
+| 不做什么 | **不托管任何第三方脚本**，清单里只有上游原始地址与元信息，脚本在用户点击时才下载 |
+| 为什么独立 | 安装包仓库 `qingfeng-kit` 只放 Release 资产；清单单独一个仓库，改条目不会碰到发行流程 |
+
+应用侧 `MusicCloudSources.CATALOG_URLS` 顺序：
+
+1. `https://raw.githubusercontent.com/qingfengOfficial/qingfeng-music-sources/main/music-sources.json`
+2. `https://cdn.jsdelivr.net/gh/qingfengOfficial/qingfeng-music-sources@main/music-sources.json`
+3. `https://raw.githubusercontent.com/qingfengOfficial/qingfeng-kit/main/music-sources.json`（仓库搬迁兜底）
+4. 代码内 `FALLBACK`
+
+`loadCatalog` 读主地址前先过 `GithubAccel.orderedUrls(...)`：raw 在部分网络直连不通时自动换镜线路，探活结果复用 10 分钟缓存。
+
+## 二、脚本 sha256 校验（新增）
+
+- `MusicCloudSource` 新增 `sha256: String?`；`parseCatalog` 读清单字段；`FALLBACK` 三条也内置了哈希。
+- `install()` 顺序：取文本 → **比对 sha256** → `parseLxJs` 格式校验 → 落盘。哈希不符直接记「内容校验失败（上游可能已改动）@ 主机」并试下一条线路，**不会把未校验内容写进源列表**。
+- 比对口径：脚本全文按 **UTF-8** 取 SHA-256，小写十六进制。实测三份脚本「原始字节哈希 == 解码再编码后哈希」，因此文本比对与字节比对等价。
+- 云端音源卡片 meta 行显示「校验 `<前 8 位>`」，清单未带哈希时显示「未声明校验值」。
+
+当前写入清单的哈希：
+
+| id | 版本 | 字节 | SHA-256 |
+| --- | --- | --- | --- |
+| `lx_cloud_stellarwave` | 4.0.2 | 74,386 | `d186346cec8f813d…70eaf2` |
+| `lx_cloud_molan` | 2.4.0 | 126,684 | `0caf26e8d20b6546…c8cc2e` |
+| `lx_cloud_molan_old` | 2.3.0 | 88,879 | `9667af5501684e69…053dd2` |
+
+## 三、加密源识别（不再误判为「结果不合法」）
+
+`LxJsEngine` 的 JS 桥接 `__lx_call_async__` 原先只接受 `musicUrl`/`pic` 返回**字符串**，遇到 QMCv2 系返回 `{ url, ekey, qmc2_ekey, format }` 会整体丢成 `invalid_result`，日志里看不出原因。现在：
+
+- JS 侧：对象形态若含 `url`，打包成 `{ url, encrypted }`（`encrypted` = 有 `qmc2_ekey`/`ekey`/`encrypted:true`）。
+- 原生侧：`normalizeUrlResult()` 解包——**带加密标记一律不接受**（`url` 指向 .qmc2 加密文件，需要 ekey 解密，交给播放器只会得到放不出来的文件）；`isEncryptedUrlResult()` 让日志 outcome 记为 `encrypted_unsupported`，与 `invalid_result` / `timeout` / `empty` 区分开。
+- 结论不变：**不解密、不破解**，只是把「为什么不播」说清楚。
+
+## 四、验证记录
+
+| 检查 | 结果 |
+| --- | --- |
+| 仓库 README/清单上传 | 清单 2436 B（含 sha256），commit `0fd3dcc0` |
+| raw 直连（穿透缓存后） | 见下方「缓存实测」说明 |
+| jsDelivr（purge 后） | 2436 B，SHA-256 `496e8ddfde0b10a5…`，与本地一致 |
+| gh-proxy.com / gh-proxy.org / ghproxy.net 取清单 | 2436 B，哈希一致（说明仓库内容已生效，直连慢只是边缘缓存） |
+| 三份脚本哈希 | 与清单 `sha256` 完全一致 |
+| 静态测试 | `tools/test_round341_source_integrity.py` PASS；`test_round339`/`test_round340` 同步 PASS；325–337 回归 PASS |
+
+**缓存实测（重要，写清边界）**：清单改完后，`raw.githubusercontent.com` 的边缘缓存会继续返回旧版本（实测约数分钟），`cdn.jsdelivr.net` 的 `@main` 最长可缓存 12 小时，需要 `https://purge.jsdelivr.net/gh/qingfengOfficial/qingfeng-music-sources@main/music-sources.json` 主动清理（本次已 purge 并验证为新版）。影响可控：旧清单只是少了 `sha256` 字段，应用按「未声明校验值」处理，不会误拦。
+
+## 五、边界与未做
+
+- 未运行 Gradle：没有编译、没有装机、没有真机验证；`normalizeUrlResult` 的加密判定、`sha256Hex` 的 UTF-8 口径、卡片文案都要真机再看一眼。
+- 哈希是「清单 ↔ 脚本」的一致性校验，不是签名：清单仓库本身被改，仍可指向任意脚本。要更强保证需要 GPG 签名清单或内置公钥白名单，属于后续可选增强。
+- `encrypted_unsupported` 只解决「说清楚」，不解密播放；QMCv2 系源在 QQ 上仍不可播。
+- 版本号 2.6 / versionCode 26 不变，工具中心仍 125 项，无新增依赖 / 权限 / Service。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R111.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R110.md -->
+
+## CHANGELOG_v2.6_R110
+
+# CHANGELOG v2.6 R110 · GitHub 加速下载独立成功能 + 本地更新包
+
+日期：2026-12-26
+版本：v2.6 / versionCode 26（不变）
+本轮三件事：① 把 GitHub 加速下载抽成可复用功能层；② 软件更新改成「先探活最快线路再下载」；③ 新增本地更新包，网站更新降为附属渠道。
+
+## 1. GitHub 加速下载独立成功能（`update/GithubAccel.kt`，新增）
+
+原来「前缀 + 原址」这套逻辑散在两处：`Updater.downloadSources()` 管更新包，`MusicCloudSources.candidateUrls()` 又抄了一遍。本轮合成一层：
+
+```kotlin
+data class AccelRoute(label, url, accelerated, latencyMs, probed, failure)
+object GithubAccel {
+    fun isAccelerable(url): Boolean          // raw.githubusercontent / github.com / release-assets / api.github.com …
+    fun candidates(rawUrl): List<AccelRoute> // 6 条前缀 + 官方直连；非 GitHub 地址原样
+    suspend fun rank(rawUrl, force): List<AccelRoute>   // 并发探活 → 最快优先，缓存 10 分钟
+    suspend fun orderedUrls(rawUrl, force)
+    suspend fun orderedDownloadSources(rawUrl, force)   // 给 UpdateDownloader 用
+    fun cachedOrder(rawUrl): List<String>?              // 只读缓存，给限额敏感的 API 用
+    fun legacySources(rawUrl)                // 不探活的固定顺序（展示/兜底）
+    fun invalidate(rawUrl?)
+}
+```
+
+探活细节：
+
+- 每条线路发 `Range: bytes=0-1023` 的 GET，读到首包即计时（建连 2s / 读 4s 上限）；
+- 200/206 且真读到字节才算可用 —— 只判 200 不够，有的代理会先 200 再返登录页/错误页；
+- 429 / 403 / 404 / 空响应标记 `failure` 并排到末尾（**不剔除**，弱网下仍有机会）；
+- 排序：可用按 `latencyMs` 升序 → 不可用（加速优先于直连）；
+- 缓存 key 是原始 URL，10 分钟内复用；`invalidate()` 可手动清。
+
+## 2. 软件更新改成「先探活再下载」
+
+| 位置 | 改动 |
+| --- | --- |
+| `Updater.downloadSources()` | 改为 `GithubAccel.legacySources()`，保持旧签名 |
+| `Updater.orderedDownloadSources(info, force)` | 新增，探活排序后的线路 |
+| `Updater.fetchLatest()` | 优先用 `GithubAccel.cachedOrder(API_LATEST)`（已缓存则按最快线路请求 API），无缓存按原顺序。**有意不主动探活 API**：未认证限额 60 次/小时，探活一轮就是 7 个请求 |
+| `UpdateDownloader.download()` | 下载前先发一条 `PREPARING`（"正在探测加速线路，选最快的一条…"），随后用 `orderedDownloadSources` 的线路顺序下载 |
+| `UpdateDownloadController.start()` | 状态文案改为「正在探测加速线路…」/「发现断点，正在探测最快线路后续传…」 |
+| `AutoUpdateDialog` | 加速卡文案改为「并发探活 6 条 + 官方直连，按最快下载，失败换下一条」，并提示本地包可优先 |
+
+断点续传、Range 校验、签名校验（`UpdateApkVerifier`）、429/403 中文报错全部保持原样，只换线路选择策略。
+
+## 3. 云端音源复用同一层（`media/MusicCloudSources.kt`）
+
+- `candidateUrls()` → `GithubAccel.candidates()` 平铺去重（固定顺序）；
+- 新增 `orderedUrls()` → `GithubAccel.orderedUrls()`（探活最快优先）；
+- `install()` 改用 `orderedUrls()`，失败时把前 3 条线路的错误拼进提示；
+- 面板文案改为「先探活加速线路选最快的，失败再换下一条、最后官方直连」。
+
+这样「软件更新」和「云端音源」共用一张线路表，以后加/删前缀只改 `Updater.ACCEL_MIRRORS` 一处。
+
+## 4. 本地更新包（`update/LocalUpdate.kt` + `update/LocalUpdateDialog.kt`，新增）
+
+定位：**本地优先，网站更新作为附属渠道**。
+
+- 扫描三处：应用更新缓存 `files/updates`、导入目录 `files/local_updates`、外部私有目录 `Android/data/<包名>/files/qingfeng-updates`；老权限下额外尝试 `Download/qingfeng-updates`，读不到就静默跳过。
+- 解析：`PackageManager.getPackageArchiveInfo(path, GET_SIGNING_CERTIFICATES)` 读包内 `versionCode/versionName/签名`，再与已安装版本比较，得到 `NEWER / SAME / OLDER / FOREIGN`。
+- 只放行「同包名 + 同签名」；`FOREIGN` 直接不显示安装按钮，避免被引导装错包。签名取不到时按放行处理，最终由系统安装器判定。
+- 手选文件走 `ActivityResultContracts.OpenDocument()`，内容复制进 `files/local_updates` 后再解析（`content://` 不能直接给 `PackageManager` 读）。
+- 安装：`FileProvider` + `ACTION_VIEW` + `application/vnd.android.package-archive`，与既有更新安装流程同一套；未授权时跳系统「安装未知应用」设置页。
+- 不申请静默安装、不加新权限、不做后台自动替换。
+
+UI 入口：
+
+- 设置 → **本地更新包**（新条目）：列表显示包名文件、版本、大小、来源、状态（可更新 / 同版本可重装 / 旧于当前 / 不是本应用安装包），支持刷新、选择文件、安装。
+- 设置 → **检查更新（网站 · 附属渠道）**：原检查更新逻辑保留，文案标明附属。
+- 关于页「更新通道」改为「本地更新包优先；网站 GitHub Releases 为附属渠道」，并新增「加速下载」说明行。
+
+## 5. 实测（非真机）
+
+用与 `GithubAccel.rank()` 同规则的 Python 探针（`/home/user/.cache/qingfeng-r110/probe_accel.py`）并发探测同一条脚本地址：
+
+```
+OK   官方直连                  640 ms
+OK   gh-proxy.com             867 ms
+OK   ghproxy.net             1456 ms
+OK   gh-proxy.org            1703 ms
+OK   tvv.tw                  1811 ms
+OK   gh.monlor.com           2395 ms
+DEAD ghfile.geekertao.top     429
+下载尝试顺序：官方直连 -> gh-proxy.com -> ghproxy.net -> gh-proxy.org -> tvv.tw -> gh.monlor.com -> ghfile.geekertao.top
+```
+
+结论：固定「前缀优先」在本机会多绕 200ms–1.7s；探活后顺序会变，也确实跳过了 429 的那条。反过来在直连被封的网络里，探活会把可用前缀排到最前 —— 这正是本轮要的行为。
+
+## 6. 验证
+
+- `python3 tools/test_round340_accel_local_update.py`：加速层/更新接线/本地更新/设置页/文档一致性断言，含线路排序与版本比较的 Python 镜像。
+- `python3 tools/test_round339_cloud_sources.py`：R109 断言按新实现更新（`GithubAccel` 委托、8 条候选顺序）。
+- `tools/test_round325`–`test_round337` 全 PASS。
+
+## 7. 边界与未做
+
+- **未运行 Gradle**（未获「允许编译」）：没有编译、装机与真机截图；探活排序、APK 安装、FileProvider 授权都需真机确认。
+- 未做「下载中自动换更快线路」（会打断断点续传）；只做「开始前选一次最快」。
+- 未做本地包的签名指纹持久化白名单；当前用系统签名比对。
+- 未做本地目录自动监听（需用户点刷新/重开面板）。
+- 未新增依赖 / 权限 / Service / 工具（仍 125 项），`versionCode 26` / `versionName "2.6"` 不变。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R110.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R109.md -->
+
+## CHANGELOG_v2.6_R109
+
+# CHANGELOG v2.6 R109 · 音源改为云端获取（不进安装包）
+
+日期：2026-12-26
+版本：v2.6 / versionCode 26（不变）
+范围：音乐模块「音源生态」中的内置音源，从「随包 assets」改为「云端清单 + 运行时下载」，并在进入音乐模块时弹一次音源提醒；下载复用应用已有的 GitHub 加速线路。
+
+## 为什么改
+
+R108 把星澜 4.0.2 / 墨澜 2.4.0 / 墨澜 2.3.0 三份脚本放进了 `assets/lx_sources`（约 290 KB），随 APK 分发。问题有三：
+
+1. 上游脚本一周可能改几版，随包脚本天生是旧的，想更新只能发新版；
+2. 音源后端经常整条失效（本次实测当天酷狗、网易云全挂），内置一份等于把过期配置固化进安装包；
+3. 三份脚本加起来把包体抬高，还要长期维护许可与来源说明。
+
+按「在 GitHub 云端获取 js 音乐，进入音乐功能时弹音源导入提醒，不要本地化，实时拿最新」的要求，R109 全部改为云取。
+
+## 做了什么
+
+### 1. 云端清单（`media/MusicCloudSources.kt`，新增）
+
+- `MusicCloudSource`：`id / displayName / version / author / license / platforms / note / urls / recommended`，只存元信息与 URL，**不含脚本字节**。
+- `MusicCloudSources.CATALOG_URLS`：清单元数据放在 `qingfengOfficial/qingfeng-music-sources` 仓库的 `music-sources.json`（清单仓库与安装包仓库分开），GitHub raw 与 jsDelivr 两条地址。改 JSON 就能增删音源，不用发版。
+- `MusicCloudSources.FALLBACK`：三条兜底（星澜 4.0.2、墨澜 2.4.0、墨澜 2.3.0），只写 URL。清单取不到时用它，保证离线/被墙仍可安装。
+- `parseCatalog()`：`{"sources":[...]}` 解析，`id` 缺前缀自动补 `lx_cloud_`，URL 必须 http(s)，坏条目跳过而不是整份失败。
+- `candidateUrls()`：对 GitHub 地址先拼 `Updater.ACCEL_MIRRORS` 的 6 条加速前缀，再拼官方直连；jsDelivr 等非 GitHub 地址原样保留。
+- `install()`：逐条线路 `fetchUrlText` → `parseLxJs` 校验 → `MusicSourceStore.installRemoteScript()`；全失败时把前 3 条线路的错误拼进提示。
+- `installRecommended()`：提醒弹窗的「一键获取推荐」用它，按传入清单装推荐项。
+- `MusicSourcePromptPrefs`：`lx_prompt_snooze_until` 时间戳（now < until 才抑制），「稍后」= 3 天，`muteForever()` 留作永久静音。
+
+### 2. 安装入口（`media/MusicSourceStore.kt`）
+
+- 删除 `installBundledScript()` / `installBundledMolan()`（读 assets 的两个入口）。
+- 新增 `installRemoteScript(context, text, sourceId, displayName, version, author, originUrl)`：空内容与 2 MB 上限校验 → `parseLxJs` → `copy(id=..., tag="云端", enabled=true)` → `upsertLxSource` → `setActiveLxSource` → `LxRuntime.closeEngine(source.id)`。
+- 元信息以云端清单为准，不用脚本注释里的版本（上游注释常带后缀或滞后，会让「可更新」判断失真）。
+- 固定 id 的好处：重复点「获取/更新」只是覆盖同一份脚本，不会在源列表里堆出多份。
+
+### 3. 面板（`media/MusicEcosystemSheet.kt`）
+
+- 「内置音源」分区整体改为「云端音源」：打开面板即 `loadCatalog` 读一次清单（失败退回兜底并显示原因），右上角按钮可手动「刷新清单」。
+- 每条显示平台覆盖、许可、作者、清单来源（云端/兜底）与状态：「未获取 · 点击从云端获取」/「已获取 vX」/「云端有新版 vX，点击更新」，装好后可「设为主源」。
+- 获取中按 id 单独转圈，不会锁死其他条目；成功后 `refreshLx()` 并回写提示。
+
+### 4. 进音乐提醒（`media/MusicSourcePrompt.kt` 新增 + `MusicHomeScreen.kt` 接线）
+
+- 触发条件：`MusicSourceStore.activeSources(context).isEmpty()` 且未在「稍后」冷却期内；判断挂在原有的 `LxRuntime.warmup(context)` 同一个 `LaunchedEffect` 里，避免二次进入重复弹。
+- 弹窗讲清三件事：脚本是联网实时取的、不是安装包自带；不装也能用平台原生搜索；推荐项是哪两条（含许可）。
+- 按钮：「一键获取推荐」（装完提示「可在音源生态里切换主音源」）与「稍后」（写 3 天冷却）。
+
+### 5. 清理（不再本地化）
+
+- 删除 `app/src/main/assets/lx_sources/{stellarwave_4.0.2,molan_2.4.0,molan_2.3.0}.js` 与空目录（约 290 KB）。
+- 删除 `media/MusicBundledSource.kt`（R108 内置清单模型）。
+- 公告、`README.md`、`THIRD_PARTY_NOTICES.md`、`OpenSourceScreen` 三条音源条目、两份 NOTICE 全部改写为「云端获取」口径；保留 `STELLARWAVE_MIT.txt` / `MOLAN_MIT.txt` 等许可文件（只讲许可与来源，不含脚本字节）。
+- 删除 R108 的 `CHANGELOG_v2.6_R108.md`、`reports/ROUND338_*.md`、`tools/test_round338_*.py`（R108 方案已被本轮推翻，同时保留会造成文档自相矛盾）。
+
+## 实测（非真机）
+
+### 线路可用性（真实网络，复刻 `candidateUrls` 顺序）
+
+| 目标 | gh-proxy.org | gh-proxy.com | gh.monlor.com | ghfile.geekertao.top | tvv.tw | ghproxy.net | 官方直连 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 星澜 4.0.2（74,386 B） | ✅ 1.37s | ✅ 0.95s | ✅ 1.10s | ❌ 429 | ✅ 2.85s | ✅ 1.98s | ✅ 0.33s |
+| 墨澜 2.4.0（126,684 B） | ✅ 1.23s | ✅ 1.97s | ✅ 1.01s | ❌ 429 | ✅ 3.13s | ✅ 2.94s | ✅ 0.42s |
+
+- 两条脚本经任一成功线路取回的字节与仓库一致（星澜 SHA-256 前 16 位 `d186346cec8f813d`，墨澜 `0caf26e8d20b6546`）。
+- `ghfile.geekertao.top` 当日对未认证请求返回 429 —— 这正是要「逐条线路回退」而不是单线路硬编码的原因。
+- 复现：`python3 /home/user/.cache/qingfeng-r109/probe/probe_cloud.py`。
+
+### 云端清单
+
+- 清单仓库已建：`github.com/qingfengOfficial/qingfeng-music-sources`（public，默认分支 main，只放一份清单 + 说明，不托管任何脚本）。
+- 实测两条地址都取到 **2123 B、SHA-256 前 16 位 `8f9c4daf7f349788`、与本地 `deploy/music-sources.json` 字节一致**：raw 579 ms / jsDelivr 1205 ms。
+- `CATALOG_URLS` 顺序：新仓库 raw → 新仓库 jsDelivr → 旧 `qingfeng-kit` 路径（仓库搬迁时的兜底），全部失败才用 `FALLBACK`。
+- 主地址在读取前会先过 `GithubAccel.orderedUrls`：raw 在部分网络直连不通时自动换镜线路，探活结果复用 10 分钟缓存。
+
+### 音源本身可用性（沿用 R108 结论，脚本未变）
+
+Node 22 + 模拟 LX 沙箱 + 真实网络：星澜 QQ「晴天」128k 约 1.10 s 可取链；墨澜 2.3.0 QQ 约 5.4 s；墨澜 2.4.0 QQ 走 QMCv2 返回**对象** `{url, ekey, qmc2_ekey, format…}`，而 `LxJsEngine.__lx_call_async__` 只接受字符串，当前判失败；酷狗与网易云三个脚本当日全部失败。**不承诺酷狗/网易云可用**。
+
+## 验证
+
+- `python3 tools/test_round339_cloud_sources.py`：云端模型/Store/面板/提醒/资产清理/清单 JSON/线路顺序/版本比较全部断言（含 6 条加速前缀顺序与 `compareVersion` 行为镜像）。
+- 全量静态回归：`tools/test_round325`–`test_round337` 保持 PASS；`test_round320`–`test_round324` 的 loop-state 断言属历史过时（R90–R94 写死 task_id），非本轮引入。
+- `lh validate`：节点/边完整。
+
+## 边界与未做
+
+- **未运行 Gradle**（未获「允许编译」），因此没有编译、没有装机、没有真机截图；上述结论均为静态核对 + Node/网络实测，不能替代编译与真机验收。
+- 清单 JSON 未发布；墨澜 2.4.1 上游未发布（仓库与 Release 最新为 2.4.0），只能用本地导入。
+- 墨澜 2.4.0 的 QMCv2 对象返回与 `__lx_call_async__` 只认字符串的冲突未修，属运行时桥接问题，留单独一轮处理。
+- 未新增依赖 / 权限 / Service / 工具（仍 125 项），`versionCode 26` / `versionName "2.6"` 不变。
+- 云取脚本仍是「用户点一下才装」：没有做后台自动静默更新（避免用户不知情下换掉能用的源），也没有给脚本做签名校验（上游无签名体系）。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R109.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R107.md -->
+
+## CHANGELOG_v2.6_R107
+
+# 清风工具箱 v2.6 · R107 变更记录（2026-12-26）
+
+## 主题：参考 Voyage 1.1.5 `music_search_*`（11 条）落地「音乐搜索增强」
+
+### 新增
+- `media/MusicSearchText.kt`：11 条 `music_search_*` 中文文案常量（`ALL_SOURCES` / `CLEAR` / `CLOSE` / `FOR` / `HINT` / `LOCAL` / `NONE` / `OPEN` / `PLACEHOLDER` / `SUGGEST` / `TRY_ALL`）。
+- `media/MusicSearch.kt`
+  - `MusicSearchLocalHit`：本机曲库命中快照（uri / title / artist / album / durationMs）。
+  - `MusicSearchRules`：`forQuery`、`localSectionTitle`、`normalize`（忽略大小写与空格/标点）、`matchesLocal`（标题/歌手/专辑分词全命中）、`filterLocal`（标题完全匹配 > 前缀 > 包含 > 其他字段命中，同档按标题排序，默认上限 6 首）、`relatedQueries`（只取与关键词互相包含的历史/热搜词，去重且排除完全相同项，上限 8 条）、`shouldOfferAllSources`（非聚合平台返回 true）。
+
+### 接线（`media/MusicSearchScreen.kt`）
+- 搜索框：占位「搜索歌曲或歌手」、空输入提示「输入歌曲名或歌手名」、返回按钮描述「收起搜索」、清空按钮描述「清除」、搜索图标描述「搜索」。
+- 平台栏：新增「全部平台」快捷筛选；切到聚合平台时持久化搜索平台并清空旧结果；已搜索过则自动用当前关键词重搜。
+- 搜索结果：顶部显示「搜索“关键词”」；歌曲类型搜索同时过滤本机 MediaStore 曲库（首次搜索时扫描一次并缓存），展示「资料库中（N）」分区，点按直接以本地 Uri 进入播放页。
+- 空结果：显示「未找到相关歌曲」+ 原平台说明；非聚合平台额外显示「可以试试同时搜索全部平台」并提供「全部平台」按钮一键重搜。
+- 相关搜索：结果末尾以流式词片展示 `relatedQueries`，点按复用现有 `doSearch`。
+- 在线搜索链路、搜索历史、热搜、联想、目录分类与既有播放逻辑不变。
+
+## 边界与未做
+- 在线搜索仍复用既有 `MusicApiClient` 链路；「全部平台」等价于既有聚合搜索平台，不新增接口、不并发直连多个平台。
+- 本机曲库只读 MediaStore（复用 `scanAudioLibrary`），不申请新权限；扫描失败或为空时静默不显示资料库分区；不做本机音频内容识别。
+- 相关搜索仅来自本机搜索历史与当前热搜，不额外联网生成；无相关词时不展示该分区。
+- 不新增工具（工具中心仍 125 项）、依赖、权限、Service、资产；未复制 APK 代码或资源，未接入参考在线接口；版本仍为 2.6 / versionCode 26。
+- 本轮**未运行 Gradle 编译 / 测试 / 打包**，静态核对（`tools/test_round337_music_search.py`）不能替代编译与真机验收。
+
+## 静态验证
+- `python3 tools/test_round337_music_search.py`
+- 回归：`test_round329`–`test_round336`（R99–R106）。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R107.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R106.md -->
+
+## CHANGELOG_v2.6_R106
+
+# 清风工具箱 v2.6 · R106 变更记录（2026-12-25）
+
+## 主题：参考 Voyage 1.1.5 `music_profile_*`（25 条）落地「听歌画像」
+
+### 新增
+- `media/MusicProfileText.kt`：25 条 `music_profile_*` 中文文案常量。
+- `media/MusicProfile.kt`
+  - `MusicProfileRank`、`MusicProfileBucket`、`MusicPortrait` 模型。
+  - `MusicProfileRules`：`formatDays`（365 天以上显示「一年」）、`formatMinutes`、`formatPlays`、`formatPeak`、`sourceLabel`（本机 / 在线域名 / 其他）、`build` 聚合活跃天数、最长连续天数、播放次数、听歌分钟、完播率、跳过率、收听最多时段、星期分布、音源分布与 Top 5 歌手/歌曲；无会话返回空画像。
+- `media/MusicProfileScreen.kt`：`QfTopAppBarBack` + 画像页；加载本机 `previewUsage.mediaSessions` 并用 `PlayHistory` 补标题/歌手；指标网格、最多时段卡片、最常听歌手/歌曲榜单、音源与星期分布条形图；「清除听歌数据」二次确认，说明本机模式无服务器请求，清除本机会话、最近播放、不感兴趣记录并重置每日推荐与喜欢的歌手/语种。
+- 数据层扩展：`PreviewUsageDao.deleteMediaSessions()`（仅删除 `usageType = 'media'`）、`PreviewUsageRepository.clearMediaSessions()`、`PreviewUsageGateway.clearMediaSessions()` 默认返回 `false`。
+
+### 接线
+- `ui/QfRoutes.kt`：新增 `QfRoutes.MUSIC_PROFILE = "music_profile"`。
+- `ui/MainScreen.kt`：新增 `QfRoutes.MUSIC_PROFILE` 路由渲染 `MusicProfileScreen`。
+- `media/MusicMineScreen.kt`：新增「听歌画像」入口。
+
+### 边界与未做
+- 当前为无登录本机模式：`SIGNED_OUT` / `SIGN_IN` 文案仅保留在常量中，登录与云同步未接入；不伪造在线画像或服务器清除结果。清除确认文案在本机模式页面额外说明「不会请求服务器」。
+- 画像只统计本机 Room `preview_usage` 的 media 会话；未上报数据；清除操作未删除 `preview_usage` 中 reader 类型记录。
+- 清除失败（Room 删除异常）时保留本机记录、提示「清除失败，请稍后重试」；成功才重置推荐偏好并刷新页面。
+- 不新增工具（工具中心仍 125 项）、依赖、权限、Service、资产；未复制 APK 代码或资源，未接入参考在线接口；版本仍为 2.6 / versionCode 26。
+- 本轮**未运行 Gradle 编译 / 测试 / 打包**，静态核对（`tools/test_round336_music_profile.py`）不能替代编译与真机验收。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R106.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R105.md -->
+
+## CHANGELOG_v2.6_R105
+
+# 清风工具箱 v2.6 · R105 变更记录（2026-12-25）
+
+## 主题：参考 Voyage 1.1.5 `music_dislike_*`（9 条）+ `music_feedback_*`（9 条）落地「不感兴趣原因与反馈管理」
+
+### 新增
+- `media/MusicDislikeText.kt`：9 条 `music_dislike_*` 文案常量。
+- `media/MusicFeedbackText.kt`：9 条 `music_feedback_*` 文案常量。
+- `media/MusicFeedback.kt`
+  - `MusicDislikeReason`（不喜欢这首/不喜欢这位歌手/歌曲不对/音质差/听腻了）、`MusicFeedbackType`（歌曲/歌手）、`MusicFeedbackRecord`、`DislikeTarget`、`DislikeOption`。
+  - `MusicDislikeRules`：歌曲 5 个原因选项与歌手专属原因；有效期（歌曲 7 天、音质差/听腻了 30 天、歌手 90 天）；到期时间文案；`reconcile` 到期后从每日推荐屏蔽集合中移除并丢弃记录。
+  - `MusicFeedbackStore`：`qf_music_feedback` 本机 JSON 持久化（最多 300 条，损坏回退空列表）。
+  - `MusicFeedbackController`：`add` 写入记录并同步每日推荐 `blockedTracks/blockedArtists`、把被屏蔽歌手从喜欢列表移除；`undo` 撤销记录并解除屏蔽；`reconcile` 清理过期记录与屏蔽项。
+- `media/MusicFeedbackSheet.kt`
+  - `MusicDislikeDialog`：歌曲可选 5 个原因，歌手仅确认对应原因；确认后关闭。
+  - `MusicFeedbackSheet`：按歌曲/歌手分区展示暂不推荐记录、原因与「%s 前不推荐」到期时间，支持撤销并提示「已撤销 / 撤销失败，请稍后重试」。
+
+### 接线
+- `media/MusicDailyScreen.kt`：歌曲/歌手「不感兴趣」不再立即写入，改为打开原因确认对话框；确认后应用并提示「将减少此类推荐」；新增「暂不推荐」计数与「不感兴趣的内容」入口；清除学习记录时同步清空反馈记录。
+- `media/MusicMineScreen.kt`：新增「不感兴趣的内容」入口与反馈面板挂载。
+
+### 边界与未做
+- 风格「不推荐」沿用既有即时切换，不进入反馈列表；仅歌曲与歌手反馈带原因、有效期与撤销。
+- 存量无反馈记录的屏蔽项（如历史数据）不会自动到期，仍可在原入口移除；只有带反馈记录的屏蔽项按到期时间恢复。
+- 反馈仅保存在本机 SharedPreferences，不联网、不上报。
+- 不新增工具（工具中心仍 125 项）、依赖、权限、Service、资产；未复制 APK 代码或资源，未接入参考在线接口；版本仍为 2.6 / versionCode 26。
+- 本轮**未运行 Gradle 编译 / 测试 / 打包**，静态核对（`tools/test_round335_music_dislike.py`）不能替代编译与真机验收。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R105.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R104.md -->
+
+## CHANGELOG_v2.6_R104
+
+# 清风工具箱 v2.6 · R104 变更记录（2026-12-25）
+
+## 主题：参考 Voyage 1.1.5 `music_taste_*`（9 条）+ `music_onboarding_*`（8 条）落地「推荐偏好与首次引导」
+
+### 新增
+- `media/MusicTasteText.kt`：9 条 `music_taste_*` 文案常量。
+- `media/MusicOnboardingText.kt`：8 条 `music_onboarding_*` 文案常量。
+- `media/MusicTaste.kt`
+  - `MusicTasteSettings`（喜欢的歌手、喜欢的语种、引导完成标记、更新时间）与 `sanitized()`。
+  - `MusicTasteRules`：`qf_music_taste` 存储键、候选歌手汇总（来自最近播放、本地曲库与收藏）、合并到每日推荐偏好（避开已屏蔽歌手）、已选歌手/语种摘要、校验规则。
+  - `MusicTasteStore`：JSON 读写（`commit()`）、`markOnboardingDone`。
+- `media/MusicTasteSheet.kt`：首次引导与偏好设置面板（多选喜欢的歌手/语种、跳过、完成保存、打开听歌画像/偏好数据入口、保存失败提示）。
+
+### 增强
+- `media/MusicDailyPicks.kt`：新增 `DAILY_LANGUAGES`、`DailyPreferences.likedArtists/likedLanguages` 与 JSON 编解码；`inferDailyLanguage` 按标题/歌手/专辑关键词估算语种；推荐评分加入喜欢的歌手与语种加权；`MusicDailyStore.save` 改为 `commit()` 并返回 `Boolean`。
+- `media/MusicDailyScreen.kt`：首次进入且未完成引导时自动打开引导面板；新增「推荐偏好」入口与画像卡片；清除听歌记录与学习结果时保留并重新合并推荐偏好。
+- `media/MusicMineScreen.kt`：新增「推荐偏好」入口与面板挂载；从最近播放与收藏生成候选歌手。
+
+### 边界与未做
+- 语种仅按标题/歌手/专辑关键词估算，不做音频声学识别；偏好只保存在本机 SharedPreferences，不联网、不接入在线推荐服务。
+- 首次进入每日推荐自动弹出引导；跳过即标记完成但不清空已选偏好。
+- 不新增工具（工具中心仍 125 项）、依赖、权限、Service、资产；未复制 APK 代码或资源，未接入参考在线接口；版本仍为 2.6 / versionCode 26。
+- 本轮**未运行 Gradle 编译 / 测试 / 打包**，静态核对（`tools/test_round334_music_taste.py`）不能替代编译与真机验收。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R104.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R103.md -->
+
+## CHANGELOG_v2.6_R103
+
+# 清风工具箱 v2.6 · R103 变更记录（2026-12-25）
+
+## 主题：参考 Voyage 1.1.5 `music_lyrics_*`（69 条）落地「歌词样式与操作」
+
+### 新增
+- `media/MusicLyricsText.kt`：69 条 `music_lyrics_*` 中文文案常量（含无下划线的 `music_lyrics = 歌词` 标题）。
+- `media/MusicLyrics.kt`
+  - `MusicLyricsWeight`（常规/中等/粗体/特粗）、`MusicLyricsColorSource`（白色/封面取色/自定义）、`MusicLyricsFont`（系统/等宽/衬线/自定义）、`MusicLyricsStyle` 模型。
+  - `MusicLyricsRules`：`qf_music_lyrics_style` 存储键、字号 14–40、行高 100–200%、字距 -1–4、当前行位置 0–4、景深模糊 0–24、翻译字号 10–24、音译字号 9–20、和声字号 9–24、滚动时长 0–600ms、6 个自定义 ARGB 颜色、样式摘要、当前行/非当前行字号、行高（sp）及 `resolveTypeface`。
+  - `MusicLyricsStore`：样式 JSON 读写。
+  - `LyricsFontImportResult` / `MusicLyricsFontStore`：导入字体复制到应用私有 `lyrics-fonts` 目录（单文件 ≤ 8MB），用 `Typeface.createFromFile` 校验，支持删除与解析；不申请存储权限。
+- `media/MusicLyricsSheet.kt`：歌词样式设置面板（字号、字重、行高、字距、当前行位置、颜色与发光、景深模糊、边缘淡出、翻译/音译/和声字号、滚动时长、简洁歌词页、跨平台逐字歌词开关、自定义字体导入/删除、重置等）。
+
+### 接线
+- `media/MediaPlayerScreen.kt`：`LyricsPage` 接入 `MusicLyricsSheet` 与全部样式参数；`KaraokeWipeText` 支持 `fontFamily`、`lineHeight`、`letterSpacing`、`shadow`；新增复制歌词、导出、导入（TXT/LRC）、自定义字体导入/删除、歌词偏移入口；调用处传入 `onTogglePlay`。
+
+### 边界与未做
+- 和声字号只保存与回显；当前歌词模型没有单独标记和声行，不参与逐行渲染。
+- 跨平台逐字歌词开关在面板中禁用并明确提示当前版本不会请求其他平台。
+- 滚动动画时长用于当前行淡入/缩放与 `0` 值直接定位/正数平滑滚动的选择；列表平滑滚动沿用系统默认时长。
+- 自定义字体导入只复制到应用私有目录并用 `Typeface.createFromFile` 校验，不新增存储权限。
+- 不新增工具（工具中心仍 125 项）、依赖、权限、Service、资产；未复制 APK 代码或资源，未接入参考在线接口；版本仍为 2.6 / versionCode 26。
+- 本轮**未运行 Gradle 编译 / 测试 / 打包**，静态核对（`tools/test_round333_music_lyrics.py`）不能替代编译与真机验收。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R103.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R102.md -->
+
+## CHANGELOG_v2.6_R102
+
+# 清风工具箱 v2.6 · R102 变更记录（2026-12-25）
+
+## 主题：参考 Voyage 1.1.5 `music_account_*`（81 条）落地「平台账号工具与 Cookie 导入」
+
+### 新增
+- `media/MusicAccountText.kt`：81 条 `music_account_*` 中文文案常量（登录/退出/校验、二维码、网页登录、验证码与短信验证、错误文案、歌单导入、会员与安全验证等）。
+- `media/MusicAccount.kt`
+  - `MusicAccountMethod` / `CookieParseResult` / `MusicAccountVerifyState` 模型。
+  - `MusicAccountRules`：15 类错误文案映射；平台登录方式清单（网页登录/导入 Cookie 为当前可用，App/概念版/QQ/微信扫码标为未接入）；二维码状态文案；安全验证提示/倒计时/短信指令文案；登录成功/导入进度/导入成功/导入失败文案；平台主机校验与登录态 Cookie 标记校验；Cookie 输入解析（Cookie 请求头、cookies.txt、JSON 对象/数组）；Cookie 脱敏；核实状态文案。
+  - `MusicAccountStore`：`qf_music_account` 本机持久化（各平台核实状态与首选登录方式；不保存 Cookie 明文，Cookie 继续由既有仓库 Keystore AES-GCM 加密保存）。
+  - `MusicAccountController`：`verify` 真实调用 `MusicAccountRepository.forceRefreshProfile` 核实登录（成功=登录有效，失败且仍有会话=暂时无法核实、登录信息已保留）；`importCookies` 解析后调用既有 `saveCookies`；`logout` 退出并写状态；错误统一映射。
+- `media/MusicAccountSheet.kt`：平台账号工具面板（各平台登录/核实状态、核实登录、首选登录方式切换、Cookie 文本导入、退出二次确认、未接入方式说明）。
+
+### 接线
+- `media/MusicAccountCenterSheet.kt`：平台列表下方新增「平台账号工具」入口并挂载 `MusicAccountSheet`，面板操作后刷新平台列表/资料。
+
+### 边界与未做
+- 扫码登录（App/概念版/QQ/微信）、短信验证码与短信上行验证、账号密码登录**未接入**，面板只提供网页登录方式展示与导入 Cookie；相关状态/文案/解析规则已落模型，供后续接入。
+- Cookie 输入支持三种常见文本格式并做主机/登录标记校验，解析失败直接展示统一错误文案，不打印或回显 Cookie 明文；「全部导入」只提供进度/结果文案工具，未新增一键导入全部平台歌单的流程（既有平台歌单浏览/下载/导入逻辑保持不变）。
+- 不新增工具（工具中心仍 125 项）、不新增依赖/权限/Service/资产；未复制 APK 代码或资源，未接入参考在线接口；版本仍为 2.6 / versionCode 26。
+- 本轮**未运行 Gradle 编译 / 测试 / 打包**，静态核对（`tools/test_round332_music_account.py`）不能替代编译与真机验收。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R102.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R101.md -->
+
+## CHANGELOG_v2.6_R101
+
+# 清风工具箱 v2.6 · R101 变更记录（2026-12-25）
+
+## 主题：参考 Voyage 1.1.5 `music_lx_*`（107 条）落地「自定义音源检测、优选与运行日志」
+
+### 新增
+- `media/MusicLxText.kt`：107 条 `music_lx_*` 中文文案常量。其中 `music_lx.sealed_value` 参考原文含品牌词，按源码品牌禁用约束写入「加密格式」（**非逐字**，已在测试中说明唯一例外）。
+- `media/MusicLx.kt`
+  - `MusicLxSettings` / `MusicLxLogEntry` / `MusicLxQualityCell` / `MusicLxSourceCheck` 模型。
+  - `MusicLxRules`：自动优选/固定使用模式与摘要、优选池计算（排除停用与手动退出项）、能力指纹与过期判定、加密格式后缀识别（mflac/mgg/qmc/tkm/xm，仅识别不破解）、导入链接校验、握手结果转音质矩阵（仅「可参与播放」来源保留「待测」，失败来源标失败，不伪造通过）、矩阵/统计/测速/日志/删除确认/更新提醒/延迟标签等文案、日志脱敏（token/key/cookie 与 URL 查询串）、日志环形追加与筛选。
+  - `MusicLxStore`：`qf_music_lx` 持久化（模式、退出优选的源 id、检测时间/指纹、测速记录、日志容量），日志最多 500 条默认 200 条。
+  - `MusicLxController`：调用既有 `LxRuntime.inspectCompatibility` 做脚本握手检测（不触发搜索/取链外部请求），逐源写运行日志，记录检测时间与指纹；读取 `MusicSourceHealthManager.summary` 统计。
+- `media/MusicLxSheet.kt`：自定义音源详情面板（模式切换、脚本启用/设为主源/参与或退出优选、能力检测与重新测试、音质矩阵与耗时详情展开、测速结果/连续失败提示、协议日志筛选与清空确认、加密格式说明）。
+
+### 接线
+- `media/MusicEcosystemSheet.kt`：音源工作台新增「音质检测 · 运行日志」入口并挂载 `MusicLxSheet`。
+
+### 边界与未做
+- 本面板不实现脚本导入/删除/在线更新逻辑（沿用既有音源生态的导入、内置安装与删除）；仅新增检测、优选设置、统计与日志视图。
+- 音质检测只执行现有 LX 脚本初始化握手与能力声明读取，**不搜索歌曲、不取链、不发外部 HTTP 请求**，因此各平台音质格不伪造「通过」，保持「待测」；失败来源按握手状态标「失败」。
+- 测速按钮未提供真实取链测速（需正在播放歌曲与外部请求），仅展示既有健康统计；测速相关文案/模型已备但未发请求。
+- 不新增工具（工具中心仍 125 项）、不新增依赖/权限/Service/资产；未复制 APK 代码或资源，未接入参考在线接口；版本仍为 2.6 / versionCode 26。
+- 本轮**未运行 Gradle 编译 / 测试 / 打包**，静态核对（`tools/test_round331_music_lx.py`）不能替代编译与真机验收。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R101.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R100.md -->
+
+## CHANGELOG_v2.6_R100
+
+# 清风工具箱 v2.6 · R100 变更记录（2026-12-25）
+
+## 主题：参考 Voyage 1.1.5 `music_sound_*`（94 条）落地「音效增强与十段均衡预设」
+
+### 新增
+- `media/MusicSoundText.kt`：94 条 `music_sound_*` 中文文案常量（均衡器 10 预设、压缩器/限幅器、3D 环绕、设备适配、动态模式、电平与重置等）。
+- `media/MusicSound.kt`
+  - `MusicSoundPreset` / `MusicSoundSettings` / `MusicSoundDeviceProfile` 模型。
+  - `MusicSoundRules`：10 个十段 EQ 预设（平直/流行/摇滚/古典/电子/爵士/轻柔/低音/高音/人声）、3 个设备适配、5 个动态模式、压缩自动补偿估算、输出峰值估算、电平与状态摘要、参数钳制、重置自定义、与 `MusicEqualizerPreferences.Settings` 双向映射。
+  - `MusicSoundStore`：`qf_music_sound` 本机持久化。
+  - `MusicSoundController`：`importFromEqualizer` 从旧均衡器导入启用/预设状态，`apply` 保存后写入 `MusicEqualizerPreferences` 并调用 `MusicEqualizerHub.reapply()`，让所选 EQ 预设通过现有系统 `Equalizer` 真实生效。
+- `media/MusicSoundSheet.kt`：音效增强面板（总开关、10 个均衡预设、设备适配、动态模式、压缩器开关与自动补偿/阈值/比率/启动/释放回显、限幅器天花板、3D 环绕与强度、估算电平、重置二次确认、部分效果暂不支持说明）。
+
+### 接线
+- `media/MusicEqualizerSheet.kt`：顶部新增「音效增强」入口，关闭音效增强面板后重读均衡器状态，保持原有 10 段滑杆与预设行为。
+
+### 边界与未做
+- 真实 DSP 仅有现有 Android 系统 `Equalizer` 十段增益与前级；压缩器、限幅器、3D 环绕、设备适配、声场/电平等只保存配置与界面回显，**没有新增音频引擎或依赖，不产生实际压限/环绕处理**；面板内已明确显示「此音效的部分效果暂不支持」。
+- 「音效增强」的峰值/电平为设置估算，不是实时音频测量；重置自定义保留设备适配与电平开关并关闭音效。
+- 不新增工具（工具中心仍 125 项）、不新增依赖/权限/Service/资产；未复制 APK 代码或资源，未接入参考在线接口；版本仍为 2.6 / versionCode 26。
+- 本轮**未运行 Gradle 编译 / 测试 / 打包**，静态核对（`tools/test_round330_music_sound.py`）不能替代编译与真机验收。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R100.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R99.md -->
+
+## CHANGELOG_v2.6_R99
+
+# 清风工具箱 v2.6 · R99 变更记录（2026-12-25）
+
+## 主题：参考 Voyage 1.1.5 `music_local_*`（112 条）落地「本机音乐库设置与筛选」
+
+### 新增
+- `media/MusicLocalText.kt`：112 条 `music_local_*` 中文文案常量（扫描、文件夹、标签、补全、排序、字段、权限提示等），源码层无参考品牌词。
+- `media/MusicLocal.kt`
+  - `MusicLocalTab` / `MusicLocalSort` / `MusicLocalSettings` / `MusicLocalTrackInfo` 纯模型。
+  - `MusicLocalRules`：时长文案、格式识别与无损判断、MP3/FLAC/M4A 可写标签判断、最短时长档位（0/15/30/60 秒）、文件夹规范化与隐藏判定、过滤排序、完整度与补全需求、补全/扫描/导入/写标签/上次扫描文案、歌词来源、制作行识别、覆盖既有信息决策与清空在线信息。
+- `media/MusicLocalStore.kt`：`qf_music_local` 本机持久化（自动扫描、系统媒体库扫描、最短时长、隐藏文件夹、补全统计、扫描时间与数量、覆盖已有信息、补全后写标签），支持隐藏/恢复文件夹、记录扫描与补全统计。
+- `media/MusicLocalSheet.kt`：本地音乐设置面板（扫描开关、最短时长、隐藏文件夹输入与恢复、补全统计、覆盖已有信息/补全后写入文件、在线匹配隐私说明、上次扫描时间）。
+
+### 接线
+- `media/MusicLibraryScreen.kt`：顶栏新增「本地音乐设置」入口并挂载 `MusicLocalSheet`；扫描成功后记录扫描时间/数量；列表按最短时长与隐藏文件夹过滤，设置关闭面板后立即刷新。
+
+### 边界与未做
+- 系统媒体库扫描沿用既有 `MediaStore` 扫描与权限流程；不新增 SAF 文件夹授权/导入文件选择器 UI，不新增写标签、写封面、在线补全调度、自动扫描监听器与封面/歌词读取逻辑；相关文案与规则已落模型，实际批量写入与自动补全留待后续轮次。
+- 「自动扫描」「补全后写入文件」仅保存开关，未接入系统媒体变化监听或文件写回；在线匹配隐私说明仅展示，不改既有单曲联网匹配链路。
+- 不新增工具（工具中心仍 125 项）、不新增依赖/权限/Service/资产；未复制 APK 代码或资源，未接入参考在线接口；版本仍为 2.6 / versionCode 26。
+- 本轮**未运行 Gradle 编译 / 测试 / 打包**，静态核对（`tools/test_round329_music_local.py`）不能替代编译与真机验收。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R99.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R98.md -->
+
+## CHANGELOG_v2.6_R98
+
+# 清风工具箱 v2.6 · R98 变更记录（2026-12-25）
+
+## 主题：参考 Voyage 1.1.5 `music_status_*`（25 条）落地「状态栏歌词」与播放状态文案
+
+### 新增
+- `app/src/main/java/com/toolbox/allinone/media/MusicStatus.kt`
+  - `MusicStatusText`：25 条 `music_status_*` 中文文案逐字（播放失败 / 未选用音源 / 状态栏歌词 / 包含专辑名称 / 投放时显示 / 已连接，接口版本 %1$d / 隐藏制作信息 / 显示状态栏歌词 / 跟随歌词偏移 / 逐字歌词 / 未检测到 SuperLyric / 状态栏偏移 / SuperLyric 版本过低… / 重新检测 / 恢复状态栏歌词的默认设置？ / 内容 / SuperLyric 服务 / 正在显示 / 无歌词时显示歌名 / 需要 Android 8.0 及以上版本 / 网络连接失败 / 暂无可用音源 / 插件不可用 / YouTube 拒绝播放 / 连不上 YouTube），另加自有操作文案。
+  - `MusicStatusErrorKind` + `MusicStatusRules.errorText`：7 类播放状态错误文案统一映射。
+  - `MusicStatusSettings` + `MusicStatusRules`：设置清洗（偏移 ±40dp、步进 4）；`isCreditLine` 识别作词/作曲/编曲/制作/混音/母带/Lyricist/Composer/OP/SP 等；`displayLineIndex` 隐藏制作信息时跳过制作行；`displayLineText` 逐字歌词按 `LyricWord.startMs` 取已唱前缀（无逐字时间回退整行）；`statusBarText` 应用开关、投放开关、歌词偏移与歌名回退；`notificationTitle` 可选追加专辑名；`offsetLabel`。
+- `app/src/main/java/com/toolbox/allinone/media/MusicStatusStore.kt`：`qf_music_status` 本机持久化（9 个键）与恢复默认。
+- `app/src/main/java/com/toolbox/allinone/media/MusicStatusController.kt`
+  - `SuperLyricProbeStatus` / `SuperLyricProbe` / `probeSuperLyric`：API 26 以下提示不支持；用 `ServiceManager` 反射只读探测 `super_lyric.v4`（已连接，接口版本 4）与旧 `super_lyric` / 已安装 `com.hchen.superlyric`（版本过低）；否则未检测到。**不新增 AIDL/依赖，不绑定、不向第三方服务发布歌词**。
+  - `applySettings` / `resetSettings`：保存设置并立即刷新状态栏通知，开启时后台补取当前歌曲歌词。
+  - `MusicStatusLyricRuntime`：内存保存当前歌曲歌词；按 URL 反查歌曲 ID，读 `MusicLyricsCache` 或 `lyricDetailedAny` 并 `parseMerged` 合并；歌词页加载时同步。
+  - `MusicStatusNotifier`：独立常驻通知（通道 `music_status_lyric`，ID 1002，小图标 `ic_notify_music`，点击跳播放页），签名不变时跳过 `notify`；关闭/无内容时取消并更新 `isShowing`。
+- `app/src/main/java/com/toolbox/allinone/media/MusicStatusSheet.kt`：SuperLyric 服务状态卡与「重新检测」、「内容」7 个开关（显示状态栏歌词 / 包含专辑名称 / 投放时显示 / 隐藏制作信息 / 逐字歌词 / 跟随歌词偏移 / 无歌词时显示歌名）、状态栏偏移步进、恢复默认确认对话框、「正在显示」标记、关闭。
+
+### 接线
+- `data/media/MediaPlaybackRepository.kt`：`publish()` 每 500ms tick 调用 `MusicStatusNotifier.update`，切歌时后台 `MusicStatusLyricRuntime.loadForTrack`。
+- `media/MediaPlayerScreen.kt`：歌词页拿到歌词后同步到 `MusicStatusLyricRuntime`。
+- `media/MusicMineScreen.kt`：「你的音乐」新增「状态栏歌词」入口并挂载面板。
+
+### 公告 / 文档
+- `core/AppVersion.kt`：`ANNOUNCEMENT_BODY_2026_12_25_R98` + 公告 `v2_6_music_status_lyrics_r98_2026_12_25`（位于 R97 之上）。
+- `ui/screens/OpenSourceScreen.kt`：新增 R98 分组并置顶。
+- `README.md`：标题更新 R98，新增 R98 条目与文档链接。
+
+### 边界与未做
+- 不新增工具（工具中心仍 125 项）、不新增依赖 / 权限 / Service / 资产；版本仍为 2.6 / versionCode 26。
+- SuperLyric 仅只读探测服务，不引入 `SuperLyricApi` 依赖或 AIDL，不向 SuperLyric 应用发布歌词；「已连接，接口版本」依据 `super_lyric.v4` 服务名，不调用 `getApiVersion`。
+- 「状态栏偏移」仅保存并回显，Android 通知无法调整状态栏垂直位置。
+- 「投放时显示」仅保存开关，当前无投放/投屏状态检测，运行时按非投放处理。
+- 「逐字歌词」对含 `words` 的 YRC/QRC 行按逐字时间取已唱前缀，普通 LRC 回退整行；通知每 500ms tick 更新，非逐帧动画。
+- 7 条播放错误文案以 `MusicStatusText` / `MusicStatusRules.errorText` 统一映射，本轮不改变既有播放错误提示链路。
+- 本轮**未运行 Gradle 编译 / 测试 / 打包**，静态核对（`tools/test_round328_music_status.py`）不能替代编译与真机验收。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R98.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R97.md -->
+
+## CHANGELOG_v2.6_R97
+
+# 清风工具箱 v2.6 · R97 变更记录（2026-12-25）
+
+## 主题：参考 Voyage 1.1.5 `music_background_*`（20 条）落地「后台播放」
+
+### 新增
+- `app/src/main/java/com/toolbox/allinone/media/MusicBackground.kt`
+  - `MusicBackgroundText`：20 条 `music_background_*` 中文文案逐字（自启动 / 为本应用开启自启动 / 忽略电池优化 / 点按允许，减少后台播放被系统中断 / 已允许 / 系统未允许播放服务在前台运行… / 「「%1$s」通知已关闭… / 应用详情 / 允许本应用在后台运行 / 播放通知 / 点按开启… / 已开启 / 后台播放正常 / 播放时通知栏与锁屏显示播放控制… / 省电策略 / 在应用详情中选择「无限制」 / 后台播放受限 / 后台播放可能被系统中断… / 所需设置 / 后台播放），另加自有「刷新状态 / 关闭 / 音乐播放」。
+  - `MusicBackgroundState` + `MusicBackgroundRules`：通知总开关、播放通道、忽略电池优化、系统后台限制四项健康判定；状态标签/说明、通知与电池优化标签、通道关闭提示、`pendingSteps` 所需设置摘要。
+- `app/src/main/java/com/toolbox/allinone/media/MusicBackgroundController.kt`
+  - 读取真实状态：`NotificationManager.areNotificationsEnabled()`、`getNotificationChannel("media_playback")` 重要性、`PowerManager.isIgnoringBatteryOptimizations(packageName)`、`ActivityManager.isBackgroundRestricted`；全部 `runCatching` 回退。
+  - 跳系统设置：应用详情、应用通知设置、通知通道设置、忽略电池优化设置页；自启动无统一入口，回退应用详情。
+- `app/src/main/java/com/toolbox/allinone/media/MusicBackgroundSheet.kt`：状态卡、「所需设置」摘要、播放通知/忽略电池优化/省电策略/自启动/应用详情五个可点行、通道关闭错误提示、前台服务受限说明、刷新状态与关闭。
+
+### 改动 / 接线
+- `media/MusicPlaybackService.kt`：`CHANNEL_ID` 由 `private` 改为公开 `const val`（值仍为 `media_playback`），供状态查询复用；通知与播放逻辑不变。
+- `media/MusicMineScreen.kt`：「你的音乐」新增「后台播放」入口并挂载面板。
+
+### 公告 / 文档
+- `core/AppVersion.kt`：`ANNOUNCEMENT_BODY_2026_12_25_R97` + 公告 `v2_6_music_background_r97_2026_12_25`（位于 R96 之上）。
+- `ui/screens/OpenSourceScreen.kt`：新增 R97 分组并置顶。
+- `README.md`：标题更新 R97，新增 R97 条目与文档链接。
+
+### 边界与未做
+- 不新增工具（工具中心仍 125 项）、不新增依赖 / 权限 / Service / 资产；版本仍为 2.6 / versionCode 26。
+- 不申请 `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`、不直接拉起系统豁免弹窗，仅跳系统设置页由用户手动允许。
+- 自启动无统一系统入口，当前跳应用详情页，需用户在厂商自启动/权限管理中手动开启；未接入任何厂商私有接口。
+- 系统未允许前台服务时仅展示 `music_background_blocked_text` 说明，不改变现有前台服务与通知逻辑。
+- 本轮**未运行 Gradle 编译 / 测试 / 打包**，静态核对（`tools/test_round327_music_background.py`）不能替代编译与真机验收。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R97.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R96.md -->
+
+## CHANGELOG_v2.6_R96
+
+# 清风工具箱 v2.6 · R96 变更记录（2026-12-25）
+
+## 主题：参考 Voyage 1.1.5 `music_import_*`（16 条）落地「导入歌单」
+
+### 新增
+- `app/src/main/java/com/toolbox/allinone/media/MusicImport.kt`
+  - `MusicImportText`：逐字保留 16 条 `music_import_*` 中文文案（导入其他歌单 / 自动识别 / 导入歌单 / 暂不支持此类溪语歌单链接，请使用歌单编号 / 未能识别该链接 / 歌单不存在或未公开 / 请选择歌单所在平台 / 分享链接或歌单编号 / 打开歌单 / 粘贴 / 平台 / 已获取 %1$d / %2$d 首 / 识别歌单 / 正在识别 / 导入歌单 / 更新歌单），并补自有面板文案（关闭 / 已导入歌单 / 已导入 / 已更新 / 删除 / 已删除 / 未找到可播放音源 / 播放失败 / 正在准备播放 / 歌单为空 / 登录提示）。
+  - `MusicImportPlatform`：网易云音乐 / QQ 音乐 / 酷我音乐 / 酷狗音乐 / 哔哩哔哩音频 / 汽水音乐 六平台；`MusicImportRules` 实现分享文本取 URL、域名识别平台、`? / & / #` 参数解析、各平台歌单 ID 提取、纯编号与错误文案。
+- `app/src/main/java/com/toolbox/allinone/media/MusicImportRepository.kt`
+  - `MusicImportStore`：`qf_music_imports` 本机保存（最多 30 个歌单 × 每个 500 首，按平台+ID 更新并置顶）。
+  - `MusicImportRepository.fetch`：网易云走 `MusicApiClient.playlistDetailPageAny` 公开歌单；其他平台复用 `MusicAccountRepository` 的登录态与桥接歌单/曲目读取；进度回调 `已获取 x / y 首`，错误统一为「歌单不存在或未公开」。
+  - `resolvePlayable`：先 `rememberAccountTrack`（支持网易云/QQ 原生 ID），否则按标题+歌手归一化搜索匹配；无结果返回「未找到可播放音源」。
+- `app/src/main/java/com/toolbox/allinone/media/MusicImportSheet.kt`：平台筛选（自动 + 6 平台）、输入/粘贴/识别/进度/错误、结果卡导入/更新/打开、已导入列表、详情 `LazyColumn` 点曲播放、导入其他歌单、删除、关闭。
+
+### 接线
+- `media/PlaylistScreen.kt`：「我的歌单」操作栏新增「导入歌单」按钮并挂载 `MusicImportSheet`。
+- `media/MusicMineScreen.kt`：「你的音乐」新增「导入歌单」入口并挂载面板。
+
+### 公告 / 文档
+- `core/AppVersion.kt`：新增 `ANNOUNCEMENT_BODY_2026_12_25_R96` 与公告 `v2_6_music_import_r96_2026_12_25`（位于 R95 之上）。
+- `ui/screens/OpenSourceScreen.kt`：新增 R96 分组并置顶。
+- `README.md`：标题更新 R96，新增 R96 条目与文档链接。
+
+### 边界与未做
+- 不新增工具（工具中心仍 125 项）、不新增依赖 / 权限 / Service / 资产；版本仍为 2.6 / versionCode 26。
+- 网易云公开歌单免登录；其余平台需先登录并配置可信账号桥接，未登录/未公开统一提示「歌单不存在或未公开」。
+- 短链（如 163cn.tv、c6.y.qq.com）不做网络跳转解析，提示「未能识别该链接」；酷狗不支持的分享链接提示「暂不支持此类溪语歌单链接，请使用歌单编号」，可改填编号。
+- 网易云单次取前 200 首（`playlistDetailPageAny(id, 200)`），其它平台读取桥接返回曲目，存储统一上限 500 首；导入歌单保存在独立本机列表，不写入本地歌单 URI 列表；打开后按单曲点击播放，不做整单队列预取。
+- 本轮**未运行 Gradle 编译 / 测试 / 打包**，仅完成源码静态核对（`tools/test_round326_music_import.py`）与文案/接线/括号配平检查，不能替代编译与真机验收。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R96.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R95.md -->
+
+## CHANGELOG_v2.6_R95
+
+# 清风工具箱 v2.6 · R95 更新日志（Voyage 1.1.5 收听提醒）
+
+- 版本号保持 **v2.6 / versionCode 26**；工具中心仍为 **125 项**（未新增工具）。
+- 主题：参考 Voyage 1.1.5 `music_reminder_*` 共 **18 条**中文文案语义，落地歌单「收听提醒」；为自有 Kotlin/Compose 实现，未复制 APK 内代码或资源。
+- 本轮未新增依赖 / 权限 / Service / 资产；按约束 **未编译 / 未打包（未运行 Gradle）**，静态核对不能替代编译与真机验收。
+
+## 新增
+
+- `app/src/main/java/com/toolbox/allinone/media/MusicReminder.kt`
+  - `MusicReminderText`：18 条参考文案逐字落地，另有提前分钟、通知正文、总览空态等清风自有文案。
+  - `MusicReminderRepeat`：仅一次 / 每天 / 工作日 / 周末（1=周一…7=周日）。
+  - `MusicReminder`：歌单 ID、标题、时/分、重复方式、仅一次日期（`dateEpochDay`）、提前分钟（0–60，预设 0/5/15/30）、启用、创建时间与 `triggerAt`。
+  - `MusicReminderRules`：清洗、重复/提前标签、下一次触发时间（仅一次按指定日期，重复最多向后找 8 天，触发时间 = 事件时间 − 提前分钟）、过期判定、`previewText`（将于 … 提醒）、`nextText`（下次提醒 …）、`repeatingText`、通知正文与状态文本。
+- `app/src/main/java/com/toolbox/allinone/media/MusicReminderStore.kt`
+  - `MusicReminderStore`：本机 `qf_music_reminders` SharedPreferences JSON 持久化（`reminders` 数组），支持读取、按 ID 查询、有效列表、保存、移除、触发后推进（仅一次移除，重复重算下一次）与开机重排。
+  - `MusicReminderScheduler`：`AlarmManager` 调度；Android 12+ 且有精确闹钟权限时 `setExactAndAllowWhileIdle`，否则回退 `setAndAllowWhileIdle`；取消时移除对应 PendingIntent。
+  - `MusicReminderReceiver`：`exported=false`，仅处理本应用 `com.toolbox.allinone.action.MUSIC_REMINDER` 显式广播；校验提醒仍存在且启用，经既有 `StatusNotifier` 发出「收听提醒」通知（`Feature.MUSIC`，跳转 `music_library`），随后推进下一次提醒或移除仅一次提醒。
+- `app/src/main/java/com/toolbox/allinone/media/MusicReminderSheet.kt`
+  - 歌单详情面板：日期（仅一次）、时间、重复、提前通知、实时预览与过期提示；保存写入存储并调度，可取消已有提醒；保存成功/失败/取消均有就地提示。
+  - `MusicRemindersSheet`：音乐「我的」页总览，列出有效提醒、下次提醒、重复标注，支持打开对应歌单或取消提醒。
+
+## 修改
+
+- `media/PlaylistScreen.kt`：歌单详情操作栏新增「收听提醒」按钮；显示当前歌单的下次提醒；挂载 `MusicReminderSheet` 并在变更后刷新。
+- `media/MusicMineScreen.kt`：「你的音乐」新增「收听提醒」入口（显示提醒数量），挂载 `MusicRemindersSheet`，点「打开歌单」进入对应歌单详情。
+- `clock/BootReceiver.kt`：开机 / 应用更新 / 精确闹钟权限变化后，除闹钟外调用 `MusicReminderStore.rescheduleAfterBoot(context)` 重排收听提醒。
+- `AndroidManifest.xml`：注册 `.media.MusicReminderReceiver`（`android:exported="false"`），**未新增任何权限**。
+- `core/AppVersion.kt`：新增 `v2_6_music_reminder_r95_2026_12_25` 公告与正文。
+- `ui/screens/OpenSourceScreen.kt`：置顶 R95 参考说明分组。
+- `README.md`：版本头更新为 R95，新增 R95 条目与文档链接。
+
+## 配置与数据
+
+- 新增本机偏好文件：`qf_music_reminders`（键 `reminders`，JSON 数组）。
+- 复用既有权限：`POST_NOTIFICATIONS`、`SCHEDULE_EXACT_ALARM`、`RECEIVE_BOOT_COMPLETED`；无精确闹钟权限时系统可能延后触发。
+- 复用既有「工具状态」通知渠道（`qingfeng_status`），不新建通知渠道。
+
+## 明确限制
+
+- 纯本机提醒与调度，不联网；只提醒，不自动播放歌单。
+- 仅支持歌单维度提醒；每个歌单保留一个提醒（再次保存即更新）。
+- 提醒触发后仅一次直接移除，重复提醒自动重排下一次；若进程/开机期间系统时区或时间被修改，需等下一次重排（开机/更新/精确闹钟权限变化）或重新保存提醒。
+- 不需要新增依赖 / 权限 / Service / 资产；`MusicReminderReceiver` 为应用内广播接收器（`exported=false`），不导出、不受外部应用触发。
+- 按约束未运行 Gradle 编译与打包；静态核对不能替代编译与真机验收。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R95.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R94.md -->
+
+## CHANGELOG_v2.6_R94
+
+# 清风工具箱 v2.6 — R94 播放方式（与其他应用一起播放 / 打断与恢复）
+
+- 日期：2026-12-25
+- 版本：2.6 / versionCode 26（不变）
+- 工具中心：125 项（不变）
+- 类型：参考 Voyage 1.1.5 `music_focus_*` 27 条中文文案语义，自有 Kotlin/Compose 实现；未复制 APK 代码或资源
+- 验证状态：未编译 / 未打包（未运行 Gradle 编译 / 单测），未真机安装，未使用平台浏览器；仅静态测试与回归
+
+## 新增文件
+
+- `app/src/main/java/com/toolbox/allinone/media/MusicFocus.kt`（纯 Kotlin，无 Android import）：
+  - `MusicFocusText`：`music_focus_*` 27 条中文文案逐字落地（24 条静态 + `RESUME_OTHERS_DESC` 1 条 `%1$d` 模板）；另补充「始终开启」「等待恢复时限」「确定」3 条自有面板文案。
+  - `MusicFocusReaction`：`PAUSE` / `DUCK` / `IGNORE`（暂停 / 降低音量 / 照常播放）。
+  - `MusicFocusMode`：`MIX` / `MIX_DUCK` / `DUCK_OTHERS` / `PAUSE_OTHERS`，由 `mixWithOthers` 与 `duckOthers` 组合得出。
+  - `MusicFocusConfig`：默认 `mixWithOthers=false`、`duckOthers=false`、`onLoss=PAUSE`、`onDuck=DUCK`、`onTransient=PAUSE`、`duckLevelPercent=20`、`resumeAfterInterruption=true`、`resumeAfterOthers=false`、`resumeOthersWindowMinutes=5`、`pauseOnNoisy=true`；保持 R94 之前的焦点行为。
+  - `MusicFocusRules`：`sanitize`（降低音量 5%–80%、等待时限 1–30 分钟）、`mode`、`summary`（4 种摘要）、`duckScale`、`duckPercentLabel`、`resumeWindowLabel`、`resumeOthersText`、`reactionLabel`、`reactionOptions`、`shouldPauseOnNoisy`、`shouldResumeAfterInterruption`、`shouldAutoResumeOthers`；预设 `DUCK_PRESETS = 10/20/30/50`、`RESUME_WINDOW_PRESETS = 1/3/5/10`，轮询间隔 `1_000 ms`。
+  - `MusicFocusRuntime`：`@Volatile config` 进程内快照，`update` 自动 sanitize。
+- `app/src/main/java/com/toolbox/allinone/media/MusicFocusController.kt`（Android 平台层）：
+  - `MusicFocusCallbacks`（`onFocusPause` / `onFocusResume` / `onFocusDuck(scale)`）与 `MusicFocusController`。
+  - 关闭 Media3 内置焦点处理（`setAudioAttributes(attrs, false)`）后统一使用 `AudioManager.requestAudioFocus(AudioFocusRequest)`：`PAUSE_OTHERS → AUDIOFOCUS_GAIN`，`DUCK_OTHERS / MIX_DUCK → AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK`，`MIX → 不申请焦点`；`setWillPauseWhenDucked(false)` 让系统把提示音事件交给本控制器按 `onDuck` 设置处理。
+  - 处理 `AUDIOFOCUS_LOSS`（其他应用开始播放）、`AUDIOFOCUS_LOSS_TRANSIENT`（短暂打断）、`AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK`（提示音）三类事件，分别执行暂停 / 降低音量 / 照常播放。
+  - 通话保护：`AudioManager.mode` 为 `MODE_IN_CALL` / `MODE_IN_COMMUNICATION` / `MODE_RINGTONE` 时始终暂停，不受「照常播放」影响。
+  - `AUDIOFOCUS_GAIN` 后按 `resumeAfterInterruption` 恢复短暂打断/通话暂停；永久丢失焦点且 `resumeAfterOthers=true` 时，在等待时限内每 1 秒轮询 `AudioManager.mode` 与 `isMusicActive`，其他应用停止后重新申请焦点并恢复。
+  - `onUserPlay` / `onUserPause` / `onUserStop` / `onPlaybackEnded` / `refresh` / `setPlaying`；`onUserPlay` 返回 false 时调用方不得启动播放，焦点恢复后再由回调继续。
+- `app/src/main/java/com/toolbox/allinone/media/MusicFocusSheet.kt`：
+  - `MusicFocusStore`：本机 `qf_music_focus` 保存 10 个配置键（`mix_with_others`、`duck_others`、`on_loss`、`on_duck`、`on_transient`、`duck_level_percent`、`resume_after_interruption`、`resume_after_others`、`resume_others_window_minutes`、`pause_on_noisy`），读取时容错并 `sanitize`。
+  - `saveAndApplyMusicFocusConfig`：保存后调用 `media.refreshMusicFocusPolicy()` 立即生效并返回新配置。
+  - `MusicFocusSheet`：`ModalBottomSheet` 面板，包含播放方式两个开关与摘要卡、降低后的音量四档、三项打断响应（暂停 / 降低音量 / 照常播放）、通话时暂停（禁用开关 + 「始终开启」）、打断结束后继续、其他应用停止后继续与等待时限、耳机断开时暂停；每次改动立即保存并应用，底部「确定」关闭。
+
+## 修改文件
+
+- `app/src/main/java/com/toolbox/allinone/data/media/MediaPlaybackRepository.kt`：
+  - `init` 读取 `MusicFocusStore.load` 写入 `MusicFocusRuntime`。
+  - `exoPlayer` 改为 `setAudioAttributes(attrs, false)`，由 `MusicFocusController` 管理焦点；新增 `focusCallbacks` 与私有 `pauseForFocus()` / `resumeForFocus()` / `applyFocusDuck(scale)`。
+  - `play()` 先 `focusController.onUserPlay()`，未获焦点时保持暂停并返回；`pause()` 调 `onUserPause()`；`stop()` / `release()` 调 `onUserStop()`；`onPlaybackStateChanged(STATE_ENDED)` 调 `onPlaybackEnded()`；`onIsPlayingChanged` 同步 `setPlaying`；网络恢复取链成功后同样先申请焦点再 `exoPlayer.play()`。
+  - 新增 `refreshMusicFocusPolicy()` 与 `onAudioBecomingNoisy()`（按 `pauseOnNoisy` 决定暂停或继续）。
+  - `applyFocusDuck` 在 `MusicSleepTimer.status.value.active` 时跳过音量写入，避免睡眠渐弱与焦点降低互相覆盖。
+- `app/src/main/java/com/toolbox/allinone/domain/MediaRepository.kt`：新增 `refreshMusicFocusPolicy() {}` 与 `onAudioBecomingNoisy() { pause() }` 默认方法。
+- `app/src/main/java/com/toolbox/allinone/media/MusicPlaybackService.kt`：耳机拔出/蓝牙断开接收器改调 `media().onAudioBecomingNoisy()`，由播放仓库按设置决定是否暂停。
+- `app/src/main/java/com/toolbox/allinone/media/MusicMineScreen.kt`：「我的 → 偏好与维护」新增「播放方式」入口（与其他应用一起播放、打断与恢复），打开 `MusicFocusSheet`。
+- `app/src/main/java/com/toolbox/allinone/core/AppVersion.kt`、`ui/screens/OpenSourceScreen.kt`、`README.md`：新增 R94 公告（`v2_6_music_focus_r94_2026_12_25`）、开源参考分组与当前版本条目。
+
+## 文案映射（Voyage 1.1.5 `music_focus_*`，27 条）
+
+| 键 | 中文 | 使用位置 |
+| --- | --- | --- |
+| `music_focus_title` | 与其他应用一起播放 | 面板标题 |
+| `music_focus_mode` | 播放方式 | 播放方式区标题 |
+| `music_focus_mix` | 与其他应用一起播放 | 开关标题 |
+| `music_focus_mix_desc` | 不打断其他应用的声音，两边同时播放 | 开关描述 |
+| `music_focus_duck_others` | 降低其他应用的音量 | 开关标题 |
+| `music_focus_duck_others_desc` | 播放时请系统调低其他应用的声音 | 开关描述 |
+| `music_focus_summary_mix` | 与其他应用同时播放 | 播放方式摘要（混音） |
+| `music_focus_summary_duck` | 其他应用播放时降低音量 | 播放方式摘要（降低其他应用） |
+| `music_focus_summary_pause` | 其他应用播放时暂停 | 播放方式摘要（独占） |
+| `music_focus_summary_mix_duck` | 同时播放，并降低其他应用的音量 | 播放方式摘要（混音 + 降低其他应用） |
+| `music_focus_interruptions` | 打断与恢复 | 打断区标题 |
+| `music_focus_others` | 其他应用发声时 | 打断区副标题 |
+| `music_focus_on_loss` | 其他应用开始播放 | 第一项打断场景 |
+| `music_focus_on_duck` | 提示音（通知、消息） | 第二项打断场景 |
+| `music_focus_on_transient` | 短暂打断（导航播报、语音消息） | 第三项打断场景 |
+| `music_focus_action_pause` | 暂停 | 打断响应选项 |
+| `music_focus_action_duck` | 降低音量 | 打断响应选项 |
+| `music_focus_action_ignore` | 照常播放 | 打断响应选项 |
+| `music_focus_duck_level` | 降低后的音量 | 音量区标题（附当前百分比） |
+| `music_focus_calls` | 通话时暂停 | 通话保护行标题 |
+| `music_focus_calls_desc` | 来电响铃、电话与网络语音通话期间始终暂停 | 通话保护行描述 |
+| `music_focus_resume` | 打断结束后继续 | 开关标题 |
+| `music_focus_resume_desc` | 短暂打断或通话结束后自动继续播放 | 开关描述 |
+| `music_focus_resume_others` | 其他应用停止后继续 | 开关标题 |
+| `music_focus_resume_others_desc` | 因其他应用播放而暂停后，它在 %1$d 分钟内停止时继续播放 | 开关描述（按当前等待时限替换） |
+| `music_focus_noisy` | 耳机断开时暂停 | 开关标题 |
+| `music_focus_noisy_desc` | 拔出有线耳机或蓝牙断开时暂停，避免外放 | 开关描述 |
+
+模板在 Kotlin 中写 `%1\$d`；`MusicFocusRules.resumeOthersText(minutes)` 把它替换为规范化后的分钟数。
+
+## 行为与边界
+
+- 默认配置保持旧行为：请求独占焦点（`AUDIOFOCUS_GAIN`）、短暂打断/提示音时按旧逻辑暂停/降低音量（20%）、打断后恢复、其他应用停止不自动恢复、耳机断开暂停；配置存本机 `qf_music_focus`，不新增权限/Service/依赖/资产/路由。
+- 播放方式对应关系：
+  - `mixWithOthers=false, duckOthers=false` → 摘要「其他应用播放时暂停」，申请 `AUDIOFOCUS_GAIN`；
+  - `mixWithOthers=false, duckOthers=true` → 摘要「其他应用播放时降低音量」，申请 `AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK`；
+  - `mixWithOthers=true, duckOthers=false` → 摘要「与其他应用同时播放」，不申请焦点；
+  - `mixWithOthers=true, duckOthers=true` → 摘要「同时播放，并降低其他应用的音量」，申请 `AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK`（申请失败仍允许混音播放）。
+- 打断响应：`PAUSE` 暂停并等待/轮询恢复；`DUCK` 将播放器音量降到 `duckLevelPercent%`，焦点恢复或重新播放时恢复 1f；`IGNORE` 保持当前音量继续播放。通话/响铃期间始终暂停，`onDuck/onTransient` 的「照常播放」不覆盖通话保护。
+- 「打断结束后继续」作用于 `LOSS_TRANSIENT` 与通话暂停；关闭后收到 `AUDIOFOCUS_GAIN` 仍保持暂停，需用户手动继续。「其他应用停止后继续」作用于 `AUDIOFOCUS_LOSS` 且 `onLoss=PAUSE`：在等待时限内每秒检查 `AudioManager.mode == MODE_NORMAL` 且 `isMusicActive == false`，满足后重新申请焦点并恢复；超时不再恢复，需用户手动继续。
+- 通话判定依赖系统 `AudioManager.mode` 的 `MODE_IN_CALL / MODE_IN_COMMUNICATION / MODE_RINGTONE`；若设备/OEM 不设置该 mode，则回落到「短暂打断」设置（默认暂停）。
+- 睡眠渐弱期间（`MusicSleepTimer.status.value.active`）不叠加焦点降低音量，暂停/照常播放仍生效，避免两个流程同时写 `player.volume` 互相覆盖。
+- 设置保存后对正在出声的播放立即重算焦点请求；缓冲中或已暂停时在下次开始/恢复时应用；修改设置本身不会自动恢复已被打断暂停的播放。
+- 焦点暂停不清空队列、不重置播放进度，网络恢复取链成功后也先申请焦点再开始播放；队列自然播完释放焦点。
+- `AudioManager.isMusicActive` 只能判断“是否有音乐播放中”，对非音乐用途（通话/提示音）依赖 `mode` 与系统焦点事件；不同厂商焦点策略可能存在差异。
+- 未新增工具（125 项）、未新增依赖/权限/Service/资产，未修改 Manifest / Gradle / 路由 / Room schema；版本保持 2.6 / 26；未复制 APK 内代码或资源。
+
+## 验证与风险
+
+- `tools/test_round324_music_focus.py`：27 条文案逐字、Python 镜像规则（默认值、sanitize、4 种 mode/summary、降低音量比例、等待时限与恢复判定、摘要与标签）、模型/控制器/面板/仓库/服务/我的页契约、文档/公告/开源/README/版本/工具数/Manifest/Gradle、括号配平与长程节点检查。
+- 回归：`test_round323_music_cache.py`、`test_round322_music_queue_panel.py`、`test_round321_music_playlists.py`、`test_round320_music_queues.py`、`test_round319_music_sleep.py`、`test_round318_music_report.py`。
+- 编译风险：`AudioFocusRequest.Builder.setOnAudioFocusChangeListener(listener, handler)`、`requestAudioFocus(AudioFocusRequest)`、`abandonAudioFocusRequest`、`AudioManager.mode` / `isMusicActive` 与 `setAudioAttributes(attrs, false)` 为 Android API 26+/Media3 公开 API，按文档静态核对，尚未经 Gradle 编译验证，需授权后实测。
+- 真机风险：系统是否把来电/通话/响铃映射到 `AudioManager.mode`、各 OEM 对 `AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK` 与 `isMusicActive` 的实现差异、轮询恢复的延迟（最多约 1 秒）均需真机验证。
+- 长程：`lh validate`、`长任务门禁.py --can-stop --json`、`校验索引.py`；详见 `reports/ROUND324_R94_VOYAGE_MUSIC_FOCUS_20261225.md`。
+
+## 文档
+
+- 本文件：`CHANGELOG_v2.6_R94.md`；开发报告：`reports/ROUND324_R94_VOYAGE_MUSIC_FOCUS_20261225.md`；经验：`qingfeng-toolbox-r94-music-focus.md`。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R94.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R93.md -->
+
+## CHANGELOG_v2.6_R93
+
+# 清风工具箱 v2.6 — R93 音乐缓存设置（边听边缓存 / 动态上限 / 无上限与清理）
+
+- 日期：2026-12-25
+- 版本：2.6 / versionCode 26（不变）
+- 工具中心：125 项（不变）
+- 类型：参考 Voyage 1.1.5 `music_cache_*` 13 条中文文案语义，自有 Kotlin/Compose 实现；未复制 APK 代码或资源
+- 验证状态：未编译 / 未打包（未运行 Gradle 编译 / 单测），未真机安装，未使用平台浏览器；仅静态测试与回归
+
+## 新增文件
+
+- `app/src/main/java/com/toolbox/allinone/media/MusicCache.kt`（纯 Kotlin，仅 `java.util.Locale` 与 `kotlin.math.roundToInt`）：
+  - `MusicCacheText`：`music_cache_*` 13 条中文文案（9 条静态 + `range` / `reserve` / `tooLarge` / `tooSmall` 四个模板）；另补充标题、当前占用、自定义弹窗、清除确认、关闭开关提示等自有文案。
+  - `MusicCacheConfig(enabled = true, limitBytes = 512 MB)`：默认保持旧行为。
+  - `MusicCacheRules`：`MIN_BYTES = 64 MB`、`MAX_BYTES = 2 GB`、`DEFAULT_BYTES = 512 MB`、`RESERVE_BYTES = 512 MB`、`PRESETS_BYTES = 128 MB / 256 MB / 512 MB / 1 GB`；`normalizeLimitBytes`（脏值回落默认、`<= 0` 表示无上限）、`formatBytes`、`parseMegabytes`、`validateMegabytes`、`errorMessage`、`rangeText`、`reserveText`、`effectiveLimitBytes`（无上限时按 `currentCacheBytes + usableSpaceBytes - 512 MB` 计算实际驱逐上限）。
+  - `MusicCacheRuntime`：`@Volatile enabled/limitBytes` 运行时配置快照。
+- `app/src/main/java/com/toolbox/allinone/media/MusicCacheEvictor.kt`：
+  - `DynamicMusicCacheEvictor(maxBytesProvider: (currentCacheBytes: Long) -> Long)` 实现 Media3 1.5.1 `CacheEvictor`。
+  - `requiresCacheSpanTouches() = true`；`onStartFile` 按写入长度预驱逐，`onSpanAdded` / `onSpanTouched` 维护按 `lastTouchTimestamp` 排序的 `TreeSet<CacheSpan>` 并在超限时 `cache.removeSpan`；`maxBytesProvider` 每次实时读取，不释放/重建 `SimpleCache`。回调在 SimpleCache 缓存锁内触发，内部不再额外加锁避免跨锁死锁。
+- `app/src/main/java/com/toolbox/allinone/media/MusicCacheSheet.kt`：
+  - `MusicCacheStore`：本机 `qf_music_cache` 保存 `enabled` 与 `limit_bytes`。
+  - `saveAndApplyMusicCacheConfig`：保存后调用 `media.refreshMusicCachePolicy()` 立即应用并返回新配置。
+  - `MusicCacheSheet`：`ModalBottomSheet` 面板，包含「边听边缓存」开关与描述、缓存上限 2 列选项（128 MB / 256 MB / 512 MB / 1 GB / 无上限 / 自定义）、范围与系统保留空间说明、自定义 MB 弹窗（空/非整数/过小/过大提示）、当前音频缓存占用（0 显示「暂无缓存」）、清除缓存二次确认与「缓存已清除」提示。
+
+## 修改文件
+
+- `app/src/main/java/com/toolbox/allinone/data/media/MediaPlaybackRepository.kt`：
+  - 移除固定 `LeastRecentlyUsedCacheEvictor(512 MB)`，改用 `DynamicMusicCacheEvictor`；`init` 读取 `MusicCacheStore.load` 写入 `MusicCacheRuntime`。
+  - 数据源改为 `CacheDataSource.Factory` + `DefaultDataSource.Factory` 上游工厂 + `DataSource.Factory` 开关门控：`MusicCacheRuntime.enabled` 为 true 走缓存读写，关闭时直接走上游，下次创建数据源生效。
+  - `refreshMusicCachePolicy()`：重新读取配置，固定上限时按 `musicCache.keys` 逐个 `removeResource` 直到 `cacheSpace <= limit`；无上限不主动裁剪。
+- `app/src/main/java/com/toolbox/allinone/domain/MediaRepository.kt`：新增 `refreshMusicCachePolicy(): Long = musicCacheSizeBytes()` 默认方法。
+- `app/src/main/java/com/toolbox/allinone/media/MusicMineScreen.kt`：
+  - 「我的 → 偏好与维护」新增「缓存设置」入口，打开 `MusicCacheSheet`。
+  - 原有「清除缓存」先调用 `container.media.clearMusicCache()` 安全移除音频缓存，再递归删除其余临时缓存并跳过 `music_cache` 目录，避免绕过 SimpleCache 索引直接删文件。
+- `app/src/main/java/com/toolbox/allinone/media/MusicApiSettingsSheet.kt`：缓存区注释更新为「R93 起上限可在缓存设置动态调整，默认 512MB」。
+- `app/src/main/java/com/toolbox/allinone/core/AppVersion.kt`、`ui/screens/OpenSourceScreen.kt`、`README.md`：新增 R93 公告、开源参考分组与当前版本条目。
+
+## 文案映射（Voyage 1.1.5 `music_cache_*`，13 条）
+
+| 键 | 中文 | 使用位置 |
+| --- | --- | --- |
+| `music_cache_clear` | 清除缓存 | 当前占用卡片右侧按钮 |
+| `music_cache_cleared` | 缓存已清除 | 确认清除后的提示 |
+| `music_cache_confirm` | 确定 | 清除确认主按钮与面板底部关闭按钮 |
+| `music_cache_custom` | 自定义 | 上限网格自定义项 |
+| `music_cache_empty` | 暂无缓存 | 当前占用为 0 时显示 |
+| `music_cache_limit` | 缓存上限 | 上限区标题 |
+| `music_cache_range` | 可设 %1$s 至 %2$s | 上限说明与自定义弹窗提示（64 MB 至 2 GB） |
+| `music_cache_reserve` | 不设上限时仍为系统保留 %1$s 可用空间 | 上限说明与自定义弹窗提示（512 MB） |
+| `music_cache_toggle` | 边听边缓存 | 开关标题 |
+| `music_cache_toggle_desc` | 缓存已播放的歌曲、歌词与封面 | 开关描述 |
+| `music_cache_too_large` | 不能大于 %1$s | 自定义校验过大提示（不能大于 2 GB） |
+| `music_cache_too_small` | 不能小于 %1$s | 自定义校验过小提示（不能小于 64 MB） |
+| `music_cache_unlimited` | 无上限 | 上限网格无上限项 |
+
+模板占位符在 Kotlin 中写 `%1\$s`，通过 `String.format(Locale.ROOT, ...)` 输出与原文一致。
+
+## 行为与边界
+
+- 默认配置：开启 + 512 MB（与 R93 前固定行为一致）；配置存本机 `qf_music_cache`，不新增权限/Service/依赖/资产/路由。
+- 固定上限：`DynamicMusicCacheEvictor` 实时读取上限，后续缓存写入按 LRU 驱逐；把上限从较高值调低时，`refreshMusicCachePolicy()` 立即按 key 移除已有缓存直到不超限。
+- 无上限：驱逐器按 `当前缓存 + 可用空间 - 512 MB` 计算实际上限，保留 512 MB 系统可用空间；该计算只在无上限模式且触发驱逐时查询 `cacheDir.usableSpace`。
+- 自定义上限：只接受正整数 MB，范围 64–2048 MB；空/非数字提示「请输入整数（MB）」，过小/过大分别使用原文案；保存成功提示「上限已保存」。
+- 关闭「边听边缓存」：不删除已有缓存，只是后续新建数据源直接走上游；正在播放曲目已建立的缓存数据源可能继续到重新建链为止。重新开启后恢复走缓存。
+- 清除缓存：二次确认后调用既有 `clearMusicCache()`（按 key 安全移除，可在播放中执行），不影响收藏、歌单、下载文件与播放队列；原「清除缓存」临时缓存入口改为先清音频缓存并跳过 `music_cache` 目录。
+- 文案边界：参考文案「缓存已播放的歌曲、歌词与封面」逐字保留；实际开关与上限只控制音频流缓存（`CacheDataSource`），歌词与封面缓存仍由既有 `MusicLyricsCache` / 封面加载机制管理，不随「缓存设置」改变。清除音频缓存也不会清空歌词/封面缓存。
+- 播放器缓存实例不重建：避免 R92 决策中提到的播放中释放/删除缓存目录导致读端异常或半截数据的风险。
+- 未新增工具（125 项）、未新增依赖/权限/Service/资产，未修改 Manifest / Gradle / 路由 / Room schema；版本保持 2.6 / 26；未复制 APK 内代码或资源。
+
+## 验证与风险
+
+- `tools/test_round323_music_cache.py`：13 条文案逐字、Python 镜像规则（上限归一、MB 校验、字节格式化、无上限空间公式、配置默认值）、模型/驱逐器/面板/仓库/我的页契约、文档/公告/开源/README/版本/工具数/Manifest/Gradle、括号配平与长程节点检查。
+- 回归：`test_round322_music_queue_panel.py`、`test_round321_music_playlists.py`、`test_round320_music_queues.py`、`test_round319_music_sleep.py`、`test_round318_music_report.py`。
+- 编译风险：`DynamicMusicCacheEvictor` 依据本机 Media3 1.5.1 `media3-datasource-1.5.1.aar` 常量池核对 `CacheEvictor` / `CacheSpan` / `Cache` 方法签名；`DataSource.Factory` SAM 转换、`CacheSpan.lastTouchTimestamp/length` 字段与 `requiresCacheSpanTouches()` 的 Kotlin 覆写尚未经 Gradle 编译验证，需授权后实测。
+- 长程：`lh validate`、`长任务门禁.py --can-stop --json`、`校验索引.py`；详见 `reports/ROUND323_R93_VOYAGE_MUSIC_CACHE_20261225.md`。
+## 文档
+
+- 本文件：`CHANGELOG_v2.6_R93.md`；开发报告：`reports/ROUND323_R93_VOYAGE_MUSIC_CACHE_20261225.md`；经验：`qingfeng-toolbox-r93-music-cache.md`。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R93.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R92.md -->
+
+## CHANGELOG_v2.6_R92
+
+# 清风工具箱 v2.6 — R92 播放队列面板（查找 / 分组 / 上限 / 收藏存歌单）
+
+- 日期：2026-12-25
+- 版本：2.6 / versionCode 26（不变）
+- 工具中心：125 项（不变）
+- 类型：参考 Voyage 1.1.5 `music_queue_*` 18 条中文文案语义，自有 Kotlin/Compose 实现；未复制 APK 代码或资源
+- 验证状态：未编译 / 未打包（未运行 Gradle 编译 / 单测），未真机安装，未使用平台浏览器；仅静态测试与回归
+
+## 新增文件
+
+- `app/src/main/java/com/toolbox/allinone/media/MusicQueuePanel.kt`（192 行，纯 Kotlin，仅 `java.util.Locale` 与 `kotlinx.coroutines.flow`）：
+  - `MusicQueueText`：`music_queue_*` 18 条中文文案（含 `limitReached(limit)` 模板，Kotlin 写 `%1\$d`）；补充侧栏自有文案。
+  - `QueueBucket`（PLAYED / NOW / NEXT / OTHERS）、`QueueEntry`、`QueueGroups`、`LimitedQueue`。
+  - `MusicQueueRules`：可选上限 `0/50/100/200/500`、`normalizeLimit`、`appendCapacity`、`canSelectLimit`、`limitQueue`（保留当前起始曲的窗口裁剪）、`matches`、`entries`（分组 + 查找）、`locateRow`、`clampPanelWidth`、`defaultPanelWidthDp`。
+  - `MusicQueueFillStatus`：`reset` / `finish(attempted, resolvedAny)`，仅在仍有候选歌曲但整轮未解析出任何链接时置失败。
+- `app/src/main/java/com/toolbox/allinone/media/MusicQueuePanelSheet.kt`（691 行）：
+  - `MusicQueueLimitStore`：本机 `qf_music_queue_panel` 保存队列上限与侧栏宽度。
+  - `favoriteQueueSongs`：本地/直链写入 `qf_media` 本机收藏标记，能反查在线歌曲 ID 的条目同步写入在线收藏列表；仅本机读写，不发起网络请求。
+  - `MusicQueuePanelSheet`：右侧可调宽侧栏（左侧 18dp 分隔条左右拖动，宽度按屏幕钳制并记住）；标题/关闭、清空队列（二次确认）、定位到当前播放、队列内查找、队列上限选择与达到上限提示、分组列表、长按拖动排序与上下箭头微调、3 秒撤销移除、全部收藏、存为自建歌单（默认名「歌单 N」、空名/重名提示）、播放列表入口。
+
+## 修改文件
+
+- `app/src/main/java/com/toolbox/allinone/media/MediaPlayerScreen.kt`（4125 行）：队列面板调用改为 `MusicQueuePanelSheet`，删除旧内联 `QueueSheet`。
+- `app/src/main/java/com/toolbox/allinone/data/media/MediaPlaybackRepository.kt`（1105 行）：`setQueue` 按本机上限裁剪并保留当前起始曲、重置补链失败状态；`appendQueue` 按剩余容量截断追加。
+- `app/src/main/java/com/toolbox/allinone/media/MusicQueuePrefetcher.kt`（141 行）：按队列上限规划与截断补链批次；记录本轮是否尝试/是否解析到链接，结束后更新 `MusicQueueFillStatus`。
+- `app/src/main/java/com/toolbox/allinone/core/AppVersion.kt`：新增 `ANNOUNCEMENT_BODY_2026_12_25_R92` 与置顶公告 `v2_6_music_queue_panel_r92_2026_12_25`。
+- `app/src/main/java/com/toolbox/allinone/ui/screens/OpenSourceScreen.kt`：置顶 R92 开源参考分组。
+- `README.md`：当前版本标题改为 R92 持续增强，新增 R92 条目与文档链接。
+
+## 文案映射（Voyage 1.1.5 `music_queue_*`，18 条）
+
+| 键 | 中文 | 使用位置 |
+| --- | --- | --- |
+| `music_queue_clear` | 清空队列 | 侧栏按钮与清空确认主按钮 |
+| `music_queue_divider` | 拖动调整队列宽度 | 左侧分隔条语义描述 |
+| `music_queue_empty` | 播放队列为空 | 队列空态标题与计数行 |
+| `music_queue_fill_failed` | 歌单其余歌曲载入失败 | 补链状态提示 |
+| `music_queue_filter` | 在队列中查找 | 搜索框占位 |
+| `music_queue_full` | 播放队列已满 | 达到上限时的计数行标记 |
+| `music_queue_limit` | 播放队列上限 | 上限选择区标题 |
+| `music_queue_limit_reached` | 播放队列已达上限 %1$d 首 | 达到上限说明与选择过小上限提示 |
+| `music_queue_limit_unlimited` | 不限 | 上限 0 选项 |
+| `music_queue_locate` | 定位到当前播放 | 定位按钮，清空查找并滚动到当前曲 |
+| `music_queue_next` | 接下来播放 | 紧邻当前曲的下一首分组标题 |
+| `music_queue_now` | 正在播放 | 当前曲分组标题 |
+| `music_queue_others` | 队列中的其他歌曲 | 后续其余歌曲/无有效当前曲分组标题 |
+| `music_queue_played` | 已播放 | 当前曲之前的歌曲分组标题 |
+| `music_queue_remove` | 移出队列 | 移除图标语义 |
+| `music_queue_reorder` | 拖动排序 | 拖动手柄语义 |
+| `music_queue_save` | 全部收藏 | 侧栏底部按钮 |
+| `music_queue_save_playlist` | 存为歌单 | 侧栏底部按钮与弹窗标题 |
+
+模板占位符在 Kotlin 中写 `%1\$d`，通过 `String.format(Locale.ROOT, ...)` 输出与原文一致。
+
+## 行为与边界
+
+- 上限：新建队列超限时切出包含起始曲的窗口；追加/后台补链只保留剩余容量；播放中不允许把上限调到小于当前队列长度（提示已达上限），避免静默裁掉正在播放的队列。
+- 搜索与排序：查找状态下仅展示命中条目并禁用拖拽/箭头排序（避免分组下标歧义）；清空查找后可用长按拖动或上下箭头微调；移出仍延迟 3 秒并可撤销。
+- 分组：已播放为当前曲之前，正在播放为当前曲，接下来播放为紧邻下一首，队列中的其他歌曲为其后剩余曲目；无有效当前曲时全部归入其他歌曲。
+- 收藏与存歌单：全部收藏只写本机偏好与已有本地/在线收藏模型，不联网；存歌单调用本地歌单仓库并检查空名/重名，不新增存储键。
+- 侧栏宽度：保存整数 dp 到本机偏好；宽度限制为 `min(340dp, 屏宽-18dp)` 到 `屏宽-18dp`，留出 18dp 拖动手柄。
+- 未新增工具（125 项）、未新增依赖/权限/Service/资产，未修改 Manifest / Gradle / 路由 / Room schema；版本保持 2.6 / 26；未复制 APK 内代码或资源。
+
+## 静态验证
+
+- `tools/test_round322_music_queue_panel.py`：18 条文案逐字、Python 镜像分组/查找/上限裁剪/宽度限制/补链失败、源码契约、公告/开源/README/版本/工具数/Manifest/Gradle、括号配平与长程节点检查。
+- 回归：`test_round321_music_playlists.py`、`test_round320_music_queues.py`、`test_round319_music_sleep.py`、`test_round318_music_report.py`。
+- 长程：`lh validate`、`长任务门禁.py --can-stop --json`、`校验索引.py`；详见 `reports/ROUND322_R92_VOYAGE_MUSIC_QUEUE_PANEL_20261225.md`。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R92.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R91.md -->
+
+## CHANGELOG_v2.6_R91
+
+# CHANGELOG · 清风工具箱 v2.6 R91（歌单管理 / 编辑整理与批量选歌）
+
+日期：2026-12-25
+版本：保持 v2.6 / `versionCode 26`（不升版本号）
+参考：Voyage 官方 1.1.5 解包中文资源 `music_playlist_*`（37 条，`res/values-b+zh+Hans/strings.xml` 第 7313–7349 行）
+
+> 按用户长期约束：本轮**未运行 Gradle 编译 / 测试 / 打包（未编译、未打包）**，未使用平台浏览器，未复制 Voyage APK 内代码或资源，未调用任何 Voyage 在线接口；纯本地功能、不联网；未新增工具（工具中心仍 125 项），未新增依赖 / 权限 / Service / 资产；**静态核对不能替代编译与真机验收**。
+
+## 新增 / 修改
+
+- 新增 `app/src/main/java/com/toolbox/allinone/media/MusicPlaylist.kt`（纯 Kotlin，仅 `java.util.Locale`）
+  - `MusicPlaylistText`：逐条落地 `music_playlist_*` 37 条中文文案（全部添加到歌单 / 添加到歌单失败，请重试 / 所选歌曲信息不完整，无法加入歌单 / 歌单不存在或已被删除 / 所选歌曲已在歌单中 / 未选择歌曲 / 添加歌曲 / 添加到歌单 / 已添加 %1$d 首到「%2$s」/ 已添加 / 另存为自建歌单 / 封面 / 跟随歌曲 / 新建歌单 / 以所选歌曲创建 / 已创建「%1$s」/ 自建歌单 / 暂无自建歌单 / 自定义顺序 / 歌单 %1$d / 简介（选填）/ 放弃 / 保存更改？/ 编辑歌单 / 整理歌曲 / 歌单名称 / 选择歌单 / 勾选要加入的歌曲 / 已在歌单 / 从歌单移除 / 已移除 %1$d 首 / 保存 / 歌单已保存 / 倒序 / 此处暂无歌曲 / 本地歌曲 / 选中的歌曲），模板占位符 `$` 在 Kotlin 字符串中统一用 `\$` 转义，提供 `added` / `created` / `defaultName` / `removed` 格式化函数。
+  - 模型：`MusicPlaylistDraft(playlistId, name, description, coverUri, songUris)`；`PlaylistAddStatus`（ADDED / NONE_SELECTED / ALL_PRESENT / INVALID / MISSING / FAILED）与 `PlaylistAddOutcome(status, addedCount, message)`。
+  - `MusicPlaylistRules` 纯规则：`isUsableSongUri`（仅 content:// / file:// / http:// / https://）、`sanitizeIncoming`（trim + 过滤无效 + 去重保序）、`defaultName`（从 1 找首个未占用「歌单 N」，扫描上限 9999）、`draftOf`、`normalizedName`、`isEditDirty`（名称/简介/封面 trim 比较，忽略首尾空白）、`isCreateDirty`（对比初始默认名，输入简介或封面也算更改）、`addSongs` / `removeSongs`、`reorder`（越界/同位 no-op）、`reverse`、`resolveAddOutcome`（未选择 → 未选择歌曲；歌单缺失 → 歌单不存在或已被删除；无效 URI → 所选歌曲信息不完整；全部已存在 → 所选歌曲已在歌单中；成功 → 已添加 N 首到「名称」）、`failedOutcome`（添加到歌单失败，请重试）。
+- 修改 `app/src/main/java/com/toolbox/allinone/media/LocalPlaylistRepository.kt`（向后兼容旧记录）
+  - `LocalPlaylist` 新增 `description: String = ""`、`coverUri: String = ""`、`updatedAt: Long = createdAt`，旧记录缺字段自动回落默认值，原 `name / createdAt / songs` 保持不变。
+  - `create(name, description = "", coverUri = "", songs = emptyList())` 仍兼容旧 `create(name)`；`update(id, name, description, coverUri)` 名称为空保留原名；`rename` 更新 `updatedAt`。
+  - 新增 `addSongs(id, uris): Int?`（歌单不存在返回 null，否则返回实际新增数，内部走 `MusicPlaylistRules.addSongs`）、`removeSongs(id, uris): Int?`、`replaceSongs`、`moveSong`、`reverseSongs`、`copy(id, newName = "")`（名称留空自动用「歌单 N」）。
+  - `encode` 增量写入 `description` / `coverUri` / `updatedAt`；`decode` 用 `optString` / `optLong` 读取并回落；SharedPreferences 仍为 `local_playlists` / 前缀 `playlist_`。
+- 新增 `app/src/main/java/com/toolbox/allinone/media/MusicPlaylistEditorSheet.kt`（Compose `ModalBottomSheet`，复用 `QfPopupDefaults.sheetShape`）
+  - 新建/编辑歌单弹层：标题、歌单名称 `OutlinedTextField`、简介（选填）多行输入、封面预览与选择（`ActivityResultContracts.OpenDocument` 选本地图片，尝试 `takePersistableUriPermission` 保留读取授权；「跟随歌曲」清空自定义封面）。
+  - 未保存更改关闭确认：`isEditDirty` / `isCreateDirty` 检测更改，弹出「保存更改？」提供「保存 / 放弃」，避免误丢草稿；保存按钮在名称全空（新建或编辑回退原名后仍空）时禁用。
+- 新增 `app/src/main/java/com/toolbox/allinone/media/MusicPlaylistSongPickerSheet.kt`（Compose 两个弹层）
+  - `MusicPlaylistTargetPickerSheet`：「选择歌单」弹层列出本机自建歌单（封面、名称、歌曲数、简介），空列表显示「暂无自建歌单」，选中返回目标歌单。
+  - `MusicPlaylistSongPickerSheet`：「勾选要加入的歌曲」弹层通过 `scanAudioLibrary(context)` 读取本地歌曲（`runCatching` 容错），显示「本地歌曲」/「选中的歌曲」计数、复选框多选；已在目标歌单的歌曲显示「已在歌单」并禁用勾选；未选择提示「未选择歌曲」，无效选择提示「所选歌曲信息不完整，无法加入歌单」；主按钮文案由调用方传入「全部添加到歌单」或「以所选歌曲创建」。
+- 修改 `app/src/main/java/com/toolbox/allinone/media/PlaylistScreen.kt`
+  - 新增 `internal fun addSongsToPlaylist`：统一执行歌单存在性检查、`resolveAddOutcome` 预判与 `repo.addSongs` 写入，结果映射为已添加 / 已在歌单 / 歌单缺失 / 未选择 / 无效 / 失败提示。
+  - 歌单列表 `PlaylistListScreen`：统一改用 `MusicPlaylistEditorSheet` 新建/编辑（新建默认名「歌单 N」，重名拦截）；分区标题改为「自建歌单」、空态「暂无自建歌单」；新增「全部添加到歌单」（先选目标歌单再勾选本地歌曲批量添加）与「以所选歌曲创建」（直接勾选本地歌曲创建新歌单并提示「已创建」）；卡片显示简介与自定义封面。
+  - 歌单详情 `PlaylistDetailScreen`：头部显示封面、歌曲数、「自建歌单」与简介；操作行提供「添加歌曲」「整理歌曲 / 完成」「另存为自建歌单」；整理模式支持勾选歌曲、上移 / 下移调整「自定义顺序」、「倒序」、底部「从歌单移除（N）」批量移除并提示已移除数量；单曲删除、编辑歌单（名称/简介/封面）、未保存确认与删除歌单确认保留。
+  - `AddToPlaylistSheet` 单曲加入弹层：已在目标歌单的行显示「已添加」标记；其余兼容旧流程。
+  - 提示条统一使用 `MaterialTheme.colorScheme.primary`。
+- 修改 `app/src/main/java/com/toolbox/allinone/media/MusicVoyageComponents.kt`：`MusicVoyagePlaylistCard` 新增可选 `description` / `coverUri` 参数（默认空，兼容旧调用）；有自定义封面时用 `SongCoverImage` 展示，有简介时副标题显示「N 首 · 简介」。
+- 修改 `core/AppVersion.kt`：新增 `ANNOUNCEMENT_BODY_2026_12_25_R91` 与公告 `v2_6_music_playlists_r91_2026_12_25`，置顶于 R90 之前。
+- 修改 `ui/screens/OpenSourceScreen.kt`：置顶「R91 Voyage 1.1.5 歌单管理（编辑 / 整理 / 批量选歌）」分组，说明 `music_playlist_*` 37 条、新增/升级文件、不联网、不新增权限/Service/依赖。
+- 修改 `README.md`：标题更新为 R91，新增 R91 条目（位于 R90 前），详细变更列表补 `CHANGELOG_v2.6_R91.md`。
+- 修改 `tools/test_round320_music_queues.py`：README 版本标题断言放宽为 `R(?:9\d|1\d{2,})`，loop-state `task_id` 断言放宽为 R90 或后续 R9x（不改变 R90 节点与完成检查）。
+- 新增 `tools/test_round321_music_playlists.py`：Voyage `music_playlist_*` 37 条逐字比对、Python 镜像纯函数（URI 校验/清洗/默认名/脏检查/增删/重排/倒序/添加结果状态与文案）、仓库与界面契约、公告/开源/README/Manifest/Gradle/工具数 125/版本 2.6/26/Kotlin 括号配平、R90 测试兼容与 `.long-horizon` 节点。
+
+## 限制与未完成
+
+- 未运行 Gradle 编译 / 测试 / 打包，未真机 / 模拟器验证；Kotlin / Compose 类型、`OpenDocument` 持久读授权、`ModalBottomSheet` 与长列表滚动、`SongCoverImage` 对 `content://` 自定义封面的加载均为静态核对，不能替代编译与真机验收。
+- 歌单排序采用「上移 / 下移」按钮与「倒序」，未实现触摸拖拽排序；新建歌单由默认「歌单 N」起名再进入编辑修改；列表新建时拦截重名，编辑改名未做重名校验。
+- 「添加歌曲」与「以所选歌曲创建」的候选来源仅为本机 MediaStore 扫描到的本地歌曲，不做在线歌单导入、不联网、不抓取平台链接；「全部添加到歌单」需先在「选择歌单」弹层指定目标。
+- 自定义封面通过系统文件选择器获取本地图片 URI 并在本机保存；旧版本地歌单 JSON 无损读取，但旧版备份若未携带新增字段将回落空简介/默认封面。自定义封面 URI 属于设备本地授权，不保证跨设备恢复后仍可读取。
+- 歌单列表 / 详情只更新本机 `local_playlists` 数据，与播放页 R90「播放列表（多播放队列）」为两套独立功能（前者是本地歌单库，后者是当前播放队列的多套列表）。
+- 文案全部为自有 Kotlin/Compose 实现与自有中文常量，未复制 APK 代码或资源；新增 Kotlin 文件未出现参考品牌名（`PlaylistScreen.kt` 沿用工程既有组件名）。
+- 静态核对不能替代编译与真机验收。
+
+## 校验
+
+- `python3 tools/test_round321_music_playlists.py`
+- `python3 tools/test_round320_music_queues.py`（README 标题与 loop-state task_id 断言已放宽为 R91+）
+- `python3 tools/test_round319_music_sleep.py`
+- `python3 tools/test_round318_music_report.py`
+- 详情报告：`reports/ROUND321_R91_VOYAGE_MUSIC_PLAYLISTS_20261225.md`
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R91.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R90.md -->
+
+## CHANGELOG_v2.6_R90
+
+# CHANGELOG · 清风工具箱 v2.6 R90（播放列表 / 多播放队列管理）
+
+日期：2026-12-25
+版本：保持 v2.6 / `versionCode 26`（不升版本号）
+参考：Voyage 官方 1.1.5 解包中文资源 `music_queues_*`（21 条，`res/values-b+zh+Hans/strings.xml` 第 7454–7474 行）
+
+> 按用户长期约束：本轮**未运行 Gradle 编译 / 测试 / 打包（未编译、未打包）**，未使用平台浏览器，未复制 Voyage APK 内代码或资源，未调用任何 Voyage 在线接口；未新增工具（工具中心仍 125 项），未新增依赖 / 权限 / Service / 资产；**静态核对不能替代编译与真机验收**。
+
+## 新增 / 修改
+
+- 新增 `app/src/main/java/com/toolbox/allinone/media/MusicQueues.kt`（207 行，纯 Kotlin，仅 `java.util.Locale`）
+  - `MusicQueuesText`：逐条落地 `music_queues_*` 21 条中文文案（全部播放列表 / 已新建 / 默认播放列表 / 删除播放列表 / 正在使用 / 删除确认 / 已删除 / 最多 N 个播放列表 / 至少保留一个播放列表 / 管理 / 播放列表名称 / 新建 / 新建空白列表 / 复制当前列表 / 自动编号 / 在新播放列表中播放 / 重命名 / 切换到此列表 / 已切换 / 播放列表），模板占位符 `$` 在 Kotlin 字符串中统一用 `\$` 转义，提供 `created` / `deleteTitle` / `full` / `numbered` / `switched` 格式化函数；另有自有补充文案（已重命名 / 完成 / 取消 / 保存 / 关闭 / 删除后不可恢复。 / 当前列表为空）。
+  - 模型：`MusicQueueProfile(id, name, songs, currentIndex, updatedAt)`；`MusicQueuesState(activeId, queues)` 含 `active` 与 `queue(id)`。
+  - `MusicQueues` 纯逻辑：`DEFAULT_ID = "default"`、`MAX_QUEUES = 10`；`defaultState`（从当前播放器队列建默认列表）、`sanitize`（去重 id / 截断 10 / 去掉空 URI / 夹紧索引 / 空名称回填 / 至少保留一个默认列表 / activeId 回退）、`nextQueueNumber`（从列表数 + 1 找未占用「播放列表 N」）、`addBlank`、`addCopy`、`rename`（去空白、空名称无效）、`switchTo`、`delete`（删除当前列表按原位置顺延，末尾删除回到第一个；只剩一个时拒绝）、`syncActive`（同步当前列表歌曲与当前索引，**空队列直接返回不覆盖已保存列表**）。
+- 新增 `app/src/main/java/com/toolbox/allinone/media/MusicQueueStore.kt`（104 行）
+  - 本机 SharedPreferences `qf_music_queues_v1` / 键 `state_json`；`newId()` 生成 `q_` + UUID 前 12 位。
+  - `load(context, fallbackSongs, fallbackIndex, now)`：优先解码已有 JSON 并 `sanitize`，否则用当前播放器队列建默认列表；`save` 先 `sanitize` 再写；`encode` 写 `version = 1`、`activeId`、`queues[]` 与每首歌完整字段（uri/title/artist/album/durationMs/coverUrl/playbackSource/playbackQuality）；`decode` 用 `runCatching` 容错，损坏返回 null。
+- 新增 `app/src/main/java/com/toolbox/allinone/media/MusicQueuesSheet.kt`（336 行，Compose `ModalBottomSheet`，复用 `QfPopupDefaults.sheetShape`）
+  - 顶部「播放列表」标题 +「管理 / 完成」+「新建」切换；统计行「全部播放列表 · N/10」，达到上限显示「最多 10 个播放列表」。
+  - 新建区：「新建空白列表」「复制当前列表」「在新播放列表中播放」（当前列表为空时禁用）；达到上限全部禁用并提示。
+  - 列表区：每项显示名称、正在使用标记 / 当前歌曲数（当前列表用播放器实际队列数）、「切换到此列表」；管理态显示「重命名」「删除播放列表」（仅剩一个禁用并显示「至少保留一个播放列表」）。
+  - 重命名 `AlertDialog` + `OutlinedTextField`（空白名称禁用保存）；删除确认 `AlertDialog` 显示「删除「名称」？」，删除当前列表额外提示将切换到下一个列表，非当前列表提示删除后不可恢复；顶部 notice 横幅反馈已新建 / 已切换 / 已重命名 / 已删除 / 空列表等结果；底部关闭。
+- 修改 `app/src/main/java/com/toolbox/allinone/media/MediaPlayerScreen.kt`（现 4332 行）
+  - 播放页新增队列状态：`showQueues`、`queueNotice`、`queuesState = MusicQueueStore.load(context, 当前队列, 当前索引)`；`LaunchedEffect(state.queue, state.queueIndex)` 把播放器当前队列实时 `syncActive` 进当前列表并落盘（空队列不覆盖；只在播放器队列变化时触发，切换列表先改 activeId 再 `setQueue`，避免旧队列写回新列表）。
+  - 本地 helper：`saveQueueProfiles` / `showQueueNotice` / `syncedQueueProfiles` / `loadQueueProfile(target, autoPlay)`（空列表 `stop()`，非空按 `currentIndex` 取首曲的音源/音质 `setQueue` 并可 `play()`）；`switchQueueProfile`（切换并 `play()`）、`createBlankQueueProfile`（新建空白并激活 + `stop()`）、`copyCurrentQueueProfile`（追加复制不打断）、`playInNewQueueProfile`（复制并激活播放）、`renameQueueProfile`、`deleteQueueProfile`（删除当前列表载入下一个列表，按原播放状态决定是否续播）。
+  - 现有播放队列 `QueueSheet` 底部新增「播放列表」入口（与「关闭」并列），打开 `MusicQueuesSheet` 并传入全部回调；`QueueSheet` 参数新增 `onOpenQueues`。
+  - 删除中途的 `pendingQueueLoadId` 守卫（`setQueue` 会应用本机元数据覆盖层，队列对象可能被改写，严格比较队列会导致守卫永远不解除；改为仅按 `state.queue` / `state.queueIndex` 触发）。
+- 修改 `core/AppVersion.kt`：新增 `ANNOUNCEMENT_BODY_2026_12_25_R90` 与公告 `v2_6_music_queues_r90_2026_12_25`，置顶于 R89 之前。
+- 修改 `ui/screens/OpenSourceScreen.kt`：置顶「R90 Voyage 1.1.5 播放列表（多播放队列）」分组，说明 `music_queues_*` 21 条、`qf_music_queues_v1`、不联网、不新增依赖/权限/Service。
+- 修改 `README.md`：标题更新为 R90，新增 R90 条目（位于 R89 前），详细变更列表补 `CHANGELOG_v2.6_R90.md`。
+- 修改 `tools/test_round319_music_sleep.py`：README 版本标题断言放宽为兼容 R89+，loop-state `task_id` 断言放宽为兼容 R89 / 后续 R9x（不改变 R89 节点与 loop 完成状态检查）。
+- 新增 `tools/test_round320_music_queues.py`（749 行）：Voyage `music_queues_*` 21 条逐字比对（源码 `\$` 还原）、Python 镜像纯函数（默认/清洗/编号/新建/复制/重命名/切换/删除/同步 + 状态机流程）、Store/Sheet/Screen 契约、公告/开源/README/Manifest/Gradle/工具数 125/版本 2.6/26/Kotlin 括号平衡、R89/R88 测试兼容与 `.long-horizon` 节点。
+- 工具中心仍 **125** 项；版本仍 2.6 / 26；未改路由、Room schema、Manifest、依赖或资产。
+
+## 限制与未完成
+
+- 未运行 Gradle 编译 / 测试 / 打包，未真机 / 模拟器验证；Kotlin / Compose 类型、`setQueue` 同步状态、`ModalBottomSheet` 嵌套滚动与焦点行为均为静态核对，不能替代编译与实际运行。
+- **不持久化播放进度**：每个列表只保存歌曲列表与当前序号；切换/重开列表后从该列表当前歌曲起点播放（刚 `setQueue` 时播放器时长未知，调用 `seekTo` 会被夹到 0，故本轮不恢复进度）。
+- 新建空白列表会调用 `stop()` 停止当前播放并清空当前播放器队列（不删除已保存列表）；空播放器队列不会覆盖当前列表已保存内容，再次播放新队列时会同步写入当前列表。
+- 仅在播放页「播放队列」面板底部增加「播放列表」入口；音乐首页/发现页/迷你播放条未新增独立入口。
+- 列表上限 10 个、至少保留 1 个；自动编号「播放列表 N」只避开已有同名，重命名允许同名（未做重名校验）；删除当前列表按原位置顺延到下一个，末尾删除回到第一个。
+- 切换列表时把首曲保存的 `playbackSource` / `playbackQuality` 作为 `setQueue` 参数；实际播放仍由既有仓库层决定取链与音质回退，不保证与保存标签逐字一致。
+- 列表与既有单队列持久化 `media_queue` 是两套存储：`media_queue` 仍由播放器仓库维护；R90 在播放页打开时按当前播放器队列同步当前列表，未改动仓库层持久化格式。
+- 现有历史轮次 R87/R88 个别旧文案中未转义的 `%1$s` / `%1$d` 仍在，不属本轮范围；R90 新文件与公告均已避开或转义。
+- 新增 Kotlin 文件未出现参考品牌名；静态核对不能替代编译与真机验收。
+
+## 校验
+
+- `python3 tools/test_round320_music_queues.py`
+- `python3 tools/test_round319_music_sleep.py`（README 标题与 loop-state task_id 断言已放宽为 R89+）
+- `python3 tools/test_round318_music_report.py`
+- `python3 tools/test_round317_lyrics_offset.py`
+- `python3 tools/test_round316_music_daily_picks.py`
+- 详情报告：`reports/ROUND320_R90_VOYAGE_MUSIC_QUEUES_20261225.md`
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R90.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R89.md -->
+
+## CHANGELOG_v2.6_R89
+
+# CHANGELOG · 清风工具箱 v2.6 R89（睡眠定时增强：渐弱 / 结束前提醒 / 延长与重新定时）
+
+日期：2026-12-25
+版本：保持 v2.6 / `versionCode 26`（不升版本号）
+参考：Voyage 官方 1.1.5 解包中文资源 `music_sleep_*`（13 条，`res/values-b+zh+Hans/strings.xml` 第 7657–7669 行）
+
+> 按用户长期约束：本轮**未运行 Gradle 编译 / 测试 / 打包（未编译、未打包）**，未使用平台浏览器，未复制 Voyage APK 内代码或资源，未调用任何 Voyage 在线接口；未新增工具（工具中心仍 125 项），未新增依赖 / 权限 / Service / 资产；**静态核对不能替代编译与真机验收**。
+
+## 新增 / 修改
+
+- 新增 `app/src/main/java/com/toolbox/allinone/media/MusicSleep.kt`（132 行，纯 Kotlin，不引用 Android API）
+  - `MusicSleepText`：逐条落地 `music_sleep_*` 13 条中文文案：`睡眠定时`、`时长`、`开始定时`、`取消定时`、`延长 %1$d 分钟`、`重新定时`、`渐弱停止`、`结束前逐渐降低音量`、`渐弱时长`、`%1$s 停止播放`、`结束前提醒`、`不提醒`、`关`（模板占位符保留并正确转义 `$`）。
+  - `MusicSleepConfig(durationMinutes, fadeSeconds, warnMinutes)` + `sanitized()`：时长 1–240 分钟、渐弱 0–120 秒且不超过总时长、提醒 0–60 分钟且不超过总时长；提供 `DURATION_OPTIONS = 10/20/30/45/60/90`、`FADE_OPTIONS = 0/10/20/30/60`、`WARN_OPTIONS = 0/1/3/5`、`EXTEND_OPTIONS = 5/10/20/30`。
+  - `MusicSleep` 纯函数：`endAtMs`、`remainingMs`、`extended`（总时长封顶 1440 分钟、非正分钟不延长）、`effectiveFadeMs`、`shouldWarn`、`fadeVolume`（按剩余时间/渐弱时长线性 0–1）、`tickDelayMs`（渐弱窗口 100ms、倒计时 1s 采样）、`formatClock` / `endAtLabel`、`durationLabel` / `fadeLabel` / `warnLabel` / `warnLabelShort`；补充自有提醒/设置文案（`睡眠定时将在 %1$d 分钟后结束播放`、`渐弱与提醒设置`）。
+  - `MusicSleepStatus(active, config, endAtMs, totalMinutes, warned)` 运行状态快照。
+- 重写 `app/src/main/java/com/toolbox/allinone/media/MusicSleepTimer.kt`（228 行）
+  - 新增 `MusicSleepStore`（`qf_music_sleep_v1`）：本机 SharedPreferences 保存时长 / 渐弱 / 提醒配置，读取与保存均经 `MusicSleep.sanitize`，损坏或越界值回退安全范围。
+  - `MusicSleepTimer` 保留进程级单例与 `activeMinutes` 兼容属性，新增 `status: StateFlow<MusicSleepStatus>`、`warningMinutes: StateFlow<Int?>`；保留旧 `start(media, minutes)` 重载（20 秒渐弱、不提醒、无通知上下文）与 `cancel(media)` 签名（`MediaPlaybackRepository` 无需改动）。
+  - 新 `start(context, media, config)` / `restart(context, media, config)`：同步写入结束时间与状态后启动协程；`extend(media, minutes)` 仅在定时进行中生效，动态后移 `endAtMs`、同步总分钟数并重置已提醒标记；`cancel` 取消协程、恢复音量 1f、撤回提醒通知并保留上次配置。
+  - 计时循环动态读取 `endAtMs`：延长时若原先处于渐弱窗口会恢复音量 1f 并后移渐弱起点；到点 `media.pause()` 并恢复音量 1f；渐弱时长 0 时不改变音量。
+  - 结束前提醒：触发时写入 `warningMinutes` 供播放页即时提示，同时在已授予 `POST_NOTIFICATIONS` 时经既有 `MusicPlaybackService.ensureChannel`（`media_playback` 渠道）与 `R.drawable.ic_notify_music` 发一条普通通知（固定 ID `1002`，不新增权限/渠道/Service）；未授权时静默跳过通知，仅保留应用内提示；开始 / 取消 / 延长 / 到点会撤回或重置提醒。
+  - 不新增 `AlarmManager`、`WorkManager`、`BroadcastReceiver`、Service 或权限；进程被回收后不保留计时（未做跨进程持久化定时）。
+- 新增 `app/src/main/java/com/toolbox/allinone/media/MusicSleepSheet.kt`（267 行，Compose `ModalBottomSheet`）
+  - 未开启：显示「睡眠定时」、时长选择、`渐弱停止` 说明与「渐弱时长」、结束前提醒选择、「开始定时」按钮；选择值经 `sanitized()` 后交给页面保存并启动。
+  - 进行中：摘要卡显示「`HH:mm 停止播放`」、时长、渐弱时长、结束前提醒（`不提醒` 或 `N 分钟`，短标签使用 `关`）；提供「延长 5/10/20/30 分钟」、「重新定时」与「取消定时」。
+  - 复用 `QfPopupDefaults.sheetShape`、`MaterialTheme` 与既有 `TextButton`，未新增依赖或自定义绘制。
+- 修改 `app/src/main/java/com/toolbox/allinone/media/MediaPlayerScreen.kt`
+  - 接入 `MusicSleepTimer.status` / `warningMinutes` 与 `MusicSleepStore.load(context)`；监听提醒分钟数并在播放页顶部消息条显示「睡眠定时将在 N 分钟后结束播放」约 3.5 秒。
+  - 删除旧 `TimerSheet` 与 `MusicSleepTimer.start(container.media, minutes)` 调用；新增 `startSleep(config)`（保存配置、启动、提示「HH:mm 停止播放」）、`extendSleep(minutes)`、`applySleep(minutes)`（0 取消，>0 沿用当前渐弱/提醒配置启动）；空档位提示改为「已取消睡眠定时」。
+  - 底部「定时」入口打开 `MusicSleepSheet`；「更多」面板的睡眠定时区改用 `MusicSleepText.TITLE` 与 `MusicSleep.DURATION_OPTIONS` 快捷档位，并新增「渐弱与提醒设置」按钮切换到完整面板。
+- 修改 `core/AppVersion.kt`：新增 `ANNOUNCEMENT_BODY_2026_12_25_R89` 与公告 `v2_6_music_sleep_r89_2026_12_25`，置顶于 R88 之前。
+- 修改 `ui/screens/OpenSourceScreen.kt`：置顶「R89 Voyage 1.1.5 睡眠定时增强」分组，说明 `music_sleep_*`、`qf_music_sleep_v1`、不联网、不新增依赖/权限/Service。
+- 修改 `README.md`：标题更新为 R89，新增 R89 条目（位于 R88 前）。
+- 修改 `tools/test_round318_music_report.py`：README 版本标题断言由固定 R88 放宽为 `R(8[8-9]|9\d+)` 正则，保留 v2.6 / versionCode 26 约束。
+- 新增 `tools/test_round319_music_sleep.py`。
+- 工具中心仍 **125** 项；版本仍 2.6 / 26；未改路由、Room schema、Manifest、依赖或资产。
+
+## 限制与未完成
+
+- 未运行 Gradle 编译 / 测试 / 打包，未真机 / 模拟器验证；Kotlin / Compose 类型、协程取消、通知权限与厂商通知栏行为均为静态核对，不能替代编译与实际运行。
+- 结束前提醒依赖已授予的通知权限：未授权时不会主动申请，也不会发系统通知，仅播放页前台显示消息；通知复用既有 `media_playback` 低重要性渠道，是否响铃/振动由系统渠道设置决定，不保证强提醒。
+- 定时器是进程级协程实现：应用进程被系统回收或用户强行停止后计时不保留，也没有闹钟/WorkManager 兜底；播放期间由既有前台播放服务保活，但暂停后若进程被回收，定时同样失效。
+- 本轮只在 `MediaPlayerScreen` 的睡眠定时入口生效；电台页 / 影厅 / 在线影厅的各自定时关闭保持原逻辑，未统一迁移。
+- 「重新定时」使用上次启动时保存的配置（保存的时长为原始时长，不包含本次延长增加的分钟）；延长后的总分钟数只存在当前会话，回写配置仍保留初始时长/渐弱/提醒。
+- 时长为 1–240 分钟，渐弱 0–120 秒且不超过总时长，提醒 0–60 分钟且不超过总时长；总时长经多次延长封顶 24 小时（1440 分钟），达到上限后「延长」无效果。
+- 界面上的「HH:mm 停止播放」按设备本地时区格式化；跨时区或系统时间被手动修改时，倒计时以协程的单调等待为主，不保证结束时间标签同步刷新。
+- 提醒通知使用固定 ID `1002` 与 `setOnlyAlertOnce(true)`；在系统通知栏中连续更新时可能不重复提示，未在真机验证各 Android 版本的实际提醒效果。
+- 新增 Kotlin 文件未出现参考品牌名；旧 `MusicPlaybackRepository` 调用 `MusicSleepTimer.cancel(this)` 的兼容路径保持不变。
+
+## 校验
+
+- `python3 tools/test_round319_music_sleep.py`
+- `python3 tools/test_round318_music_report.py`（README 标题断言已放宽为 R88+）
+- `python3 tools/test_round317_lyrics_offset.py`
+- `python3 tools/test_round316_music_daily_picks.py`
+- `python3 tools/test_round315_radio_voyage.py`
+- 详情报告：`reports/ROUND319_R89_VOYAGE_MUSIC_SLEEP_20261225.md`
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R89.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R88.md -->
+
+## CHANGELOG_v2.6_R88
+
+# CHANGELOG · 清风工具箱 v2.6 R88（听歌报告：周 / 月 / 年 + 本地分享图）
+
+日期：2026-12-25
+版本：保持 v2.6 / `versionCode 26`（不升版本号）
+参考：Voyage 官方 1.1.5 解包中文资源 `music_report_*`（33 条，`res/values-b+zh+Hans/strings.xml` 第 7562–7594 行）
+
+> 按用户长期约束：本轮**未运行 Gradle 编译 / 测试 / 打包（未编译、未打包）**，未使用平台浏览器，未复制 Voyage APK 内代码或资源，未调用任何 Voyage 在线接口；未新增工具（工具中心仍 125 项），未新增依赖 / 权限 / Service / 资产；**静态核对不能替代编译与真机验收**。
+
+## 新增 / 修改
+
+- 新增 `app/src/main/java/com/toolbox/allinone/media/MusicReport.kt`
+  - `MusicReportText`：逐字对齐 `music_report_*` 标签与模板（`比上期少 %1$s`、`比上期多 %1$s`、`%1$s %2$s 次` 保留原始占位符）；分享图脚注按本项目规则改为「清风工具箱 · 听歌报告」；不设登录门槛，副标题为「本机播放会话 · 无需登录」。
+  - `MusicReportPeriod`（周 / 月 / 年）与 `MusicReportRanges.rangeFor()`：周一为一周起点；支持上一期 / 下一期偏移（范围 `-600..0`），生成周期标签（周标签跨年时显示双年份）。
+  - `MusicReportBuilder.build()`：纯 Kotlin 聚合 Room 播放会话 → 播放次数、听歌时长（分钟向上取整）、活跃天数、歌曲数、歌手数、新歌 / 新歌手、新认识的歌手（最多 12 位）、最常听歌曲 / 歌手 Top 5（按播放次数→时长→名称排序）、第一首、听得最多的一天、最晚的一次（周期内播放开始时间的最大时钟时刻）、单曲循环（`《歌名》 N 次`）、6 段时段分布 / 7 天星期分布 / 12 个月月份分布、较上期播放次数变化。
+  - 新歌 / 新歌手按**本机全部媒体播放会话中首次出现的周期**判定；无歌手元数据不进入歌手榜 / 新歌手，也不伪造名称。
+  - 无网络访问：只使用 `java.time`、`java.util.Locale` 与 Kotlin 标准库。
+- 新增 `app/src/main/java/com/toolbox/allinone/media/MusicReportImage.kt`
+  - 纯 Android `Canvas` 在本地绘制 1080×1440 深色报告分享图（标题、听歌时长、汇总、Top 歌曲 / 歌手、第一首 / 听得最多的一天 / 最晚的一次 / 单曲循环、清风脚注）。
+  - PNG 保存到 `cache/logs/music_report/music_report_<period>_<endMs>.png`（写入前清理旧图），复用工程既有 `FileProvider` 的 `cache_logs` 路径（`feature-yunx/src/main/res/xml/file_paths.xml`，authority `${context.packageName}.fileprovider`），不新增 Manifest provider，不申请存储权限。
+  - `shareIntent()` 生成 `ACTION_SEND` + `image/png` + `FLAG_GRANT_READ_URI_PERMISSION`。
+- 新增 `app/src/main/java/com/toolbox/allinone/media/MusicReportScreen.kt`
+  - 顶栏返回 + 刷新；周 / 月 / 年切换（切周期重置到本期）；上一期 / 下一期（到达 `MIN_OFFSET` / `MAX_OFFSET` 时禁用）。
+  - 加载态、空态（「这段时间没有听歌记录」）、异常重试态；Hero 卡（周期、较上期变化、播放次数 / 分钟 / 活跃天数、隐私说明）；2×2 亮点卡；3×2 指标卡；「新认识的歌手」卡；最常听歌曲 / 歌手卡；分布柱图卡（周报仅时段分布，月报增加星期分布，年报再增加月份分布）；「分享报告」按钮（生成中禁用，失败提示「生成图片失败」）。
+  - 数据读取：`container.previewUsage.mediaSessions(0L, range.endMs - 1L)`；歌手/标题按 `PlayHistory` 的 URI 优先、唯一歌名回退补齐；关联不到显示「未知歌手」。
+- 修改 `domain/MediaRepository.kt`：新增只读投影 `MediaPlaybackSession` 与 `PreviewUsageGateway.mediaSessions(start, end)`（默认 `emptyList()`，不暴露 Room 实体）。
+- 修改 `data/db/PreviewUsageDao.kt`：新增 `mediaSessionsBetween(start, end)` 只读查询（`usageType = 'media'`，按 `startedAt ASC`），不改表结构、不改数据库版本。
+- 修改 `data/repository/PreviewUsageRepository.kt`：实现 `mediaSessions()`，`end < start` 返回空列表，映射为 `MediaPlaybackSession`。
+- 修改 `ui/QfRoutes.kt`：新增 `MUSIC_REPORT = "music_report"`。
+- 修改 `ui/MainScreen.kt`：注册 `MUSIC_REPORT` 路由并包音乐主题 `musicColorScheme`。
+- 修改 `media/MusicMineScreen.kt`：「你的音乐」新增「听歌报告」入口（位于「听歌识曲」之后）。
+- 注意：R87 的 `LyricsOffsetStore` / 播放器歌词偏移逻辑未改动；工具中心仍 **125** 项。
+
+## 限制与未完成
+
+- 未运行 Gradle 编译 / 测试 / 打包，未真机 / 模拟器验证；Kotlin/Compose 类型、Room 查询注解、Canvas 绘制与 FileProvider 分享路径均为静态核对，不能替代编译与实际运行。
+- 报告只统计 `preview_usage` 中 `usageType = "media"` 的播放会话（每次会话需播放超过 1 秒才入库）；历史数据从该表已有记录开始，不回溯补造过去事件。
+- `preview_usage.fileName` 只存标题；歌手来自最近播放（最多 100 条）按 URI / 唯一歌名关联，清空最近播放或超出 100 条后可能显示「未知歌手」，Top 歌手 / 新歌手会相应减少。
+- 清除最近播放（`PlayHistory.clear`）不会删除 `preview_usage` 报告会话；本轮未新增清除报告入口，报告中已用说明文字告知。
+- 「新歌 / 新歌手」以本机有记录以来的首次出现周期为准；首次使用报告时所有本机记录都可能计为新歌 / 新歌手。
+- 「最晚的一次」取周期内播放开始时间最晚的时钟时刻（例如 23:40 晚于 00:10），不是最后一次播放的时间戳。
+- 听歌时长分钟数按毫秒向上取整；上期对比按播放次数（不是分钟）。
+- 分享图：画布文字为系统 sans-serif，超长文本按宽度截断加省略号；仅支持图片分享；缓存目录复用既有 `cache_logs` 路径；未在真机确认 FileProvider 授权与各厂商分享面板兼容性。
+- 不迁移 / 不改动 Voyage 的登录态（`music_report_signed_out` 不适用）；分享脚注不使用参考品牌。
+
+## 校验
+
+- `python3 tools/test_round318_music_report.py`
+- `python3 tools/test_round317_lyrics_offset.py`（已把 README 标题断言放宽到至少 R87）
+- `python3 tools/test_round316_music_daily_picks.py`
+- `python3 tools/test_round315_radio_voyage.py`
+- 详情报告：`reports/ROUND318_R88_VOYAGE_MUSIC_REPORT_20261225.md`
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R88.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R87.md -->
+
+## CHANGELOG_v2.6_R87
+
+# 清风工具箱 v2.6 · R87 变更记录（Voyage 1.1.5 歌词偏移持久化 · 单曲 + 全局）
+
+日期：2026-12-25
+版本：`versionName = "2.6"`、`versionCode = 26`（保持不变）
+范围：参考官方最新 **Voyage 1.1.5** 的 `music_lyrics_offset_*` 中文字符串语义，把清风播放页歌词页原本仅本次播放内存态的歌词偏移升级为**本机持久化**：支持「全部歌曲偏移」+「单曲偏移」叠加、快捷 ±0.2s 调整、偏移设置弹窗、「已调整 N 首」与「清除全部单曲偏移？」二次确认；完全本地、不联网。
+
+> 重要：按用户长期约束，**本轮未运行 Gradle / compile / test / assemble / 打包 / 构建**，未进行真机安装，也未使用平台浏览器。以下为源码、交互接线与文档交付；静态核对与 Python 镜像不能替代编译和真机验收。
+
+## 一、背景与依据
+
+- 事实：`/home/user/voyage-1.1.5-apktool/res/values-b+zh+Hans/strings.xml` 第 7151–7160 行含完整的 `music_lyrics_offset_*` 中文串：
+  - `music_lyrics_offset_clear_confirm` = 清除全部单曲偏移？
+  - `music_lyrics_offset_earlier` = 歌词提前
+  - `music_lyrics_offset_earlier_value` = 提前 %1$s 秒
+  - `music_lyrics_offset_global` = 全部歌曲偏移
+  - `music_lyrics_offset_later` = 歌词延后
+  - `music_lyrics_offset_later_value` = 延后 %1$s 秒
+  - `music_lyrics_offset_none` = 未调整
+  - `music_lyrics_offset_track` = 调整歌词时间
+  - `music_lyrics_offset_tracks` = 单曲偏移
+  - `music_lyrics_offset_tracks_count` = 已调整 %1$d 首
+- 事实：清风 `media/MediaPlayerScreen.kt` 的 `LyricsPage` 此前只有 `var lyricOffsetMs by rememberSaveable(audioUri) { mutableIntStateOf(0) }`，偏移仅存在于当前页面内存，退出歌词页/切换歌曲/重启后不保留，也没有全局偏移和单曲管理。
+- 【决策】R87 选「歌词偏移持久化」落地：
+  - 新增 `media/LyricsOffsetStore.kt` 公共层（纯本地 SharedPreferences + `org.json`，无网络调用）；
+  - 以「全部歌曲偏移 + 单曲偏移」两层叠加，`effectiveOffset = clamp(global + track, ±10s)`；
+  - 单曲键：本地 `content://` / `file://` 曲目用 URI（文件稳定、不依赖晚到元数据）；在线曲目优先用归一化「歌名 + 歌手」，同一首歌跨音源共享单曲偏移；标题为空回退 URI，再回退 `unknown`；
+  - 播放页歌词页保留 `-0.2s / +0.2s / 归零` 快捷按钮，新增摘要行与「偏移设置」弹窗、`已调整 N 首`、`清除全部单曲偏移？` 二次确认（只清单曲、保留全局）；
+  - 不新增工具（工具中心仍 125 项），不新增依赖/权限/Service/资产，版本号保持 2.6 / 26。
+
+## 二、实现内容
+
+### 1. 新增 `media/LyricsOffsetStore.kt`（177 行）
+
+| 能力 | 实现 |
+|---|---|
+| 文案常量 | `LyricsOffsetText` 定义与 Voyage 1.1.5 `music_lyrics_offset_*` 逐字对应的 10 条中文串/模板（`%1$s`、`%1$d` 原样保留，`String.format(Locale.ROOT, ...)` 格式化）；另定义自有 UI 串（偏移设置 / 归零 / 清除全部单曲偏移 / 清除 / 取消 / 完成 / 说明） |
+| 数据模型 | `LyricsOffsetSettings(globalMs: Int = 0, trackOffsets: Map<String, Int> = emptyMap())`；`trackOffset(key)`、`effectiveOffset(key)`、`adjustedTrackCount` |
+| 边界与清洗 | `MAX_OFFSET_MS = 10_000`（±10 秒）、`STEP_MS = 200`、`MAX_TRACKS = 500`、`MAX_KEY_LENGTH = 512`；`sanitized()` 全局/单曲夹紧 ±10 秒、键 trim 截 512、去空键、丢弃 0 偏移、单曲最多 500 条 |
+| 调整 API | `withGlobal(ms)`、`adjustGlobal(deltaMs)`、`withTrack(key, ms)`、`adjustTrack(key, deltaMs)`（先 trim/截断 key 再叠加并夹紧）、`clearTrack(key)`、`clearAllTracks()`（保留全局） |
+| 单曲键 | `lyricsTrackKey(uri, title, artist)`：`content://` / `file://` → `uri:<rawUri>`；在线标题非空 → `song:<title.lowercase>|<artist.lowercase>`；标题空 → `uri:<rawUri>`；全空 → `unknown` |
+| 格式化 | `formatLyricsOffsetSeconds`（一位小数）、`formatLyricsOffsetSigned`（`+0.2s` / `-0.2s` / `0.0s`）、`formatLyricsOffsetLabel`（0 → 未调整，正 → 延后 X 秒，负 → 提前 X 秒）、`formatLyricsOffsetTracksCount`（已调整 N 首） |
+| 存储 | `LyricsOffsetStore`：SharedPreferences `qf_lyrics_offset_v1` / key `offsets_json`；`encode` 写 `globalMs` 与 `trackOffsets` 对象；`decode` 读回后统一 `sanitized()`；`load` 损坏 JSON 用 `runCatching { decode(raw) }.getOrDefault(LyricsOffsetSettings())` 回退默认；`save` 写入前 `sanitize` |
+
+离线核对：`LyricsOffsetStore.kt` 无 `java.net` / `HttpURLConnection` / `okhttp` / `URL(` / `http://` / `https://` / Retrofit 等网络调用，仅依赖 `android.content.Context`、`org.json.JSONObject` 与 `java.util.Locale`。
+
+### 2. 修改 `media/MediaPlayerScreen.kt`（`LyricsPage` 与偏移弹窗）
+
+- 状态：移除 `var lyricOffsetMs by rememberSaveable(audioUri) { mutableIntStateOf(0) }`；改为：
+  - `val trackKey = remember(audioUri, state.title, state.artist) { lyricsTrackKey(audioUri.toString(), state.title, state.artist) }`；
+  - `var offsetSettings by remember { mutableStateOf(LyricsOffsetStore.load(context)) }`；
+  - `val trackOffsetMs = offsetSettings.trackOffset(trackKey)`、`val globalOffsetMs = ...`、`val lyricOffsetMs = offsetSettings.effectiveOffset(trackKey)`；
+  - `fun persistOffsetSettings(next)` 统一 `sanitized()` 后更新状态并 `LyricsOffsetStore.save(context, safe)`；
+  - `LaunchedEffect(lyricInfo, lyricOffsetMs) { onInfo(lyricInfo.copy(offsetMs = lyricOffsetMs)) }`，外层设置面板「时间偏移」仍实时同步有效偏移。
+- 逐字渲染：`displayedLyrics = remember(lyrics, lyricOffsetMs)` 逻辑不变，仍把 `timeMs`、`words.startMs`、`romanizationWords.startMs` 加 `shift` 并 `coerceAtLeast(0L)`；差异是 `lyricOffsetMs` 现在来自持久化设置的全局 + 单曲叠加。
+- 歌词页快捷行：「歌词偏移」+ `-0.2s` + 有效偏移 + `+0.2s` + 单曲非 0 时的「归零」（只清本曲）；下方摘要行显示「单曲偏移 {提前/延后/未调整} · 全部歌曲偏移 {…}」与「偏移设置」按钮。
+- 新增 `LyricsOffsetSettingsDialog`（AlertDialog，标题「调整歌词时间」）：
+  - 说明：`STEP_HINT`「正值让歌词延后，负值让歌词提前；单曲偏移会叠加在全部歌曲偏移上。」
+  - `LyricsOffsetAdjustBlock` 两行：「全部歌曲偏移」与「单曲偏移」，各自显示格式化值、`-0.2s` / `+0.2s` / 非 0 时可「归零」；
+  - 显示「单曲偏移 · 已调整 N 首」与「本曲生效偏移：{…}」；
+  - 「清除全部单曲偏移」按钮（无单曲偏移时 disabled）触发第二个 AlertDialog：「清除全部单曲偏移？」+ 说明「仅清除全部单曲偏移，全部歌曲偏移会保留。」，确认才调用 `clearAllTracks()`；取消/点外部关闭不修改。
+- 复用现有组件：`AlertDialog`、`TextButton`（项目 `QfTextButton` 别名）、`MaterialTheme` 颜色；未新增依赖/图标库。
+
+### 3. 测试与文档接线
+
+- 新增 `tools/test_round317_lyrics_offset.py`（440 行）：Voyage 10 条 `music_lyrics_offset_*` 逐字对照；`LyricsOffsetStore.kt` 离线与边界契约；`MediaPlayerScreen.kt` 持久化接线与旧内存状态移除；Python 镜像测试单曲键（本地/在线/同歌跨源/空标题）、清洗夹紧/500 上限/512 键截断、叠加夹紧、调整与清除、文案格式化、JSON 往返与损坏回退；公告/开源分组/README/工具数 125/版本 2.6/26；括号配平；长程节点。
+- 更新 `tools/test_round316_music_daily_picks.py` 一行：R86 当时把 README 当前版本标题硬编码为 `R86 持续增强`，R87 更新为 `R87 持续增强` 后旧断言会误报；改为正则允许 `R86` 及以上（`R(8[6-9]|9\d+)`）且仍要求 `v2.6 / versionCode 26`，语义是「版本不升、R86 条目保留」，R86 其余断言不动。
+- `core/AppVersion.kt`：新增并置顶 R87 公告（id `v2_6_lyrics_offset_r87_2026_12_25`，标题「2.6 增强：歌词偏移持久化（单曲 + 全局）」），声明未新增工具 125 / 未新增依赖权限 / 未编译。
+- `ui/screens/OpenSourceScreen.kt`：置顶 R87 分组「R87 Voyage 1.1.5 歌词偏移持久化」，声明仅参考字符串语义、自有实现、不联网。
+- `README.md`：当前版本标题改 R87，新增 R87 增强说明与详细变更索引。
+
+## 三、修改与新增文件
+
+| 文件 | 变更 |
+|---|---|
+| `app/src/main/java/com/toolbox/allinone/media/LyricsOffsetStore.kt` | 新增（177 行）：文案、偏移模型/清洗、单曲键、格式化、SharedPreferences JSON 存储 |
+| `app/src/main/java/com/toolbox/allinone/media/MediaPlayerScreen.kt` | 修改：`LyricsPage` 偏移改持久化；快捷行/摘要行；`LyricsOffsetSettingsDialog`、`LyricsOffsetAdjustBlock` 与清除确认弹窗 |
+| `app/src/main/java/com/toolbox/allinone/core/AppVersion.kt` | 修改：新增并置顶 R87 公告 |
+| `app/src/main/java/com/toolbox/allinone/ui/screens/OpenSourceScreen.kt` | 修改：置顶 R87 参考分组 |
+| `README.md` | 修改：当前版本改 R87，新增 R87 说明与索引 |
+| `tools/test_round317_lyrics_offset.py` | 新增（440 行）：R87 静态契约 + Voyage 文案逐字对照 + Python 镜像测试 |
+| `tools/test_round316_music_daily_picks.py` | 修改：README 版本标题断言放宽为 R86 及以上（仍固定 v2.6/26） |
+| `CHANGELOG_v2.6_R87.md`、`reports/ROUND317_R87_VOYAGE_LYRICS_OFFSET_20261225.md` | 本轮变更记录与报告 |
+
+## 四、验证
+
+- `python3 tools/test_round317_lyrics_offset.py`：检查 Voyage `music_lyrics_offset_*` 10 条中文字符串、离线约束、边界/叠加/清除/格式化/JSON 镜像、播放页持久化接线、公告/开源分组/README、工具数 125、版本 2.6/26、Kotlin 括号配平、长程节点。
+- `python3 tools/test_round316_music_daily_picks.py`：R86 回归通过（含放宽后的 README 标题断言）。
+- `python3 tools/test_round315_radio_voyage.py`：R85 回归通过。
+- 未运行 Gradle/compile/test/assemble/打包/构建；未真机安装；未使用平台浏览器。静态核对不能替代编译与真机验收。
+
+## 五、明确限制与非目标
+
+- **未编译**：`LyricsOffsetStore.kt` 与 `MediaPlayerScreen.kt` 的 Kotlin/Compose 改动尚未经过编译器验证；静态括号配平不能替代编译。风险点：`AlertDialog` 与 `QfTextButton` 参数、`rememberSaveable { mutableStateOf(false) }` 自动 Saver、Composable 内局部函数 `persistOffsetSettings` 捕获状态、`Row` 内 `Modifier.weight(1f, fill = false)`。
+- **未真机**：弹窗布局宽度、窄屏摘要行省略、清除确认叠加弹窗、切歌后单曲偏移切换、重启后读取持久化均未实机验证。
+- **偏移语义**：正偏移为「歌词延后」（时间轴 +ms），负偏移为「歌词提前」（时间轴 -ms）；全部歌曲偏移与单曲偏移叠加后限制在 ±10 秒内；单曲最多保存 500 首，超出按存储顺序截断。
+- **单曲键冲突**：在线曲目按归一化「歌名 + 歌手」共享，同名同歌手的不同版本（现场/伴奏）可能共用单曲偏移；本地文件按 URI 独立，同一首歌本地与在线不共享。
+- **数据范围**：只存本机 SharedPreferences，卸载/清除应用数据会丢失；不联网、不上传、不跨设备同步。
+- **未新增工具**（工具中心仍 125 项）、未新增依赖/权限/Service/资产；版本号保持 2.6 / 26；未编译/未打包/未真机。
+- 【下一步建议】获得编译授权后先跑 `python3 tools/test_round317_lyrics_offset.py` 与增量编译，再真机验收歌词页偏移快捷按钮、偏移设置弹窗、清除全部单曲偏移、切歌/重启持久化与设置面板「时间偏移」同步。
+
+## 六、经验与长程记录
+
+- 经验：`/home/user/.doubao/agent_mode/workspace/experience/qingfeng-toolbox-r87-lyrics-offset.md`
+- 报告：`reports/ROUND317_R87_VOYAGE_LYRICS_OFFSET_20261225.md`
+- 长程：`.long-horizon/brain/` R87 任务/决策/模式/里程碑节点与 `graph-index.json`、`loop-state.json`。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R87.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R86.md -->
+
+## CHANGELOG_v2.6_R86
+
+# 清风工具箱 v2.6 · R86 变更记录（Voyage 1.1.5 音乐每日推荐 · 本地口味画像）
+
+日期：2026-12-25
+版本：`versionName = "2.6"`、`versionCode = 26`（保持不变）
+范围：参考官方最新 **Voyage 1.1.5** 的 `music_daily_*` 中文字符串语义，新增清风自有「音乐每日推荐（本地口味画像）」：用本机 `PlayHistory`（最近播放/累计次数）、`MusicFavorites`（在线收藏）与 `LibrarySong`（MediaStore 本地曲库）生成今日推荐；完全本地、不联网、不上传听歌数据。
+
+> 重要：按用户长期约束，**本轮未运行 Gradle / compile / test / assemble / 打包 / 构建**，未进行真机安装，也未使用平台浏览器。以下为源码、交互接线与文档交付；静态核对与 Python 镜像不能替代编译和真机验收。
+>
+> 口径说明：R85 曾记录 `music_daily_plugin_off` 需要完整插件体系、暂不做；R86 不硬做 MusicFree 插件，而是在「推荐来源」中如实显示 Voyage 字符串「已停用的插件」，并注明本期仅使用本地曲库/收藏/最近播放。风格偏好为**标题/歌手/专辑关键词估算**，不做音频声学识别；完播率历史未记录，如实显示「暂未记录」。
+
+## 一、背景与依据
+
+- 事实：`/home/user/voyage-1.1.5-apktool/res/values-b+zh+Hans/strings.xml` 含整套 `music_daily_*` 中文文案（约 6517–6584 行），包括：`每日推荐 / 今日推荐 / 依据收听偏好挑选 / 在首页显示 / 每日数量 / 探索比例 / 学习轮次 / 口味画像 / 收听记录不足 / 常听歌手 / 偏好风格 / 收听次数 / 收听时长 / 收听时段 / 完播率 / 不推荐的歌手 / 暂无 / 清除听歌记录与学习结果 / 清除 / 清除后将重新学习收听偏好。/ 已清除听歌记录 / 不想听这首 / 不再推荐该歌手 / 已更新推荐偏好 / 换一批 / 播放每日推荐 / 暂无推荐 / 推荐设置 / 风格偏好 / 点按一次喜欢，再点按不推荐 / 喜欢 / 不推荐 / 推荐来源 / 已停用的插件 / 风格识别 / 立即识别 / 正在识别 / 识别完成 / 识别失败 / 没有可识别的新歌曲 / 上次识别 %1$s`，以及理由/标题模板（`常听歌手 %1$s`、`探索 %1$s`、`探索新歌手`、`新歌推荐`、`热门推荐`、`重温收藏`、`适合%1$s`、`与《%1$s》相似`、`偏好风格 %1$s`、`不再推荐%1$s`、`%1$s精选`、`%1$s与%2$s`、`%1$s 小时`）。
+- 事实：清风已有可复用的本地数据：`media/PlayHistory.kt`（SharedPreferences `music_play_history`，最多 100 条，含 uri/title/artist/album/durationMs/playedAt/playCount）、`MusicFavorites`（`music_favorites` 内的 `OnlineSong` 列表）、`LibrarySong` / `scanAudioLibrary`（MediaStore 音频）、`MusicPlaybackController.startSong`（在线收藏单曲取链）与 `container.media.setQueue/play`（本地歌曲队列）。
+- 事实：R85 之后清风 `music_daily_*` 对应功能为零；音乐发现页已有 `dailyRecommendation` 在线推荐货架，但依赖在线接口、不可解释、不能反馈偏好。
+- 【决策】R86 做「本地口味画像 + 可解释推荐」而不是硬做 MusicFree 插件体系：
+  - 只读本机历史/收藏/本地曲库，**不新增网络请求**、不传听歌数据；
+  - 每日数量 10 / 20 / 30，探索比例 0 / 20 / 40；确定性排序，同日同偏好同结果，「换一批」优先避开上一批；
+  - 推荐理由透明可见；单曲可反馈「不想听这首 / 不再推荐该歌手 / 不再推荐某风格」；风格可三态（喜欢 / 不推荐 / 中性）；可清除学习结果并二次确认；
+  - 新增路由 `MUSIC_DAILY = "music_daily"`，入口放在发现页推荐频道（`MusicDailyHomeBanner`，受「在首页显示」控制）与「音乐 → 我的 → 你的音乐」；**不新增工具**（工具中心仍 125 项），不新增依赖/权限/Service/资产，版本号保持 2.6 / 26。
+
+## 二、实现内容
+
+### 1. 新增 `media/MusicDailyPicks.kt`（647 行）
+
+| 能力 | 实现 |
+|---|---|
+| 文案常量 | `MusicDailyText` 集中定义与 Voyage 1.1.5 `music_daily_*` 逐字对应的中文串（含 `已停用的插件`）及理由/标题模板；`DAILY_STYLES = ["流行","摇滚","民谣","电子","说唱","轻音乐","古风","ACG","爵士","古典","R&B"]`、`DAILY_COUNTS = [10,20,30]`、`DAILY_EXPLORE_OPTIONS = [0,20,40]` |
+| 偏好存储 | `DailyPreferences(enabled, count, explorePercent, likedStyles, blockedStyles, blockedArtists, blockedTracks, refreshSalt, lastDay, lastKeys, lastRecognizedAt, lastRecognizedCount)`；`MusicDailyStore` 使用 SharedPreferences `music_daily_picks_v1` / key `prefs_json`，`org.json` 编解码，损坏 JSON `runCatching` 回退默认；`reset(context, keepEnabled)` 保留首页显示开关，重置数量/探索/反馈/学习/识别记录 |
+| 清洗规则 | `sanitized()`：数量非法回退 20；探索比例非法回退 20；风格仅保留 `DAILY_STYLES` 内值且不推荐优先于喜欢；歌手去空去重截 100；曲目 key 截 200；`lastKeys` 截 80；`refreshSalt` 非负；识别时间/数量非负 |
+| 候选合并 | `DailyCandidate` + `buildDailyCandidates(library, favorites, history)`：本地 `local:<uri>`、收藏 `online:<id>`（携带 `onlineSong`、`isFavorite=true`）、历史 `history:<uri>`（仅 http/https/content/file）；按 `title|artist` 规范化合并；旧有可用 uri 优先；旧无 `onlineSong` 才接受新 uri，避免在线收藏被历史过期直链覆盖；合并 playCount / lastPlayedAt / dateAddedMs / isFavorite / style |
+| 口味画像 | `DailyTaste` + `buildDailyTaste(...)`：常听歌手（历史 playCount 权重 + 收藏 +1，排除未知歌手与不推荐歌手）、偏好风格（历史/收藏关键词估算 + 喜欢风格权重 2）、收听时段（`dailyPeriodForHour`：5–10 清晨 / 11–16 午后 / 17–22 夜晚 / 其余深夜）、总播放次数、估算时长（`playCount × durationMs / 3600000` 小时，按完整播放估算）、学习天数（按 yyyyMMdd 去重）、最近歌曲；headline 按常听歌手 ≥2「A与B」/ 1 个「A精选」/ 风格「X精选」/ 今日推荐；subtitle「常听歌手 A」 |
+| 风格估算 | `inferDailyStyle(title, artist, album)`：关键词表按 说唱→电子→摇滚→民谣→古风→ACG→爵士→古典→轻音乐→R&B→流行 顺序返回首个命中，未命中返回 null；**不是音频声学识别** |
+| 推荐生成 | `generateDailyPicks(candidates, history, prefs, dayKey, avoidKeys, nowMs)`：过滤无源/空标题/不推荐歌手/不推荐曲目/不推荐风格；`explore = 未听过且歌手不在常听歌手集合`；常听歌手集合取历史播放次数 ≥2 的前 5 位；探索分 `100 + 喜欢风格 45 + 近 30 天新增 25 + 收藏 5`；主推荐分 `50 + 常听歌手(120+次数×12) + 收藏 80 + 喜欢风格 65 + 播放次数(25+次数×5) + 最近歌手 35 + 近 30 天新增 15 + 历史来源 5`；理由按「常听歌手 / 重温收藏 / 偏好风格 / 热门推荐 / 新歌推荐 / 与《X》相似 / 适合时段 / 探索 X / 探索新歌手」分支；**主推荐池先取（数量 - 探索目标），探索池补足探索目标**，不足时按总分回填；`avoidKeys` 在各自池中先未避开的、后上一批的；结果按 key 去重 |
+| 稳定排序 | `stableDailyHash`：31 乘加 + `and 0x7FFFFFFF`；`dailyDayKey` 用 `yyyyMMdd`；同分按 `"$dayKey|$refreshSalt|$key"` 哈希、再按 key 排序 |
+| 辅助格式 | `formatDailyHours` / `formatDailyHoursValue` / `formatDailyReasonArtist/Explore/Style/Scene/Similar` / `formatDailyDislikeStyle` / `formatDailyLastRecognized` / `normalizeDailyName` / `normDailyTrack` |
+
+离线核对：`MusicDailyPicks.kt` 无 `java.net` / `HttpURLConnection` / `okhttp` 等网络导入或调用，仅使用 `android.content.Context`、`org.json` 与 `java.text/date/util`。
+
+### 2. 新增 `media/MusicDailyScreen.kt`（951 行）
+
+- `MusicDailyHomeBanner(onOpen)`：发现页入口卡片，读 `MusicDailyStore.load(context).enabled`，`DisposableEffect` + `LifecycleEventObserver` 在 ON_RESUME 刷新；关闭「在首页显示」后不渲染；卡片文案「每日推荐 / 依据收听偏好挑选 · 本地口味画像」。
+- `MusicDailyScreen(navController, container)`：
+  - 状态：prefs / history / favorites / library / libraryLoaded / permissionGranted / message / showClearConfirm / recognizing / recognizedSummary；`reloadLibrary()` 调 `scanAudioLibrary`；权限用 `rememberLauncherForActivityResult(RequestPermission)`，Android 13+ 请求 `READ_MEDIA_AUDIO`，旧系统请求 `READ_EXTERNAL_STORAGE`；ON_RESUME 重载历史/收藏/偏好/曲库。
+  - 计算：`taste = buildDailyTaste(...)`、`candidates = buildDailyCandidates(...)`、`picks = generateDailyPicks(..., avoidKeys = prefs.lastKeys)`；所有偏好更新经 `updatePrefs` 清洗并落盘；`refreshPicks` 把当前 picks keys 存入 `lastKeys`、`refreshSalt + 1`；`toggleStyle` 三态循环；`dislikeTrack / dislikeArtist / dislikeStyle` 写入不推荐并提示「已更新推荐偏好」；`removeBlockedArtist` 移除不推荐歌手；`clearLearning` 依次 `PlayHistory.clear` + `MusicDailyStore.reset(keepEnabled)` 并提示「已清除听歌记录」；`runStyleRecognition` 扫描本地曲库统计关键词风格，更新 `lastRecognizedAt / lastRecognizedCount`，反馈识别完成 / 没有可识别的新歌曲 / 识别失败。
+  - 播放：本地歌曲按 `picks.filter { uri.isNotBlank() }` 组成 `QueueSong` 队列，`container.media.setQueue(queue, index)` + `play()` 后进入播放页；无 uri 但有 `onlineSong` 的收藏按单曲走 `MusicPlaybackController.startSong(...)` 取链，失败提示「无法获取《…》的播放地址，请检查网络后重试」。
+  - 界面：`QfTopAppBarBack(title = "每日推荐", subtitle = "本地口味画像 · 不联网")` + 刷新按钮；消息横幅；hero 卡（标题、headline、subtitle、首数/场景/估算时长标签、「播放每日推荐」「换一批」、无历史提示）；空态（未授权显示「授权读取本地音乐」，否则「暂无推荐」+ 换一批）；`DailyPickRow`（点击播放、理由 chip、风格、更多菜单：不想听这首 / 不再推荐该歌手 / 不再推荐某风格）；口味画像卡（常听歌手 / 偏好风格 / 收听次数 / 收听时长（按完整播放估算）/ 收听时段 / 学习轮次 / 完播率（暂未记录）/ 不推荐的歌手与移除 chips）；风格偏好卡（说明按关键词估算不做音频声学识别、11 个三态风格 chips、上次识别时间与数量、立即识别、识别摘要、未授权提示）；推荐设置卡（首页显示 Switch、每日数量、探索比例、推荐来源四行：本地曲库 / 收藏 / 最近播放 / 在线插件「已停用的插件（本期仅使用本地曲库、收藏与最近播放）」、清除入口）；清除 AlertDialog 二次确认（说明会清空最近播放与每日推荐偏好，保留收藏和本地音乐文件）。
+- 复用现有共享组件与图标：`QfTopAppBarBack`、`QfFilterChip`、`QfTextButton`、`MusicVoyagePrimaryButton`、`MusicVoyageEmptyState`、`musicUiAccent/Ink/Muted/Card/Line/DisplayFamily`、`LocalThemeDark`、`Icons.Default.AutoAwesome/Refresh/MoreVert/PlayArrow`、`Icons.AutoMirrored.Filled.KeyboardArrowRight`；未新增依赖/图标库。
+- 生命周期导入使用项目一致的 `androidx.lifecycle.compose.LocalLifecycleOwner`（静态核对时修正，见报告「静态核对发现与修正」）。
+
+### 3. 接线与公告
+
+- `ui/QfRoutes.kt`：新增 `const val MUSIC_DAILY = "music_daily"`。
+- `ui/MainScreen.kt`：在 `MUSIC_HISTORY` 路由后注册 `composable(QfRoutes.MUSIC_DAILY) { MaterialTheme(colorScheme = musicColorScheme(LocalThemeDark.current)) { MusicDailyScreen(navController, appContainer) } }`。
+- `media/MusicMineScreen.kt`：导入 `Icons.Default.AutoAwesome`；「你的音乐」条目首位新增 `MusicVoyageEntry("每日推荐", "依据收听偏好挑选今日歌曲", ...) { navigate(QfRoutes.MUSIC_DAILY) }`。
+- `media/MusicDiscoverScreen.kt`：推荐频道 `channel == 0` 在 `MusicRecognizeBanner` 之后、在线推荐货架之前插入 `MusicDailyHomeBanner(onOpen = { navController.navigate(QfRoutes.MUSIC_DAILY) })`。
+- `core/AppVersion.kt`：新增并置顶 R86 公告（id `v2_6_music_daily_picks_r86_2026_12_25`，标题「2.6 增强：音乐每日推荐（本地口味画像）」），版本仍 2.6 / 26。
+- `ui/screens/OpenSourceScreen.kt`：置顶 R86 分组「R86 Voyage 1.1.5 音乐每日推荐」，声明仅作功能参考、自有实现、不联网、不接 MusicFree、不做声学识别。
+- `README.md`：标题改 R86，新增 R86 增强说明与详细变更索引。
+- 工具中心：未新增工具（`ToolsScreen.kt` 未改，`ToolItem(` 计数仍 125）；`app/build.gradle.kts` 未改；`AndroidManifest.xml` 未改（复用既有 `READ_MEDIA_AUDIO` 与 `READ_EXTERNAL_STORAGE maxSdk 32`）。
+
+## 三、修改与新增文件
+
+| 文件 | 变更 |
+|---|---|
+| `app/src/main/java/com/toolbox/allinone/media/MusicDailyPicks.kt` | 新增（647 行）：文案、偏好存储、候选合并、口味画像、风格估算、每日推荐生成 |
+| `app/src/main/java/com/toolbox/allinone/media/MusicDailyScreen.kt` | 新增（951 行）：每日推荐页、首页横幅、口味画像、风格三态、反馈菜单、清除确认、播放接线 |
+| `app/src/main/java/com/toolbox/allinone/ui/QfRoutes.kt` | 新增 `MUSIC_DAILY = "music_daily"` |
+| `app/src/main/java/com/toolbox/allinone/ui/MainScreen.kt` | 注册 `MUSIC_DAILY -> MusicDailyScreen`（音乐配色） |
+| `app/src/main/java/com/toolbox/allinone/media/MusicMineScreen.kt` | 「你的音乐」新增「每日推荐」入口 |
+| `app/src/main/java/com/toolbox/allinone/media/MusicDiscoverScreen.kt` | 推荐频道新增受开关控制的 `MusicDailyHomeBanner` |
+| `app/src/main/java/com/toolbox/allinone/core/AppVersion.kt` | 新增并置顶 R86 公告 |
+| `app/src/main/java/com/toolbox/allinone/ui/screens/OpenSourceScreen.kt` | 置顶 R86 参考分组 |
+| `README.md` | 标题改 R86，新增 R86 说明与索引 |
+| `tools/test_round316_music_daily_picks.py` | 新增（609 行）：R86 静态契约 + 文案逐字对照 + Python 镜像测试 |
+| `CHANGELOG_v2.6_R86.md`、`reports/ROUND316_R86_VOYAGE_MUSIC_DAILY_PICKS_20261225.md` | 本轮变更记录与报告 |
+
+## 四、验证
+
+- `python3 tools/test_round316_music_daily_picks.py`：检查 R86 文件/文案逐字对照 Voyage 中文串、离线约束、偏好清洗、候选合并/画像/推荐生成 Python 镜像不变量（确定性、不推荐过滤、探索比例、换一批避让、理由模板）、页面/路由/入口/公告/开源分组/README、工具数 125、版本 2.6/26、Kotlin 括号配平、长程节点存在。
+- `python3 tools/test_round315_radio_voyage.py`：R85 回归通过，确认 R86 未破坏电台/悬浮球静态契约与工具数。
+- 未运行 Gradle/compile/test/assemble/打包/构建；未真机安装；未使用平台浏览器。静态核对不能替代编译与真机验收。
+
+## 五、明确限制与非目标
+
+- **不联网**：每日推荐完全基于本机数据，不抓取 Voyage 在线接口、不接 MusicFree 插件；设置中「在线插件」如实显示「已停用的插件」。
+- **不做音频声学识别**：风格由标题/歌手/专辑关键词估算；可在页面点击「立即识别」重新统计，首次识别需读取本地音乐权限。
+- **完播率**：`PlayHistory` 未记录完播率，口味画像如实显示「暂未记录」，不伪造百分比。
+- **在线收藏播放**：收藏曲目无稳定直链，按单曲经 `MusicPlaybackController.startSong` 取链；失败提示检查网络。本地歌曲按本地队列连播；混合队列不强行把在线收藏塞进本地队列。
+- **未新增工具**（工具中心仍 125 项）、未新增依赖/权限/Service/资产；版本号保持 2.6 / 26；未编译/未打包/未真机。
+- 【下一步建议】在获得编译授权后运行 `python3 tools/test_round316_music_daily_picks.py`、增量编译与真机验收；后续若引入完整插件体系，需单独评估权限、来源许可与播放链路。
+
+## 六、经验与长程记录
+
+- 经验：`/home/user/.doubao/agent_mode/workspace/experience/qingfeng-toolbox-r86-music-daily-picks.md`
+- 报告：`reports/ROUND316_R86_VOYAGE_MUSIC_DAILY_PICKS_20261225.md`
+- 长程：`.long-horizon/brain/` R86 任务/决策/模式/里程碑节点与 `graph-index.json`、`loop-state.json`。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R86.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R85.md -->
+
+## CHANGELOG_v2.6_R85
+
+# 清风工具箱 v2.6 · R85 变更记录（Voyage 1.1.5 电台 + 电台悬浮球）
+
+日期：2026-12-24
+版本：`versionName = "2.6"`、`versionCode = 26`（保持不变）
+范围：接着 R84，按官方最新 **Voyage 1.1.5** 新增的 `radio_floating_ball_collapse` / `radio_floating_ball_expand` 与既有 `radio_floating_ball_open` / `radio_floating_ball_close`，新增清风自有电台模块「在线电台」并落地页面内电台悬浮球；目录使用公开 Radio Browser API，不接 Voyage 在线接口，不复制 APK 内代码或资源。
+
+> 重要：按用户长期约束，**本轮未运行 Gradle / compile / test / assemble / 打包 / 构建**，未进行真机安装，也未使用平台浏览器。以下为源码、交互接线与文档交付；静态核对与逻辑镜像不能替代编译和真机验收。
+>
+> 口径说明：本轮的悬浮球是**电台页面内悬浮球**（随 `RadioScreen` 生命周期存在，离开电台页即停止并释放播放器），不是 Android 系统级悬浮窗，也不提供后台音频播放 / 通知栏控制。
+
+## 一、背景与依据
+
+- 事实：`/home/user/voyage-1.1.5-apktool/res/values-b+zh+Hans/strings.xml` 电台悬浮球四条中文串为：
+  - 行 10005：`radio_floating_ball_close` = 「关闭悬浮球」（1.1.4 已有）
+  - 行 10006：`radio_floating_ball_collapse` = 「收回悬浮球」（1.1.5 新增）
+  - 行 10007：`radio_floating_ball_expand` = 「展开播放控制」（1.1.5 新增）
+  - 行 10008：`radio_floating_ball_open` = 「打开播放器」（1.1.4 已有）
+- 事实：1.1.5 对 1.1.4 的中文字符串全量 diff 新增 17 条；截至 R84 已处理 16 条（R81 歌词 4、R82 音乐悬浮球 2、R83 短剧预约 3 + 修改 1、R84 视频小窗 5），本次处理剩余与电台相关的 `radio_floating_ball_collapse` / `radio_floating_ball_expand`。另一条 `music_daily_plugin_off`（已停用的插件）需要完整插件体系，本轮不做。
+- 事实：R84 时清风仓库没有电台页面或电台播放器（仅有零散英文 `radio` 命中歌词清洗 / 通知等）；R82 已建立音乐模块内 58dp 圆形悬浮球 + 268dp 紧凑面板与 `clampFloatingBallDrag` 夹紧实现，可作为电台悬浮球的结构参考。
+- 事实：公开 Radio Browser API 经本机 Python urllib 实测可达（非 Voyage 接口）：
+  - 国内热门：`https://de1.api.radio-browser.info/json/stations/search?limit=3&countrycode=CN&hidebroken=true&order=clickcount&reverse=true` 返回 CCTV-13 新闻、CNR-1 中国之声、CNR-3 音乐之声等；
+  - 名称搜索：`name=中国` 返回 CNR-1 中国之声、中国之声等，`name=bbc` 返回 BBC World Service 等；
+  - 字段含 `stationuuid / name / url_resolved / url / favicon / country / countrycode / language / tags / codec / bitrate / clickcount / homepage`。
+- 【决策】R85 以最小可用电台模块落地 1.1.5 剩余电台悬浮球交互：新增 1 个工具「在线电台」（124 → 125），目录读取公开 Radio Browser 镜像，收藏 / 最近 / 自定义直播流仅存本机；页面内新建单一 ExoPlayer，迷你条与悬浮球共用它。不申请系统悬浮窗或新权限、不新增 Gradle 依赖、不新增资产或 Service。
+
+## 二、实现内容
+
+### 1. 新增 `media/RadioStations.kt`（244 行）
+
+| 能力 | 实现 |
+|---|---|
+| 数据模型 | `RadioStation(id, name, streamUrl, faviconUrl, country, language, tags, codec, bitrate, homepage, isCustom)`；`metaLine`（国家/语言/标签）与 `qualityLine`（编码/码率）供卡片展示 |
+| URL 校验 | `isValidRadioStreamUrl`：trim 后拒绝空串、任意空白与 `javascript:`/`ftp:` 等非流地址，只接受 `http://` / `https://` 且长度 > 8；`normalizeRadioStreamUrl` 仅做 trim |
+| 目录客户端 | `RadioCatalog.search(scope, query, limit = 40)` 请求 `/json/stations/search?hidebroken=true&order=clickcount&reverse=true&limit=...`；`DOMESTIC` 追加 `countrycode=CN`，非空关键词用 `URLEncoder.encode(keyword, "UTF-8")` 追加 `name=`；`limit` 限制 1..60 |
+| 镜像回退 | `apiHosts` 依次尝试 `de1.api.radio-browser.info` / `nl1.api.radio-browser.info` / `at1.api.radio-browser.info`；`HttpURLConnection` connectTimeout 8s、readTimeout 12s，非 2xx 抛错后切换下一个镜像，全部失败抛出最后异常；`finally` 断开连接；协程取消异常原样抛出 |
+| 响应解析 | `parseStations` 取 `url_resolved`，为空回退 `url`；再次 URL 校验；`stationuuid` 为空回退流地址；名称空回退「未命名电台」；非对象条目跳过；按 `streamUrl` 去重并最多保留 60 条 |
+| 本机存储 | `RadioStationStore` 使用 SharedPreferences `qf_radio_stations_v1` 分键保存 `favorites` / `recents` / `custom`（JSON 数组），上限 100 / 30 / 50；收藏按 `id` 或 `streamUrl` 去重切换；最近收听按同条件去重后置顶；自定义电台保存前校验名称与 URL；`deleteCustom` 只移除自定义列表；解码 `runCatching` 容错并跳过非法 URL |
+
+### 2. 新增 `media/RadioFloatingBall.kt`（295 行）
+
+- 常量（逐字对应 1.1.5 行 10005–10008）：
+  - `RADIO_FLOATING_BALL_CLOSE = "关闭悬浮球"`
+  - `RADIO_FLOATING_BALL_COLLAPSE = "收回悬浮球"`
+  - `RADIO_FLOATING_BALL_EXPAND = "展开播放控制"`
+  - `RADIO_FLOATING_BALL_OPEN = "打开播放器"`
+- 组件签名：`RadioFloatingBall(station, isPlaying, isBuffering, expanded, onExpandedChange, onToggle, onOpen, onClose, modifier)`，不持有 / 不创建播放器，仅消费来自 `RadioScreen` 的同一 ExoPlayer 状态。
+- 收起态：58dp 圆形球，`semantics contentDescription = 展开播放控制`，点击展开；`pointerInput(maxLeft, maxUp, maxDown)` + `detectDragGestures` 拖动并 `change.consume()` 防穿透，复用 R82 `clampFloatingBallDrag`（`MusicFloatingBall.kt` 中 `internal` 函数，同包可见）；边界 `maxLeft = max(0, screenWidthDp - 82dp)`、`maxUp = max(0, screenHeightDp - 230dp)`、`maxDown = 96dp`；右下角角标显示播放/暂停或缓冲进度。
+- 展开态：268dp 圆角面板（22dp 圆角、10dp 阴影、描边），左侧电台图标 + 电台名 + 状态（正在缓冲 / 正在播放 / 已暂停）；右上 `KeyboardArrowDown`（`contentDescription = 收回悬浮球`）折叠回圆形球；下行播放/暂停（`onToggle`）、`KeyboardArrowUp`（`contentDescription = 打开播放器`，`onOpen`）、`Close`（`contentDescription = 关闭悬浮球`，`onClose`）。
+- 拖动偏移 `dragX/dragY` 用 `rememberSaveable` 保存；展开态锚定在 BottomEnd，折叠后保留之前拖动位置；动效遵循 `LocalMotionEnabled` / `LocalMotionScale`，关闭动效时零时长切换。
+
+### 3. 新增 `media/RadioScreen.kt`（983 行）
+
+- 页面状态：`RadioTab` 五个分段（国内 / 国际 / 收藏 / 最近 / 自定义）；`rememberSaveable` 保存 tab、关键词、已提交关键词、定时关闭分钟、悬浮球显隐与展开状态；`favorites / recents / customStations` 从 `RadioStationStore` 读取并在收藏、播放、保存、删除后同步刷新。
+- 播放器：`val player = remember(context) { ExoPlayer.Builder(context).build() }`，页面内仅此一个；`DisposableEffect(player)` 注册 `Player.Listener`（`onIsPlayingChanged` / `onPlaybackStateChanged` / `onPlayerError`）并在 `onDispose` 移除监听、`player.release()`。
+- 播放控制：`playStation` 对新电台 `setMediaItem(MediaItem.fromUri(...))` + `prepare()` + `playWhenReady = true`，并写入最近收听；同一电台再点走 `togglePlayback` 暂停/继续；`playbackError != null` 或 `STATE_IDLE` 时重新 prepare 重试；`closePlayer` 停止播放并清空当前电台、错误、定时关闭与悬浮球状态。
+- 目录加载：`LaunchedEffect(tab, submittedQuery, refreshToken)` 仅在「国内 / 国际」调 `RadioCatalog.search`；`loading / error / remoteStations` 驱动首屏加载、空结果、失败重试与带旧数据的行内错误卡；列表支持手动刷新按钮与「重试」按钮；本地 tab 不访问网络。
+- 界面：
+  - 顶栏 `QfTopAppBarBack(title = "电台", subtitle = "公开电台目录 · 直播流 · 本机收藏与自定义")`，右上「添加自定义电台」；
+  - 国内 / 国际 tab 显示搜索框（`OutlinedTextField`）+「搜索」按钮，搜索提交后可一键切回国内列表；
+  - 分段胶囊使用 `QfFilterChip`；`LazyColumn` 列出电台卡（`NativeSurfaceCard`，点击播放，收藏星标，自定义电台带删除按钮）；当前电台高亮并显示「正在缓冲… / 正在播放 / 已暂停」；
+  - 空态按 tab 区分「还没有收藏的电台」「还没有收听记录」「还没有自定义电台，点击右上角 + 添加」；错误态显示具体错误与重试；
+  - 自定义电台弹窗：名称必填、直播流必须通过 `isValidRadioStreamUrl`，标签可选，保存后写入本机并跳到「自定义」；删除走二次确认弹窗；
+  - 底部迷你播放条 `RadioMiniPlayer`：电台名、状态 / 错误行、定时关闭按钮（0 → 15 → 30 → 60 → 0 分钟循环，显示剩余分钟，到点 `player.pause()`）、播放/暂停、`KeyboardArrowDown`（`contentDescription = 收回悬浮球`）与关闭电台；
+  - 悬浮球叠层：`AnimatedVisibility` 在 BottomEnd 渲染 `RadioFloatingBall`（`station = miniStation`、`expanded = radioFloatingExpanded`）；`onOpen` 只恢复迷你播放条，不中断播放；`onClose` 走 `closePlayer()`；
+  - 返回键 `BackHandler` 顺序：悬浮球展开 → 先收回面板；悬浮球收起 → 先恢复迷你条；否则 `navController.popBackStack()` 退出电台页并释放播放器。
+- 权限 / 依赖：仅使用既有 `INTERNET` 权限与既有 media3 ExoPlayer（含 HLS / DASH 模块），未新增 Gradle 依赖、Manifest 权限、Service、资产；未申请 `SYSTEM_ALERT_WINDOW`。
+
+### 4. 接线与公告
+
+- `ui/QfRoutes.kt`：新增 `const val TOOL_RADIO = "tool_radio"`。
+- `ui/screens/ToolsScreen.kt`：`toolItems` 在「白噪音」后新增「在线电台」，分类「媒体」，徽标「Voyage」，离线标记 `false`，能力标签「Radio Browser / 直播流 / 收藏·最近 / 自定义 / 悬浮球」；工具清单从 124 增至 125（`ToolItem` 调用计数 125）。
+- `ui/MainScreen.kt`：导入 `RadioScreen`，注册 `composable(QfRoutes.TOOL_RADIO) { RadioScreen(navController) }`；`tool_radio` 以 `tool_` 前缀自动命中全屏特性路由，不显示底部导航胶囊。
+- `core/AppVersion.kt`：新增 R85 公告并置顶（id `v2_6_radio_voyage_r85_2026_12_24`），版本仍 2.6 / 26。
+- `ui/screens/OpenSourceScreen.kt`：置顶 R85 分组，列出 Radio Browser 公开社区接口与 Voyage 1.1.5 电台悬浮球字符串参考。
+
+## 三、修改与新增文件
+
+| 文件 | 变更 |
+|---|---|
+| `app/src/main/java/com/toolbox/allinone/media/RadioStations.kt` | 新增（244 行）：电台模型、URL 校验、Radio Browser 客户端、SharedPreferences 本机存储 |
+| `app/src/main/java/com/toolbox/allinone/media/RadioFloatingBall.kt` | 新增（295 行）：电台页面内悬浮球、拖拽夹紧、展开控制面板、四条文案常量 |
+| `app/src/main/java/com/toolbox/allinone/media/RadioScreen.kt` | 新增（983 行）：电台五分段页、搜索、播放/暂停、定时关闭、自定义电台、迷你条与悬浮球接线 |
+| `app/src/main/java/com/toolbox/allinone/ui/QfRoutes.kt` | 新增 `TOOL_RADIO = "tool_radio"` |
+| `app/src/main/java/com/toolbox/allinone/ui/screens/ToolsScreen.kt` | 新增「在线电台」工具条目（124 → 125） |
+| `app/src/main/java/com/toolbox/allinone/ui/MainScreen.kt` | 导入并注册 `TOOL_RADIO -> RadioScreen` |
+| `app/src/main/java/com/toolbox/allinone/core/AppVersion.kt` | 新增并置顶 R85 公告 |
+| `app/src/main/java/com/toolbox/allinone/ui/screens/OpenSourceScreen.kt` | 置顶 R85 电台 / 悬浮球参考分组 |
+| `README.md` | 标题改 R85，新增 R85 增强说明与变更索引 |
+| `tools/test_round315_radio_voyage.py` | 新增（313 行）：R85 静态契约 + 纯函数 / JSON 解析镜像测试 |
+| `CHANGELOG_v2.6_R85.md`、`reports/ROUND315_R85_VOYAGE_RADIO_FLOATING_BALL_20261224.md` | 本轮变更记录与报告 |
+
+未新增 Gradle 依赖、资产、权限或 Service；未新增工具以外的页面；`AndroidManifest.xml` 无需修改；未打包 Voyage 代码或资源，`THIRD_PARTY_NOTICES.md` 无需变更（仅引用公开 Radio Browser 接口，不打包上游代码）。
+
+## 四、验证结果（静态 / 逻辑镜像 / 接口可达性，未编译）
+
+- `python3 tools/test_round315_radio_voyage.py` 全部通过，覆盖：
+  - 四条电台悬浮球文案与 Kotlin 常量逐字一致，且与 `/home/user/voyage-1.1.5-apktool/res/values-b+zh+Hans/strings.xml` 行 10005–10008 对照一致；
+  - Radio Browser 客户端：公开镜像、`/json/stations/search`、`countrycode=CN`、URL 编码名称搜索、镜像循环回退、`url_resolved` 回退 `url`、元数据映射、URL 校验、按流去重与 60 条上限；
+  - 本机存储：收藏 / 最近 / 自定义分键与 100 / 30 / 50 上限、自定义保存校验、损坏 JSON 容错与非法 URL 跳过；
+  - 悬浮球：无 ExoPlayer、四条语义 / 点击描述、`detectDragGestures` + `change.consume()` + `clampFloatingBallDrag`、82 / 230 / 96dp 边界、展开/收回/打开/关闭、`rememberSaveable` 与动效开关；
+  - 电台页：单一 `ExoPlayer.Builder(context).build()` + `player.release()`、Player.Listener 三个回调、播放/重试/关闭、五分段、`LaunchedEffect(tab, submittedQuery, refreshToken)`、空态与错误重试、自定义新增/删除确认、收藏持久化、迷你条收回悬浮球、悬浮球叠层、`BackHandler` 三层顺序、15/30/60 定时关闭；
+  - 接线与版本：`TOOL_RADIO` 路由、工具条目可见且工具清单 125 项、MainScreen 注册与 `tool_` 全屏前缀、版本 2.6 / 26、R85 公告在 R84 前、OpenSource R85 分组在 R84 前、无 `SYSTEM_ALERT_WINDOW` / 无 `FOREGROUND_SERVICE_MEDIA_PROJECTION` / 无 RadioService / 无 radio-browser 依赖；
+  - Python 镜像：URL 校验（http/https 合法，javascript/ftp/空串/含空白/`https://` 非法）；JSON 解析（空名回退、负码率归零、非法 URL 过滤、重复流去重、空 stationuuid 回退 URL）；悬浮球边界（360×800 → 278/570；320×640 → 238/410；200×180 → 118/0）与 5 组拖拽夹紧断言。
+- 词法括号配平：`RadioStations.kt`、`RadioFloatingBall.kt`、`RadioScreen.kt`、`QfRoutes.kt`、`ToolsScreen.kt`、`MainScreen.kt`、`AppVersion.kt`、`OpenSourceScreen.kt` 去除字符串 / 字符 / 注释后 `()[]{}` 全部配平。
+- 回归：`python3 tools/test_round314_video_floating_window.py` 仍通过（R84 公告仍在 R83 前，未被 R85 置顶破坏）。
+- 接口可达性（2026-12-24 本机 Python urllib 实测）：`de1.api.radio-browser.info` 国内热门与 `name=中国` / `name=bbc` 搜索均返回真实条目；未在 App 内运行（未编译）。
+- 未运行 Gradle 编译 / 打包，未新增依赖、未新增权限；未使用平台浏览器。
+
+## 五、已知限制与风险
+
+- **仅限电台页面内**：悬浮球随 `RadioScreen` 组合树存在；离开电台路由（返回主界面、切到其他工具或桌面）会退出悬浮球并释放播放器；没有前台服务 / 通知栏控制 / 锁屏播放 / 后台续播。
+- **在线目录依赖公开社区接口**：Radio Browser 为第三方公开社区接口，国内镜像可达性、限流、条目排序与可用率不受本应用控制；失败时显示错误与重试，不伪造电台。部分电台流可能下线、地区不可达或编码不支持，播放失败时提示「播放失败：流地址不可达或已下线」，需手动重试或换台。未内置目录；无网络时无法浏览国内/国际列表（本机收藏、最近与自定义仍可查看）。
+- **未抓取 / 缓存电台图标与音频**：`faviconUrl` 仅存字段，未用 Coil 加载远程台标（避免额外网络与隐私暴露）；卡片统一用 `Radio` 图标。直播流直接由 ExoPlayer 播放，不录制、不缓存音频。
+- **自定义电台安全边界**：仅校验 `http://` / `https://` 与非空白，不验证内容确为音频、不解析重定向、不防 SSRF（应用已有 `usesCleartextTraffic="true"`）；用户输入的地址由用户自行确认，风险自负。删除自定义电台不会自动取消其收藏或停止当前正在播放的流。
+- **返回键与顶栏返回差异**：系统返回键按「悬浮球面板 → 悬浮球 → 退出页面」逐层处理；顶栏返回箭头直接退出页面并释放播放器（不会先恢复迷你条）。文本搜索按名称字段匹配，不支持按标签 / 国家 / 语言组合筛选；无分页加载（每次最多 40 条，解析上限 60 条）。
+- **悬浮球边界估算**：复用 R82 的 `screenWidthDp - 82dp`、`screenHeightDp - 230dp` 与向下 96dp 余量，未适配分屏、折叠屏、横竖屏切换或手势导航精确安全区；展开面板宽度 268dp，在极窄屏（< 300dp）可能超出可用宽度。
+- **定时关闭状态不跨进程保存**：`sleepMinutes` 用 `rememberSaveable`，但 `sleepEndAt` / 剩余分钟为普通 `remember`；进程重建后不会恢复已设定的定时关闭。音乐模块与电台模块的播放器、迷你条、悬浮球互不共享；同时播放需注意音频焦点（未额外申请音频焦点管理）。
+- **未编译 / 未真机**：`RadioCatalog` 的 `HttpURLConnection` 与 `org.json` 解析、`RadioScreen` 的 Compose 本地函数 / 状态回调、`AlertDialog`、`AnimatedVisibility`、`RadioFloatingBall` 的 `AnimatedContent` 与拖拽手势均仅做静态核对；静态检查不能替代增量编译与真机点击 / 滚屏 / 播放 / 拖拽验收，可能存在导入、Compose 签名或运行期网络 / 播放器问题。`music_daily_plugin_off` 与完整插件系统仍未实现。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R85.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R84.md -->
+
+## CHANGELOG_v2.6_R84
+
+# 清风工具箱 v2.6 · R84 变更记录（Voyage 1.1.5 视频小窗）
+
+日期：2026-12-24
+版本：`versionName = "2.6"`、`versionCode = 26`（保持不变）
+范围：接着 R83，按官方最新 **Voyage 1.1.5** 新增的 `floating_window_*` 五条字符串，在清风影厅的播放页实现页面内可拖动「视频小窗」，复用影厅已有 ExoPlayer 与浏览页，不申请系统悬浮窗 / 额外画中画权限。
+
+> 重要：按用户长期约束，**本轮未运行 Gradle / compile / test / assemble / 打包 / 构建**，未进行真机安装，也未使用平台浏览器。以下为源码、交互接线与文档交付；静态核对与逻辑镜像不能替代编译和真机验收。
+>
+> 口径说明：本轮的小窗是**清风影厅页面内小窗**（随 `VideoCenterScreen` 生命周期存在，离开影厅即停止并释放），不是 Android 系统级悬浮窗，也不是全局跨页面播放；它与在线影厅已有的系统画中画（`OnlineCinemaPlayerScreen` 的 `enterPictureInPictureMode`）是两个独立能力。
+
+## 一、背景与依据
+
+- 事实：`/home/user/voyage-1.1.5-apktool/res/values-b+zh+Hans/strings.xml` 行 3776–3780 新增五条中文串（1.1.4 无 `floating_window_*`）：
+  - 行 3776：`floating_window_enlarge` = 「放大小窗」（英文 `Enlarge mini player`）
+  - 行 3777：`floating_window_hide_controls` = 「隐藏控制」（英文 `Hide controls`）
+  - 行 3778：`floating_window_restore` = 「恢复默认大小」（英文 `Restore default size`）
+  - 行 3779：`floating_window_show_controls` = 「显示控制」（英文 `Show controls`）
+  - 行 3780：`floating_window_video` = 「视频小窗」（英文 `Video mini player`）
+- 事实：Voyage 1.1.5 解包目录仅有 `classes*.dex` 与资源，没有可直接对照的 smali / 布局；五条文案表达的是应用内视频迷你播放器的小窗放大、恢复默认大小与控件显隐。
+- 事实：清风既有 `OnlineCinemaPlayerScreen.kt` 仅支持系统画中画（`supportsPictureInPicture="true"`、`FEATURE_PICTURE_IN_PICTURE` 检测与 `enterPictureInPictureMode`），没有 `SYSTEM_ALERT_WINDOW`；`VideoCenterScreen.kt` 持有 `ExoPlayer`（约 425 行创建 / `DisposableEffect` 释放）并同时承载播放页 `VideoPlayerPage` 与浏览页 `Scaffold`，是落地页面内小窗的最小改动点。
+- 本轮未处理：1.1.5 的 `radio_floating_ball_*`（项目无电台模块）、`music_daily_plugin_off`（项目无插件管理 UI）；不扩展为全局悬浮窗或跨路由小窗，不申请新权限。
+
+## 二、实现内容
+
+### 1. 新增 `media/VideoFloatingWindow.kt`（324 行）
+
+| 能力 | 实现 |
+|---|---|
+| 文案常量 | `VIDEO_FLOATING_WINDOW_TITLE = "视频小窗"`、`ENLARGE = "放大小窗"`、`RESTORE = "恢复默认大小"`、`HIDE_CONTROLS = "隐藏控制"`、`SHOW_CONTROLS = "显示控制"`，逐字对应 1.1.5 行 3776–3780 |
+| 尺寸 | 默认宽 `184dp`，放大宽 `288dp`；屏幕过窄时按 `screenWidthDp - 24dp` 收紧；高度 = 标题栏 `30dp` + 16:9 画面 +（控件可见时）`38dp` 控制行 |
+| 拖动边界 | 纯函数 `videoFloatingWindowBounds(screenWidthDp, screenHeightDp, windowWidthDp, windowHeightDp)` 返回 `(maxLeftDp, maxUpDp)`：`maxLeft = max(0, screenW - windowW - 24)`，`maxUp = max(0, screenH - windowH - 140)`（底部固定避让影厅胶囊底栏 92dp，向上额外预留约 48dp 给系统栏） |
+| 夹紧 | 纯函数 `clampVideoFloatingWindowOffset(currentX, currentY, deltaX, deltaY, maxLeft, maxUp)` 把偏移夹在 `[-maxLeft, 0] × [-maxUp, 0]`；`LaunchedEffect(maxLeftDp, maxUpDp)` 在放大 / 恢复 / 控件显隐导致尺寸变化后重新夹紧已有偏移 |
+| 播放器复用 | 接收 `player: ExoPlayer`，不创建新播放器；`AndroidView` 内 `PlayerView(viewContext)` 绑定同一播放器，`useController = false`、`resizeMode = RESIZE_MODE_FIT`、`setShowBuffering(SHOW_BUFFERING_WHEN_PLAYING)`、`keepScreenOn = true` |
+| 画面点击 | 视频区域覆盖透明点击层：控件显示时点击画面隐藏控制；隐藏时画面左下角显示「显示控制」胶囊，点击恢复控制；点击画面也可从隐藏切回显示 |
+| 控制面板 | 控件可见时横向可滚动一行：播放 / 暂停（直接操作同一 `player`）、放大 / 恢复默认大小、隐藏控制、返回播放页（`onRestoreFull`）；`Player.Listener.onIsPlayingChanged` 同步播放图标 |
+| 标题栏 | 左侧小窗图标 + 「视频小窗」，右侧关闭按钮（`onClose`）；标题栏 `pointerInput + detectDragGestures` 拖动，`change.consume()` 防止穿透滚动；语义描述含 `视频小窗 · 当前标题` 与「拖动视频小窗」 |
+| 配色与形状 | 固定深色 `0xFF0D1017`、16dp 圆角、12dp 阴影、1dp 半透明描边，不依赖影厅明暗主题，保证浮在任意浏览内容上仍清晰 |
+
+### 2. 修改 `media/VideoCenterScreen.kt`（5124 行）
+
+- 状态：新增 `var videoFloatingWindow by rememberSaveable { mutableStateOf(false) }`（约 383 行）；`play()` 重置 `videoFloatingWindow = false`（约 535 行），保证从列表 / 搜索 / 详情点新视频时回到全屏播放页。
+- 播放页条件：`if (currentEntry != null && !videoFloatingWindow)`（约 1404 行）——小窗模式隐藏 `VideoPlayerPage`，让下方浏览 `Scaffold` 显示；`currentEntry` 保留，因此 `LaunchedEffect(currentEntry?.url, currentEntry?.sourceId)` 不会重载媒体，父级每 5 秒进度轮询与 `saveCurrentProgress` 也继续有效。
+- 进入入口：
+  - 普通播放页传输控制行在「下一条」后新增 48dp `IconButton`（`PictureInPictureAlt`，`contentDescription = 视频小窗`，约 4013 行）；
+  - 全屏底部控制行在「选集」后新增 27dp `IconButton`（同上，点击后 `onEnterFloatingWindow(); revealFullscreenControls()`，约 3835 行）；
+  - `VideoPlayerPage` 参数新增 `onEnterFloatingWindow: () -> Unit = {}`（约 3183 行）；
+  - `VideoCenterScreen` 回调 `onEnterFloatingWindow = { if (isFullscreen) isFullscreen = false; videoFloatingWindow = true }`（约 1425 行），从全屏进入小窗时同时退出全屏沉浸态。
+- 浏览页叠加：原 `MaterialTheme { Scaffold(...) { ... } }` 外包 `Box(Modifier.fillMaxSize())`（约 1529 行）；在 `Scaffold` 之后叠加：
+  - 仅当 `videoFloatingWindow && currentEntry != null` 时渲染 `VideoFloatingWindow(entry = floatingEntry, player = player, onRestoreFull = { videoFloatingWindow = false }, onClose = { saveCurrentProgress { player.pause(); currentEntry = null; isFullscreen = false; videoFloatingWindow = false } }, modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 12.dp, bottom = 92.dp))`（约 2445–2463 行）；
+  - `onRestoreFull` 只切回播放页，不改变 `currentEntry`，不重载 / 不重新 prepare；
+  - `onClose` 先保存进度再暂停并清空 `currentEntry`，返回 browse 并释放小窗（播放器仍归 `VideoCenterScreen` 所有，离开影厅时由原 `DisposableEffect` 释放）。
+- 返回键：`BackHandler(enabled = currentEntry != null || isFullscreen)` 改为 `when`（约 1281 行）：`isFullscreen -> isFullscreen = false`；`videoFloatingWindow -> videoFloatingWindow = false`（小窗回到普通播放页）；否则保存进度、暂停、清空 `currentEntry` 并复位两个状态。播放页内 `onBack` 同步复位 `videoFloatingWindow = false`（约 1423 行）。
+- 未改动：`AndroidManifest.xml` 无新增权限 / Service、`MainScreen` 路由、`OnlineCinemaPlayerScreen` 系统画中画与短剧页 `VideoShortDramaScreen` 播放器逻辑；工具中心仍 124 项。
+
+## 三、修改与新增文件
+
+| 文件 | 变更 |
+|---|---|
+| `app/src/main/java/com/toolbox/allinone/media/VideoFloatingWindow.kt` | 新增（324 行）：影厅页面内视频小窗、拖拽边界纯函数、PlayerView 复用、放大 / 恢复、控件显隐与播放控制 |
+| `app/src/main/java/com/toolbox/allinone/media/VideoCenterScreen.kt` | 修改：小窗状态、播放页 / 浏览页切换、两处入口、Box 叠层、返回键与关闭保存 |
+| `tools/test_round314_video_floating_window.py` | 新增（148 行）：R84 静态契约 + 边界 / 夹紧纯函数 Python 镜像测试 |
+| `app/src/main/java/com/toolbox/allinone/core/AppVersion.kt` | 新增 R84 公告并置顶（版本仍 2.6 / 26） |
+| `app/src/main/java/com/toolbox/allinone/ui/screens/OpenSourceScreen.kt` | 置顶 R84 Voyage 1.1.5 视频小窗字符串参考分组 |
+| `README.md` | 当前版本标题改 R84，新增 R84 增强说明与变更索引 |
+| `CHANGELOG_v2.6_R84.md`、`reports/ROUND314_R84_VOYAGE_VIDEO_FLOATING_WINDOW_20261224.md` | 本轮变更记录与报告 |
+
+未新增 Gradle 依赖、资产、权限或工具（工具中心仍 124 项）；未打包 Voyage 代码 / 资源，`THIRD_PARTY_NOTICES.md` 无需变更。
+
+## 四、验证结果（静态 / 逻辑镜像，未编译）
+
+- 括号 / 词法配平：对 `VideoCenterScreen.kt`、`VideoFloatingWindow.kt`、`AppVersion.kt`、`OpenSourceScreen.kt` 去除字符串 / 字符 / 注释（支持 `"""`、`//`、`/* */`）后检查 `()[]{}`，全部 OK。
+- `python3 tools/test_round314_video_floating_window.py` 全部通过，覆盖：
+  - 五条中文文案与 Kotlin 常量逐字一致；
+  - 组件复用传入 `ExoPlayer`（无 `ExoPlayer.Builder`）、`PlayerView` 关闭自带控制器、16:9 适配、缓冲提示、`onIsPlayingChanged` 监听与移除、拖拽 `consume()`、放大 / 恢复 / 隐藏 / 显示控制、返回 / 关闭回调；
+  - `VideoCenterScreen` 状态、播放页条件、进入 / 关闭回调、浏览 `Box` 叠层位置、底栏避让、全屏与普通两处按钮、`play()` / 返回键复位；
+  - 无 `SYSTEM_ALERT_WINDOW` / `FOREGROUND_SERVICE_MEDIA_PROJECTION` 权限；既有系统画中画声明不变；`versionName 2.6` / `versionCode 26` 未变；R84 公告在 R83 前；
+  - Python 镜像纯函数：`screen 360×800` 默认宽最大左移 152dp、最大上移 488.5dp；放大宽最大左移 48dp、最大上移 430dp；`320×640` 默认宽 112 / 328.5；高度不足时 `maxUp = 0`；窄屏 `maxLeft = 0`；隐藏控制高度 133.5dp；四组越界拖拽夹紧断言全部通过。
+- 未运行 Gradle 编译 / 打包，未新增依赖、未新增工具（工具中心仍 124 项）；未使用平台浏览器。
+
+## 五、已知限制与风险
+
+- **仅限清风影厅页面内**：小窗随 `VideoCenterScreen` 组合树存在；离开影厅路由（例如按 Home、跳转其他功能页面、切到在线影厅播放页路由）会退出小窗并释放播放器；不会悬浮在系统桌面 / 其他 App 上，也不支持跨页面后台音频续播。
+- **不是系统画中画**：未使用或修改 `OnlineCinemaPlayerScreen` 的系统画中画；未给短剧竖屏页 `VideoShortDramaScreen`（独立 ExoPlayer）加小窗，因此短剧竖屏页没有此按钮。
+- **PlayerView 宿主切换**：进入 / 退出小窗会销毁并重建 `PlayerView`（同一 ExoPlayer 实例保留），可能出现短暂画面黑闪 / 重新附着 Surface；未真机验证音频焦点、字幕样式（小窗使用 PlayerView 默认样式，不继承播放页字幕字号 / 背景偏好）或外挂字幕的完整呈现。
+- **布局与手势**：标题栏拖动边界按 `LocalConfiguration.screenWidthDp/screenHeightDp` 与预留值 24 / 92 / 140dp 估算，未适配分屏 / 折叠屏 / 横竖屏切换后的精确安全区；普通模式控制行新增第六个 48dp 按钮，在极窄屏（< 340dp 可用宽度）可能挤压；小窗控制行使用 `horizontalScroll` 防止放大态溢出。
+- **状态保存**：`videoFloatingWindow` 使用 `rememberSaveable`，进程重建后若恢复为 `true` 且 `currentEntry` 未被保存（`currentEntry` 是普通 `remember`，见源码）则小窗不显示；这不会崩溃，但不会自动恢复小窗现场。
+- **未编译 / 未真机**：`PlayerView` 在 Compose `AndroidView` 复绑同一 ExoPlayer、`Surface(onClick = ...)`、`detectDragGestures`、`offset { }`、语义描述与 `Player.Listener` 均仅做静态核对；静态检查不能替代增量编译与真机点击 / 拖动 / 全屏切换验收，可能存在导入、Compose 签名或运行期 Surface 切换问题。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R84.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R83.md -->
+
+## CHANGELOG_v2.6_R83
+
+# 清风工具箱 v2.6 · R83 变更记录（Voyage 1.1.5 短剧预约 / 上线提醒）
+
+日期：2026-12-24
+版本：`versionName = "2.6"`、`versionCode = 26`（保持不变）
+范围：接着 R82，按官方最新 **Voyage 1.1.5** 新增的短剧预约 / 上线字符串（`short_drama_release_text`、`short_drama_release_text_count`、`short_drama_releases_summary`）与既有短剧更新提醒文案，为清风影厅的短剧详情弹窗与竖屏播放页补齐「预约更新 → 本地集数增长判定上线 → 应用内提醒 / 本地通知」流程。
+
+> 重要：按用户长期约束，**本轮未运行 Gradle / compile / test / assemble / 打包 / 构建**，未进行真机安装，也未使用平台浏览器。以下为源码、交互接线与文档交付；静态核对与逻辑镜像不能替代编译和真机验收。
+>
+> 口径说明：清风没有 Voyage 的短剧上映日程后端，本轮的「已上线」是**本地集数基线增长触发**：预约时记录当前单线路最大集数，后续再次打开详情 / 竖屏页看到更大集数时标记为已上线。它**不是**真实上映日期或在线接口查询结果，不能保证在用户未打开页面的情况下自动发现新剧。
+
+## 一、背景与依据
+
+- 事实：`/home/user/voyage-1.1.5-apktool/res/values-b+zh+Hans/strings.xml` 中新增三条中文串：
+  - 行 10947：`short_drama_release_text` = 「已上线，去看看」
+  - 行 10948：`short_drama_release_text_count` = 「已上线，共 %1$d 集」
+  - 行 10949：`short_drama_releases_summary` = 「%1$d 部预约的短剧已上线」
+- 事实：1.1.5 同表保留了短剧更新提醒文案（行 10950–10953）：
+  - `short_drama_update_text` = 「已更新至第 %1$d 集」
+  - `short_drama_updates_channel` = 「短剧更新」
+  - `short_drama_updates_channel_desc` = 「追剧有新集、预约的短剧上线时提醒」（1.1.4 同键为「追剧的短剧有新集时提醒」，R83 按 1.1.5 原文）
+  - `short_drama_updates_summary` = 「%1$d 部追剧已更新」
+- 事实：清风现有短剧能力位于 `media/VideoCmsDetail.kt`（剧集详情弹窗）与 `media/VideoShortDramaScreen.kt`（9:16 竖屏连播页）；`VideoCenterScreen.kt` 的 `onVerticalPlay` 会把同一 `cmsSeriesTitle.ifBlank { entry.title }` 编码为 `encodedTitle`，因此两处可用同一剧名作为预约 key。
+- 本轮未处理：1.1.5 的 `floating_window_*`（视频小窗，现有画中画另有体系）、`radio_floating_ball_*`（项目无电台模块）、`music_daily_plugin_off`（项目无插件管理 UI）。本轮也不新增短剧上映日期字段或在线接口。
+
+## 二、实现内容
+
+### 1. 新增 `media/ShortDramaReservations.kt`（281 行）
+
+| 能力 | 实现 |
+|---|---|
+| 本地存储 | `SharedPreferences`（`qf_short_drama_reservations_v1`）+ JSON 数组（key `items`），最多保存 60 条，损毁 JSON 静默降级为空列表；仅存本机，不上传 |
+| 预约 key | `normalizeShortDramaTitle(title)`：`trim + lowercase(Locale.ROOT) + 折叠空白`；片名做 key，同名 / 仅大小写或空白差异的剧视为同一条预约 |
+| 集数基线 | `shortDramaEpisodeCount(lines)` 取所有线路中最大 `episodes.size`（不把多线路重复集数相加）；预约时存入 `episodeCount`，`latestEpisodeCount` 同步初始化 |
+| 预约 / 取消 | `toggle(context, title, cover, sourceLabel, episodeCount)` 返回 `ShortDramaReservationToggle(reserved)`；取消预约时同时撤回该剧的通知 |
+| 上线判定 | `checkAndMarkReleased(context, title, episodeCount)`：当前集数 ≤ 基线不动作；大于基线则更新 `episodeCount / latestEpisodeCount`，置 `released = true`、`releasedAt`，尝试发通知，返回 `ShortDramaReleaseCheck(reservation, newlyReleased)` |
+| 确认提醒 | `markSeen(context, title)` 只清 `released` 并置 `notified = true`，**保留当前集数基线**，下次集数继续增长会重新触发；同时撤回该剧通知 |
+| 批量确认 | `markAllSeen(context)` 一次性确认所有已上线提醒并撤回对应通知，仍保留预约与基线 |
+| 查询 | `list`、`find`、`isReserved`、`released`（按 `releasedAt` 倒序）、`releasedCount` |
+| 文案 | `shortDramaReleaseCountText(count)` → 「已上线，共 N 集」；`shortDramaReleasesSummaryText(count)` → 「N 部预约的短剧已上线」；`SHORT_DRAMA_RELEASE_ACTION` = 「已上线，去看看」 |
+| 本地通知 | 仅 API 33+ 检查 `POST_NOTIFICATIONS` 权限；已有权限才发通知，无权限返回 false 且静默保留应用内提醒。渠道 `short_drama_updates`，名称 / 描述使用 1.1.5 原文；`NotificationCompat.Builder` 使用 `R.drawable.ic_notification`、标题「短剧更新」、正文「《标题》已上线，共 N 集」；`PendingIntent` 指向 `MainActivity`；`shortDramaNotificationId(title)` 按剧名散列到 4320–5343，避免多部剧互相覆盖；整个通知过程 `runCatching` 包裹，不因通知失败影响预约状态 |
+
+### 2. 详情弹窗 `media/VideoCmsDetail.kt`（496 行）
+
+- 引入 `LocalContext`、`LaunchedEffect`；`seriesEpisodeCount = remember(lines) { shortDramaEpisodeCount(lines) }`，预约基线用单线路最大集数，避免旧展示 `episodeCount = lines.sumOf { ... }` 跨线路重复计数。
+- 标题 / 简介下方新增操作行：
+  - 未预约：`Surface` 按钮「预约更新」+ 说明「预约后集数更新时提醒」；
+  - 已预约：按钮变主题色「已预约」+ 说明「当前共 N 集，有新集时提醒」；再次点击取消预约。
+- 打开弹窗时 `LaunchedEffect(entry.id, entry.url, seriesTitle, seriesEpisodeCount)` 调用 `checkAndMarkReleased`，并刷新预约状态；若当前预约 `released = true`，显示主题色横幅：
+  - 左侧文案 `shortDramaReleaseCountText(latestEpisodeCount)`（「已上线，共 N 集」）；
+  - 右侧 `QfTextButton`「已上线，去看看」：`markSeen` 后调用 `onPlay(selectedLine, 第一集)`；`VideoCenterScreen` 的 `onPlay` 内部会先关闭详情弹窗再播放首集。
+- 预约 / 取消不改变现有线路选择、选集列表与竖屏入口。
+
+### 3. 竖屏短剧页 `media/VideoShortDramaScreen.kt`（919 行）
+
+- 状态：`seriesEpisodeCount`、`reservation`、`releasedReservations`、`showReleasedDialog`；进入页面 `LaunchedEffect(seriesTitle, seriesEpisodeCount)` 调用 `checkAndMarkReleased` 并刷新列表。
+- 顶部操作行（关闭按钮右侧）新增胶囊按钮：「预约」/「已预约」（已预约时文字为暖橙色）；点击 `toggle` 并刷新状态。
+- 顶部横幅区域（状态栏下方、关闭行下方）：
+  - 当本机存在任意已上线预约时显示摘要胶囊 `N 部预约的短剧已上线`，点击打开 `AlertDialog` 列出每部已上线剧名与「已上线，共 N 集」；
+  - 当前播放剧已上线时，在其下再显示「已上线，共 N 集」+ 胶囊按钮「已上线，去看看」，点击 `markSeen` 清除当前提醒（保留在竖屏页继续观看）。
+- `AlertDialog` 的确认按钮「已上线，去看看」调用 `markAllSeen` 一次性确认所有已上线提醒并关闭弹窗；「关闭」只收起弹窗。
+- 快进 / 快退提示条在有上线横幅时下移到 `142.dp`（无横幅仍 `64.dp`），避免与摘要胶囊重叠。
+
+### 4. 通知行为与文案
+
+- 通知渠道只在首次实际发通知时创建（API 26+）：`NotificationChannel(CHANNEL_ID, "短剧更新", IMPORTANCE_DEFAULT)`，description 为「追剧有新集、预约的短剧上线时提醒」。
+- 预约 / 取消、确认提醒、批量确认都会调用 `NotificationManagerCompat.cancel` 撤回对应通知；通知被点击后 `autoCancel` 移除。
+- 本轮**没有新增权限请求流程**：`AndroidManifest.xml` 已声明 `POST_NOTIFICATIONS`（行 33），若用户此前未授予或在系统设置中关闭，应用内横幅仍正常显示，只是不发系统通知。
+
+## 三、修改与新增文件
+
+| 文件 | 变更 |
+|---|---|
+| `app/src/main/java/com/toolbox/allinone/media/ShortDramaReservations.kt` | 新增（281 行）：本地预约、集数基线、上线判定、通知与撤回 |
+| `app/src/main/java/com/toolbox/allinone/media/VideoCmsDetail.kt` | 修改（496 行）：预约按钮、说明、上线横幅与首集播放 |
+| `app/src/main/java/com/toolbox/allinone/media/VideoShortDramaScreen.kt` | 修改（919 行）：顶部预约胶囊、摘要胶囊、已上线列表弹窗、当前剧横幅与提示条避让 |
+| `app/src/main/java/com/toolbox/allinone/core/AppVersion.kt` | 新增 R83 公告并置顶（版本仍 2.6 / 26） |
+| `app/src/main/java/com/toolbox/allinone/ui/screens/OpenSourceScreen.kt` | 置顶 R83 Voyage 1.1.5 短剧预约 / 更新字符串参考分组 |
+| `README.md` | 当前版本标题改 R83，新增 R83 增强说明与变更索引 |
+| `CHANGELOG_v2.6_R83.md`、`reports/ROUND313_R83_VOYAGE_SHORT_DRAMA_RESERVATIONS_20261224.md` | 本轮变更记录与报告 |
+
+未新增 Gradle 依赖、资产、权限或工具（工具中心仍 124 项）；未打包 Voyage 代码 / 资源，`THIRD_PARTY_NOTICES.md` 无需变更。
+
+## 四、验证结果（静态 / 逻辑镜像，未编译）
+
+- 括号 / 词法配平：对 `ShortDramaReservations.kt`、`VideoCmsDetail.kt`、`VideoShortDramaScreen.kt`、`AppVersion.kt`、`OpenSourceScreen.kt` 去除字符串 / 字符 / 注释（支持 `"""`、`//`、`/* */`）后检查 `()[]{}`，全部 OK。
+- 接线与文案核对：`grep` 确认 `ShortDramaReservations` 在详情弹窗与竖屏页均有预约、判定、确认与列表接线；「已上线，去看看」「已上线，共 N 集」「N 部预约的短剧已上线」「短剧更新」「追剧有新集、预约的短剧上线时提醒」与 1.1.5 `strings.xml` 对应行逐字一致。
+- Python 镜像核对（按源码同规则重写）：
+  - `normalizeShortDramaTitle`：`trim + lowercase + 折叠空白` 2 组断言通过；
+  - `shortDramaEpisodeCount`：空列表 0、多线路取最大 3 通过；
+  - `shortDramaReleaseCountText / shortDramaReleasesSummaryText`：24 集 / 负数夹 0 / 2 部摘要通过；
+  - 预约状态机：基线 10 时检查 10 不触发 → 检查 12 触发且基线更新 12 → 重复检查 12 不重复触发 → `markSeen` 后 `released=false` / `notified=true` → 检查 15 再次触发 → 检查 14 不回退基线，全部通过；
+  - `shortDramaNotificationId`：3 个剧名均落在 4320–5343 区间。
+- 未运行 Gradle 编译 / 打包，未新增依赖、未新增工具（工具中心仍 124 项）；未使用平台浏览器。
+
+## 五、已知限制与风险
+
+- **不是上映日程**：仅当用户在预约后再次打开该剧详情弹窗或竖屏页、且看到更大集数时才会触发「已上线」；没有后台轮询 / 推送，也没有在线接口，无法在未打开应用时发现新剧；若剧集一次更新多集只显示最新总数，不显示「已更新至第 N 集」的逐次变化。
+- **基线语义**：已完结的老剧预约后不会自动变成已上线；取消再预约会把基线重置为当前集数。同名但不同年份 / 版本的短剧会命中同一条预约（仅按标准化片名字符串，不含年份 / 来源 ID）。
+- **通知权限与 ID**：本轮未新增运行时权限申请，用户未授予 `POST_NOTIFICATIONS` 时只有应用内提醒；通知 ID 由剧名散列到 1024 个槽位，极端情况下不同剧可能碰撞并互相覆盖；点击通知只打开 `MainActivity`，没有深链直接跳到对应短剧。
+- **无系统弹窗/后台服务**：预约记录随应用私有存储，清除应用数据会丢失；未做备份 / 云同步。
+- **未编译 / 未真机**：新增 Compose 接线（`Surface(onClick = ..., border = ...)`、`AlertDialog`、`remember(playlist)`、`LaunchedEffect`、通知渠道与 `NotificationManagerCompat`）仅做静态核对；静态检查不能替代编译与真机验收，可能存在导入、主题配色、状态栏避让或通知权限等运行期问题。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R83.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R82.md -->
+
+## CHANGELOG_v2.6_R82
+
+# 清风工具箱 v2.6 · R82 变更记录（Voyage 1.1.5 音乐悬浮球：收回 / 展开播放控制）
+
+日期：2026-12-24
+版本：`versionName = "2.6"`、`versionCode = 26`（保持不变）
+范围：接着 R81，按官方最新 **Voyage 1.1.5** 新增的音乐悬浮球字符串（`music_floating_ball_collapse`、`music_floating_ball_expand`），为清风音乐模块补齐「迷你播放条 ↔ 圆形悬浮球 ↔ 紧凑播放控制面板」的收起 / 展开交互。
+
+> 重要：按用户长期约束，**本轮未运行 Gradle / compile / test / assembleRelease / 打包 / 构建**，未进行真机安装，也未使用平台浏览器。以下为源码、交互接线与文档交付；静态核对与逻辑镜像不能替代编译和真机验收。
+
+## 一、背景与范围
+
+- 事实：`/home/user/voyage-1.1.5-apktool/res/values-b+zh+Hans/strings.xml` 中存在新增串：
+  - 行 6691：`music_floating_ball_collapse` = 「收回悬浮球」
+  - 行 6693：`music_floating_ball_expand` = 「展开播放控制」
+- 事实：清风没有电台模块（工程内无电台页面 / 业务），因此不处理 `radio_floating_ball_collapse` / `radio_floating_ball_expand`；也没有 `SYSTEM_ALERT_WINDOW` 自绘全局悬浮窗实现，本轮只做**音乐模块内**的悬浮球（随 `MusicHomeScreen` 生命周期存在），不申请系统悬浮窗权限。
+- 事实：清风现有迷你播放器 `MediaMiniPlayer` 只在 `MusicHomeScreen` 底部展示；Voyage 主题的迷你条由 `MusicVoyageMiniPlayer` 渲染，其他主题（原生 / 液态玻璃 / iOS）走标准分支。
+- 本轮目标：不新增工具、依赖、权限与资产，复用现有 `MediaPlaybackState` / `SongCoverImage` / 播放控制回调，为两种迷你播放器增加「收回悬浮球」入口，并新增可拖动圆形悬浮球与展开控制面板。
+
+## 二、实现内容
+
+### 1. 新增 `media/MusicFloatingBall.kt`（309 行）
+
+| 能力 | 实现 |
+|---|---|
+| 圆形悬浮球 | 58dp 圆形表面 + 50dp 封面（`SongCoverImage`，25dp 圆角）+ 右下角播放/暂停小徽标；语义 / 点击标签为「展开播放控制」 |
+| 展开控制面板 | 268dp 宽圆角卡片：封面、歌名、歌手 · 音质、播放/暂停、下一首、打开播放器、关闭播放条、细进度条；右上角下箭头按钮「收回悬浮球」 |
+| 拖动与边界 | 折叠态用 `pointerInput + detectDragGestures` 拖动；`clampFloatingBallDrag` 负责边界：右边界固定在初始锚点，可向左、向上拖动，向下最多 96dp，小屏时边界退化为 0 |
+| 位置记忆 | 折叠球拖动偏移用 `rememberSaveable` 保存，展开/收回与页面内重组不丢；展开态回到默认右下锚点，避免卡片被拖出屏幕 |
+| 动效 | 折叠 / 展开用 `AnimatedContent` 淡入淡出 + 缩放，遵循 `LocalMotionEnabled` 与 `LocalMotionScale`；关闭动效时直接切换 |
+| 数据来源 | 直接接收 `MediaPlaybackState` 与 `onToggle/onNext/onOpen/onClose/onExpandedChange` 回调，不新增播放器逻辑 |
+
+### 2. 迷你播放器入口
+
+- `media/MediaMiniPlayer.kt`：新增可选参数 `onCollapseToBall: (() -> Unit)? = null`（默认 null，不破坏既有调用）。
+  - Voyage 主题：把 `onCollapse` 传给 `MusicVoyageMiniPlayer`，在下一首与关闭之间新增 26dp 图标按钮（`PictureInPictureAlt`），内容描述「收回悬浮球」。
+  - 标准 / 液态玻璃 / iOS 主题：原操作行已接近满宽，不往操作行塞按钮；改为在封面右上角叠加 26dp 圆形角标（主题色底 + `PictureInPictureAlt`），语义「收回悬浮球」，不挤压歌名宽度。
+- `media/MusicVoyageComponents.kt`：`MusicVoyageMiniPlayer` 新增可选参数 `onCollapse: (() -> Unit)? = null`，有回调时渲染上述按钮。
+
+### 3. 音乐首页接线（`media/MusicHomeScreen.kt`）
+
+- 新增 `musicFloatingBall`、`musicFloatingExpanded` 两个 `rememberSaveable` 状态；当 `hasMiniPlayer` 变为 false（关闭 / 播放清空）时自动复位。
+- 抽出 `requestNext` 复用原逻辑：优先 `MusicOnlineQueueCoordinator.requestNext`，否则 `container.media.skipToNext()`；底部迷你条与悬浮球共用。
+- 迷你条 `AnimatedVisibility` 改为 `hasMiniPlayer && !musicFloatingBall`；底部迷你条新增 `onCollapseToBall` 回调，点击后折叠为悬浮球。
+- 新增悬浮球 `AnimatedVisibility`：位于 `Alignment.BottomEnd`，避让导航栏与底部胶囊导航（`bottom = 100dp`、`end = 16dp`），进场 / 退场使用淡入淡出 + 缩放并遵循减少动态效果。
+- 悬浮球控制：`onExpandedChange` 切换展开面板；`onToggle` 调用 `container.media.toggle()`；`onNext` 复用 `requestNext`；`onOpen` 导航到 `MediaPlayerRoute.create(uri)`（`launchSingleTop`）；`onClose` 停止播放并退出悬浮球状态。
+- 返回键：悬浮球展开时先收回面板；仍在悬浮球模式时先恢复迷你条；其他情况按原逻辑退出音乐模块。
+
+## 三、修改与新增文件
+
+| 文件 | 变更 |
+|---|---|
+| `app/src/main/java/com/toolbox/allinone/media/MusicFloatingBall.kt` | 新增（309 行） |
+| `app/src/main/java/com/toolbox/allinone/media/MediaMiniPlayer.kt` | 新增 `onCollapseToBall` 参数；Voyage 分支传 `onCollapse`；标准分支封面角标入口 |
+| `app/src/main/java/com/toolbox/allinone/media/MusicVoyageComponents.kt` | `MusicVoyageMiniPlayer` 新增 `onCollapse` 与「收回悬浮球」按钮 |
+| `app/src/main/java/com/toolbox/allinone/media/MusicHomeScreen.kt` | 悬浮球状态、隐藏迷你条 / 显示悬浮球、共享 `requestNext`、返回键分层、状态复位 |
+| `app/src/main/java/com/toolbox/allinone/core/AppVersion.kt` | 新增 R82 公告并置顶（版本仍 2.6 / 26） |
+| `app/src/main/java/com/toolbox/allinone/ui/screens/OpenSourceScreen.kt` | 置顶 R82 Voyage 1.1.5 音乐悬浮球字符串参考说明 |
+| `README.md` | 当前版本标题与 R82 增强说明、详细变更索引 |
+| `CHANGELOG_v2.6_R82.md`、`reports/ROUND312_R82_VOYAGE_MUSIC_FLOATING_BALL_20261224.md` | 本轮变更记录与报告 |
+
+## 四、验证结果（静态 / 逻辑镜像，未编译）
+
+- 括号 / 词法配平：`MusicFloatingBall.kt`、`MediaMiniPlayer.kt`、`MusicVoyageComponents.kt`、`MusicHomeScreen.kt` 去除字符串 / 字符 / 注释后检查 `()[]{}` 全部通过。
+- 调用链核对：`MusicFloatingBall` 在 `MusicHomeScreen.kt` 有 1 处调用；`clampFloatingBallDrag` 在悬浮球拖动回调中被调用；`onCollapseToBall` 在 `MusicMiniPlayer` 签名、Voyage 传参、标准分支角标与 `MusicHomeScreen` 均接线；`onCollapse` 在 `MusicVoyageMiniPlayer` 签名与按钮处接线；「收回悬浮球」「展开播放控制」与 1.1.5 串逐字一致。
+- Python 镜像核对 `clampFloatingBallDrag`：右边不出界、左 / 上边界夹紧、下拖上限 96dp、常规拖动累加、零尺寸边界退化 5 组用例全部通过。
+- 未运行 Gradle 编译 / 打包，未新增依赖、未新增工具（工具中心仍 124 项）；未使用平台浏览器。
+
+## 五、已知限制与风险
+
+- **仅音乐模块内悬浮**：不是系统级悬浮窗，离开 `MusicHomeScreen`（进入播放器 / 其他模块）时悬浮球随组合离开，返回时依赖 `rememberSaveable` 恢复折叠状态；未实现后台跨应用悬浮。
+- **未做电台**：清风没有电台模块，`radio_floating_ball_*` 两条串不适用；未声称与 Voyage 逐像素或交互细节一致。
+- **标准主题角标触控面积 26dp**：为不挤压迷你条歌名宽度做成封面角标，小于 48dp 推荐触控目标，真机手感与无障碍需验收。
+- **位置与尺寸未真机验证**：拖动边界基于 `LocalConfiguration.screenWidthDp/screenHeightDp` 估算，未考虑分屏、横屏、折叠屏与不同导航栏高度；展开卡片 268dp 宽在窄屏上可能需要微调。`rememberSaveable` 不覆盖进程被杀后的位置恢复。
+- **未编译 / 未真机**：新增 Compose API 组合（`AnimatedContent`、`LinearProgressIndicator` lambda 重载、`semantics`、`detectDragGestures`）仅做静态核对，静态检查不能替代编译与真机验收。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R82.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R81.md -->
+
+## CHANGELOG_v2.6_R81
+
+# 清风工具箱 v2.6 · R81 变更记录（Voyage 1.1.5 歌词导出 / 导入校验）
+
+日期：2026-12-24
+版本：`versionName = "2.6"`、`versionCode = 26`（保持不变）
+范围：接着 R80，按官方最新 **Voyage 1.1.5** 相对 1.1.4 新增的音乐歌词字符串（`music_lyrics_export`、`music_lyrics_export_empty`、`music_lyrics_exported`、`music_lyrics_import_empty`），补齐清风播放页与歌词工坊的歌词导出 / 导入校验闭环。
+
+> 重要：按用户长期约束，**本轮未运行 Gradle / compile / test / assembleRelease / 打包 / 构建**，未进行真机安装，也未使用平台浏览器。以下为源码、交互接线与文档交付；静态核对与逻辑镜像不能替代编译和真机验收。
+
+## 一、背景与范围
+
+- 事实：`/home/user/voyage-1.1.5-apktool/res/values-b+zh+Hans/strings.xml` 中可见 1.1.5 新增串：
+  - `music_lyrics_export` = 「导出歌词」
+  - `music_lyrics_export_empty` = 「这首歌没有可导出的歌词」
+  - `music_lyrics_exported` = 「已导出歌词」
+  - `music_lyrics_import_empty` = 「这个文件里没有认出歌词」
+- 事实：清风在此前版本已有本地歌词绑定（`MusicLyricBinding` + 播放页 SAF 选择 `.lrc/.qrc/.krc`），但**没有导出**，导入也未校验文件里是否真的有可识别歌词；歌词工坊（R77）只有文本输入/解析/预览，没有文件导入导出。
+- 本轮目标：不新增工具与依赖，复用现有 `LyricParser.parseAny` / `LyricCodec.decodeBytes` 与 SAF 流程，补上两处歌词场景的导入导出与提示。
+
+## 二、实现内容
+
+### 1. 新增公共层 `media/LyricTransfer.kt`（93 行）
+
+| 能力 | 实现 |
+|---|---|
+| 导出 LRC | `buildLrc(lines)`：过滤空文本行，按 `timeMs` 排序，输出 `[mm:ss.xx]台词\n`（负时间归零、换行折叠为空格）；空歌词返回空串 |
+| 导入校验 | `parseImport(bytes)`：`LyricCodec.decodeBytes` 解码 QRC/KRC/XML/编码后，用 `LyricParser.parseAny` 确认至少识别出一行；否则 `ok=false` |
+| SAF 读取 | `readImport(context, uri)`：IO 线程读取并校验，异常/空文件返回 `ok=false`，不抛出到 UI |
+| SAF 写入 | `writeExport(context, uri, lrc)`：IO 线程以 `wt` 打开输出流写 UTF-8；空文本或写入异常返回 `false` |
+| 安全文件名 | `suggestedFileName(title, fallback)`：替换 `\ / : * ? " < > |` 与换行/制表符为 `_`，去首尾点/空格，最长 48 字符，空标题回退 `lyrics.lrc` |
+| 提示文案 | `EXPORT_EMPTY`、`EXPORTED`、`EXPORT_FAILED`、`IMPORT_EMPTY`、`IMPORTED` 集中管理，与 Voyage 1.1.5 新增串对齐 |
+
+### 2. 播放页歌词页（`media/MediaPlayerScreen.kt`）
+
+- 新增「导出歌词」入口：有歌词时显示于歌词偏移行下方；无歌词空态也保留入口，点击时提示「这首歌没有可导出的歌词」。
+- 点击导出：`LyricTransfer.buildLrc(lyrics)` → 通过 `ActivityResultContracts.CreateDocument("text/plain")` 选择保存位置，默认文件名 `LyricTransfer.suggestedFileName(state.title)` → 写入成功后 Toast「已导出歌词」，失败提示「导出歌词失败，请检查保存位置」。
+- 本地歌词绑定升级：SAF 选文件后先在 IO 线程 `LyricTransfer.readImport` 校验；无法识别时 Toast「这个文件里没有认出歌词」且**不绑定、不覆盖**原有歌词；通过后才 `takePersistableUriPermission`、`MusicLyricBinding.bind`、触发歌词重载并 Toast「已导入歌词」。
+
+### 3. 歌词工坊（`media/LyricsStudioScreen.kt`）
+
+- 新增「导入歌词」：SAF 选择文本/任意文件 → `LyricTransfer.readImport` 解码并校验；失败显示错误条「这个文件里没有认出歌词」；成功回填文本、清除旧预览、提示「已导入歌词（N 行）」并自动解析预览。
+- 新增「导出歌词」：把当前输入框文本经 SAF 保存为 `.lrc`；空输入提示「这首歌没有可导出的歌词」；写入成功/失败在页面提示条显示「已导出歌词」/「导出歌词失败，请检查保存位置」。
+- `parse(text)` 改为显式传入文本，方便导入后立即解析同一份内容；编辑输入时清除旧提示。
+
+## 三、修改与新增文件
+
+| 文件 | 变更 |
+|---|---|
+| `app/src/main/java/com/toolbox/allinone/media/LyricTransfer.kt` | 新增（93 行） |
+| `app/src/main/java/com/toolbox/allinone/media/MediaPlayerScreen.kt` | 歌词页新增导出、导入校验/提示与 `Toast` 导入 |
+| `app/src/main/java/com/toolbox/allinone/media/LyricsStudioScreen.kt` | 新增 SAF 导入/导出按钮、自动解析、错误/成功提示 |
+| `app/src/main/java/com/toolbox/allinone/core/AppVersion.kt` | 新增 R81 公告并置顶（版本仍 2.6 / 26） |
+| `app/src/main/java/com/toolbox/allinone/ui/screens/OpenSourceScreen.kt` | 置顶 R81 Voyage 1.1.5 歌词字符串参考说明 |
+| `README.md` | 当前版本标题与 R81 增强说明、详细变更索引 |
+| `CHANGELOG_v2.6_R81.md`、`reports/ROUND311_R81_VOYAGE_LYRICS_TRANSFER_20261224.md` | 本轮变更记录与报告 |
+
+## 四、验证结果（静态/逻辑镜像，未编译）
+
+- 括号/词法配平检查：`LyricTransfer.kt`、`MediaPlayerScreen.kt`（3,950 行）、`LyricsStudioScreen.kt`（265 行）均通过。
+- 调用链核对：`LyricTransfer` 的 `buildLrc/readImport/writeExport/suggestedFileName` 在播放页与歌词工坊均有调用；文案常量与 Voyage 1.1.5 四个新增串逐字一致。
+- Python 镜像核对 LRC 生成逻辑：空列表/纯空白返回空串；时间戳格式 `[mm:ss.xx]`；空白行过滤；负时间归零；换行折叠；安全文件名替换非法字符、空标题回退 `lyrics.lrc`、超长截断 48 字符。
+- 未运行 Gradle 编译/打包、未真机验证；未新增依赖、未新增工具（工具中心仍 124 项）。
+
+## 五、已知限制与风险
+
+- 导出为**行级 LRC**：不保留 YRC/QRC/KRC 的逐字时间、译文与罗马音；重新导入后按普通 LRC 行播放。
+- 导入校验依赖 `LyricParser.parseAny` 的可识别格式；纯文本无时间戳、损坏的加密文件会按「这个文件里没有认出歌词」拒绝。
+- SAF 保存 MIME 为 `text/plain`，少数文件提供方可能按自身规则处理 `.lrc` 扩展名，需要真机确认；写入模式 `wt` 在极端第三方 Provider 上可能需要回退为默认 `w`。
+- 未真机实测 Toast/提示条、空态按钮新增行的排版与安全区；静态检查不能替代编译与真机验收。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R81.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R80.md -->
+
+## CHANGELOG_v2.6_R80
+
+# 清风工具箱 v2.6 · R80 变更记录（Voyage 1.1.5 剩余生活在线功能）
+
+日期：2026-12-24
+版本：`versionName = "2.6"`、`versionCode = 26`（保持不变）
+范围：按用户要求回到“继续移植 Voyage”主线，并从官方下载页 `https://link3.cc/chuanyi_voyage` 获取最新版 **Voyage 1.1.5**（通过公开 HTTP 接口/命令行下载，**未使用平台浏览器**）。在 R78 已移植 13 项离线生活功能、R79 已移植 3 项开源清单生活技能之后，本轮基于真实公开数据源落地剩余 LIFE 工具中的 6 项在线生活功能，并顺带修复 R79 工具列表漏逗号问题。
+
+> 重要：按用户长期约束，**本轮未运行 Gradle / compile / test / assembleRelease / 打包 / 构建**，也未进行真机安装。以下为源码、资源、路由、许可与文档交付；静态核对与接口样例实测不能替代编译与真机验证。
+
+## 一、Voyage 最新版下载与差异核对
+
+- 官方入口：`https://link3.cc/chuanyi_voyage`；通过 Link3 公开资料接口 `POST https://link3.cc/api/no_auth/user`（`{"username":"chuanyi_voyage"}`）取得官方下载站 `https://download.tesrouter.com`，再经 AList 接口列目录/取直链下载，未使用平台浏览器。
+- 下载文件：`voyage-release-1.1.5-arm64-v8a.apk`（位于会话目录 `/home/user/Doubao/chats/38458298403296514/`，非交付物），223,353,247 字节，SHA-256 `7ab71033e7fe1a43ea20410bffcfe0f441f07da144d7495a03ab32f7e8104c10`。
+- 包信息实读：`versionName=1.1.5`、`versionCode=1010599`、包名 `com.cityray.aihrplus.vgjx`。
+- 与 1.1.4 差异（apktool 资源对比 + 资产目录对比）：
+  - 中文 `strings.xml` 新增 17 个 key、无删除：music 7 条（停用插件/收回悬浮球/展开播放控制/导出歌词等）、floating 5 条（小窗控制）、短剧上线提示 3 条、radio 2 条。
+  - 资产顶级目录无新增，仅移除 1.1.4 的 5 个 `test_*.js/mjs` 测试文件。
+  - 结合 1.1.4 的 `ToolCategory.LIFE` 29 项目录与 1.1.5 资源差异，判断 **1.1.5 主要是交互/短剧小更新，生活工具集合未变**（【推测】基于资源与资产差异，未见需新增 LIFE 页面的证据；未通过真机登录逐项核对）。
+
+## 二、新增工具（工具中心 118 → 124）
+
+| 工具 | 路由 / 调度 ID | 真实数据源 | 本地能力 |
+|---|---|---|---|
+| 每日简报 | `life_voyage/daily_brief` | 60s API `GET /v2/60s` | 今日要闻 15 条、日期/星期/农历、每日一句；支持复制简报、查看原文；按当天日期判断是否自动刷新，本地缓存原文 |
+| 历史上的今天 | `life_voyage/today_in_history` | 60s API `GET /v2/today-in-history` | 按全部/事件/出生/逝世筛选；年份徽标、3 行折叠/展开全文、词条链接；复制当前筛选结果；当日缓存 |
+| 今日热榜 | `life_voyage/hotboard` | 60s API `/v2/baidu/hot`、`/v2/weibo`、`/v2/zhihu`、`/v2/toutiao` | 百度/微博/知乎/头条四榜切换；排名、标题、摘要折叠、热度、来源链接；5 分钟缓存，打开/切换自动刷新并限频 |
+| 金价行情 | `life_voyage/gold_price` | 60s API `GET /v2/gold-price` | 大盘/金属卡片（卖出价、今日、最高/最低、单位、更新时间）；品牌金店/银行金条/回收按返回展示，空数据如实提示不编造 |
+| 今日油价 | `life_voyage/oil_price` | 60s API `GET /v2/fuel-price?region=` | 16 个省份切换（92#/95#/98#/0#）、下次调价窗口/方向/吨价与升价折算；按省缓存并记住上次省份，失败提示 522 可重试 |
+| 铁路余票 | `life_voyage/railway` | 12306 官方站名表 + 公开余票接口 | 离线内置 3,423 站搜站（中文/拼音/简拼/城市）、选站确认；今天/明天/后天快捷日期；余票车次列表、席别与可预订标识；复制结果，保留上次查询 |
+
+新增页面调度：`life/LifeVoyageScreen.kt` 按 `toolId` 分发到 `DailyBriefScreen` / `HistoryTodayScreen` / `HotBoardScreen` / `GoldPriceScreen` / `OilPriceScreen` / `RailwayScreen`。
+
+## 三、新增与修改文件
+
+### 新增 Kotlin（6 个文件，1,861 行）
+
+| 文件 | 行数 | 作用 |
+|---|---:|---|
+| `life/LifeWeb.kt` | 93 | 60s API OkHttp GET、`{code,data,message}` 校验、异常消息提取、SharedPreferences 缓存与时间格式化 |
+| `life/DailyBriefScreen.kt` | 204 | 每日简报页面；加载/错误/缓存、复制简报、跳转原文 |
+| `life/HistoryTodayScreen.kt` | 265 | 历史上的今天页面；类型筛选、条目展开、复制与词条链接 |
+| `life/HotBoardScreen.kt` | 276 | 今日热榜页面；四榜切换、热度格式化、5 分钟缓存与限频 |
+| `life/MarketScreens.kt` | 469 | 金价行情页 + 今日油价页；动态字段兼容空数组、16 省切换、趋势卡 |
+| `life/RailwayScreen.kt` | 554 | 离线站名表加载/匹配、12306 初始化+动态查询路径、CookieJar、回车次/席别解析、上次查询恢复与复制 |
+
+### 新增资产与许可
+
+| 文件 | 大小 / SHA-256 | 来源 |
+|---|---|---|
+| `app/src/main/assets/life/railway_stations.json` | 294,355 字节 / `78aa0e5128a6e1c31097f3279428c0bd3d0064545d3b1c43bcd2e4fe4d652cbf` | 12306 官方 `station_name.js` 解析生成，3,423 个去重电报码站名，字段 code/name/pinyin/initials/city |
+| `licenses/60s-API-MIT.txt`、`app/src/main/assets/licenses/60S_API_MIT.txt` | 1,083 字节 / `787fca056b13c7f75e71cf490b18f450eda47448b03a73c8b93bb80af047d640` | 60s 上游 `license`（MIT，Copyright (c) 2022-Present Viki） |
+
+### 接线修改
+
+- `ui/QfRoutes.kt`：新增 6 个 `LIFE_VOYAGE_*` 路由常量，`LIFE_VOYAGE_TOOL_IDS` 13 → 19 项。
+- `ui/MainScreen.kt`：新增 6 个 `composable(QfRoutes.LIFE_VOYAGE_*)`，调用 `LifeVoyageScreen("<id>", onBack = popBackStack)`。
+- `MainActivity.kt`：现有 `isLifeVoyage` 按 `LIFE_VOYAGE_TOOL_IDS` 自动放行，无需额外分支。
+- `ui/screens/ToolsScreen.kt`：新增 6 个 `ToolItem`（分类“生活”、badge“Voyage”、离线=false），**同时修复 R79 第 193 行“生活百宝箱”后缺少逗号导致的列表语法错误**（新增条目需插在该行之后，已补逗号）；工具中心条目 **118 → 124**，无重复路由。
+- `core/AppVersion.kt`：新增 R80 公告并置顶（版本号仍 2.6 / versionCode 26）。
+- `ui/screens/OpenSourceScreen.kt`：置顶 R80 数据源与参考版本说明。
+- `README.md`、`THIRD_PARTY_NOTICES.md`（新增第四十一节）：同步本轮功能、数据源、许可证与范围边界。
+
+## 四、数据获取与缓存策略
+
+- 60s API（`https://60s.viki.moe`，MIT）：统一 `LifeWeb.fetch60sRaw()` GET，校验 `code==200` 且含 `data`；HTTP 非 2xx 时优先取 JSON `message`，否则报 `HTTP xxx`。
+- 缓存：全部写入 `qf_life_voyage` SharedPreferences 的 `web_<key>` 与 `web_<key>_at`；不同工具 key 隔离：`daily_brief`、`history_today`、`hot_<board>`、`gold_price`、`oil_price_<省份>`、`railway_<日期>_<出发码>_<到达码>`。
+- 限频与失败降级：简报按日期、历史按 `MM-dd` 自动刷新；热榜 5 分钟内不重复请求，手动刷新有 60 秒尝试间隔保护；金价/油价 10 分钟内不自动重复；任何失败保留上次缓存并在 UI 展示错误原因与重试按钮。
+- 12306：`RailwayApi` 每次查询先清空内存 CookieJar → GET `otn/leftTicket/init?linktypeid=dc` → 正则读取 `CLeftTicketUrl`（默认 `leftTicket/queryG`）→ 带 Cookie/Referer/X-Requested-With 请求余票接口；解析 `data.result` 的分隔字符串与 `data.map` 站名；仅只读查询，不下单、不绕过验证码。
+
+## 五、验证结果（静态/接口样例，未编译）
+
+- 词法括号检查：6 个新文件 + `LifeVoyageScreen.kt`、`QfRoutes.kt`、`MainScreen.kt`、`ToolsScreen.kt` 全部通过（去除字符串/字符/注释后括号配平）。
+- 接线一致性：`LIFE_VOYAGE_TOOL_IDS` 共 19 项，6 个新 id 在 `QfRoutes` 常量、`MainScreen`、`LifeVoyageScreen`、`ToolsScreen` 四处均存在；`ToolItem` 计数 124。
+- 60s API 样例（curl 实测，2026-12-24）：`/v2/60s` 15 条 news、含 date/lunar/day_of_week/tip；`/v2/today-in-history` 14 条（出生 5/事件 5/逝世 4）；百度 50、微博 50、知乎 30、头条 50；`/v2/gold-price` metals 9 条、stores/banks/recycle 为空；`/v2/fuel-price?region=北京` items 4 条并含 trend。
+- 12306 实测（2026-12-24，北京南 VNP → 上海虹桥 AOH，2026-12-25）：init 取得 `leftTicket/queryG`，余票接口 HTTP 200，`status=true`，`result=55` 条；首条 G531 06:08–12:04 历时 05:56，商务座 5 张、二等/一等为“无”。站名表可解析 北京南=VNP、上海虹桥=AOH、赣州西=GOG。
+
+## 六、未纳入本轮的 LIFE 工具（如实说明）
+
+| 工具 | 状态与原因 |
+|---|---|
+| `apple_serial` | 需调用 Apple 官方保修/序列号查询并处理验证；未找到无需密钥的稳定公开接口 |
+| `express` | 快递查询通常需商业接口 key/签名或平台授权；未验证到可长期无密钥使用的公开接口 |
+| `price_compare` | 电商比价依赖各平台商品数据/反爬与授权，无法在无授权条件下稳定直连 |
+| `house_watch` | 房产监控依赖房源平台数据与后台提醒，缺少可验证的公开无鉴权数据源 |
+| `steps` | 依赖设备计步传感器/健康权限与真机测试，不适合在未编译、未真机条件下声称落地 |
+| `esports_news` | 未找到稳定公开、授权清晰的电竞资讯接口 |
+| `us_stock_daily` | 美股日线需可靠行情源/密钥与数据授权，未验证到可无鉴权直连的稳定接口 |
+| `xianyu_heihua` | 完整词库检索到多为规避平台规则/敏感黑话内容，未找到可安全完整移植的开源词库；R78 仅保留 27 条通用词条，不扩展 |
+
+## 七、许可与来源
+
+- 新增/更新：`licenses/60s-API-MIT.txt`、`app/src/main/assets/licenses/60S_API_MIT.txt`、`THIRD_PARTY_NOTICES.md` 第四十一节、`OpenSourceScreen.kt` R80 分组。
+- 未新增 Gradle/Maven 依赖；网络层复用工程已有 OkHttp 4.12.0 与 org.json。
+- 内容版权归原来源站点所有，页面保留来源说明与原文/来源链接；行情与余票仅作参考，不构成投资建议或出行承诺。
+
+## 八、验证边界与风险
+
+- **未运行 Gradle 编译/单测/打包**，未真机安装验收；Kotlin 类型检查、Compose 编译与 Android 资源打包需后续授权后执行。
+- 12306 与 60s API 为外部公开接口，可能限流、维护、改字段或触发风控；代码已做错误提示、缓存与动态路径，但不能保证长期不变。
+- 60s API 高频访问会出现 429/1015 限流，部分省份油价偶发 522；已采用缓存与手动重试，不自动轮询。
+- `gold-price` 的 stores/banks/recycle 当前样例为空，页面已如实提示，不伪造品牌报价。
+- Voyage 1.1.5 的生活工具集合未变属于基于资源/资产差异的推断，尚未在真机逐项核对。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R80.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R79.md -->
+
+## CHANGELOG_v2.6_R79
+
+# 清风工具箱 v2.6 · R79 变更记录（GitHub 开源清单生活技能直移）
+
+日期：2026-12-24
+版本：`versionName = "2.6"`、`versionCode = 26`（保持不变）
+范围：按用户纠正，**不再反编译 Voyage APK 或搬运其在线接口**；从 Voyage 1.1.4 已提取的 GitHub 开源项目清单中选取生活类上游，直接移植 3 个离线生活技能：紫微斗数（iztro）、六爻纳甲（najia）、配料成分分析（FoodGuard + opencosmetics）。
+
+> 重要：按用户长期约束，**本轮未运行 Gradle / compile / assembleRelease / 打包 / 构建**。以下为源码、离线资产、路由、许可与文档交付；静态核对与上游脚本抽样验证不能替代编译与真机验证。
+
+## 一、新增工具（工具中心 115 → 118）
+
+| 工具 | 路由 / 调度 ID | 上游 | 本地能力 |
+|---|---|---|---|
+| 紫微斗数 | `life_skill/ziwei` | `SylarLong/iztro` 2.6.5（MIT） | `ZiweiEngine.kt` 在独立 QuickJS 线程原样执行上游 UMD 脚本 `iztro-2.6.5.min.js`，支持 1900–2100 公历生日、男/女、13 时辰、闰月调整；页面展示命盘概览、今日大限/流年/小限/流月/流日/流时入宫与四化、十二宫主星/辅煞/杂曜/长生十二神/博士将前岁前/大限；生辰参数与性别本地保存 |
+| 六爻纳甲 | `life_skill/najia` | `bopo/najia` 2.0.1（MIT） | `NajiaEngine.kt` 逐函数移植上游 Python 排盘：六爻输入、卦名/卦宫/卦性、世应、六神、六亲与纳甲五行、伏神、变卦与卦辞；日期干支/旬空调用工程已有 `lunar 1.7.9`，默认样例 `[2,2,1,2,4,2]`（地山谦） |
+| 配料成分分析 | `life_skill/ingredient` | `qjngbac/FoodGuard` 1.0.8+9（MIT）+ `AndyZhuang/opencosmetics`（MIT） | `IngredientEngine.kt` 首次把 `foodguard.db` 复制到私有目录只读打开：配料表清洗/括号展开/添加剂与原料匹配、AP 扣分、NOVA 1–4 分类、10 类过敏原提示、0–100 参考分与降档兜底；支持条码/产品名查 3,012 条种子产品；同页提供 9,362 条中文名↔INCI 对照 |
+
+新增入口调度：`life/LifeSkillScreen.kt` 根据 `toolId` 调度 `ZiweiScreen` / `NajiaScreen` / `IngredientScreen`。
+
+## 二、上游资产与许可（四项均 MIT）
+
+| 上游 | 版本 / 提交 | 资产 | 大小 / SHA-256（前 16 位） | 许可副本 |
+|---|---|---|---|---|
+| `https://github.com/SylarLong/iztro` | tag `v2.6.5` | `assets/life/iztro-2.6.5.min.js`（上游单文件 UMD，原样） | 481,968 字节 / `bbd57604b2d16767` | `licenses/iztro-MIT.txt`、`assets/licenses/IZTRO_MIT.txt` |
+| `https://github.com/bopo/najia` | `2.0.1`，commit `9cf1191` | `assets/life/najia_guaci.json`（由上游 `najia/data/guaci.pkl` 转 JSON） | 59,237 字节 / `71fb0b17c6aaed93`（62 条） | `licenses/najia-MIT.txt`、`assets/licenses/NAJIA_MIT.txt` |
+| `https://github.com/qjngbac/FoodGuard` | tag `v1.0.8`，`pubspec 1.0.8+9` | `assets/life/foodguard.db`（上游 `app/assets/knowledge/foodguard.db` 原样） | 3,874,816 字节 / `48408ef31450fb7a` | `licenses/FoodGuard-MIT.txt`、`assets/licenses/FOODGUARD_MIT.txt` |
+| `https://github.com/AndyZhuang/opencosmetics` | `1.0.0`，commit `e3d879c` | `assets/life/inci_zh_map.json`（上游 `lib/zh_inci_map.json` 原样） | 587,773 字节 / `8f0e8119b662d269`（9,362 条） | `licenses/opencosmetics-MIT.txt`、`assets/licenses/OPENCOSMETICS_MIT.txt` |
+
+- 完整 SHA-256：
+  - `iztro-2.6.5.min.js`：`bbd57604b2d167676295e5f68da0fc41b6a5855980b8377a3f1b072a178fed79`
+  - `najia_guaci.json`：`71fb0b17c6aaed938e038b0146a058ae1ae259a58860f76c361ca42c70d1f30`
+  - `foodguard.db`：`48408ef31450fb7aac2d2d9044b2d572a862ab6ad56c9333c7d4d3edb918370c`
+  - `inci_zh_map.json`：`8f0e8119b662d26994295d011473833385badc27c6f05af16bc35f6df95ee106`
+- 未新增 Maven/Gradle 依赖；紫微复用工程已有 `com.whl.quickjs` wrapper 与 `libquickjs-android-wrapper.so`，六爻复用已有 `cn.6tail:lunar:1.7.9`。
+- 卦辞上游仅 62 条，`艮为山`、`雷风恒` 缺失，未自行补写；页面显示“上游未收录此卦”。
+
+## 三、实现说明
+
+### 1. 紫微斗数（`ZiweiEngine.kt` / `ZiweiScreen.kt`）
+
+- QuickJS：`QuickJSLoader.init()` → `HandlerThread("QuickJS-Ziwei")` → `QuickJSContext.create()`；必须先 `setConsole`（否则脚本内 console 调用会抛异常），先 eval `var self = globalThis; var window = globalThis;` 再 eval UMD；通过 `CountDownLatch` 20 秒超时把调用切到 JS 线程。
+- 只把上游结果投影为 JSON：命盘基本信息、十二宫星曜/长生十二神/博士将前岁前/大限、`horoscope(targetDate)` 的 `decadal/yearly/age/monthly/daily/hourly`（含 `index`、干支、四化、`palaceNames`）；页面按 `index` 对应本命十二宫名显示“入某宫”。
+- 输入校验 1900–2100 有效公历日期；`timeIndex` 0–12 对应早子 00–01 至晚子 23–24；`fixLeap` 控制闰月调整；失败显示错误而不保留旧盘。
+- 命理内容在页面注明仅供传统文化参考。
+
+### 2. 六爻纳甲（`NajiaEngine.kt` / `NajiaScreen.kt`）
+
+- 移植内容：`NAJIA`、`GONG8/GUAS`、`GUA5`、`YAOS`、`GUA64`（64 卦）、`QING6/XING5/ZHI5/KONG/LIUHE/SHEN6`；`setShiYao`（寻世诀）、`soul`、`attack`、`unite`、`getType`、`palace`（认宫诀）、`getNajia`、`getQin6`、`hidden`（伏神）、`transform`（变卦）、`getGod6`（日干起六神）与 `xKong` 本地兜底。
+- 日期：`Solar.fromYmd(...).lunar.getDayInGanZhi()` / `getDayXunKong()`；输入编码沿用上游 1 少阳、2 少阴、3 老阳动、4 老阴动。
+- 页面：六爻选择器自上而下（上爻→初爻）；展示本卦/卦宫/卦性/世应/日干支旬空/动爻/卦码/伏神、六爻盘（六神/世应/六亲干支五行/爻符/动爻/伏神/变爻）、变卦宫位与卦性；默认样例与上游一致输出“地山谦 · 兑宫 · 世 5 应 2 · 伏神兑为泽（伏神位二爻）”，今日日干支随系统日期由 lunar 计算。
+- 页面注明六爻内容仅供传统文化参考，不替代现实决策。
+
+### 3. 配料成分分析（`IngredientEngine.kt` / `IngredientScreen.kt`）
+
+- 离线数据库：首次使用时将 `assets/life/foodguard.db` 复制到 `filesDir/foodguard_r79_20261001_2.db`，以 `SQLiteDatabase.OPEN_READONLY` 读取 `additive`(559)、`additive_alias`(654)、`raw_material`(405)、`allergen`(10)、`nova_marker`(62)、`knowledge_meta`(8) 与 `food_product_seed`(3,012)；不联网、不写库。
+- 配料解析（对应上游 `ingredient_parser.dart`）：全半角归一、OCR 易错字表、去前缀（配料表/原料与辅料等）与尾部（保质期/生产商/致敏原提示等）、括号感知顶层分隔、复合配料括号递归展开（最多 3 层、位置折扣 0.9）、容器型标题（食品添加剂/复配/香精香料）展开、注解项（百分比/含…/功能类别名/纯拉丁）过滤、百分比提取。
+- 匹配（对应 `additive_matcher.dart`）：M1 标准名精确、M2 别名、M3 盐型归一化、OCR 纠偏、M5 包含（长度 ≥4、低风险、占比 ≥0.6）、M6 编辑距离 ≤1（低风险、长度 ≥3）；原料匹配含精确/最长包含/果蔬汁原浆派生/OCR/Levenshtein。
+- 扣分（对应 `additive_scorer.dart`）：位置因子 1.40/1.30/1.00/0.80/0.60（有百分比时取 `0.6+%÷25` 与位置因子较大值）、数量放大 1.00/1.05/1.15/1.25、同功能组叠加（甜味剂/着色剂/防腐剂 1.5/4/6，抗氧化剂 1/3/5，其他 0/1/2）、混合甜味剂 +2、只标类别名每个 +2、AP 上限 70。
+- 加工度（对应 `nova_classifier.dart`）：NOVA 1–4 分类，扣分 0/2/6/12；配料 ≥20 项再 +3，封顶 15。
+- 定级（对应 `scoring_engine.dart` 的配料子集）：`score = round(100 - (AP + 加工度扣分))`；分数档 <40 D、<60 C、<75 B-、≥90 且 AP≤3、无风险≥3、NOVA≤2 为 A、其余 B；risk5 强制 D，AP≥25 / risk4 在前 5 位 / risk4≥2 至少 C，risk4≥1 或 B- 触发词（咖啡因、柠檬黄、日落黄、胭脂红、诱惑红、亮蓝、赤藓红、靛蓝、二氧化钛等）至少 B-；硬规则降档后分数压进同档（D 35 / C 55 / B- 74），降档差额单列为 `ruleAdjust`（页面“规则兜底”），避免明细与总分矛盾。
+- 过敏原（对应 `allergen_detector.dart`）：10 类过敏原别名与原料编码检测；保留假朋友排除（甲壳类：虾青素/磷虾油胶囊；鱼类：鱼胶原蛋白/鱼子酱提取物；乳：植物/植脂/人造/椰奶；大豆：豌豆/绿豆/红豆/鹰嘴豆）。
+- 产品查库：支持按条码精确或 `name_zh LIKE` 查询 `food_product_seed`，点选回填配料表后分析；库未收录时可手动粘贴配料表。
+- 化妆品 INCI：`inci_zh_map.json` 建立中文名→INCI 与 INCI→中文名双向映射；页面按行/逗号查询，未命中显示“未收录”。
+- **边界（重要）**：FoodGuard 库内 `data_quality` 自标为 `SEED（种子数据，未经官方原文逐条核对）`，`source_summary` 亦注明添加剂/用量表待与 GB 2760-2024 / JECFA / IARC 官方文本核对；本页与公告均显示此声明。本页只做配料表核心，**未移植**营养评分（需营养成分表）、食品类别合规判定、人群建议与个人过敏原订阅；0–100 分为配料筛查参考分，不等于完整 FoodGuard 总分，不构成食品安全或医疗结论。
+
+## 四、接线与一致性
+
+- `ui/QfRoutes.kt`：新增 `LIFE_SKILL_PREFIX = "life_skill/"`、`LIFE_SKILL_ZIWEI`、`LIFE_SKILL_NAJIA`、`LIFE_SKILL_INGREDIENT` 与 `LIFE_SKILL_TOOL_IDS = setOf("ziwei", "najia", "ingredient")`（静态路由，不新增 `{toolId}` 占位）。
+- `ui/MainScreen.kt`：新增 3 个 `composable(QfRoutes.LIFE_SKILL_*)`，调用 `LifeSkillScreen("...", onBack = popBackStack)`。
+- `MainActivity.kt`：`sanitizeRoute()` 增加 `isLifeSkill`，仅放行 `life_skill/` + 合法 id；不扩大任意路由访问面。
+- `ui/screens/ToolsScreen.kt`：新增 3 个 `ToolItem`（分类“生活”、badge“开源移植”、offline=true，未设 hiddenInGrid）：紫微斗数（`AutoAwesome`）、六爻纳甲（`Explore`）、配料成分分析（`Science`）；工具中心条目 **115 → 118**，无重复路由。
+- `core/AppVersion.kt`：新增 R79 公告置顶；`ui/screens/OpenSourceScreen.kt`：新增 R79 开源分组；`THIRD_PARTY_NOTICES.md`：新增第四十节；`README.md`：当前版本摘要切换 R79 并链接本文件。
+
+## 五、静态核对与上游验证
+
+1. **词法/括号**：7 个新增 Kotlin 文件（共 2,085 行，`wc -l`）去字符串/注释后括号配对全部通过；未运行 Kotlin 编译器。
+2. **路由与条目**：3 个常量在 `QfRoutes` / `MainScreen` / `MainActivity` / `ToolsScreen` / `LifeSkillScreen` 一致；`ToolItem` 计数 118、路由去重后 118；R79 条目 3 个。新增资源与 8 份许可文件存在性核对通过。
+3. **iztro 实测（Node 22）**：`global.self=global` 后 require 上游 UMD，`iztro.version === "2.6.5"`；`astro.bySolar('2000-8-16',2,'男',true,'zh-CN').horoscope('2026-12-24')` 正常返回 12 宫、木三局、命主破军/身主文昌，以及 decadal/yearly/age/monthly/daily/hourly 六个阶段对象（`index`、干支、四化、`palaceNames`），与 `ZiweiEngine.kt` 的 JSON 投影字段一致。
+4. **najia 全量对照**：用 Python 将 `NajiaEngine.kt` 逻辑镜像（卦码、寻世、认宫、纳甲、六亲、伏神、变卦、卦性）与上游 `najia` 在全部 `4^6 = 4096` 组爻值上比对通过；常量表与上游 `const.py` 逐项一致（64 卦、8 纳甲、GUA5/ZHI5/KONG/YAOS/LIUHE/QING6/XING5/SHEN6/GUAS）；六神 10 个日干首字、旬空 60 甲子全部一致；样例 `[2,2,1,2,4,2]` 与上游一致（地山谦/兑宫/世 5 应 2/伏神兑为泽 位 1）。
+5. **FoodGuard 数据库与常量**：Python `sqlite3` 核对表列名、行数（559/654/405/10/62/3,012 等）、`knowledge_version=20261001-2`、`data_quality=SEED…`；逐项核对 `scoring_constants.dart` 的位置/数量/叠加/AP 上限/NOVA 扣分/硬规则阈值。静态复核中修复一处初稿问题：NOVA 扣分初稿误用组号 1–4 代替 0/2/6/12 映射，已改为按 `kNovaPenalty` 映射，并新增 `ruleAdjust` 显示硬规则降档差额。
+6. **INCI 样例**：`inci_zh_map.json` 解析 9,362 条、无空键空值；`透明质酸钠→SODIUM HYALURONATE`、`烟酰胺→NIACINAMIDE`、`甘油→GLYCERIN`、`水→AQUA` 等抽样正确。
+7. **修复的静态问题**：`ZiweiScreen` 进度圈加 `size(18.dp)`；`NajiaScreen` 四选一标签缩短为“老阳/少阳/少阴/老阴”并调整权重，避免小屏挤压，`wuXing.takeLast(1)` 替代 `substring(2)`；`IngredientScreen` 引用补 `size` 导入、进度圈改 `Modifier.size(18.dp)`；`IngredientEngine` 原料包含匹配去掉可变变量智能转换风险并补果蔬汁派生识别。
+
+## 六、未做与风险
+
+- **未运行 Gradle 编译/单测/打包，未启动模拟器或真机**；Compose/Material3/QuickJS/SQLite 运行时解析、QuickJS 执行 iztro 的 20 秒超时是否足够、首屏复制 3.7MB 数据库耗时、输入框与 LazyColumn 布局、小屏六爻选择器排版均待授权编译后真机验证。
+- 未移植（本轮范围外）：`Petterpx/FloatingX` 悬浮窗底座、`Z-Anatomy` 3D 人体解剖；FoodGuard 营养评分/食品类别合规/人群建议/个人过敏原订阅；opencosmetics 化妆品规则/画像数据；Voyage APK 的在线接口（继续禁止搬运）。
+- FoodGuard 种子数据未与官方标准逐条核对，评分与风险提示仅供参考；若需用于生产或健康决策，应先替换/核对正式知识库并补充营养与合规模块。
+- 上一轮 R78 及更早未提交改动仍在工作区，本轮仅以 `.long-horizon/` 纳入长程提交时不得 `git add .` 混入工程改动。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R79.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R78.md -->
+
+## CHANGELOG_v2.6_R78
+
+# 清风工具箱 v2.6 · R78 变更记录（Voyage 生活功能离线移植）
+
+日期：2026-12-24
+版本：`versionName = "2.6"`、`versionCode = 26`（保持不变）
+范围：按 Voyage 1.1.4 `ToolCategory.LIFE` 清单与旧版“生活与效率”资料，在清风既有 Kotlin/Compose 架构内重新实现可离线运行的生活工具核心，不伪造在线服务结果。
+
+> 重要：按用户既有约束，**本轮未运行 Gradle / compile / assembleRelease / 打包 / 构建**，以下为源码、离线资产、路由、许可与文档交付；静态核对不能替代编译与真机验证。
+
+## 一、新增工具（工具中心 102 → 115）
+
+| 工具 | 路由 / 调度 ID | 代码 | 本地能力 |
+|---|---|---|---|
+| 经期助手 | `life_voyage/period` | `life/PeriodScreen.kt` | 经期开始日记录、最近 6 次有效周期（18–60 天）均值预测、下次经期与易孕窗口、今日症状标签、历史删除；SharedPreferences `period_starts` / `period_symptoms` |
+| BMI 计算 | `life_voyage/bmi` | `life/BmiScreen.kt` | 身高/体重/年龄/性别；中国、WHO、亚太三套判定；健康体重范围、Deurenberg 体脂估算、Mifflin-St Jeor BMR；最近 30 条历史 |
+| 电子木鱼 | `life_voyage/woodfish` | `life/WoodfishScreen.kt` | 圆形木鱼点击计数、ToneGenerator 音效与 HapticFeedback 触感、每日目标调整、本地总功德与最近 7 天条形统计 |
+| 人生小格 | `life_voyage/lifegrid` | `life/LifeGridScreen.kt` | 出生日期 + 预期寿命（40–120 岁），Canvas 按周绘制 52 列人生格子、天数/周数/年龄与百分比、重要日子倒数与增删 |
+| 今日黄历 | `life_voyage/almanac` | `life/AlmanacScreen.kt` | 复用 `lunar 1.7.9`：公历日期前后切换、农历年月日与生肖、干支、值神/建除、星宿/纳音、冲煞、吉神凶煞、宜忌、十二时辰吉凶与宜忌摘要 |
+| 万年历 | `life_voyage/perpetual` | `life/AlmanacScreen.kt` | 公历月视图（周一起始、上月/下月）、每格显示农历日/月、节假日与日期详情（干支/纳音/星宿/值神/冲煞/宜忌） |
+| 亲戚称谓 | `life_voyage/kinship` | `life/KinshipScreen.kt` | 从“我”出发选择爸爸/妈妈/配偶/兄弟姐妹/子女关系链推算常用称谓（含堂表、侄甥、孙辈、姻亲），本机保存链路；43 条常见称谓词典搜索 |
+| 手持弹幕 | `life_voyage/danmaku` | `life/DanmakuScreen.kt` | 黑底全屏横向滚动字幕（`withFrameNanos` 逐帧位移）、文案/速度/字号/6 色可调，设置本地保存，支持重新开始 |
+| 计分板 | `life_voyage/scoreboard` | `life/ScoreboardScreen.kt` | 双队名称与比分、步长 1/2/3/5/10、对局计时（帧时钟）、记录本局并清零、最近 20 条历史；状态与历史持久化 |
+| 订阅管理 | `life_voyage/subscription` | `life/SubscriptionScreen.kt` | 月/季/年/周四周期、月均与年度支出估算、下次扣费日期与剩余天数、标记已续费自动顺延、删除；全部数据本机保存 |
+| 秒表 | `life_voyage/stopwatch` | `life/StopwatchScreen.kt` | `SystemClock.elapsedRealtime` 高精度计时、暂停/继续、计次分段、复位、保存并复位、最近 15 条历史 |
+| 菜谱大全 | `life_voyage/recipe` | `life/RecipeScreen.kt` | 离线读取 `assets/life/howtocook_recipes.json`（HowToCook 374 道），分类横滑筛选、按菜名/食材搜索、展开原料与步骤 |
+| 生活百宝箱 | `life_voyage/extras` | `life/LifeExtrasScreen.kt` | 6 个本地子页：油费估算与百公里油耗反算；30 条随机文案与复制；27 条闲鱼黑话词典；26 条周公解梦（传统文化）；模拟来电倒计时/来电界面/提示音/接听计时；防晕车跟焦动画与 6 条贴士 |
+
+公共层：`life/LifeCommon.kt` 提供 SharedPreferences `qf_life_voyage`、JSON 读写、日期工具、`LifePage` / `LifeCard` / `LifeChip` / `LifeRow` / `LifeKeyValue`；`life/LifeVoyageScreen.kt` 统一按 `toolId` 调度 13 个页面。
+
+## 二、离线菜谱资产
+
+- 来源：`Anduin2017/HowToCook`（https://github.com/Anduin2017/HowToCook ，Unlicense / Public Domain）。
+- 解析上游 `dishes/**/*.md` 为紧凑 JSON，字段 `title / category / desc / difficulty / calories / ingredients / steps`；剔除模板菜谱并清理 HTML 注释、反引号与 Markdown 星号。
+- 文件：`app/src/main/assets/life/howtocook_recipes.json`，**374 条、476,292 字节、10 个分类**，SHA-256：`41e61cb8c226dc38403b060ec7e32b818ae511947677dfef134b450754036a25`。
+- 许可副本：`licenses/HOWTOCOOK_UNLICENSE.txt`、`app/src/main/assets/licenses/HOWTOCOOK_UNLICENSE.txt`。
+
+## 三、接线与一致性
+
+- `ui/QfRoutes.kt`：新增 `LIFE_VOYAGE_PREFIX`、13 个 `LIFE_VOYAGE_*` 路由常量与 `LIFE_VOYAGE_TOOL_IDS` 白名单集合。
+- `ui/MainScreen.kt`：新增 13 个 `composable(QfRoutes.LIFE_VOYAGE_*)` 目的地，均调用 `LifeVoyageScreen(toolId, onBack = popBackStack)`。
+- `MainActivity.kt`：`sanitizeRoute()` 对外部 `ROUTE` extra 放行 `life_voyage/<合法 id>`；未扩大任意路由访问面。
+- `ui/screens/ToolsScreen.kt`：新增 13 个 `ToolItem`（分类“生活”，badge“Voyage”，offline=true），工具中心条目 **102 → 115**；未设置 `hiddenInGrid`，首页网格、工具中心、全局搜索、索引、收藏、快捷入口会按既有 `toolItems` 机制自动纳入。
+- `ui/screens/OpenSourceScreen.kt` 新增 R78 分组；`core/AppVersion.kt` 顶部新增 R78 公告；`THIRD_PARTY_NOTICES.md` 新增第三十九节；`README.md` 顶部切换为 R78 摘要并链接本文件。
+
+## 四、未移植 / 边界说明
+
+Voyage 1.1.4 的 `ToolCategory.LIFE` 共 29 项，本轮只落地可离线、可真实本地计算的 13 组界面；以下**未移植**，未伪造结果：
+
+- 依赖在线接口或实时数据：苹果序列号查询（`apple_serial`）、快递查询（`express`）、金价（`gold_price`，工程已有类似行情连接器但未新建页面）、油价（`oil_price`）、全网比价（`price_compare`）、二手房看板（`house_watch`）、电竞资讯（`esports_news`）、美股日报（`us_stock_daily`）、今日热榜（`hotboard`）、60 秒读懂世界（`daily_brief`）、铁路查询（`railway`）。
+- 依赖系统健康数据/修改步数（`steps`，涉及权限且不应伪造步数）、需要完整历史事件数据集的“历史上的今天”（`today_in_history`，Voyage 原实现亦依赖网络缓存）。
+- 周公解梦：Voyage 原 `DreamRepository` 为在线接口，无内置词库；本轮在“生活百宝箱”提供 26 条常见梦象的传统文化速查，并明确标注非科学解释，不等同于完整在线解梦库。
+- 已有或部分覆盖的清单：待办、番茄钟、白噪音、垃圾分类、八字、日历等清风已有工具，不重复造页；Voyage 的计分板/秒表/订阅管理虽然在新版分类归 PRODUCTIVITY/工具类，但属于旧版“生活与效率”清单，本轮一并补齐核心本地实现。
+- 原 Voyage 使用 Room / DataStore / WorkManager 通知 / 桌面小组件 / 广播接听等系统集成；本轮用 SharedPreferences + JSON 实现核心数据，未接通知、桌面小部件与系统级来电广播，模拟来电仅在本应用内全屏弹窗展示。
+
+## 五、静态核对记录
+
+- 14 个 `life/*.kt` 文件共 2,210 行，括号/花括号/方括号配对检查通过。
+- 13 个路由常量在 `QfRoutes` / `MainScreen` / `ToolsScreen` / `LifeVoyageScreen` 四处的映射核对通过；`ToolItem` 计数 115，其中 R78 生活条目 13。
+- 离线菜谱 JSON 解析成功：374 条、10 分类，字段齐全；HowToCook 许可文件在两处许可目录存在。
+- lunar 1.7.9 方法名从 jar class 常量池核对：`Solar.fromYmd().getLunar()`、`Lunar.getDayYi/getDayJi/getZhiXing/getDayTianShenType/getDayChongDesc/getDaySha/getDayNaYin/getXiu/getFestivals` 等与调用一致；`LunarTime.fromYmdHms().getTianShenLuck/getGanZhi/getYi/getJi` 存在。
+- 修复静态核对发现的 `LifeChip` 尾随 lambda 绑定到 `modifier` 的调用错误（改为 `onClick = {...}`）、局部 `items` 变量遮蔽、LazyColumn 内 `fillMaxSize` 等风险。
+- **未做**：未运行 Gradle 编译/测试/打包，未真机运行，未做 layoutlib 截图；因此 Compose API 实际解析、运行期布局/性能与交互手感仍需用户授权编译后验证。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R78.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R77.md -->
+
+## CHANGELOG_v2.6_R77
+
+# 清风工具箱 v2.6 · R77 变更记录（Voyage 开源清单剩余组全量落地）
+
+日期：2026-12-24
+版本：`versionName = "2.6"`、`versionCode = 26`（保持不变）
+范围：Voyage 1.1.4 开源清单剩余 B/C/D/E 组 #34 / #35 / #39 / #42 / #43 / #44 / #45 / #46，全部直接依赖或薄封装上游公开 API，不 clean-room 重写。
+
+> 重要：按用户既有约束，**本轮未运行 Gradle / compile / assembleRelease / 打包 / 构建**，以下为源码、依赖声明、路由、许可与文档交付，静态核对不能替代真机与编译验证。
+
+## 一、新增工具（工具中心 96 → 102）
+
+| 清单 | 工具 | 依赖（锁定版本） | 代码 | 说明 |
+|---|---|---|---|---|
+| #34 | SMB 文件浏览 | `com.hierynomus:smbj:0.15.0`（Apache-2.0，排除 slf4j-api） | `remotefs/SmbBrowserEngine.kt`、`RemoteFileBrowserScreen.kt`、`SmbBrowserScreen.kt` | SMB2/SMB3 连接共享，目录浏览 + UTF-8 文本预览（≤128KB），凭据不落盘；每次短连接并在 finally 关闭 share/client |
+| #35 | SSH / SFTP 浏览 | `com.github.mwiede:jsch:2.28.8`（ISC / Revised BSD） | `remotefs/SftpBrowserEngine.kt`、`SftpBrowserScreen.kt` | SFTP 目录浏览、mtime/size、UTF-8 文本预览；只开 sftp channel，不执行 Shell 命令 |
+| #39 | Office 旧版文档 | `org.apache.poi:poi:6.0.0` + `poi-scratchpad:6.0.0`（Apache-2.0） | `filetools/OfficeLegacyEngine.kt`、`OfficeLegacyScreen.kt` | `.xls`（HSSF 单元格）、`.doc`（WordExtractor）、`.ppt`（HSLFSlideShow 逐页文本）；CSV → BIFF8 `.xls` 经 SAF 导出；明确不支持 OOXML（未引入 poi-ooxml） |
+| #42a | 开源月历 | `com.kizitonwose.calendar:compose:2.10.1`（MIT） | `ui/screens/KizitonwoseCalendarScreen.kt` | 上游 `HorizontalCalendar` + `rememberCalendarState` 分页月历（前后 2/3 年），点选日期显示既有 `LunarCalendar` 农历、节气、节日 |
+| #44 | 歌词工坊 | `com.mocharealm.accompanist:lyrics-core:0.4.5` + `lyrics-ui:1.0.19`（Apache-2.0） | `media/MochaLyricsCodec.kt`、`media/LyricsStudioScreen.kt` | AutoParser 解析 LRC/TTML/增强 LRC；`KaraokeLyricsView` 逐字预览，可播放/暂停/重置模拟进度；`LyricParser.parseAny` 在原 MeloX 路径无结果时回退到同款 AutoParser |
+| #45 | Lua 脚本 | `org.luaj:luaj-jse:3.0.1`（MIT） | `texttools/LuaScriptEngine.kt`、`LuaScriptScreen.kt` | Lua 5.2 离线运行，三套示例；沙箱只加载 Base/Bit32/Table/String/Coroutine/Math，禁用 io/os/package/luajava，输出 32K 截断 |
+
+## 二、组件增强（非新增工具）
+
+- **#42b Reorderable 3.1.0**（`sh.calvin.reorderable:reorderable`，Apache-2.0）：`QuickToolPickerScreen` 的“调整顺序”模式由 `rememberReorderableLazyListState` + `ReorderableItem` + `draggableHandle` 接管，长按右侧手柄拖动，保留 ↑↓ 微调；`ToolLayoutStore.setQuickRoutes` 写回并即时同步首页。
+- **#43 Vico 3.2.3**（`com.patrykandpatrick.vico:compose`，Apache-2.0）：阅读统计 `ReadingPulseStrip` 的 7 日阅读柱图替换为 `CartesianChartHost` 折线图，数据为每日阅读分钟数，X 轴周一至周日、Y 轴“分”；自定义 `VicoTheme` 适配应用主题色。
+- **#46 Telephoto 0.19.0**（`me.saket.telephoto:zoomable` + `zoomable-image`，Apache-2.0）：`ImageViewerScreen` 从 `net.engawapg.lib:zoomable:1.6.1` 迁移到 `Modifier.zoomable(state = rememberZoomableState(ZoomSpec(maxZoomFactor = 5f)))`，单击显隐工具栏、重置缩放改为 `resetZoom()`；旧 zoomable 依赖声明已移除。工程使用 Coil 2.7.0，因此**未引入 `zoomable-image-coil3`**。
+
+## 三、版本取舍（compileSdk 36 约束）
+
+| 清单项 | Voyage 1.1.4 版本 | 本轮锁定 | 原因（上游 AAR/module 元数据核对） |
+|---|---|---|---|
+| #43 Vico | 3.3.1 | **3.2.3** | 3.3.1 `minCompileSdk=37`、依赖 Compose 1.12.0；3.2.3 `minCompileSdk=36`、Compose 1.11.0、Kotlin 2.3.21 |
+| #44 lyrics-ui | 2.0.0-rc.4 | **1.0.19** | 2.0.0-rc.4 `minCompileSdk=37`、Compose 1.12.0；1.0.19 `minCompileSdk=1`、Compose 1.10.2、Kotlin 2.3.10 |
+| #44 lyrics-core | 0.5.1 | **0.4.5** | 0.5.1 与 lyrics-ui 2.0.0-rc.4 配套；1.0.19 与 core 0.4.5 配套（JVM jar） |
+| #34 smbj | 0.15.0 | 0.15.0 | compileSdk 兼容；`slf4j-api` 排除，复用工程本地 2.0.13 |
+| #42 Calendar | 2.10.1 | 2.10.1 | `minCompileSdk=1`，Compose 依赖低于工程 BOM |
+| #42 Reorderable | 3.1.0 | 3.1.0 | `minCompileSdk=1` |
+| #46 Telephoto | 0.19.0 | 0.19.0 | `minCompileSdk=1`，Compose 1.8.0 低于工程 BOM |
+
+未引入 mocharealm `gaze-capsule`（lyrics-ui 1.0.19 不依赖；Voyage 清单中的 gaze 是 lyrics-ui 2.x 传递项，本轮按锁定版本实际依赖登记）。
+
+## 四、接入与路由
+
+- `ui/QfRoutes.kt` 新增 6 个常量：`TOOL_SMB`、`TOOL_SFTP`、`TOOL_OFFICE_LEGACY`、`TOOL_CALENDAR_PAGER`、`TOOL_LUA`、`TOOL_LYRICS_STUDIO`。
+- `ui/MainScreen.kt` 新增 6 个 `composable(...)` 目的地。
+- `MainActivity.kt` 的 `sanitizeRoute()` 白名单同步允许 6 个新路由。
+- `ui/screens/ToolsScreen.kt` 新增 6 个 `ToolItem`：网络 2（SMB/SSH-SFTP，需联网 badge/offline=false）、文件 1（Office 旧版文档）、生活 1（开源月历）、开发 1（Lua 脚本）、媒体 1（歌词工坊），工具中心条目数 96 → **102**。
+- `core/AppVersion.kt` 顶部新增 R77 公告（日期 2026-12-24）；`ui/screens/OpenSourceScreen.kt` 新增 R77 开源库分组（10 条）；`THIRD_PARTY_NOTICES.md` 新增第三十八节。
+
+## 五、许可与合规
+
+新增许可副本（`licenses/` 与 `app/src/main/assets/licenses/` 各 9 份，内容一致）：
+
+- `SMBJ_APACHE-2.0.txt`（含 slf4j-api / bcprov / mbassador / asn-one 传递依赖说明）
+- `JSCH_ISC.txt`（ISC / Revised BSD）
+- `APACHE_POI_APACHE-2.0.txt`（含 commons-codec/collections4/io/math3、log4j-api、SparseBitSet 说明；未引入 poi-ooxml）
+- `KIZITONWOSE_CALENDAR_MIT.txt`（MIT）
+- `REORDERABLE_APACHE-2.0.txt`（Apache-2.0）
+- `VICO_APACHE-2.0.txt`（Apache-2.0）
+- `MOCHAREALM_LYRICS_APACHE-2.0.txt`（Apache-2.0）
+- `LUAJ_MIT.txt`（MIT）
+- `TELEPHOTO_APACHE-2.0.txt`（Apache-2.0，注明不引入 coil3 扩展）
+
+## 六、静态核对与未做项
+
+- 静态核对（未运行 Gradle，详见 `reports/ROUND307_R77_OPEN_SOURCE_PORT_20261224.md`）：
+  - 新增 12 个 Kotlin 文件与 9 个修改文件括号平衡检查通过；
+  - 6 个路由在 QfRoutes / MainScreen / MainActivity 三处一致；
+  - 工具中心条目数 102；版本保持 2.6 / 26；旧 `engawapg` 引用清零；
+  - 9 份许可在 `licenses/` 与 `assets/licenses/` 成对存在；
+  - 上游 API 签名逐项按下载的 jar/sources 核对（smbj、JSch、POI、Vico、Calendar、Reorderable、lyrics-core/ui、LuaJ、Telephoto）；
+  - 收尾人工复核修复 2 处编译级问题：`ToolsScreen.kt`“歌词工坊”条目补逗号；`QuickToolPickerScreen.kt` 删除不存在的 `sh.calvin.reorderable.draggableHandle` 顶层导入（成员扩展在 `ReorderableItem` 接收者内直接可用）。
+- **未做**：Gradle 同步/编译/单测、真机或模拟器运行、SMB/SFTP 实际服务器联调、POI 真实样本解析、Telephoto/lyrics-ui 视觉验收。以上需用户明确允许编译后补做。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R77.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R76.md -->
+
+## CHANGELOG_v2.6_R76
+
+# 清风工具箱 v2.6 · R76 变更日志（2026-12-23）
+
+版本基线：**versionName 2.6 / versionCode 26 保持不变**，未升 2.7。本轮按用户确认的 **A 组** 落地 Voyage 1.1.4 开源清单 **#33、#36、#37、#38、#40、#41**：全部通过 Maven 直接依赖上游库并调用其公开 API（未复制源码、未修改上游类）。
+
+> 构建状态：按用户约束「未经明确允许不得编译」，本轮 **未运行 Gradle / compile / assembleRelease / 打包**；只完成源码、路由、依赖声明、许可副本、开源页与文档。全部改动尚未编译验证，下列结论来自独立 JVM 小样例实测（仅依赖 jar，不涉及工程）与静态核对。
+
+## 新增工具（工具中心 93 → 96）
+
+### 1. YAML 工具（#33，SnakeYAML Engine 2.10，Apache-2.0）
+- 依赖：`org.snakeyaml:snakeyaml-engine:2.10`（YAML 1.2 Core Schema）。
+- `texttools/YamlEngine.kt`：直接调用 `Load` / `Dump`；`LoadSettings` 关闭重复键（`setAllowDuplicateKeys(false)`）、别名上限 50、码点上限 2,000,000；`DumpSettings` 块风格、2 空格缩进、行宽 120。
+  - 能力：YAML 校验与结构统计（键数量、最大嵌套深度、顶层类型）、YAML → 格式化 JSON、JSON → YAML、YAML 规范化输出、异常行列提示。
+  - 不设置 `setUseUnicodeEncoding(true/false)`（独立样例实测该开关会改变中文输出，默认即可保持中文不转义）。
+- `texttools/YamlToolScreen.kt`：4 个模式 chips（校验统计 / 转 JSON / JSON 转 YAML / 格式化）、多行输入、示例、输出卡片、一键复制、耗时（ms）与错误提示。
+- 路由：`QfRoutes.TOOL_YAML` → `YamlToolScreen`（文本分类）。
+
+### 2. HTTP 文件服务器（#36，NanoHTTPD 2.3.1，BSD-3-Clause）
+- 依赖：`org.nanohttpd:nanohttpd:2.3.1`。
+- `network/QfHttpFileServer.kt`：继承 `NanoHTTPD` 并重写 `serve(IHTTPSession)`；`start(5000, false)` 启动；静态入口全部显式限定为 `NanoHTTPD.newFixedLengthResponse` / `newChunkedResponse` / `MIME_*`。
+  - 浏览：把系统目录选择器授权的 SAF 目录树渲染为 HTML 目录页（文件名、大小、修改时间、上级目录），文件按长度走 `newFixedLengthResponse` 流式下载（未知长度走 `newChunkedResponse`），并加 `Content-Disposition` / `Cache-Control: no-store` / `X-Content-Type-Options: nosniff`。
+  - 上传（可选开关）：接受浏览器上传页的 `PUT ?dir=&name=`，原始 body 读取 `files["content"]`，限制 512MB、拒绝非法文件名/不存在的目录，写入前校验 SAF 写权限。
+  - 安全：拒绝 `..`、反斜杠、空段与越界路径；未开启上传返回 403；目录授权失效显示中文提示页。
+  - 日志：`onLog(时间, 方法, 路径, 状态, 说明)` 回调供页面展示。
+- `network/HttpFileServerScreen.kt`：`OpenDocumentTree` 选择共享目录并持久化 URI 权限（读写授权失败时回退只读）、端口输入（默认 8080，1–65535 校验）、允许上传开关、启动/停止、显示 `http://局域网IP:端口/`、复制/用浏览器打开、访问日志列表与清空；离开页面 `DisposableEffect` 自动停服。
+- `network/LocalAddress.kt`：抽取 `pickLanIpv4()` 供 HTTP 服务器与 UPnP 页面共用。
+- 路由：`QfRoutes.TOOL_HTTP_SERVER` → `HttpFileServerScreen`（网络分类）。
+
+### 3. UPnP 端口映射（#37，weupnp 0.1.4，LGPL-2.1-or-later）
+- 依赖：`org.bitlet:weupnp:0.1.4`。
+- `network/UpnpPortMapper.kt`：直接封装 `GatewayDiscover`（可设超时）`discover()`、`validGateway`、`GatewayDevice`：
+  - `discover()` 返回网关友好名称、型号、本地地址、外网 IP、服务类型；
+  - `addMapping(externalPort, internalPort, internalClient, protocol, description)` 调 5 参数 `addPortMapping`（租期固定 0=永久）；
+  - `deleteMapping(externalPort, protocol)`；
+  - `listMappings()` 通过 `portMappingNumberOfEntries` + `getGenericPortMappingEntry(index, PortMappingEntry)` 枚举，附带条目全字段。
+- `network/UpnpPortMappingScreen.kt`：申请并持有 `WifiManager.MulticastLock` 后后台线程发现；展示网关信息卡；添加表单（外部端口、内部端口、内部客户端 IP、协议 TCP/UDP 下拉、描述），内部 IP 默认取网关本地地址或 `pickLanIpv4()` 并可编辑；映射列表卡片（外→内、客户端、协议、描述、启用状态）与删除确认 `AlertDialog`；状态/错误提示与刷新按钮。
+- 边界：仅支持 UPnP IGD（不覆盖 NAT-PMP/PCP）；路由器未开启 UPnP 或 AP 隔离时无法发现；部分路由器拒绝查询映射表（返回空列表并提示）。
+- 路由：`QfRoutes.TOOL_UPNP` → `UpnpPortMappingScreen`（网络分类）。
+
+## 功能增强
+
+### 4. DNS 完整记录查询（#38，dnsjava 3.6.5，BSD-3-Clause）
+- 依赖：`dnsjava:dnsjava:3.6.5`，Gradle 排除 `org.slf4j:slf4j-api` 以复用工程 libs 的 2.0.13。
+- `network/DnsLookup.kt`：
+  - 支持 10 种记录类型：`A`、`AAAA`、`MX`、`TXT`、`NS`、`CNAME`、`SOA`、`SRV`、`CAA`、`PTR`；
+  - 解析器：系统默认、Cloudflare（1.1.1.1）、Google（8.8.8.8）；自定义解析器用 `SimpleResolver(server).setTimeout(Duration.ofSeconds(5))`，`lookup.setCache(null)` 避免跨解析器缓存污染；
+  - PTR 用 `ReverseMap.fromAddress(target)` 生成反向域名；`Lookup(Name, Type)` + `lookup.run()`，映射 `SUCCESSFUL / HOST_NOT_FOUND / TYPE_NOT_FOUND / TRY_AGAIN / UNRECOVERABLE` 为中文文案；
+  - 结果包含类型、名称、TTL、RDATA 文本（`Record.rdataToString()`）。
+- `ui/screens/NetworkDiagnosticsScreen.kt`：DNS 模式新增记录类型 chips、解析器 chips、独立 `dnsResults` 状态与 IO 线程查询、`DnsResultCard` 卡片；保留原「预设批量」：仅当记录类型为 A 且解析器为系统时批量查询预设域名，其他组合对当前目标做单次完整查询。
+- 说明：TXT/CAA/MX 等多值记录按条展示；DNSSEC 记录未纳入本轮。
+
+### 5. 计算能力增强（#40，exp4j 0.4.8 + Commons Math 3.6.1，Apache-2.0）
+- 依赖：`net.objecthunter:exp4j:0.4.8`、`org.apache.commons:commons-math3:3.6.1`。
+- `ui/screens/calculator/CalculatorViewModel.kt`：私有 `ExpressionParser` 由自写递归下降改为 exp4j `ExpressionBuilder(source).functions(...).build().evaluate()`。
+  - `custom()` 用 `object : ExpFunction(name, argc) { override fun apply(vararg args: Double) = block(args) }` 注册/覆盖函数：`ln`、`log`（常用对数，覆盖 exp4j 自然对数默认行为）、`log10`、`log2`、`floor`、`ceil`、`round`、`abs`、`exp`、`sqrt`、`cbrt`、`square`、`cube`、`inv`、`fact`、`signum`；角度制时覆盖 `sin/cos/tan/asin/acos/atan`。
+  - 运算符：`+ - * / ^ %`、括号、隐式乘法（如 `2(3+1)`）；`π` 归一化为 `pi`；长度上限 2000；`enterFunction("pow")` 插入 `^`。
+- `ui/screens/CalculatorScreen.kt`：`SCIENTIFIC_FUNCTIONS` 加入 `"xʸ" to "pow"`（24 个函数正好 3 行 × 8）；在科学计算区下方接入 `StatisticsCard()`。
+- `ui/screens/calculator/StatisticsEngine.kt`：Commons Math `DescriptiveStatistics` 计算样本数、总和、均值、中位数(P50)、方差、标准差、P25、P75、最小值、最大值；`SimpleRegression` 对「每行两个数」计算斜率、截距、相关系数 r、决定系数 R²（至少 2 行、x 不全相同才输出）。
+- `ui/screens/calculator/StatisticsCard.kt`：多行数据输入框（空格/逗号/换行分隔）、统计指标宫格、回归结果卡、解析错误提示、输入变化实时计算。
+
+### 6. 单位换算增强（#41，unit-api 2.2 + Indriya 2.2.4，BSD-3-Clause）
+- 依赖：`javax.measure:unit-api:2.2`、`tech.units:indriya:2.2.4`（排除 `javax.xml.bind:jaxb-api`、`jakarta.inject:jakarta.inject-api`；传递 `uom-lib-common:2.2`）。独立 JVM 实测无需上述注入依赖。
+- `units/IndriyaCatalog.kt`：用 Indriya `Units.*` + `MetricPrefix.*` 注册 18 个类别、67 个单位；换算系数统一用 `unit.getConverterTo(base).convert(1.0).toDouble()` 生成，避免手写常数。
+  - 类别：电流、电压、电阻、电导、电荷、电容、电感、磁通量、磁感应强度、放射性活度、吸收剂量、等效剂量、压力、质量（SI 扩展）、时间（SI 扩展）、发光强度、光通量、光照度，共 18 类。
+- `ui/screens/ConverterScreen.kt`：原手写 19 类（113 单位）保留，列表改为 `converterCategories = 原列表 + IndriyaCatalog.categories()`，合计 **37 类 / 180 个换算项**；副标题动态显示「37 类单位 · 含 JSR-385 / Indriya SI 扩展」，底部注明新增类目来源。
+- 说明：温度仍走原有带偏移的摄氏/华氏/开尔文换算函数（线性系数不适用于温标偏移）。
+
+## 路由、入口与公告
+- `ui/QfRoutes.kt`：新增 `TOOL_YAML`、`TOOL_HTTP_SERVER`、`TOOL_UPNP`。
+- `ui/MainScreen.kt`：注册 3 个 `composable`（`YamlToolScreen`、`HttpFileServerScreen`、`UpnpPortMappingScreen`）。
+- `MainActivity.kt`：`sanitizeRoute()` 白名单加入 3 个新路由，防外部路由注入。
+- `ui/screens/ToolsScreen.kt`：新增 3 个 `ToolItem`（YAML 工具—文本，HTTP 文件服务器—网络，UPnP 端口映射—网络，均标「移植」）；更新计算器、单位换算描述为新能力与新数量；工具数 93 → 96。
+- `ui/screens/OpenSourceScreen.kt`：新增「R76 开源库直用」分组 9 条（SnakeYAML Engine、NanoHTTPD、weupnp、dnsjava、exp4j、Commons Math、unit-api、Indriya、uom-lib-common）。
+- `core/AppVersion.kt`：置顶 R76 公告 `v2_6_upstream_port_r76_yaml_http_upnp_dns_stats_units_2026_12_23`；版本仍 2.6 / 26。
+
+## 新增依赖与许可副本
+- `app/build.gradle.kts`：新增 R76 依赖块（见上）。
+- `licenses/` 与 `app/src/main/assets/licenses/` 各新增 9 份：
+  - `SNAKEYAML_ENGINE_APACHE-2.0.txt`、`EXP4J_APACHE-2.0.txt`、`COMMONS_MATH3_APACHE-2.0.txt`
+  - `NANOHTTPD_BSD-3-CLAUSE.txt`、`DNSJAVA_BSD-3-CLAUSE.txt`、`INDRIYA_BSD-3-CLAUSE.txt`、`UNIT_API_BSD-3-CLAUSE.txt`、`UOM_LIB_COMMON_BSD-3-CLAUSE.txt`
+  - `WEUPNP_LGPL-2.1.txt`（LGPL：仅以未修改的 Maven jar 动态链接形式分发，源码可从上游获取）
+- `THIRD_PARTY_NOTICES.md` 新增第三十七节。
+
+## 静态核对与独立验证
+- 独立 JVM 小样例（`/home/user/qf_r76_libs/`，只依赖下载的上游 jar，不触发工程构建）：
+  - `ExpTest.java` / `ExpTest2.java`：exp4j 的 `^`、`%`、隐式乘法、自定义函数覆盖 `sin`（角度制）与 `fact` 通过；
+  - `YamlTest.java`：SnakeYAML Engine `Load`/`Dump`、重复键报错、中文输出不转义通过；
+  - `IndTest.java`：Indriya `UnitConverter` 对电学/压力/放射性等换算系数实测通过，且运行期不要求 jakarta.inject。
+- 源码静态核对：DNS 类型/解析器 Chip 改为显式条件分支避免可空 composable 推断风险；换算器数量用脚本复核（原 19 类/113 项 + 新增 18 类/67 项 = 37 类/180 项）；工具中心数量按 `^    ToolItem("` 统计复核为 96；`javap` 核对 NanoHTTPD/weupnp/Indriya 方法字段无缺失。
+- 静态复核顺带加固：HTTP 上传在未带 Content-Length 时按临时文件实际大小复核 512MB 上限；HTML/SVG/XML/脚本等非媒体文件下载改为 `attachment`，避免上传内容在服务器同源执行脚本；启动失败时清理已创建的 NanoHTTPD 实例。
+- 未验证：Kotlin 编译（含 exp4j `override fun apply(vararg args: Double)` 的 Kotlin 覆盖写法、NanoHTTPD 嵌套类型导入、Compose 页面图标/组件导入）、真机/模拟器运行、APK 打包与安装；需等用户明确允许后再编译验证。
+
+## 已知边界与风险
+- HTTP 服务器仅监听明文 HTTP，无鉴权；仅建议在可信局域网临时开启，用后即停；部分 Android 版本后台/息屏后可能被系统限制。
+- UPnP 依赖路由器启用 IGD；映射为永久租期（weupnp `addPortMapping` 固定 0），需用户手动删除。
+- YAML 工具使用 SnakeYAML Engine 2.10；体积上限 2,000,000 码点，超大文件可能提示超限。
+- dnsjava 查询超时 5 秒；系统解析器行为受设备 DNS 配置影响；PTR 仅对 IP 地址有效。
+- 计算器 `^` 为右结合幂、`%` 为取模；`0^-1`、负数开方等返回 NaN 提示；统计回归为普通最小二乘，不处理缺失值。
+- 单位换算新增类别不包含货币、温度偏移重复项；部分 Indriya 单位名称使用英文缩写（如 μA、mA）。
+- 本轮未编译、未打包、未发布 APK；不完整 release APK 不可交付。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R76.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R75.md -->
+
+## CHANGELOG_v2.6_R75
+
+# 清风工具箱 v2.6 · R75 变更日志（2026-12-23）
+
+版本基线：**versionName 2.6 / versionCode 26 保持不变**。本轮落地 Voyage 开源候选清单 **#20、#21、#26、#27、#28、#29、#30、#31、#32**。
+
+## 新增工具（工具中心 89 → 93）
+
+### 1. 离线词典（#20，ECDICT / chinese-xinhua / chinese-dictionary，MIT）
+- 数据资产：`app/src/main/assets/dict/offline_dict.db.gz`（26.7MB gz / 54.1MB raw），SQLite 表：
+  - `en` 38,243 条（word / phonetic / translation / definition / tag / exchange）
+  - `hanzi` 14,810 条（pinyin / radicals / strokes / explanation / more）
+  - `ci` 304,228 条词语（word 主键 / pinyin / explanation，来源 chinese-dictionary word.json）
+  - `idiom` 30,895 条（pinyin / explanation / example / derivation）
+  - `xiehouyu` 14,031 条（riddle / answer，原始 14,032 去重）
+- `texttools/DictionaryRepository.kt`：首次使用把 gzip 解压到 `filesDir/dict/offline_dict.db`（带 `r75-2` 版本标记，升级自动重解压），`SQLiteDatabase` 只读查询；提供 `stats()`、`search(query, mode)`、`findHanzi(char)`。
+- `texttools/DictionaryScreen.kt`：搜索框 + 全部/英汉/汉字/词语/成语/歇后语分类筛选 + 示例词条 + 分节结果卡片；长释义可展开/收起；底部标注数据来源与许可。
+- 说明：用户输入按前缀/包含匹配；英文忽略大小写优先精确，歇后语按谜面与答案双向匹配。
+
+### 2. 汉字笔顺（#21，hanzi-writer-data，Arphic Public License）
+- 数据资产：`app/src/main/assets/hanzi/strokes_3500.zip`（4.6MB，3500 个常用字 JSON，格式 `strokes` + `medians`）。
+- `texttools/HanziStrokeRepository.kt`：从 assets 复制 zip 后按字读取；非常用字从 `raw.githubusercontent.com/chanind/hanzi-writer-data/master/data/{字}.json` 按需拉取并缓存到 `filesDir/hanzi/extra`。
+- `texttools/HanziStrokeScreen.kt`：Canvas 米字格 + 按 median 中线用 PathMeasure 生长当前笔画（红色笔迹）+ 已完成笔画墨色 + 未写笔画淡墨；支持上一笔 / 下一笔 / 重播与 0.5× / 1× / 1.5× 速度；联动离线词典显示拼音、部首、笔画数与释义。
+
+### 3. 编码配方（#26，参考 gchq/CyberChef Apache-2.0）
+- `texttools/CyberRecipeEngine.kt`：Kotlin 原生实现 28 个算子，分四类：
+  - 编码：Base64 编/解、Base64URL 编/解、Base32 编/解、URL 编/解、Hex 编/解、摩斯电码编/解
+  - 经典密码：ROT13、凯撒位移（参数）、异或 Hex 输出（参数为文本密钥）
+  - 哈希：MD5、SHA-1、SHA-256、SHA-512、HMAC-SHA256（参数为密钥）
+  - 文本：转大写、转小写、反转、去空白、行去重、行排序、JSON 格式化/压缩、JWT 解码（Header/Payload 美化，不验签）
+- `texttools/CyberRecipeScreen.kt`：8 套快速配方、算子分类添加、配方步骤上移/下移/删除/参数编辑、自动实时运行、分步结果预览、最终结果等宽可选文本、复制到剪贴板、结果填回输入；出错时定位到失败步骤并保留失败前结果。
+- 说明：不内嵌 CyberChef 的 JS 运行时/WebView；算法为 Kotlin 重写实现。
+
+### 4. 局域网发现（#30，JmDNS 3.6.3，Apache-2.0）
+- `network/NetworkDiscoveryScreen.kt`：获取 `WifiManager.MulticastLock`，选择本机站点本地 IPv4 地址创建 `JmDNS`；注册本机 `_qingfeng._tcp.local.` 快传服务（TCP 端口取 `DirectProtocol.TCP_PORT`）；浏览 `_services._dns-sd._udp` 与 HTTP / HTTPS / SMB / AirPlay / Google Cast / 打印机 / 清风快传类型。
+- 列表卡片显示服务名、中文类型说明、类型标识、IPv4 地址、端口、主机与 TXT 属性；支持开始/停止/重新扫描，显示本机 IP 与广播名称；离开页面自动注销、关闭 JmDNS 并释放组播锁。
+
+## UI / 系统 / 权限增强
+
+### #27 backdrop 1.0.6（io.github.kyant0:backdrop，Apache-2.0）
+- `ui/MainScreen.kt`：`rememberLayerBackdrop()` 创建内容层；玻璃胶囊导航显示期间 NavHost 同时登记 `hazeSource`（兼容回退）与 `layerBackdrop(qfGlassBackdrop)`，并传给 `LiquidCapsuleNav(backdrop=...)`。
+- `ui/LiquidCapsuleNav.kt`：新增可选参数 `backdrop: LayerBackdrop?`；`glassChrome` 且支持模糊时走 `Modifier.drawBackdrop(shape={shape}, effects={blur(dp→px)}, highlight={Highlight.Default}, onDrawSurface={薄半透明玻璃渐变})`，移除该情况下不透明底色；保留 Haze 作为无 backdrop/无 RenderEffect 设备回退；原液态高光/选中胶囊镜面层继续叠加。
+- 兼容性：2.0.x 需要 compileSdk 37 + AGP 9.1，本工程 compileSdk 36 / AGP 8.13.2，因此选 **1.0.6**（minCompileSdk=36，依赖 Compose 1.10.3，工程 BOM 2026.06.01 提供 1.11.4 向上兼容）。
+
+### #28 Miuix squircle 0.9.3（top.yukonga.miuix.kmp，Apache-2.0）
+- 0.9.5-beta04/rc06 需要 Kotlin 2.4.21+/Compose 1.13 + compileSdk 37；选 **0.9.3**（Kotlin 2.4.0、Compose 1.11.1），下载上游 AAR 后仅把 `aar-metadata.properties` 的 `minCompileSdk` 由 37 改为 29 放入 `app/libs/miuix-shader-0.9.3-qf.aar`、`app/libs/miuix-squircle-0.9.3-qf.aar`（沿用 R74 androidwm 做法，类代码未修改）。
+- `ui/screens/ToolsScreen.kt` 的 `ToolCard`：`NativeSurfaceCard` 改为 `Box + qfClickable + squircleSurface(色=surface, 圆角=24dp) + squircleBorder(1dp, outlineVariant 35%, 24dp)`；无 RuntimeShader 的 Android 12 以下由库自动回退 `RoundedCornerShape`。
+
+### #29 XXPermissions 28.3（com.github.getActivity:XXPermissions，Apache-2.0）
+- `core/permission/PermissionGate.kt`：移除 `RequestMultiplePermissions` launcher，改为 `XXPermissions.with(activity/context).permissions(mapped).request(OnPermissionCallback)`；`xxPermissionFor()` 把 `PermissionCenter` 的 8 个 Manifest 权限字符串映射到 `PermissionLists` 的 `IPermission`（相机、录音、读媒体音频、读外部存储、通知、活动识别、精确/粗略定位）。
+- 回调中使用 `XXPermissions.isDoNotAskAgainPermissions(activity, deniedList)` 与既有 `PermissionCenter.isPermanentlyDenied` 联合判断永久拒绝；首次进入自动请求、拒绝后弹说明、永久拒绝跳系统设置的流程保持不变；精确闹钟/全屏提醒/全量文件/安装未知应用等特殊设置步骤继续串联。
+- 对话框说明文案统一为 XXPermissions 请求路径。
+
+### #31 Flinger 2.1.0（com.github.iamjosephmj:flinger，MIT）
+- Gradle 排除 `androidx.appcompat:appcompat`、`com.google.android.material:material` 传递依赖。
+- `ToolsScreen` 工具列表与 `MemoScreen` 备忘列表的 `LazyColumn` 设置 `flingBehavior = FlingPresets.smooth()`。
+
+### #32 multiplatform-markdown-renderer 0.40.2（com.mikepenz，Apache-2.0）
+- 0.43+/0.46 需要 compileSdk 37，选 **0.40.2**（minCompileSdk=36，Kotlin 2.3.20 元数据可被 2.4.21 读取）。
+- `ui/screens/MemoScreen.kt` 的 `MarkdownPreview`：由 commonmark + `AndroidView(TextView)` + `HtmlCompat` 替换为 `com.mikepenz.markdown.m3.Markdown(content, modifier)` 原生 Compose 渲染；跟随 M3 配色/字体，支持标题、列表、表格、代码块、引用、复选框等；移除 `LocalMemoImageGetter` HTML 图片中转。
+
+## 路由与入口
+- `ui/QfRoutes.kt` 新增：`TOOL_DICTIONARY`、`TOOL_HANZI_STROKES`、`TOOL_CYBER_RECIPE`、`TOOL_NETWORK_DISCOVERY`。
+- `ui/MainScreen.kt` 注册 4 个 `composable`；`MainActivity.sanitizeRoute()` 白名单加入 4 个路由。
+- `ui/screens/ToolsScreen.kt` 新增 4 个 `ToolItem`（3 个「文本」+ 1 个「网络」新分类）；工具数 89 → 93。
+- `core/AppVersion.kt` 新增置顶公告 `v2_6_upstream_port_r75_dictionary_hanzi_cyberchef_glass_2026_12_23`；版本号仍 2.6 / 26。
+
+## 新增资产与许可
+- `app/src/main/assets/dict/offline_dict.db.gz`、`README.txt`
+- `app/src/main/assets/hanzi/strokes_3500.zip`
+- `licenses/` 与 `app/src/main/assets/licenses/`：`ECDICT_MIT.txt`、`CHINESE_XINHUA_MIT.txt`、`CHINESE_DICTIONARY_MIT.txt`、`ARPHIC_PUBLIC_LICENSE.txt`、`CYBERCHEF_APACHE-2.0.txt`、`BACKDROP_APACHE-2.0.txt`、`MIUIX_APACHE-2.0.txt`、`XXPERMISSIONS_APACHE-2.0.txt`、`JMDNS_APACHE-2.0.txt`、`FLINGER_MIT.txt`、`MARKDOWN_RENDERER_APACHE-2.0.txt`。
+
+## 构建兼容性与已知边界
+- compileSdk 36 / targetSdk 35 / minSdk 29、AGP 8.13.2、Kotlin 2.4.21、Compose BOM 2026.06.01 均未升级。
+- 首次打开离线词典会解压约 27MB 到应用私有目录（预期 1–3 秒，取决于存储速度），APK 体积增加约 18MB（压缩资产）。
+- 汉字笔顺内置 3500 常用字；非常用字需要网络从 GitHub 拉取，离线时仅支持内置字。
+- 局域网发现受 Wi-Fi 组播、路由器 AP 隔离影响；未连接 Wi-Fi 时可能只能看到本机广播。
+- backdrop 真模糊依赖 GPU RenderEffect；低端机/无 RenderEffect 时自动走 Haze 或纯色玻璃回退。
+- Miuix 超椭圆在 Android 12 以下自动回退圆角矩形。
+- 未做真机运行验证；全部结论来自串行编译与 APK 静态校验。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R75.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R74.md -->
+
+## CHANGELOG_v2.6_R74
+
+# 清风工具箱 v2.6 · R74 变更记录（2026-12-23）
+
+> 版本号仍为 **2.6 / versionCode 26**，不递增。本轮继续按 ImageToolbox / Voyage 开源清单推进：直接移植拼图库 `lib/collages` 与 `feature/watermarking` 参数模型，使用工程现有 FFmpeg `ebur128` 滤镜补齐 Voyage #14 独立响度计。
+
+## 一、ImageToolbox 上游源码直移（Apache-2.0）
+
+上游本地路径：`/home/user/qf_upstream_r69/ImageToolbox`；沿用 `licenses/ImageToolbox-Apache-2.0.txt` 与 `app/src/main/assets/licenses/IMAGETOOLBOX_APACHE-2.0.txt` 许可副本。
+
+### 1. 模板拼图（工具中心 → 设计）· `lib/collages` 全套直移
+- 复制上游 `lib/collages/src/main/java/com/t8rin/collages/**`（49 个 Kotlin 源文件，保持 `com.t8rin.collages` 包名与全部版权头）：布局目录解析/缓存（`CollageLayoutStore`、`CollageLayoutParser`、`CollageCatalogReader`）、5000+ 模板、布局定义/槽位/遮罩/过渡模型、几何与手势（`FramePhotoLayout`、`FrameImageView`、`MultiTouchHandler`、`CollageTouchDispatcher`、句柄系统）与 `Collage` / `CollageTypeSelection` Compose 入口均原样保留。
+- 资源按上游 `PackCollagesTask` 的格式复现：把仓库内 `layouts.xz`（40MB 解压 JSON 目录）重新打包为 `app/src/main/assets/collages/layouts_1.xz`、`layouts_2.xz`、`layouts_3.xz`、`layouts_4.xz`、`layouts_5.xz`、`layouts_10.xz`、`layouts_100.xz`（共约 4.5MB），并逐组校验模板数与上游 `CollageLayoutStore.counts` 完全一致（1:318、2:452 … 100 组）。
+- 适配层（仅 3 个文件）：
+  - `config/CollageConstants.kt`：去掉 coil3 `ImageRequest` 依赖，保留 `MAX_IMAGE_COUNT=100` 与 Application 上下文持有；`ToolboxApp.onCreate()` 调用 `CollageConstants.init(this)`。
+  - `image/ImageDecoder.kt`：coil3 解码替换为 `BitmapFactory` + 32MB `LruCache`，保留 `sourceMaxDimension` / `decodeFileToBitmap` 签名，并补 EXIF 方向校正与缓存清理。
+  - `view/FrameImageView.kt`：`AppCompatImageView` 改为标准 `ImageView`，避免新增 appcompat 依赖。
+- 上游 Kotlin 2.5 name-based destructuring（`val [a,b] =`、`for ([a,b] in ...)`、`mapIndexed { i, [x,y] -> }`）统一改写为位置解构，适配本工程 Kotlin 2.4.21（共 11 处，涉及 9 个文件）。
+- 新页面 `media/CollageMakerScreen.kt`：2–9 张选图（超 9 张提示并截断，清空解码缓存重置画布）；`CollageTypeSelection` 按张数展示对应模板并实时显示数量；1:1 / 4:5 / 3:4 / 16:9 / 9:16 五种画布比例；5 种底色；格间距 0–24、圆角 0–48；`Collage` 预览支持单指拖动、双指缩放/旋转；点击导出后由 `FramePhotoLayout.createImage(2f)` 生成约 2× 预览尺寸的 PNG 并经 SAF 保存（`qingfeng-collage-时间戳.png`）。
+
+### 2. 图片数字水印（工具中心 → 设计）· `feature/watermarking` + androidwm
+- 原样复制上游 `domain/{WatermarkParams,HiddenWatermark,WatermarkApplier}.kt`；`WatermarkParams.kt` 仅把上游 `FontType?` 替换为 `android.graphics.Typeface? = null`，字段名与默认值不变。
+- 新增 `data/QfWatermarkApplier.kt`：保留上游 `AndroidWatermarkApplier` 的 `WatermarkBuilder.create / loadWatermarkText / loadWatermarkImage / setTileMode / setBlendMode|setPorterDuffMode / setInvisibleWMListener` 与 `WatermarkDetector` 流程，以及 `drawStamp` 的位置/内边距/混合模式绘制；去掉 Hilt、`ImageGetter`、`ImageScale`、`ImageShareProvider`、`RoundedCornersTransformation`，改为直接传入 `Bitmap`；隐藏水印检测结果图片写入 `cacheDir/watermark_detect/` 并返回 `file://` 路径。
+- 新依赖：`com.github.T8RIN.ImageToolboxLibs:androidwm:9.0.0`（JitPack，Apache-2.0，原生 `libWatermark.so` 覆盖 arm64-v8a / armeabi-v7a / x86_64）。上游 AAR 的 `aar-metadata.properties` 标记 `minCompileSdk=37` 且要求 core library desugaring，但类只引用 `androidx.annotation` 与 Android 基础 API；本工程 `compileSdk=36`，因此下载 AAR 后仅修改该元数据文件为 `minCompileSdk=29`、`coreLibraryDesugaringEnabled=false`，放入 `app/libs/androidwm-9.0.0-qf.aar` 并以本地 AAR 引入；不引入 JitPack 传递依赖（kotlin-stdlib / coroutines / core-ktx），不改 compileSdk/targetSdk/minSdk。许可副本 `licenses/ANDROIDWM_APACHE-2.0.txt` 与 `app/src/main/assets/licenses/ANDROIDWM_APACHE-2.0.txt`。
+- 新页面 `media/WatermarkStudioScreen.kt`：
+  - **文字水印**：5 种颜色、字号 0.02–0.8、透明度 5–100%、旋转 0–360°、平铺开关、非平铺时水平/垂直偏移 0–100%、6 种混合模式（正常/正片叠底/滤色/叠加/变亮/变暗）。
+  - **Logo 水印**：选图载入并缩到最长边 512px，Logo 比例 5%–80%，同样支持透明度/旋转/平铺/偏移/混合模式。
+  - **隐藏写入**：把文字写入像素；可切换 LSB 低位或 FFT 频域（`DigitalParams(isInvisible=true, isLSB=...)`），导出 PNG；提示有损压缩/缩放会破坏水印。
+  - **隐藏检测**：对完整底图运行 `WatermarkDetector`，优先还原隐藏图片到预览，其次显示隐藏文字。
+  - 选图后按完整底图（≤800 万像素）载入，预览缩到最长边 960px；参数变化 380ms 防抖自动重算预览（序号丢弃过期结果）；导出时按完整底图重算并经 SAF 保存 `qingfeng-watermark|logo|hidden-*.png`。
+
+## 二、Voyage 清单 #14：音频响度计（EBU R128 / ITU-R BS.1770）
+
+- 新增 `media/audio/LoudnessAnalyzer.kt`：复用工程现有 `ffmpeg-kit-full`，执行 `ffmpeg -hide_banner -nostats -i <input> -vn -filter_complex ebur128=peak=true -f null -`，解析 Summary 中的 Integrated loudness（LUFS）、Threshold（LUFS）、LRA（LU）、True peak（dBFS）；带进度回调、取消时 `FFmpegKit.cancel`、分析后删除 `audio_toolkit` 缓存副本；未新增原生库或 Gradle 依赖。
+- 新页面 `media/audio/LoudnessMeterScreen.kt`：选音频后自动分析并显示进度条；结果卡显示大号 Integrated LUFS、-40…0 LUFS 刻度条、文件时长/大小；True Peak / LRA / Threshold / 文件大小四格指标；-14 LUFS（流媒体）/ -16 LUFS（播客）/ -23 LUFS（广播）目标切换与差值提示；真峰值 > -1.0 dBFS 给出转码削峰风险提示；底部展示 ebur128 原始 Summary。
+
+## 三、接线与文档
+
+- `QfRoutes` 新增 `TOOL_COLLAGE_MAKER` / `TOOL_WATERMARK_STUDIO` / `TOOL_LOUDNESS_METER`；`MainScreen` 注册 3 个全屏 composable；`MainActivity.sanitizeRoute()` 白名单同步；`ToolsScreen` 工具数 86 → 89。
+- `AppVersion` 新增置顶公告 `v2_6_upstream_port_r74_collage_watermark_loudness_2026_12_23`；`README.md`、`THIRD_PARTY_NOTICES.md` 第三十五节、`reports/ROUND302_R73_CANDIDATE_LIST_20261223.md`（#4/#8/#14 状态）同步更新。
+- 版本号保持 `2.6 / versionCode 26`，不递增。
+
+## 四、未做与局限（如实说明）
+
+- ImageToolbox 候选 5（多帧融合，OpenCV ORB/光流）与 6（图片拼接，OpenCV + LightGlue）仍因 OpenCV/LightGlue 依赖体积与构建成本未引入，未移植；候选 9–12 为持续项，本轮仅做与新增功能直接相关的静态检查。
+- Voyage 清单中 13（Signalsmith Stretch/Linear NDK）、15（Moodist 自然音库）、17–21（YuNet/MODNet/OpenCV、LiteRT、sherpa-onnx、离线词典与笔顺大数据）、28（Miuix）、30（JmDNS 接入现有局域网发现）本轮仍未引入；26/27/29/31/32 维持既有替代或参考状态。
+- 模板拼图单次限制 9 张以控制手机内存（上游目录支持到 100 张）；上游 `lib/collages` 的 `layouts_*.xz` 资源由仓库内 `layouts.xz` 按 `PackCollagesTask` 规则重新打包，未运行上游 instrumentation 测试。
+- 图片水印：上游 `androidwm` AAR 以 compileSdk 37 / Java 21 字节码发布，本工程仅调整其 AAR 元数据并在 compileSdk 36 下编译打包，尚未真机实测隐藏水印在缩放/JPEG 压缩后的存活率；FFT 依赖 `libWatermark.so`，三个 ABI 由本工程现有拆分规则处理。
+- 无真机/模拟器：模板拼图手势与导出耗时、隐藏水印写入/检测、响度计对长音频（>10 分钟）的耗时与解析边界均待真机验证；未运行 JVM 单测、Debug 全量编译与 layoutlib 截图。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R74.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R73.md -->
+
+## CHANGELOG_v2.6_R73
+
+# 清风工具箱 v2.6 · R73 变更记录（2026-12-23）
+
+> 版本号仍为 **2.6 / versionCode 26**，不递增。本轮按用户“全部做完”的指示，完成 ImageToolbox 候选清单中可轻量直移的模块，并把 Voyage 开源清单里 4 个可直接以 Maven 库接入的工具落地；重型原生/模型/大数据项如实列在“未做与局限”里，不虚构移植。
+
+## 一、ImageToolbox 上游源码直移（Apache-2.0）
+
+上游本地路径：`/home/user/qf_upstream_r69/ImageToolbox`；沿用 `licenses/ImageToolbox-Apache-2.0.txt` 与 `app/src/main/assets/licenses/IMAGETOOLBOX_APACHE-2.0.txt` 许可副本。
+
+### 1. 渐变生成器（工具中心 → 设计）
+- 复制上游 `core/domain/model/GradientType.kt`、`IntegerSize.kt`、`feature/gradient-maker/domain/{GradientState,GradientMaker,GradientType,MeshGradientState}.kt`、`presentation/components/UiGradientState.kt`。
+- 适配 `feature/gradient_maker/data/AndroidGradientMaker.kt`：保留线性/径向/扫描 shader 构建、网格渐变细分（cubic 插值）与 Canvas 绘制；去掉 Hilt `@Inject`/`DispatchersHolder`，改为 `internal object` 直接绘制 Bitmap；上游 Kotlin 2.5 name-based destructuring（`for ([y, element] ...)`）改写为位置解构 `(y, element)` 以适配本工程 Kotlin 2.4.21。
+- 新增 `core/data/utils/QfBitmapCompat.kt` 提供 `getSuitableConfig()` 与非 HARDWARE `safeConfig`，替代上游 coil3 BitmapUtils。
+- 新页面 `media/GradientMakerScreen.kt`：类型（线性/径向/扫描/网格）、起止色 `#RRGGBB`、6 套配色预设、角度 0–360°、平铺（Clamp/Repeated/Mirror）、网格 2×2–4×4 随机控制点、4 种尺寸（1024²/1920×1080/1080×1920/2048²）、最长边 480px 实时预览、PNG/JPG95 导出（SAF，`qingfeng-gradient-时间戳`）。
+
+### 2. 马赛克拼图（工具中心 → 设计）
+- 复制上游 `feature/photomosaic/domain/{AdaptiveTileLayout,PhotomosaicMaker,PhotomosaicParams,TileMatcher}.kt`；适配 `data/AndroidPhotomosaicMaker.kt`：去掉 Hilt/调度器注入，新增 `suspend fun create(target, tileImages, params, preview, onProgress)`，保留 `outputSize()`、`AdaptiveTileLayout.create`、逐格平均 Lab 色与细节匹配、颜色混合与重复距离约束、预览/输出尺寸逻辑；进度回调去掉逐块主线程切换，由页面用 Handler 回到主线程更新。
+- 新页面 `media/PhotomosaicScreen.kt`：主图最长边 1600px、素材瓦片最多 20 张且每张缩到 192px 控内存；网格列数 10–100、颜色混合 0–60%、重复距离 0–10；预览/标准/高清三档（输出最长边 4096×0.22/0.5/0.85）；生成预览与导出 PNG（SAF，`qingfeng-mosaic-时间戳.png`），显示 `已处理/总格数`。
+
+### 3. 图片堆叠（工具中心 → 设计）
+- 复制上游 `feature/image-stacking/domain/{StackImage,StackingParams}.kt`，以及其依赖的 `core/domain/image/model/BlendingMode.kt`（29 种混合模式）、`core/domain/model/Position.kt`、`core/data/image/utils/{BlendingModeExt,CanvasUtils}.kt`。
+- 适配 `data/AndroidImageStacker.kt`：保留逐层 `Canvas.drawBitmap`、缩放类型（None/Fill/Fit/FitWidth/FitHeight/Crop，Crop 居中裁剪）、混合模式 Paint、位置对齐与透明度；去掉 Hilt/ImageGetter/ImageScaler，改为直接接收 `uri -> Bitmap` 映射，`Scale` 用原生 `Bitmap.createScaledBitmap` + 居中裁剪实现。
+- 新页面 `media/ImageStackingScreen.kt`：一次多选最多 8 张（载入后缩到最长边 1600px），按选择顺序从底层到顶层叠放；8 种混合（正常/正片叠底/滤色/叠加/变亮/变暗/差值/相加）、4 种缩放（适应/填充/居中裁剪/宽度对齐）、5 种对齐（居中/四角）、透明度 5%–100%（最底层固定 SrcOver + 100%）；输出尺寸（首图原尺寸≤2048 / 宽1080 / 方形1440 / 长边2048）；最长边 640px 自动预览、PNG 透明底导出（SAF，`qingfeng-stack-时间戳.png`）。
+
+### 4. 快捷设置磁贴（系统通知栏）
+- 参考上游 `feature/quick-tiles` 的 `QuickTile : TileService` + `startActivityAndCollapse` 结构，新增 `service/QfQuickTileService.kt`：
+  - `QfOpenAppTile`（打开主界面）、`QfGradientTile`（渐变生成器）、`QfPhotomosaicTile`（马赛克拼图）、`QfImageStackingTile`（图片堆叠）。
+  - Android 14+（API 34）调用 `startActivityAndCollapse(PendingIntent)`，旧版调用 `startActivityAndCollapse(Intent)`；通过 `com.toolbox.allinone.widget.ROUTE` extra 直达工具页，并在 `MainActivity.sanitizeRoute()` 白名单加入 7 个 R73 新路由。
+- `AndroidManifest.xml` 注册 4 个 `TileService`（`BIND_QUICK_SETTINGS_TILE` 权限、`QS_TILE` intent-filter、`android:exported="true"`）。
+
+## 二、Voyage 开源清单：4 个 Maven 库直用（均为 Apache-2.0）
+
+在 `app/build.gradle.kts` 新增 4 个来自 Maven Central 的依赖；不复制上游源码，仅调用其公开 API：
+
+### 5. 手机号解析（工具中心 → 文本）· `com.googlecode.libphonenumber:libphonenumber:9.0.46`
+- 新页面 `texttools/PhoneNumberScreen.kt`：默认地区 CN/HK/TW/US/JP/GB/SG/AU 快捷选择 + 自定义两位地区码；解析失败按 `NumberParseException` 给出中文原因；结果展示有效性、E.164、国际、国内、RFC3966、归属地区与区号、号码类型（手机/固话/免费/付费/VoIP 等）、国家码、国内有效号码、该地区示例号码，全离线。
+
+### 6. 重复规则 RRULE（工具中心 → 文本）· `org.dmfs:lib-recur:0.16.1`
+- 新页面 `texttools/RecurRuleScreen.kt`：DTSTART 文本（支持 `2026-12-23 09:00` 与 `20261223T090000` 归一化）、RRULE 输入（可省 `RRULE:` 前缀）、7 套预设（每天/工作日/每周一三五/每两周周五/每月最后一天/每年生日/每季度首日）；`RecurrenceRule.iterator()` 展开 5–100 条，逐行显示 `yyyy-MM-dd HH:mm 周X`；无限规则截断并提示剩余未列。
+
+### 7. 网页正文提取（工具中心 → 文本）· `net.dankito.readability4j:readability4j:1.0.8`
+- 新页面 `texttools/ReadabilityScreen.kt`：仅允许 `http/https` URL，OkHttp（连接 15s/读取 20s，桌面 UA，HTML 上限 4MB）抓取后交给 `Readability4J(finalUrl, html).parse()`；展示标题、作者、来源域名、摘要、正文字数、HTML 大小与最终 URL；正文可选中复制（ClipboardManager）或导出 TXT（SAF，`qingfeng-article-时间戳.txt`）。
+
+### 8. 代码高亮（工具中心 → 文本）· `dev.snipme:highlights-jvm:1.0.0`
+- 新页面 `texttools/CodeHighlightScreen.kt`：Kotlin/Java/Python/JavaScript/Rust/Go/Shell 7 种语言与示例；`Highlights.Builder().code().language().theme()` 输出 `ColorHighlight`/`BoldHighlight`，映射为 Compose `AnnotatedString`；深/浅主题（darcula true/false）、12000 字符上限、等宽可选中预览。依赖排除了 `kotlinx-coroutines-core-jvm`，避免把工程的协程核心从 1.7.3 拉到 1.9.0。
+
+## 三、接线与文档
+
+- `QfRoutes` 新增 `TOOL_GRADIENT_MAKER` / `TOOL_PHOTOMOSAIC` / `TOOL_IMAGE_STACKING` / `TOOL_PHONE_NUMBER` / `TOOL_RECUR_RULE` / `TOOL_READABILITY` / `TOOL_CODE_HIGHLIGHT`；`MainScreen` 注册 7 个全屏 composable；`ToolsScreen` 工具数 79 → 86。
+- `AppVersion` 新增置顶公告 `v2_6_upstream_port_r73_imagetoolbox_voyage_libs_2026_12_23`；README、THIRD_PARTY_NOTICES 第三十四节、ROUND302 候选状态表同步更新。
+- 版本号保持 `2.6 / versionCode 26`，不递增。
+
+## 四、未做与局限（如实说明）
+
+- ImageToolbox 候选 4（图片水印）、8（拼图布局）已有「图片工具箱」文字水印与拼图基础能力，未再重复引入 `androidwm`/`t8rin.collages` 外部模板库；候选 5 多帧融合（OpenCV ORB/光流）、6 图片拼接（OpenCV+LightGlue）依赖重，未引入 OpenCV/LightGlue，未移植；候选 9–12 为持续项，本轮未做额外独立审查。
+- Voyage 清单中 13（Signalsmith Stretch/Linear NDK）、14（libebur128 独立仪表，视频工具箱已有 FFmpeg loudnorm 选项）、15（Moodist 音库）、17（YuNet/MODNet/OpenCV 模型）、18（LiteRT）、19（sherpa-onnx）、20（ECDICT/中文词典大数据）、21（hanzi-writer-data 笔顺数据与授权核对）、30（JmDNS 接入现有局域网发现）本轮未引入；16 听歌识曲已在此前落地；22/23/24/25 本轮已落地；26 CyberChef 由既有加密/编码工具覆盖部分能力；27/28 液态玻璃已有 Haze 真模糊，未引入 backdrop/Miuix；29 XXPermissions 未引入，工程继续使用现有 PermissionCenter 与系统权限 API；31 Flinger 仅作动效参考；32 markdown-renderer 未引入，工程已有 commonmark 0.21.0。
+- 无真机/模拟器：渐变/拼图/堆叠的内存与导出耗时、4 个快捷磁贴在 ColorOS/OriginOS 等系统的可用性、libphonenumber 部分地区号码判断、lib-recur 复杂规则、readability4j 真实站点兼容与编码、highlights 依赖是否与工程协程/序列化运行时冲突，均待真机验证。
+- 未运行 JVM 单测、Debug 全量编译与 layoutlib 截图。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R73.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R72.md -->
+
+## CHANGELOG_v2.6_R72
+
+# 清风工具箱 v2.6 · R72 变更记录（2026-12-23）
+
+> 版本号仍为 **2.6 / versionCode 26**，不递增。本轮覆盖用户选择的四个方向：继续直移 ImageToolbox 轻量模块、强化 R71 与已有工具体验、按高星开源清单补新工具、UI 动效与主题打磨。
+
+## 新增工具
+
+### 1. 图片对比（工具中心 → 设计）
+- 逐字节复制 `T8RIN/ImageToolbox`（Apache-2.0）`feature/compare` 的 `CompareAnimationParams.kt` 与 `CompareAnimationRenderer.kt`。
+- 支持分别选择原图 / 对比图（800 万像素上限）并一键交换；预览缩到最长边 ≤1600px；画布最长边 1080px。
+- 手动对比：在预览图上直接拖动分界线，或用滑块精确调整 0–100%；支持左右擦除 / 上下擦除。
+- 自动 A/B 动画：由上游 `CompareAnimationParams.positionAt()` 驱动（3/4/6/8 秒一个周期，缓入缓出），按 Compose 帧时钟读取位置；关闭应用动效时不创建动画并提示。
+- 标签：原图右下角、对比图左上角显示可编辑标签（≤12 字），可开关；深色半透明底 + 白字，由上游渲染器绘制。
+- 导出：按 `CompareAnimationParams.outputSize()` 计算 1080/2048/4096 最长边，用上游渲染器按当前分界位置渲染完整分辨率对比帧，SAF 另存 PNG 或 JPG 95%，命名 `qingfeng-compare-yyyyMMdd-HHmmss.png/.jpg`。
+- 未移植：上游依赖 t8rin GifEncoder 的 `CompareAnimationEncoder.writeGif()`（不导出 GIF）。
+
+### 2. 音频封面提取（工具中心 → 媒体）
+- `AudioCoverResult.kt` 逐字节复制自 `T8RIN/ImageToolbox`（Apache-2.0）`feature/audio-cover-extractor`；`AndroidAudioCoverRetriever.kt` 保留 `MediaMetadataRetriever -> embeddedPicture ?: frameAtTime` 取图流程，去掉 Hilt/ImageGetter/ImageCompressor/ShareProvider，改为解码后写 `cacheDir/qf_audio_cover_*.png` 并返回原样 `AudioCoverResult.Success(路径)`。
+- SAF 选择音频，读取内嵌封面并显示尺寸；另存无损 PNG（`qingfeng-cover-<歌名>-yyyyMMdd-HHmmss.png`）。
+- 临时缓存文件在切换音频或离开页面时自动删除；无内嵌封面时给出明确提示。
+
+### 3. EXIF 隐私清理（工具中心 → 安全）
+- 基于工程已有依赖 AndroidX ExifInterface 1.4.2（Apache-2.0，无新增依赖）。
+- 选图后列出品牌、型号、镜头、序列号、软件、作者、版权、方向、拍摄/数字化/修改时间、时区、光圈、快门、ISO、焦距、等效焦距、曝光补偿、白平衡、闪光灯、测光模式与 GPS 坐标/海拔/时间/方向；GPS 与设备字段标红并显示醒目提示。
+- **仅清除 GPS 与设备信息**：将原文件流复制到 cacheDir 临时文件，用 `ExifInterface` 逐项 `setAttribute(tag, null)` 后 `saveAttributes()`，再流复制到用户选择的位置；保留原始压缩数据与其余 EXIF。非 JPEG 等不支持保存属性的格式会提示改用全部清除。
+- **全部清除并重新编码**：`ImageStegoEngine.loadBitmap` 解码（800 万像素上限，自动按 EXIF 方向摆正）后输出 PNG 或 JPG 95%，不携带原 EXIF/XMP/IPTC 元数据。
+- 原图只读不覆盖；SAF 另存 `qingfeng-exif-clean-yyyyMMdd-HHmmss.<ext>`。
+
+## 强化 R71 新工具
+
+- `ScreenshotFrameScreen` 与 `ImageCutScreen`：SAF 选择位置后的 PNG/JPEG 编码与写入移到 `Dispatchers.IO`，并复用 `busy` 状态在按钮与状态行显示「正在编码并写入图片…」，避免大图压缩阻塞主线程。
+- 两页各新增「恢复默认」：截图套壳恢复 Aurora 渐变、自由比例、留白 12、圆角 4、阴影开（模糊 4 / 不透明度 30%）、PNG；图片切割恢复 0–100% 区间、关闭反选、PNG。
+- `ImageCutScreen` 来源说明补充 Kotlin 名称解构适配说明。
+
+## UI 动效与主题打磨
+
+- `ToolboxTheme`：新增 `animateQfColorScheme`，强调色 / 深浅 / 主题套装切换时对 primary/onPrimary/primaryContainer/onPrimaryContainer/secondary/onSecondary/secondaryContainer/onSecondaryContainer/tertiary/onTertiary/background/onBackground/surface/onSurface/surfaceVariant/onSurfaceVariant/outline/outlineVariant/error/onError 共 20 个角色做 280ms（随动效缩放 120–420ms）颜色过渡；关闭应用动效或系统动画时直接返回目标色板，不创建动画。
+- 音乐歌词页：当前歌词行的放大与透明度过渡改为 `spring(0.82, 380)` 弹簧 + 按动效缩放 180ms 的透明度过渡；`LocalMotionEnabled=false` 时使用 `snap()`，不创建动画。
+- 此前已有的逐字歌词 `KaraokeWipeText`（单次排版 + 绘制阶段 clipRect 读取逐帧时钟）保持不变。
+
+## 接线与文档
+
+- `QfRoutes` 新增 `TOOL_IMAGE_COMPARE` / `TOOL_AUDIO_COVER` / `TOOL_EXIF_CLEAN`，`MainScreen` 注册三个全屏 composable，`ToolsScreen` 工具数由 76 增至 79（设计/媒体/安全各 1）。
+- `AppVersion` 新增置顶公告 `v2_6_upstream_port_compare_audio_cover_exif_2026_12_23`；README、THIRD_PARTY_NOTICES 第三十三节同步更新；未新增 Gradle 依赖与许可证副本。
+
+## 未做与局限
+
+- 无真机/模拟器实测：图片对比拖动与动画流畅度、导出、GIF 未移植、音频封面在不同容器格式上的兼容性、EXIF 部分清除在 PNG/WebP/JPG 上的实际行为、主题颜色过渡与歌词弹簧观感均待真机验证。
+- 未执行 JVM 单测、Debug 全量编译与 layoutlib 截图（4GB 构建机限制）。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R72.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R71.md -->
+
+## CHANGELOG_v2.6_R71
+
+# 清风工具箱 v2.6（R71 持续增强）更新公告记录
+
+> 记录时间：2026-12-22（UTC+8）  
+> 版本基线：**versionName 2.6 / versionCode 26（保持 2.6 不变）**  
+> 主题：继续按用户要求直接移植上游源码——ImageToolbox 截图套壳与图片切割合并
+
+## 一、截图套壳（直接移植 ImageToolbox）
+
+- 上游：`T8RIN/ImageToolbox`（Apache-2.0，Copyright (c) 2026 T8RIN (Malik Mukhametzyanov)），`feature/screenshot-framing` 与 `core/ui` / `core/domain` 相关模型。
+- **原样复制** `ScreenshotFramingBitmapRenderer.kt` 到 `app/src/main/java/com/t8rin/imagetoolbox/feature/screenshot_framing/presentation/components/`，与上游逐字节一致，保留 Apache-2.0 头。渲染函数的背景渐变、圆角 BitmapShader、阴影反选裁剪、画布比例扩展、`maxBitmapPixels` 与可用内存自适应缩放均未改写。
+- 移植 `FramingBackgroundPreset.kt`：30 套渐变预设颜色与枚举名逐项来自上游 `GradientBackgroundPreset`，仅把 `@StringRes title` 改为中文 `title` 字段；`FramingAspectRatio.kt` 移植 `DomainAspectRatio` 的 `Free / Original / Custom / Numeric` 与 `value = width / height` 语义；`ScreenshotFramingParams.kt` 保留上游字段名和默认值（`padding=12`、`cornerRadius=4`、`showShadow=true`、`shadowBlur=4`、`shadowOpacity=30` 等），去掉未使用的 `outputFormat`。
+- 新增 `media/ScreenshotFrameScreen.kt`：
+  - 选图复用 `ImageStegoEngine.loadBitmap`（最多 800 万像素），预览最长边 ≤1000px、结果像素 ≤130 万以保持滑块流畅；保存时按原图完整分辨率重新渲染（上游默认 `maxBitmapPixels = 16,777,216f`，会按可用内存自动降采样）。
+  - 30 套渐变预设 + 自定义双色 `#RRGGBB` / `#AARRGGBB`（自定义非法时禁用保存并提示）；渐变/纯色切换。
+  - 画布比例：自由、原图、1:1、4:3、3:4、16:9、9:16、2:3、3:2、9:19.5（完全复用上游 `aspectRatio.value` 逻辑）。
+  - 留白 0–30、圆角 0–20、阴影开关、阴影模糊 0–20、阴影不透明度 0–80%。
+  - 输出 PNG 无损或 JPG 95%，`CreateDocument` 保存为 `qingfeng-frame-yyyyMMdd-HHmmss.png/.jpg`。
+- 路由 `QfRoutes.TOOL_SCREENSHOT_FRAME = "tool_screenshot_frame"`；工具中心「设计」新增「截图套壳」。
+- 许可证沿用 R69 的 `licenses/ImageToolbox-Apache-2.0.txt` 与 `app/src/main/assets/licenses/IMAGETOOLBOX_APACHE-2.0.txt`。
+
+## 二、图片切割合并（直接移植 ImageToolbox）
+
+- 上游：同上，`feature/image-cutting` 模块。
+- **原样复制** `CutParams.kt` 到 `app/src/main/java/com/t8rin/imagetoolbox/image_cutting/domain/`，与上游逐字节一致。
+- 移植 `AndroidImageCutter.kt` 为 `com.t8rin.imagetoolbox.image_cutting.data.AndroidImageCutter`：保留 `cutAndMerge()`、`toCutBounds()`、`cutRanges()` 与双层 `drawBitmap` 重组循环；去掉 Hilt/ImageGetter/调度器接线，改为 `object` 直接接收 `Bitmap`；`safeConfig` 替换为非 HARDWARE 位图配置回退（`HARDWARE`/空配置回退 `ARGB_8888`）；上游使用的 Kotlin 2.5 名称解构（`val [a, b] = pair`）改写为 `.first/.second` 以适配本工程 Kotlin 语言版本；并补 `outputWidth/outputHeight <= 0` 的防御性返回。
+- 新增 `media/ImageCutScreen.kt`：
+  - 选图复用 `ImageStegoEngine.loadBitmap`；预览最长边 ≤1100px，保存按原图完整分辨率重新计算。
+  - 垂直（左右）与水平（上下）两方向起止滑块（0–100%，强制至少 2% 间距）；`PivotPair(0,1)` 时不切该方向（上游逻辑）。
+  - 每个方向可切换「去除中间并拼接」（默认，`inverse=false`）或「反选：仅保留所选条带」（`inverse=true`）。
+  - 快捷区间：去掉/只留中间竖条 1/3、去掉/只留中间横条 1/3、重置；双方向同时设置时按上游行列交叉重组。
+  - 输出 PNG 无损或 JPG 95%，保存为 `qingfeng-cut-yyyyMMdd-HHmmss.png/.jpg`；仅回收本次新生成的中间位图，不回收/不覆盖原图。
+- 路由 `QfRoutes.TOOL_IMAGE_CUT = "tool_image_cut"`；工具中心「设计」新增「图片切割合并」。
+
+## 三、公告与文档
+
+- `core/AppVersion.kt` 新增置顶公告 `v2_6_upstream_port_screenshot_frame_image_cut_2026_12_22`。
+- `README.md` 更新为 R71；`THIRD_PARTY_NOTICES.md` 新增第三十二节，记录上游文件与适配点。
+- 新增本文件与 `reports/ROUND300_R71_UPSTREAM_PORT_20261222.md`。
+- 版本号保持 2.6 / versionCode 26 未变；未新增 Gradle 依赖。
+
+## 四、验证与边界
+
+- Release 编译、三 ABI 打包、签名与 DEX 校验见 ROUND300 报告。
+- 无真机/模拟器：实时预览流畅度、滑块拖动连续渲染、完整分辨率导出耗时/内存、自定义颜色与 PNG/JPG 保存尚未真机实测；本轮未执行 JVM 单测（4GB 构建机限制）。
+- 截图套壳实时预览每次滑块变化都会重绘（最长边 1000px、≤130 万像素）；保存时完整分辨率最高按上游规则 16,777,216 像素或可用内存 30% 自适应限制。
+- 图片切割合并两方向同时反选等组合结果按上游交叉重组，页面文案已注明；极端区间导致输出为空时回退为原图（不应触发，因滑块强制最小间距与方向语义）。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R71.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R70.md -->
+
+## CHANGELOG_v2.6_R70
+
+# 清风工具箱 v2.6（R70 持续增强）更新公告记录
+
+> 记录时间：2026-12-22（UTC+8）  
+> 版本基线：**versionName 2.6 / versionCode 26（保持 2.6 不变）**  
+> 主题：继续按用户要求直接移植上游源码——CryptX 文件签名与 ImageToolbox 图片切分
+
+## 一、文件签名（直接移植 CryptX）
+
+- 上游：`PersonX-46/CryptX`（MIT，Copyright (c) 2024 PersonX）。
+- 原样复制三个文件到 `app/src/main/java/com/example/cryptography/signature/`，与上游逐字节一致、未改算法：
+  - `KeyLoader.kt`：RSA-4096 密钥对生成（`generateKeyPair()`）、PKCS#8 私钥 PEM 与 X.509 公钥 PEM 编码/加载。
+  - `Signer.kt`：`SHA256withRSA` 流式签名（8192 字节缓冲）。
+  - `Verifier.kt`：`SHA256withRSA` 流式验签。
+- 新增 `security/FileSignatureScreen.kt`，三页签：
+  1. **生成密钥**：后台线程生成 RSA-4096，对私钥/公钥 PEM 做截断预览，可分别保存 `.pem` 或复制全文；离开页面后内存密钥清除。
+  2. **签名文件**：选择任意文件与私钥 PEM（可复用本次生成的私钥），流式签名后展示签名长度与签名 SHA-256，可保存 `.sig` 原始二进制或复制 Base64。
+  3. **验证签名**：选择原始文件、公钥 PEM 与 `.sig`，给出明确的「签名有效 / 签名无效」结论与原因提示。
+- 本页只补 SAF 选文件与 `cacheDir` 临时 File 中转（上游 API 需要 `File`），操作后立即删除；单文件上限 512MB，PEM/签名文本上限 64KB，避免占满缓存。
+- 路由 `QfRoutes.TOOL_SIGNATURE = "tool_signature"`；工具中心「安全」分类新增「文件签名」。
+- 许可证沿用 R69 的 `licenses/CryptX-MIT.txt` 与 `app/src/main/assets/licenses/CRYPTX_MIT.txt`。
+
+## 二、图片切分（直接移植 ImageToolbox）
+
+- 上游：`T8RIN/ImageToolbox`（Apache-2.0，Copyright (c) 2026 T8RIN (Malik Mukhametzyanov)），`feature/image-splitting` 模块。
+- 移植两个文件到 `app/src/main/java/com/t8rin/imagetoolbox/image_splitting/`：
+  - `domain/SplitParams.kt`：保留 `withAspectRatio()` 按目标宽高比推算行列的算法与上游数据字段；`ImageFormat/Quality` 枚举替换为无依赖的本地 `SplitFormat`（PNG/JPEG）与 `quality: Int`。
+  - `data/AndroidImageSplitter.kt`：保留切格双层循环与 `calculatePartSizes()` 逐格尺寸/百分比归一化算法；去掉上游 `ImageGetter`/`ShareProvider` 缓存和分享依赖，`split()` 直接返回 `List<Bitmap>`。
+- 新增 `media/ImageSplitScreen.kt`：
+  - 1–10 行 × 1–10 列（最多 100 张），预设 2×2 四宫格、3×3 九宫格、1×3、3×1。
+  - 自定义各行/各列占比（正数、个数校验，按上游总和归一化，余数归最后一格）。
+  - 「按宽高比推算」：支持 `1`、`16:9` 或小数，调用上游 `withAspectRatio()` 更新行列。
+  - 预览用 `Canvas` 画出原图与按真实切分尺寸计算的网格分线；可切换 PNG 无损或 JPEG（质量 60–100）。
+  - 保存通过 `OpenDocumentTree` 选择文件夹，在其中的 `qingfeng-split-yyyyMMdd-HHmmss` 子目录逐张写入 `tile-rXX-cXX.png/.jpg`，不覆盖原图。
+  - 选图复用 `ImageStegoEngine.loadBitmap`（ImageDecoder，最多 800 万像素、软件位图）。
+- 路由 `QfRoutes.TOOL_IMAGE_SPLIT = "tool_image_split"`；工具中心「设计」分类新增「图片切分」。
+- 许可证沿用 R69 的 `licenses/ImageToolbox-Apache-2.0.txt` 与 `app/src/main/assets/licenses/IMAGETOOLBOX_APACHE-2.0.txt`。
+
+## 三、公告与文档
+
+- `core/AppVersion.kt` 新增置顶公告 `v2_6_upstream_port_signature_image_split_2026_12_22`。
+- `README.md` 更新为 R70；`THIRD_PARTY_NOTICES.md` 新增第三十一节，记录上游文件、许可证与适配说明。
+- 新增本文件与 `reports/ROUND299_R70_UPSTREAM_PORT_20261222.md`。
+- 版本号保持 2.6 / versionCode 26 未变；未新增 Gradle 依赖。
+
+## 四、验证与边界
+
+- Release 编译、三 ABI 打包、签名与 DEX 校验见 ROUND299 报告。
+- 无真机/模拟器：RSA-4096 密钥生成耗时、PEM 导入导出、签名/验签与相册切图保存尚未真机实测；本轮未执行 JVM 单测（4GB 构建机限制）。
+- 验签页只接受本页/CryptX 生成的原始二进制 `.sig`（RSA-4096 为 512 字节），不自动解析 Base64 签名文本。
+- 图片切分对超大图仍以 800 万像素为上限；10×10 会同时保留原图与中间格位图，极低内存设备可能较慢。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R70.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R69.md -->
+
+## CHANGELOG_v2.6_R69
+
+# 清风工具箱 v2.6（R69 持续增强）更新公告记录
+
+> 记录时间：2026-12-22（UTC+8）  
+> 版本基线：**versionName 2.6 / versionCode 26（保持 2.6 不变）**  
+> 主题：按用户要求直接移植上游源码——ImageToolbox ASCII 字符画与 CryptX 文件隐写
+
+## 一、ASCII 字符画（直接移植 ImageToolbox）
+
+- 上游：`T8RIN/ImageToolbox`（Apache-2.0），文件 `lib/ascii/src/main/java/com/t8rin/ascii/ASCIIConverter.kt`。
+- 直接复制到工程 `app/src/main/java/com/t8rin/ascii/ASCIIConverter.kt`，保留原包名 `com.t8rin.ascii`、原版权/许可头与全部转换实现（`convertToAscii`、`convertToAsciiBitmap`、`AsciiMapper`、`Gradient` 8 套字符梯度），不改写算法。
+- 新增 `media/AsciiArtScreen.kt`：图片选择（复用 `ImageStegoEngine.loadBitmap` 800 万像素上限）、字号 8–36px、8 套梯度、反相亮度、字符文本 / 字符图像两种输出、复制字符画、保存 TXT、保存 PNG（等宽字体、黑色背景）。生成时按宽度 ≤1200px 采样，避免超大字符矩阵造成卡顿。
+- 路由 `QfRoutes.TOOL_ASCII = "tool_ascii"`；工具中心「设计」分类新增「ASCII 字符画」。
+- 许可证：`licenses/ImageToolbox-Apache-2.0.txt`、`app/src/main/assets/licenses/IMAGETOOLBOX_APACHE-2.0.txt`；未引入上游其他模块、Gradle 插件或资源。
+
+## 二、文件隐写（直接移植 CryptX）
+
+- 上游：`PersonX-46/CryptX`（MIT），文件 `cryptography/src/main/java/com/example/cryptography/utils/SteganographyUtils.kt`。
+- 直接复制到工程 `app/src/main/java/com/example/cryptography/utils/SteganographyUtils.kt`，保留原包名、上游蓝通道 LSB 写入格式（`fileSize` + `fileNameSize` 两个大端 int + UTF-8 文件名 + 文件字节，每像素蓝色通道 1 bit）。
+- 标注三处必要安全修复（`QF-PORT-FIX`，写入格式不变）：
+  1. `canEmbed` 去掉上游把字节容量再次除以 8 的问题；
+  2. 提取前校验文件名长度 ≤512 字节与总长度不超过图片容量，普通图片返回 null 而不是触发负数数组/OOM；
+  3. 提取时按位直读像素，不再把整张图所有位装箱进 `List<Int>`；嵌入也改为从字节数组按位读取。
+- 新增 `security/FileStegoScreen.kt`：任意文件选择（单文件上限约 976 KB，与 800 万像素封面容量匹配）、文件名显示、容量与所需字节实时校验、封面选图、生成并保存 PNG、从无损 PNG 提取文件名与内容、保存提取文件。文件读取限制在容量范围内，避免一次性读入超大文件。
+- 路由 `QfRoutes.FILE_STEGO = "file_stego"`；工具中心「安全」分类新增「文件隐写」。
+- 许可证：`licenses/CryptX-MIT.txt`、`app/src/main/assets/licenses/CRYPTX_MIT.txt`。
+
+## 三、公告与文档
+
+- `core/AppVersion.kt` 新增置顶公告 `v2_6_upstream_port_ascii_file_stego_2026_12_22`。
+- `README.md` 更新为 R69；`THIRD_PARTY_NOTICES.md` 新增第三十节并记录上游文件、许可证与三处修改。
+- 新增本文件与 `reports/ROUND298_R69_UPSTREAM_PORT_20261222.md`。
+- 版本号保持 2.6 / versionCode 26 未变；未新增 Gradle 依赖。
+
+## 四、验证与边界
+
+- Release 编译、三 ABI 打包、签名与 DEX 校验见 ROUND298 报告。
+- 无真机/模拟器：ASCII 文本朝向/字符密度/导出编码、文件隐写选文件与保存提取结果尚未真机实测；本轮未执行 JVM 单测（4GB 构建机限制）。
+- 文件隐写页面只读取 CryptX 格式，与 R67 图片隐写页的文字格式互不通用；LSB 不提供加密，敏感文件需先 AES-256-GCM 加密。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R69.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R68.md -->
+
+## CHANGELOG_v2.6_R68
+
+# 清风工具箱 v2.6（R68 持续增强）更新公告记录
+
+> 记录时间：2026-12-22（UTC+8）  
+> 版本基线：**versionName 2.6 / versionCode 26（保持 2.6 不变）**  
+> 主题：视频处理新增文字水印、图片水印与背景音乐
+
+## 一、视频处理新增三项叠加能力
+
+依据 `ROUND281_GITHUB_OPEN_SOURCE_PORT_20261213.md` 中 EpMedia / RxFFmpeg 的「LOGO、字幕、BGM」视频配方缺口；clean-room 自研，复用现有 `ffmpeg-kit-full`，无新增依赖。
+
+- `media/videotools/VideoToolkitEngine.kt`：
+  - `Operation` 新增 `TEXT`（文字水印）、`LOGO`（图片水印）、`BGM`（背景音乐）。
+  - 新增 `OverlayPosition`（6 位置）、`TextSize`（3 档）、`TextColor`（白/黄/黑）、`LogoScale`（3 档）。
+  - `Request` 新增 `text / textPosition / textSize / textColor / textBackground / logoFile / logoPosition / logoScale / logoOpacity / bgmFile / bgmVolume / bgmKeepOriginal`；输出名后缀 `text_overlay` / `logo_overlay` / `bgm`。
+  - 新增 `prepareLogo`（复制到私有缓存 + 30 MB 上限 + `BitmapFactory` 边界校验）与 `prepareBgm`（复制 + 100 MB 上限 + `MediaMetadataRetriever` 时长校验），以及 `deleteAsset`。
+  - 文字：按视频显示宽度（旋转 90/270 时交换宽高）计算字号，Canvas 绘制最多 3 行（按宽度逐字换行）、半透明圆角黑底、阴影，输出透明 PNG；FFmpeg `overlay` 叠加。
+  - 图片水印：按显示宽度 × 比例算出目标宽度，`scale=<w>:-2,format=rgba,colorchannelmixer=aa=<opacity>` 后 `overlay`。
+  - 背景音乐：`-stream_loop -1 -i` 循环；保留原声且视频有音轨时 `[1:a]volume,aresample[bgm];[0:a][bgm]amix=inputs=2:duration=first:dropout_transition=2[aout]`；否则只映射背景音乐；`-map 0:v:0 -c:v copy -c:a aac -b:a 128k -shortest`。
+  - `buildOverlayCommand` 与 `overlayPosition` 暴露为 internal 便于单测；`processLegacy` 在合成后清理文字图层临时 PNG。
+- `media/videotools/VideoToolkitScreen.kt`：
+  - 新增文字水印面板（文本输入 120 字上限、位置/字号/颜色 chips、黑底开关）、图片水印面板（选图/更换/移除、位置/大小 chips、不透明度滑块）、背景音乐面板（选音乐/更换/移除、音量滑块、保留原声开关，无音轨时自动说明）。
+  - logo 与 bgm 私有缓存文件在替换/移除/页面销毁时删除；开始按钮在未输入文字/未选图片/未选音乐时禁用。
+  - `iconFor` 新增 TextFields / BrandingWatermark / MusicNote 图标。
+- 工具中心 `视频处理` 条目说明与标签补「水印」「背景音乐」。
+- 新增 `VideoOverlayTest`（6 项：文字命令、空文字校验、图片缩放/透明度/位置、旋转宽度、混音、无音轨/替换原声）。
+
+## 二、公告与文档
+
+- `core/AppVersion.kt` 新增置顶公告 `v2_6_enhance_video_overlay_bgm_2026_12_22`。
+- `README.md` 更新为 R68；`THIRD_PARTY_NOTICES.md` 新增第二十九节。
+- 新增本文件、`reports/ROUND297_R68_VIDEO_OVERLAY_20261222.md`。
+- 版本号保持 2.6 / versionCode 26 未变。
+
+## 三、验证与边界
+
+- 编译、打包、三包校验见 ROUND297 报告。
+- 无真机/模拟器：文字中文渲染、图片水印位置、背景音乐混音与循环截断均未真机实测；本轮未执行 JVM 单测（4GB 构建机限制）。
+- 文字水印/图片水印会重编码视频（mpeg4 q4），背景音乐不重编码画面；未提供多图层同时叠加（每次选择一种操作）。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R68.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R67.md -->
+
+## CHANGELOG_v2.6_R67
+
+# 清风工具箱 v2.6（R67 持续增强）更新公告记录
+
+> 记录时间：2026-12-22（UTC+8）  
+> 版本基线：**versionName 2.6 / versionCode 26（保持 2.6 不变）**  
+> 主题：新增「图片隐写」工具，音频工具箱补倒放 / 淡入淡出 / 混音
+
+## 一、新增工具：图片隐写
+
+- 依据 `ROUND281_GITHUB_OPEN_SOURCE_PORT_20261213.md` 中 CryptX（MIT）的「JPG/PNG 文件隐写」缺口；clean-room 自研，无上游源码/资源复制、无新增依赖。
+- `security/ImageStegoEngine.kt`：
+  - 数据格式：10 字节头（`QFLSB1` 魔数 + 4 字节大端 UTF-8 字节数）+ 文字负载，顺序写入像素 R/G/B 最低位，Alpha 不变。
+  - 容量：`pixelCount * 3 / 8 - 10` 字节；单图限制 800 万像素；文字为空、容量不足、尺寸过小、魔数不符、长度异常均给出中文错误。
+  - 纯像素函数 `embedPixels` / `extractPixels` 可 JVM 单测；Android 侧用 `ImageDecoder` 解码（软件位图），输出 PNG 通过 `ContentResolver` 写入。
+- `security/ImageStegoScreen.kt`：
+  - 页签「隐藏文字 / 提取文字」；相册选图（image/*）预览与容量提示、文字输入与字节数提示、写入并保存 PNG、提取结果可复制、状态/错误提示。
+  - 明确提示：LSB 仅轻度隐藏不等同加密，重要内容先 AES-256-GCM；输出须为无损 PNG，JPEG/压缩/二次编辑会破坏数据。
+- 入口：`QfRoutes.IMAGE_STEGO`（`image_stego`），`MainScreen` 注册；工具中心「安全」分类新增「图片隐写」（新，离线，显示在网格）。
+
+## 二、音频工具箱增强
+
+- `media/audio/AudioToolkitEngine.kt`：
+  - 新增 `Operation.REVERSE`（`areverse` 倒放）、`Operation.FADE`（`afade` 入/出，时长 1/2/3/5 秒，超过总时长一半时自动缩短）、`Operation.MIX`（先统一 44.1kHz 立体声 FLTP，再 `amix=inputs=N:duration=longest:dropout_transition=2` 多轨叠加）。
+  - `Operation` 增加 `multiInput` 标记（MERGE/MIX）；`Request` 增加 `fadeMs`、`totalDurationMs`；`expectedDurationMs` 对 MIX 取最长输入。
+- `media/audio/AudioToolkitScreen.kt`：
+  - 操作 chips 自动列出 8 种操作；合并/混音可多选（最多 12）、编号、移除、追加；其余操作只保留第 1 个文件并提示。
+  - 淡入淡出卡片提供 1/2/3/5 秒档位与短音频自动缩短说明；开始按钮对 MERGE/MIX 要求至少 2 个文件。
+- `AudioToolkitEngineTest` 新增倒放、淡入淡出（含短音频钳制）、混音（含多输入校验）参数测试。
+
+## 三、公告与文档
+
+- `core/AppVersion.kt` 新增置顶公告 `v2_6_enhance_image_stego_audio_more_2026_12_22`。
+- `README.md` 更新为 R67；`THIRD_PARTY_NOTICES.md` 新增第二十八节。
+- 新增本文件、`reports/ROUND296_R67_STEGO_AUDIO_20261222.md` 与 `ImageStegoEngineTest`（5 项像素/容量/损坏校验断言）。
+- 版本号保持 2.6 / versionCode 26 未变。
+
+## 四、验证与边界
+
+- 编译、打包、三包校验见 ROUND296 报告。
+- 无真机/模拟器：图片选图解码/保存 PNG/真实相册图片隐写提取、音频倒放/淡入淡出/混音尚未实测；本轮未执行 JVM 单测（4GB 构建机限制）。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R67.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R66.md -->
+
+## CHANGELOG_v2.6_R66
+
+# 清风工具箱 v2.6（R66 持续增强）更新公告记录
+
+> 记录时间：2026-12-22（UTC+8）  
+> 版本基线：**versionName 2.6 / versionCode 26（保持 2.6 不变）**  
+> 主题：按 GitHub 开源补缺清单新增「音频工具箱」与「WebDAV 云备份」两项工具
+
+## 一、新增工具：音频工具箱
+
+- 依据 `ROUND281_GITHUB_OPEN_SOURCE_PORT_20261213.md`（EpMedia MIT 配方、RxFFmpeg 功能清单）；不引入第二个 FFmpeg，不复制上游代码，无新增依赖。
+- `media/audio/AudioToolkitEngine.kt`：
+  - 操作：格式转换、压缩、裁剪、变速（0.5x–2.0x，atempo 不变调）、合并（concat 滤镜，统一 44.1kHz/立体声/FLTP）。
+  - 输出格式：MP3 / M4A / AAC / FLAC / WAV / OGG；码率 64–320 kbps；采样率自动 / 22.05k / 44.1k / 48k；无损格式忽略码率。
+  - 输入通过应用私有缓存副本读取，输出写缓存文件，由系统文档选择器保存，不覆盖原文件。
+  - 取消调用 `FFmpegKit.cancel`，失败时删除半成品并返回 FFmpeg 最后一行错误。
+- `media/audio/AudioToolkitScreen.kt`：选择/追加/移除多文件、处理方式与参数 chips、裁剪双滑块、进度条与取消、输出结果保存与大小对比。
+- 路由：`QfRoutes.AUDIO_TOOLKIT`（`audio_toolkit`），`MainScreen` 注册；工具中心新增「音频工具箱」条目（媒体分类）。
+
+## 二、新增工具：WebDAV 云备份
+
+- 依据开源补缺清单 P0「版本化云备份」与 Sardine（Apache-2.0）WebDAV 能力方向；使用工程已有 OkHttp 自实现（PROPFIND / MKCOL / PUT / GET / DELETE），未新增依赖。
+- `data/backup/BackupRestoreManager.kt`：新增 `exportBytes`、`restoreFromBytes`，导出/恢复核心逻辑复用为 `buildExportBytes`、`restoreFromRaw`，原本机导入导出行为不变。
+- `data/backup/WebDavBackupManager.kt`：
+  - 配置：服务器地址（http/https 校验）、账号、应用密码（`LocalSecretBox` Android Keystore 加密保存，留空沿用旧密码）、云端目录（默认 `qingfeng-toolbox-backup`，自动 MKCOL）。
+  - 上传：`qingfeng-backup-yyyyMMdd-HHmmss.json`，上传成功后仅保留最近 3 个版本；列表 PROPFIND 解析 href / 大小 / 修改时间；支持下载恢复与删除。
+  - 错误提示区分 401/403/404/409/507；备份大小上限沿用 20 MB。
+- `ui/screens/WebDavBackupScreen.kt`：配置表单、保存、测试连接、上传进度阶段、云端版本列表、恢复/删除二次确认、「上次恢复结果」摘要与 http 明文提示。
+- 路由：`QfRoutes.WEBDAV_BACKUP`（`webdav_backup`），`MainScreen` 注册；工具中心新增「WebDAV 云备份」条目（安全分类，联网）。
+
+## 三、公告与文档
+
+- `core/AppVersion.kt` 新增置顶公告 `v2_6_enhance_audio_toolkit_webdav_backup_2026_12_22`。
+- `README.md` 更新为 R66 持续增强；`THIRD_PARTY_NOTICES.md` 新增第二十七节（EpMedia / RxFFmpeg / Sardine / Nextcloud 参考边界）。
+- 新增本文件、`reports/ROUND295_R66_AUDIO_WEBDAV_20261222.md` 与单测 `AudioToolkitEngineTest`（7 项参数/校验断言）。
+- 版本号保持 2.6 / versionCode 26 未变。
+
+## 四、验证与边界
+
+- 编译/打包与三包校验见 ROUND295 报告。
+- 无真机/模拟器：音频裁剪进度、各编码输出、合并多文件与真实 WebDAV 服务器（坚果云/Nextcloud）上传恢复均未实测；HTTPS 证书、重定向与服务端 PROPFIND 命名空间差异可能需真机微调。
+- 未运行 Debug 全量编译/全量单测/新截图渲染（4GB 构建机限制）。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R66.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R65.md -->
+
+## CHANGELOG_v2.6_R65
+
+# 清风工具箱 v2.6（R65 持续增强）更新公告记录
+
+> 记录时间：2026-12-22（UTC+8）  
+> 版本基线：**versionName 2.6 / versionCode 26（保持 2.6 不变）**  
+> 主题：主题套装收藏 + 阅读最长连续天数/复制统计 + 最近播放次数与排序
+
+## 一、主题工作室：套装收藏
+
+- `ui/theme/ThemePacks.kt` 新增 `ThemePackFavorites`：SharedPreferences `theme_pack_favorites` 保存收藏的套装 id 集合，仅接受 `ThemePacks.all` 中存在的 id；不写入主题导出文件，不改变当前主题。
+- `ui/screens/ThemeStudioScreen.kt`：
+  - 套装卡片 `ThemePackCard` 新增可选参数 `favorite`、`onToggleFavorite`；卡片右上角显示星标按钮（收藏为金色实心星，未收藏为描边星），点击切换并弹出 Snackbar 提示。
+  - 筛选栏新增「收藏」；筛选结果为空时显示空态说明与「查看全部套装」按钮；标题右侧显示「N / 12 套」。
+
+## 二、阅读统计：最长连续天数与复制摘要
+
+- `reader/ReaderReadingStatsStore.kt` 新增 `longestStreak(history)`：过滤非法日期与 0 秒记录，按自然日计算历史最长连续阅读天数。
+- `reader/ReaderHubScreen.kt`：
+  - 阅读中心统计卡右侧摘要改为「连续 X 天 · 最长 Y 天 · 累计 Z 分钟」。
+  - 热力图弹窗标题副标题同步显示「连续 X 天 · 最长 Y 天」；底部指标扩为 4 列（区间累计 / 有记录日均 / 单日最高 / 最长连续）。
+  - AlertDialog 新增 dismissButton「复制统计」，把今日、目标、区间统计与选中日期详情拼成纯文本摘要复制到剪贴板，并 Toast 提示「阅读统计摘要已复制」。
+
+## 三、最近播放：播放次数、排序与汇总
+
+- `media/PlayHistory.kt`：`HistoryItem` 新增 `playCount: Int = 1`；`record` 对同 uri 累加次数（旧记录缺省 1 次）；JSON 序列化/反序列化兼容旧数据。
+- `media/MusicHistoryScreen.kt`：
+  - 新增排序 chip：最近播放 / 最常播放 / 按歌名 / 按时长，可与关键词搜索、时间筛选叠加。
+  - 顶部汇总改为「共 N 首 · 累计播放 M 次」并在可用时追加「总时长 X 分钟 · 最多保留 100 条」。
+  - 单曲副标题在播放次数 > 1 时显示「播放 N 次」。
+
+## 四、公告与文档
+
+- `core/AppVersion.kt` 新增置顶公告 `v2_6_enhance_theme_fav_reading_summary_history_sort_2026_12_22`。
+- `README.md` 更新为 R65 持续增强；新增本文件与 `reports/ROUND294_R65_THEME_FAV_READING_SUMMARY_HISTORY_SORT_20261222.md`。
+- 版本号保持 2.6 / versionCode 26 未变。
+
+## 五、验证与边界
+
+- Release 增量编译、DEX 合并、打包与三包校验结果见 ROUND294 报告。
+- 仍无真机/模拟器：星标点击与收藏筛选、复制统计剪贴板、排序切换与输入法交互未真机实测；未运行 Debug 编译/全量单测/截图。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R65.md -->
+
+<!-- CHANGELOG_START:CHANGELOG_v2.6_R64.md -->
+
+## CHANGELOG_v2.6_R64
+
+# 清风工具箱 v2.6（R64 持续增强）更新公告记录
+
+> 记录时间：2026-12-21（UTC+8）  
+> 版本基线：**versionName 2.6 / versionCode 26（保持 2.6 不变）**  
+> 主题：主题套装筛选 + 阅读热力图 90 天/点选详情 + 最近播放搜索与时间筛选
+
+## 更正
+
+- 纠正 R60–R63 误升的版本号：`AppVersion.NAME/CODE` 恢复 `2.6 / 26`，`app/build.gradle.kts` 恢复 `versionCode 26 / versionName "2.6"`；`AppVersion.kt` 中历史公告里可见的 2.7 / 2.8 / 2.9 / 3.0 / 3.1 / 3.2 / 3.3 版本字样统一改为「版本号仍为 2.6 / versionCode 26」，公告标题统一为「2.6 增强：…」（内部公告 id 不改，避免旧记录失效）。
+
+## 一、主题工作室：套装筛选
+
+- `ThemeStudioScreen.kt`：新增 `packFilter` 状态与 8 个筛选 chip（全部 / 浅色 / 深色 / 液态玻璃 / 圆角 / 原生 / 暖纸 / 清朗）。
+- 筛选逻辑：浅色=`mode == "off"`、深色=`mode == "on"`，其余按 `style` 匹配；标题右侧显示「N 套」或「筛选 N / 12 套」。
+- 保留原横滑 `LazyRow` 与 `ThemePackCard` 点卡立即应用行为，未改 `ThemePacks` 数据。
+
+## 二、阅读热力图：30 / 90 天与点选详情
+
+- `ReaderReadingStatsStore.dailySeries` 上限由 90 天放宽至 `MAX_HISTORY_DAYS`（120 天），仍保持 1..120 夹取。
+- `ReaderHubScreen.kt`：
+  - 入口文案从「30 天热力图」改为「阅读热力图」；今日目标快捷档位扩为 15 → 30 → 45 → 60 → 90 → 15 循环。
+  - `ReadingHeatmapDialog` 增加 `rangeDays`（30/90）与 `selectedDate` 状态；90 天网格放在 `heightIn(max = 224.dp)` 的 `verticalScroll` 内滚动；底部统计标签随范围显示「30 天累计 / 90 天累计」。
+  - 新增选中日期详情卡：月日与星期、今天标记、当天阅读分钟/秒数、完成当日目标百分比、距目标还差多少分钟或已达成提示；无记录显示「当天没有阅读记录」。
+  - 所有日期格（含无记录的非空日期）可点选；选中格用 tertiary 2dp 描边，今天用 primary 1.5dp 描边并标「今」；图例右侧显示「点色块查看当天」。
+
+## 三、音乐最近播放：搜索与时间筛选
+
+- `MusicHistoryScreen.kt`：
+  - 顶部新增搜索框（歌曲、歌手、专辑，忽略大小写，最多 40 字）与清除按钮。
+  - 新增时间筛选 chip：全部 / 今天 / 近 7 天 / 近 30 天；显示「筛选 M 条 / 共 N 条」或总条数说明。
+  - 筛选无结果时展示空态说明与「重置筛选」按钮；播放与清空逻辑保持不变（仍保留最近 100 条、去重规则不变）。
+
+## 四、公告与文档
+
+- `AppVersion.kt` 新增置顶公告 `v2_6_enhance_theme_heatmap_history_2026_12_21`（「2.6 增强：主题套装筛选、阅读热力图 90 天与播放历史筛选」），保留全部历史公告。
+- `README.md` 顶部与当前版本段改为 v2.6 / 26（R64 持续增强），历史增强顺延列出。
+- 新增 `reports/ROUND293_R64_THEME_FILTER_HEATMAP_HISTORY_20261221.md` 与发布包 `清风工具箱-v2.6-R64-正式包/`。
+
+## 五、验证与边界
+
+- Release 增量编译、DEX 合并、打包与三包校验结果见 ROUND293 报告。
+- 仍无真机/模拟器：筛选 chip 点击、90 天滚动、热力图点选手感与搜索输入法交互未真机实测；未运行 Debug 编译/单测/截图（4GB 机构建限制）。
+
+<!-- CHANGELOG_END:CHANGELOG_v2.6_R64.md -->
+

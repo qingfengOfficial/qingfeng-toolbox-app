@@ -388,7 +388,7 @@ check("versionCode = 26" in gradle and 'versionName = "2.6"' in gradle, "app ver
 
 # ---------- 5. 变更记录 / 报告 / 经验 ----------
 
-changelog = ROOT / "CHANGELOG_v2.6_R87.md"
+changelog = ROOT / "CHANGELOG_v2.6.md"
 report = ROOT / "reports/ROUND317_R87_VOYAGE_LYRICS_OFFSET_20261225.md"
 ex = Path("/home/user/.doubao/agent_mode/workspace/experience/qingfeng-toolbox-r87-lyrics-offset.md")
 for path in [changelog, report, ex]:

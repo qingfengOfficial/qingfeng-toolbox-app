@@ -550,7 +550,7 @@ for needle in ["未新增工具（工具中心仍 125 项）", "未新增依赖/
 r91_test = read(R91_TEST)
 check("task-20261225-r9\\d" in r91_test or "task-\\d{8}-r\\d{2,}" in r91_test, "R91 test loop-state task check should allow R92+")
 
-changelog = ROOT / "CHANGELOG_v2.6_R92.md"
+changelog = ROOT / "CHANGELOG_v2.6.md"
 report = ROOT / "reports/ROUND322_R92_VOYAGE_MUSIC_QUEUE_PANEL_20261225.md"
 ex = Path("/home/user/.doubao/agent_mode/workspace/experience/qingfeng-toolbox-r92-music-queue-panel.md")
 for path in [changelog, report, ex]:

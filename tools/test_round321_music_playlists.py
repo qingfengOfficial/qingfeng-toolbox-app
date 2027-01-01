@@ -496,7 +496,7 @@ check("R(?:9\\\\d|1\\\\d{2,})" in r90_test or "R(?:9\\d|1\\d{2,})" in r90_test,
       "R90 test README regex should allow R91+")
 check('task-20261225-r9\\d' in r90_test or 'task-\\d{8}-r\\d{2,}' in r90_test, "R90 test loop-state task check should allow R91+")
 
-changelog = ROOT / "CHANGELOG_v2.6_R91.md"
+changelog = ROOT / "CHANGELOG_v2.6.md"
 report = ROOT / "reports/ROUND321_R91_VOYAGE_MUSIC_PLAYLISTS_20261225.md"
 ex = Path("/home/user/.doubao/agent_mode/workspace/experience/qingfeng-toolbox-r91-music-playlists.md")
 for path in [changelog, report, ex]:

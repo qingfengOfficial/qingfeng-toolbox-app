@@ -683,7 +683,7 @@ check("R(?:8[9]|9\\d+|1\\d{2,})" in r89_test, "R89 test README regex should allo
 check('task-20261225-r9\\d' in r89_test or 'task-\\d{8}-r\\d{2,}' in r89_test, "R89 test loop-state task check should allow R90+")
 check("R(8[8-9]|9\\d+" in read(R88_TEST) or "1\\d{2,}" in read(R88_TEST), "R88 test README regex should allow R90")
 
-changelog = ROOT / "CHANGELOG_v2.6_R90.md"
+changelog = ROOT / "CHANGELOG_v2.6.md"
 report = ROOT / "reports/ROUND320_R90_VOYAGE_MUSIC_QUEUES_20261225.md"
 ex = Path("/home/user/.doubao/agent_mode/workspace/experience/qingfeng-toolbox-r90-music-queues.md")
 for path in [changelog, report, ex]:
