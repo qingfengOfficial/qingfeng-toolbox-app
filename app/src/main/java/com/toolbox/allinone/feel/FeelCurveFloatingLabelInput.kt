@@ -35,6 +35,8 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -108,6 +110,7 @@ fun QfFloatingLabelInput(
     val labelColor by animateColorAsState(
         targetValue = when {
             errorText != null -> errorColor
+            !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
             focused -> focusedColor
             else -> MaterialTheme.colorScheme.onSurfaceVariant
         },
@@ -154,6 +157,7 @@ fun QfFloatingLabelInput(
                     .padding(start = labelStart, end = 12.dp, top = 27.dp, bottom = 6.dp)
                     .onFocusChanged { focused = it.isFocused }
                     .semantics {
+                        contentDescription = label
                         if (errorText != null) error(errorText)
                     },
                 enabled = enabled,
@@ -178,6 +182,8 @@ fun QfFloatingLabelInput(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(start = labelStart)
+                    // 标签文字仅作视觉浮动，读屏名称统一由上方 BasicTextField 的 contentDescription 提供。
+                    .clearAndSetSemantics { }
                     .graphicsLayer {
                         val progress = floatProgress
                         val ratio = safeLabelSp / 15f

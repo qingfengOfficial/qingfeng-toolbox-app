@@ -167,7 +167,8 @@ fun QfNotificationBellToggle(
                 onValueChange = onCheckedChange,
             )
             .semantics {
-                contentDescription = contentDescription
+                // 参数名与 SemanticsPropertyReceiver.contentDescription 同名，必须限定 receiver 才是写语义属性。
+                this.contentDescription = contentDescription
                 stateDescription = if (checked) "已开启" else "已关闭"
             },
         contentAlignment = Alignment.Center,

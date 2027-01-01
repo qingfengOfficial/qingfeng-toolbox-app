@@ -105,6 +105,7 @@ fun SecretVaultScreen(navController: NavController) {
     var showEditor by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<SecretVaultItem?>(null) }
     var pendingReveal by remember { mutableStateOf<String?>(null) }
+    var pendingCopy by remember { mutableStateOf<SecretVaultItem?>(null) }
     var pendingDelete by remember { mutableStateOf<SecretVaultItem?>(null) }
     var revealed by remember { mutableStateOf<Set<String>>(emptySet()) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -135,12 +136,35 @@ fun SecretVaultScreen(navController: NavController) {
         saveVaultItems(context, next)
     }
 
+    fun copySecretValue(item: SecretVaultItem) {
+        val valueToCopy = SecureVaultStore.get(context, item.key).orEmpty()
+        if (valueToCopy.isBlank()) {
+            notify("密钥内容为空，无内容可复制")
+            return
+        }
+        val clipboard = context.getSystemService(ClipboardManager::class.java)
+        clipboard?.setPrimaryClip(ClipData.newPlainText(item.name, valueToCopy))
+        notify("已复制，20 秒后自动清理")
+        scope.launch {
+            delay(20_000)
+            val current = runCatching {
+                clipboard?.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString()
+            }.getOrNull()
+            if (clipboard != null && current == valueToCopy) {
+                clipboard.setPrimaryClip(ClipData.newPlainText("", ""))
+            }
+        }
+    }
+
     val credentialLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val id = pendingReveal
+        val revealId = pendingReveal
+        val copyItem = pendingCopy
         pendingReveal = null
-        if (result.resultCode == android.app.Activity.RESULT_OK && id != null) {
-            revealed = revealed + id
-        } else if (id != null) {
+        pendingCopy = null
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
+            if (revealId != null) revealed = revealed + revealId
+            if (copyItem != null) copySecretValue(copyItem)
+        } else if (revealId != null || copyItem != null) {
             notify("设备验证未完成")
         }
     }
@@ -335,9 +359,14 @@ fun SecretVaultScreen(navController: NavController) {
                             onReveal = {
                                 val keyguard = context.getSystemService(KeyguardManager::class.java)
                                 if (keyguard != null && keyguard.isKeyguardSecure) {
-                                    pendingReveal = item.id
+                                    pendingCopy = null
                                     val intent = keyguard.createConfirmDeviceCredentialIntent("解锁密钥保管箱", "验证设备凭据后显示密钥")
-                                    if (intent != null) credentialLauncher.launch(intent) else revealed = revealed + item.id
+                                    if (intent != null) {
+                                        pendingReveal = item.id
+                                        credentialLauncher.launch(intent)
+                                    } else {
+                                        revealed = revealed + item.id
+                                    }
                                 } else {
                                     revealed = revealed + item.id
                                     notify("未设置设备锁屏，已直接显示")
@@ -347,22 +376,18 @@ fun SecretVaultScreen(navController: NavController) {
                             onEdit = { editing = item; showEditor = true },
                             onDelete = { pendingDelete = item },
                             onCopy = {
-                                val valueToCopy = SecureVaultStore.get(context, item.key).orEmpty()
-                                if (valueToCopy.isBlank()) {
-                                    notify("密钥内容为空，无内容可复制")
-                                } else {
-                                    val clipboard = context.getSystemService(ClipboardManager::class.java)
-                                    clipboard?.setPrimaryClip(ClipData.newPlainText(item.name, valueToCopy))
-                                    notify("已复制，20 秒后自动清理")
-                                    scope.launch {
-                                        delay(20_000)
-                                        val current = runCatching {
-                                            clipboard?.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString()
-                                        }.getOrNull()
-                                        if (clipboard != null && current == valueToCopy) {
-                                            clipboard.setPrimaryClip(ClipData.newPlainText("", ""))
-                                        }
+                                val keyguard = context.getSystemService(KeyguardManager::class.java)
+                                if (keyguard != null && keyguard.isKeyguardSecure) {
+                                    val intent = keyguard.createConfirmDeviceCredentialIntent("解锁密钥保管箱", "验证设备凭据后复制密钥")
+                                    if (intent != null) {
+                                        pendingReveal = null
+                                        pendingCopy = item
+                                        credentialLauncher.launch(intent)
+                                    } else {
+                                        copySecretValue(item)
                                     }
+                                } else {
+                                    copySecretValue(item)
                                 }
                             }
                         )
@@ -584,7 +609,7 @@ private fun SecretVaultEditor(initial: SecretVaultItem?, onDismiss: () -> Unit, 
                 shape = RoundedCornerShape(14.dp),
             )
             Text(
-                "敏感值使用 AndroidKeyStore AES/GCM 加密，仅保存在本机；复制后剪贴板会在 20 秒后自动清理，已显示的密钥 15 秒后自动隐藏。旧版明文 weather_api_key 会在首次进入时迁移并删除。",
+                "敏感值使用 AndroidKeyStore AES/GCM 加密，仅保存在本机；编辑页明文 6 秒后自动隐藏，复制后剪贴板会在 20 秒后自动清理；列表查看已显示的密钥 15 秒后自动隐藏。旧版明文 weather_api_key 会在首次进入时迁移并删除。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

@@ -705,7 +705,7 @@ fun qfThemeTypography(style: ThemeStyle, fontFamilyChoice: String = "default"): 
         } else {
             Typography()
         }
-        baseTypography.let { base ->
+        return baseTypography.let { base ->
             base.copy(
                 displayLarge = base.displayLarge.asHeading(),
                 displayMedium = base.displayMedium.asHeading(),
