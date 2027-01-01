@@ -337,14 +337,18 @@ fun LiquidCapsuleNav(
                     )
             )
         }
+        val indicatorWidth = if (isGoogle) (tabW - 8.dp).coerceAtLeast(40.dp) else tabW - hPad * 2
+        // 指示器必须居中在 tabW 的格子内：Row 有 hPad 左内边距，指示器相对行首还有 (tabW - indicatorWidth) / 2 的居中偏移。
+        // 之前只加了 hPad，少算居中偏移，导致选中胶囊相对图标/文字左偏（暖纸最明显）。
+        val indicatorStartX = hPad + (tabW - indicatorWidth) / 2
         Box(
             modifier = Modifier
                 .offset(
-                    x = hPad,
+                    x = indicatorStartX,
                     // Google/M3 的选中指示器只托住图标，不包住文字；其余主题保留整格胶囊。
                     y = if (isGoogle) 4.dp else 0.dp,
                 )
-                .width(if (isGoogle) (tabW - 8.dp).coerceAtLeast(40.dp) else tabW - hPad * 2)
+                .width(indicatorWidth)
                 .then(
                     if (isGoogle) {
                         Modifier.height(32.dp)
