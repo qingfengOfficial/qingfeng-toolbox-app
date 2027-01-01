@@ -36,7 +36,7 @@ gradle = (ROOT / "app/build.gradle.kts").read_text(encoding="utf-8")
 # ---- 共享组件库 ----
 for name in [
     "MusicVoyageCoverArt", "MusicVoyageHaloIcon", "MusicVoyageSectionHeader",
-    "MusicVoyageTrackRow", "MusicVoyageMiniPlayer", "MusicVoyageVinylDisc",
+    "MusicVoyageTrackRow", "MusicVoyageVinylDisc",
     "MusicVoyageAlbumSleeve", "MusicVoyageControlDeck", "MusicVoyageActionDock",
     "MusicVoyageProfileHeader", "MusicVoyageStatStrip", "MusicVoyageEntryGroup",
     "MusicVoyagePlaylistCard", "MusicVoyageEmptyState", "MusicVoyagePrimaryButton",
@@ -58,7 +58,7 @@ check("发现页歌曲行 Voyage 走统一行", "MusicVoyageTrackRow(" in disc)
 check("骨架屏 Voyage 化", "DiscoverListSkeleton" in disc)
 
 # ---- 迷你播放器 ----
-check("迷你播放器 Voyage 接入共享组件", "MusicVoyageMiniPlayer(" in mini and "openPlayer" in mini)
+check("暖纸迷你播放器保留全主题统一播放条", "MusicVoyageMiniPlayer(" not in mini and "onCollapseToBall" in mini and "miniSwipeModifier" in mini)
 
 # ---- 我的页 ----
 check("我的页 Voyage 分支含资料卡/统计/分组", all(t in mine for t in ["MusicVoyageProfileHeader(", "MusicVoyageStatStrip(", "MusicVoyageEntryGroup("]))

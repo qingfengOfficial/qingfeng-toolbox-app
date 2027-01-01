@@ -167,36 +167,6 @@ fun MediaMiniPlayer(
             )
         }
     if (visible && state.uri != null) {
-        if (MusicThemeState.isVoyage()) {
-            val openPlayer: () -> Unit = {
-                val uri = state.uri
-                if (uri != null) {
-                    navController.navigate(MediaPlayerRoute.create(uri)) { launchSingleTop = true }
-                }
-            }
-            MusicVoyageMiniPlayer(
-                model = MusicVoyageMiniModel(
-                    title = state.title,
-                    artist = state.artist,
-                    album = state.album.ifBlank { sourceLabel },
-                    quality = state.playbackQuality,
-                    coverUrl = state.coverUrl,
-                    isPlaying = state.isPlaying,
-                    progress = if (state.durationMs > 0L) {
-                        (state.positionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f)
-                    } else 0f,
-                ),
-                onOpen = openPlayer,
-                onToggle = onToggle,
-                onNext = onNext,
-                onClose = onClose,
-                onCollapse = onCollapseToBall,
-                modifier = modifier
-                    .width((LocalConfiguration.current.screenWidthDp.dp - 24.dp).coerceAtMost(390.dp))
-                    .then(miniSwipeModifier),
-            )
-            return
-        }
         val isDark = LocalThemeDark.current
         // 音乐模块专属主题（Compose 状态驱动即时刷新）：原生=不透明实色 / 玻璃=玻璃渐变 / iOS=玻璃渐变
         val isNative = MusicThemeState.isNative()
