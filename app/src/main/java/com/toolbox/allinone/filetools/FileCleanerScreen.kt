@@ -45,6 +45,8 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DonutLarge
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import com.toolbox.allinone.feel.QfStorageQuota
+import com.toolbox.allinone.feel.QfStorageSegment
 import com.toolbox.allinone.feel.rememberCountUp
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -872,6 +874,24 @@ private fun CleanerStorageCard(
     lastScanLabel: String,
     summary: ScanSummary?
 ) {
+    val usedBytes = storage.usedBytes
+    val reclaimableBytes = (summary?.reclaimableBytes ?: 0L).coerceIn(0L, usedBytes)
+    val usedColor = MaterialTheme.colorScheme.primary
+    val reclaimColor = MaterialTheme.colorScheme.tertiary
+    val freeColor = MaterialTheme.colorScheme.outlineVariant
+    // 扫描前只展示真实的「已用 / 可用」；扫描后把可回收项单独拆成一段，不虚构容量分配。
+    val quotaSegments = if (reclaimableBytes > 0L) {
+        listOf(
+            QfStorageSegment("已用", (usedBytes - reclaimableBytes).coerceAtLeast(0L), usedColor),
+            QfStorageSegment("可清理", reclaimableBytes, reclaimColor),
+            QfStorageSegment("可用", storage.freeBytes.coerceAtLeast(0L), freeColor),
+        )
+    } else {
+        listOf(
+            QfStorageSegment("已用", usedBytes, usedColor),
+            QfStorageSegment("可用", storage.freeBytes.coerceAtLeast(0L), freeColor),
+        )
+    }
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -881,26 +901,12 @@ private fun CleanerStorageCard(
                 Spacer(Modifier.weight(1f))
                 Text("共享存储", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            // 容量条：已用 / 总容量，剩余部分用轨道色表示
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(10.dp)
-                    .clip(RoundedCornerShape(5.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
-            ) {
-                Box(
-                    Modifier
-                        .fillMaxWidth(storage.usedFraction)
-                        .fillMaxHeight()
-                        .background(MaterialTheme.colorScheme.primary)
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth()) {
-                StorageValue("已用", formatBytes(storage.usedBytes), Modifier.weight(1f))
-                StorageValue("可用", formatBytes(storage.freeBytes), Modifier.weight(1f))
-                StorageValue("总计", formatBytes(storage.totalBytes), Modifier.weight(1f))
-            }
+            QfStorageQuota(
+                segments = quotaSegments,
+                totalBytes = storage.totalBytes,
+                valueFormatter = { formatBytes(it) },
+                modifier = Modifier.fillMaxWidth(),
+            )
             HorizontalDivider()
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.History, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -926,14 +932,6 @@ private fun CleanerStorageCard(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun StorageValue(label: String, value: String, modifier: Modifier = Modifier) {
-    Column(modifier) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 

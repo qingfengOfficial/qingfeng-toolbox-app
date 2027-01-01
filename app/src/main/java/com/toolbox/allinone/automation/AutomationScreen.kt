@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddAlarm
 import androidx.compose.material.icons.filled.ArrowBack
@@ -50,9 +51,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.toolbox.allinone.feel.QfCharacterCounter
+import com.toolbox.allinone.feel.countQfCharacters
 import com.toolbox.allinone.ui.theme.FeatureHero
 import com.toolbox.allinone.ui.theme.NativeSectionTitle
 import java.text.SimpleDateFormat
@@ -223,19 +228,34 @@ private fun AutomationEditorDialog(initial: AutomationRule, onDismiss: () -> Uni
     var route by remember(initial.id) { mutableStateOf(initial.route) }
     var showTimePicker by remember(initial.id) { mutableStateOf(false) }
 
-    val valid = name.isNotBlank() && message.isNotBlank() && (action == AutomationAction.Notify || route.isNotBlank())
+    val nameLimit = 40
+    val messageLimit = 240
+    val nameCount = countQfCharacters(name)
+    val messageCount = countQfCharacters(message)
+    val nameOver = nameCount > nameLimit
+    val messageOver = messageCount > messageLimit
+    val valid = name.isNotBlank() && message.isNotBlank() && !nameOver && !messageOver &&
+        (action == AutomationAction.Notify || route.isNotBlank())
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (initial.name == "新自动化") "创建自动化" else "编辑自动化") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                MochiTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = "规则名称",
-                    singleLine = true,
-                )
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(9.dp),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    MochiTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { if (nameOver) error("规则名称超出 ${nameCount - nameLimit} 字") },
+                        placeholder = "规则名称",
+                        singleLine = true,
+                    )
+                    QfCharacterCounter(text = name, limit = nameLimit)
+                }
                 OutlinedButton(onClick = { showTimePicker = true }, modifier = Modifier.fillMaxWidth()) { Text(String.format(Locale.getDefault(), "执行时间 %02d:%02d", hour, minute)) }
                 Text("重复日期", style = MaterialTheme.typography.labelMedium)
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -248,14 +268,19 @@ private fun AutomationEditorDialog(initial: AutomationRule, onDismiss: () -> Uni
                     }
                 }
                 Text("不选择日期 = 下一次触发后自动关闭", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                MochiTextField(
-                    value = message,
-                    onValueChange = { message = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = "通知内容",
-                    singleLine = false,
-                    maxLines = 4,
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    MochiTextField(
+                        value = message,
+                        onValueChange = { message = it },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { if (messageOver) error("通知内容超出 ${messageCount - messageLimit} 字") },
+                        placeholder = "通知内容",
+                        singleLine = false,
+                        maxLines = 4,
+                    )
+                    QfCharacterCounter(text = message, limit = messageLimit)
+                }
                 Text("动作", style = MaterialTheme.typography.labelMedium)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     AutomationAction.entries.forEach { item -> MochiChip(

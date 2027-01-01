@@ -71,6 +71,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.toolbox.allinone.feel.QfInputErrorShakeBox
+import com.toolbox.allinone.feel.rememberQfInputErrorShakeState
 import com.toolbox.allinone.ui.theme.QfButton as Button
 import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
@@ -368,6 +370,7 @@ private fun TimerCountdownTab() {
     var inputM by remember { mutableStateOf(((initialSeconds % 3600) / 60).toString()) }
     var inputS by remember { mutableStateOf((initialSeconds % 60).toString()) }
     var inputError by remember { mutableStateOf<String?>(null) }
+    val inputShake = rememberQfInputErrorShakeState()
 
     fun applyDuration(seconds: Int) {
         val safe = seconds.coerceIn(1, MAX_COUNTDOWN_SECONDS)
@@ -586,22 +589,38 @@ private fun TimerCountdownTab() {
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    DurationField(inputH, { inputH = it.filter(Char::isDigit).take(2); inputError = null }, "时", !running, Modifier.weight(1f))
-                    Text(":", fontWeight = FontWeight.Bold)
-                    DurationField(inputM, { inputM = it.filter(Char::isDigit).take(2); inputError = null }, "分", !running, Modifier.weight(1f))
-                    Text(":", fontWeight = FontWeight.Bold)
-                    DurationField(inputS, { inputS = it.filter(Char::isDigit).take(2); inputError = null }, "秒", !running, Modifier.weight(1f))
+                QfInputErrorShakeBox(
+                    shakeKey = inputShake.key,
+                    active = inputError != null,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        DurationField(inputH, { inputH = it.filter(Char::isDigit).take(2); inputError = null }, "时", !running, Modifier.weight(1f))
+                        Text(":", fontWeight = FontWeight.Bold)
+                        DurationField(inputM, { inputM = it.filter(Char::isDigit).take(2); inputError = null }, "分", !running, Modifier.weight(1f))
+                        Text(":", fontWeight = FontWeight.Bold)
+                        DurationField(inputS, { inputS = it.filter(Char::isDigit).take(2); inputError = null }, "秒", !running, Modifier.weight(1f))
+                    }
                 }
                 Button(
                     onClick = {
                         val h = inputH.toIntOrNull() ?: 0
                         val m = inputM.toIntOrNull() ?: 0
                         val s = inputS.toIntOrNull() ?: 0
-                        when {
-                            m !in 0..59 || s !in 0..59 -> inputError = "分和秒需在 0–59 之间"
-                            h * 3600 + m * 60 + s <= 0 -> inputError = "时长需要大于 0 秒"
-                            else -> applyDuration(h * 3600 + m * 60 + s)
+                        val nextError = when {
+                            m !in 0..59 || s !in 0..59 -> "分和秒需在 0–59 之间"
+                            h * 3600 + m * 60 + s <= 0 -> "时长需要大于 0 秒"
+                            else -> null
+                        }
+                        if (nextError != null) {
+                            inputError = nextError
+                            inputShake.shake()
+                        } else {
+                            applyDuration(h * 3600 + m * 60 + s)
                         }
                     },
                     enabled = !running,
