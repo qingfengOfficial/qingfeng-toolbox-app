@@ -64,6 +64,7 @@ object LxMusicResolver {
         val strMediaMid: String = "",  // QQ media mid（旧版脚本参数）
         val albumMid: String = "",     // QQ album mid
         val copyrightId: String = "",  // 咪咕版权 ID
+        val miguContentId: String = "", // 咪咕单曲详情 ID（resourceinfo.do 的 resourceId）
         val lrcUrl: String = "",
         val mrcUrl: String = "",
         val trcUrl: String = "",
@@ -1012,7 +1013,63 @@ object LxMusicResolver {
             }
             if (batch.size < 20 || collected.size >= fetchLimit) break
         }
-        return collected.values.drop(safeOffset).take(safeLimit)
+        val selected = collected.values.drop(safeOffset).take(safeLimit)
+        return enrichMiguPlayCounts(selected)
+    }
+
+    /**
+     * 咪咕单曲详情补全真实播放量：search_all.do 列表不直接带播放量，
+     * 但 resourceinfo.do?resourceType=2 的 opNumItem.playNum 是平台真实累计播放量（实测 7.1 亿等），
+     * keepNum 是收藏量可作为热度兜底。每个单曲需一次详情请求，按 8 路并发、失败保留原结果。
+     */
+    private suspend fun enrichMiguPlayCounts(items: List<LxSearchItem>): List<LxSearchItem> =
+        withContext(Dispatchers.IO) {
+            if (items.isEmpty()) return@withContext items
+            items.chunked(8).flatMap { chunk ->
+                val jobs = chunk.map { item ->
+                    async {
+                        val resourceId = item.miguContentId.ifBlank { item.copyrightId }
+                        if (resourceId.isBlank()) return@async item
+                        val op = runCatching { fetchMiguOpNumItem(resourceId) }.getOrNull()
+                            ?: return@async item
+                        val playNum = maxOf(
+                            op.optLong("playNum", 0L),
+                            op.optString("playNum").toLongOrNull() ?: 0L,
+                        )
+                        val keepNum = maxOf(
+                            op.optLong("keepNum", 0L),
+                            op.optString("keepNum").toLongOrNull() ?: 0L,
+                        )
+                        item.copy(
+                            playCount = maxOf(item.playCount, playNum),
+                            popularity = maxOf(
+                                item.popularity,
+                                keepNum.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt(),
+                            ),
+                        )
+                    }
+                }
+                jobs.map { it.await() }
+            }
+        }
+
+    private fun fetchMiguOpNumItem(resourceId: String): JSONObject? {
+        val url = "https://app.c.nf.migu.cn/MIGUM2.0/v1.0/content/resourceinfo.do" +
+            "?needSimple=00&resourceType=2&resourceId=" + URLEncoder.encode(resourceId, "UTF-8")
+        val conn = URL(url).openConnection() as HttpURLConnection
+        conn.connectTimeout = 5_000
+        conn.readTimeout = 6_000
+        conn.setRequestProperty(
+            "User-Agent",
+            "Mozilla/5.0 (iPhone; CPU iPhone OS 15_6_1 like Mac OS X) AppleWebKit/605.1.15 " +
+                "(KHTML, like Gecko) Mobile/15E148 MicroMessenger/8.0.31(0x18001f2f) NetType/WIFI Language/zh_CN",
+        )
+        conn.setRequestProperty("Referer", "https://music.migu.cn/")
+        conn.setRequestProperty("Accept", "application/json")
+        val text = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val resource = JSONObject(text).optJSONArray("resource") ?: return null
+        if (resource.length() == 0) return null
+        return resource.optJSONObject(0)?.optJSONObject("opNumItem")
     }
 
     private suspend fun searchMiguPage(keywords: String, page: Int, pageSize: Int): List<LxSearchItem> =
@@ -1112,6 +1169,7 @@ object LxMusicResolver {
                         platform = "mg",
                         albumId = s.optJSONArray("albums")?.optJSONObject(0)?.optString("id").orEmpty(),
                         copyrightId = copyrightId,
+                        miguContentId = s.optString("contentId").ifBlank { s.optString("id") },
                         lrcUrl = s.optString("lyricUrl"),
                         sourceSongId = copyrightId,
                         qualityTypes = quality,
@@ -1191,10 +1249,61 @@ object LxMusicResolver {
             // ① 先用 shc.y.qq.com 搜索通道（2026-12 实测匿名可用，1 页可取 20~30 条真实 QQ 歌曲，
             //    带 songmid/songid/albummid/大小/时长，可翻页找更多）；
             // ② 仍为空再退回 smartbox_new 联想接口（约 4 条），保证选择 QQ 时始终是 QQ 真实结果。
-            if (direct.isNotEmpty()) return@withContext direct
+            if (direct.isNotEmpty()) return@withContext enrichQqFavCounts(direct)
             val shc = runCatching { searchQqShc(keywords, limit) }.getOrDefault(emptyList())
-            if (shc.isNotEmpty()) shc else searchQqSmartbox(keywords, limit)
+            if (shc.isNotEmpty()) return@withContext enrichQqFavCounts(shc)
+            enrichQqFavCounts(searchQqSmartbox(keywords, limit))
         }
+
+    /**
+     * QQ 搜索列表不返回播放量，但平台有真实歌曲收藏热度接口：
+     * music.musicasset.SongFavRead / GetSongFansNumberById（匿名可用，单次批量 v_songid）。
+     * m_numbers 为收藏数（>=1000001 会封顶），m_show 给“5700w+”这类展示值，取两者较大值作为热度排序兜底。
+     */
+    private fun enrichQqFavCounts(items: List<LxSearchItem>): List<LxSearchItem> {
+        if (items.isEmpty()) return items
+        val ids = items.mapNotNull { it.sourceSongId.toLongOrNull()?.takeIf { id -> id > 0L } }
+            .distinct()
+            .take(100)
+        if (ids.isEmpty()) return items
+        val param = JSONObject().apply {
+            put("v_songid", JSONArray().apply { ids.forEach { put(it) } })
+            put("uin", "0")
+        }
+        val r0 = qqMusicuReq0("music.musicasset.SongFavRead", "GetSongFansNumberById", param) ?: return items
+        val data = r0.optJSONObject("data") ?: return items
+        val numbers = data.optJSONObject("m_numbers")
+        val shows = data.optJSONObject("m_show")
+        val heatById = HashMap<Long, Int>()
+        ids.forEach { id ->
+            val key = id.toString()
+            val number = maxOf(
+                numbers?.optLong(key, 0L) ?: 0L,
+                numbers?.optString(key)?.toLongOrNull() ?: 0L,
+            )
+            val show = parseQqFavShow(shows?.optString(key).orEmpty())
+            val heat = maxOf(number, show)
+            if (heat > 0L) heatById[id] = heat.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        }
+        if (heatById.isEmpty()) return items
+        return items.map { item ->
+            val heat = item.sourceSongId.toLongOrNull()?.let { heatById[it] }
+            if (heat != null && heat > item.popularity) item.copy(popularity = heat) else item
+        }
+    }
+
+    private fun parseQqFavShow(raw: String): Long {
+        val text = raw.trim().removeSuffix("+").trim()
+        if (text.isEmpty()) return 0L
+        val unit = when {
+            text.endsWith("亿") -> 100_000_000.0
+            text.endsWith("w", ignoreCase = true) || text.endsWith("万") -> 10_000.0
+            else -> 1.0
+        }
+        val number = text.trimEnd('亿', 'w', 'W', '万').trim().toDoubleOrNull() ?: return 0L
+        if (number <= 0.0) return 0L
+        return (number * unit).toLong().coerceAtLeast(0L)
+    }
 
     /**
      * QQ 搜索匿名备用通道：shc.y.qq.com/soso/fcgi-bin/search_for_qq_cp（PC 搜索旧通道）。
