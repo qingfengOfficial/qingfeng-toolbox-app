@@ -124,6 +124,14 @@ fun LogConsoleScreen(onBack: () -> Unit) {
         searching = false
         query = ""
     }
+    val handleBack: () -> Unit = {
+        if (searching) {
+            searching = false
+            query = ""
+        } else {
+            onBack()
+        }
+    }
 
     val tabTitles = listOf("控制台", "应用日志", "崩溃", "分析", "设备")
     val lineCount = if (tab == 0) LogcatBridge.lineCount() else QfLog.size()
@@ -132,7 +140,7 @@ fun LogConsoleScreen(onBack: () -> Unit) {
         containerColor = Color.Transparent,
         topBar = {
             QfTopAppBarBack(
-                onBack = onBack,
+                onBack = handleBack,
                 title = "日志控制台",
                 subtitle = "本机实时诊断 · 数据不会上传",
                 actions = {

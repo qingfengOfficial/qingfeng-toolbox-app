@@ -1,5 +1,6 @@
 package com.toolbox.allinone.ui
 
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -36,6 +37,17 @@ sealed class Screen(
     object SecretVault : Screen("secret_vault", "密钥保管箱", Icons.Default.VpnKey)
     object Automation : Screen("automation", "自动化", Icons.Default.AutoMode)
 }
+
+/**
+ * 当前页面是否正在显示底部导航胶囊。可自定义为根 Tab 的工具页据此为底部内容预留空间，
+ * 避免悬浮胶囊盖住计算器键盘、备忘录 FAB 或列表最后一项。
+ */
+val LocalQfBottomChromeVisible = staticCompositionLocalOf { false }
+
+/**
+ * 固定壳层入口：即使被用户从底部导航移除，也保留底部导航以便离开/切换。
+ */
+val qfShellRootRoutes = setOf(Screen.Home.route, Screen.Tools.route, Screen.Records.route, Screen.Settings.route)
 
 /**
  * 产品默认导航：今天 / 工具 / 记录 / 我的。高频工具不占固定 Tab，由工具页和快捷入口承载。

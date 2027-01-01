@@ -70,7 +70,15 @@ class MainActivity : ComponentActivity() {
 
     private val externalFileRequest = mutableStateOf<ExternalFileRequest?>(null)
     private val initialRoute = mutableStateOf<String?>(null)
+    private val routeRequestToken = mutableStateOf(0L)
     private var requestToken = 0L
+
+    /** 每次外部/通知路由请求都递增 token，保证应用在前台时重复点同一条路由/同一通知仍会跳转。 */
+    private fun requestRoute(raw: String?) {
+        val route = sanitizeRoute(raw) ?: return
+        routeRequestToken.value += 1L
+        initialRoute.value = route
+    }
 
 
     /**
@@ -174,7 +182,6 @@ class MainActivity : ComponentActivity() {
             persistIncomingUriPermission(intent, stream)
             requestToken += 1L
             externalFileRequest.value = ExternalFileRequest(stream, requestToken)
-            initialRoute.value = "file_tools"
             return
         }
         val text = when (intent.action) {
@@ -209,7 +216,7 @@ class MainActivity : ComponentActivity() {
                     if (saved) "已保存到备忘录" else "分享内容保存失败",
                     Toast.LENGTH_SHORT
                 ).show()
-                if (saved) initialRoute.value = "tool_memo"
+                if (saved) requestRoute("tool_memo")
             }
         }
     }
@@ -250,7 +257,7 @@ class MainActivity : ComponentActivity() {
             requestToken += 1L
             externalFileRequest.value = ExternalFileRequest(uri, requestToken)
         }
-        initialRoute.value = sanitizeRoute(intent.getStringExtra("com.toolbox.allinone.widget.ROUTE"))
+        requestRoute(intent.getStringExtra("com.toolbox.allinone.widget.ROUTE"))
         handleSharedIntent(intent)
     }
 
@@ -264,7 +271,7 @@ class MainActivity : ComponentActivity() {
             requestToken += 1L
             externalFileRequest.value = ExternalFileRequest(uri, requestToken)
         }
-        initialRoute.value = sanitizeRoute(intent?.getStringExtra("com.toolbox.allinone.widget.ROUTE"))
+        requestRoute(sanitizeRoute(intent?.getStringExtra("com.toolbox.allinone.widget.ROUTE")))
         handleSharedIntent(intent)
         setContent {
             ToolboxTheme {
@@ -279,7 +286,8 @@ class MainActivity : ComponentActivity() {
                     ) {
                         MainScreen(
                             initialFileRequest = externalFileRequest.value,
-                            initialRoute = initialRoute.value
+                            initialRoute = initialRoute.value,
+                            initialRouteToken = routeRequestToken.value
                         )
                     }
                     // 【启动自动更新检查】每次进入应用检查 GitHub 最新 release，有更新弹窗提示

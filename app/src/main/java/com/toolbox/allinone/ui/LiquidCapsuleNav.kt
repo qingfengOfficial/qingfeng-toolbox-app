@@ -127,13 +127,15 @@ fun LiquidCapsuleNav(
             else -> 25.dp
         }
     )
-    val selectedIndex = tabs.indexOfFirst { it.route == currentRoute }.coerceAtLeast(0)
+    val selectedIndex = tabs.indexOfFirst { it.route == currentRoute }
+    val hasSelection = selectedIndex >= 0
+    val indicatorIndex = selectedIndex.coerceAtLeast(0)
     val motionScale = LocalMotionScale.current
     // R126：选中指示块改 Animatable + mochi Pop 弹簧（0.36 / 0.78），连续切换 Tab 时继承当前速度。
-    val indicatorOffset = remember { Animatable((tabW * selectedIndex).value) }
+    val indicatorOffset = remember { Animatable((tabW * indicatorIndex).value) }
     // tabW 随屏宽/标签数变化，必须参与 key，否则横竖屏/折叠屏切换后指示块仍停在旧宽度位置。
-    LaunchedEffect(selectedIndex, motionEnabled, motionScale, tabW) {
-        val target = (tabW * selectedIndex).value
+    LaunchedEffect(indicatorIndex, motionEnabled, motionScale, tabW) {
+        val target = (tabW * indicatorIndex).value
         if (motionEnabled) {
             indicatorOffset.animateTo(target, QfMochiMotion.spec(QfSpringToken.Pop, motionScale))
         } else {
@@ -358,8 +360,11 @@ fun LiquidCapsuleNav(
                 )
                 // 位移与速度拉伸放到绘制层：快速滑动时沿运动轴拉长、垂直轴略收窄；静止时正好压在原位。
                 .graphicsLayer {
-                    translationX = indicatorOffset.value * this.density
-                    val stretch = (abs(indicatorOffset.velocity) / 900f).coerceIn(0f, 0.14f)
+                    // 固定壳层页面被移出底部导航时（例如用户在自定义 Tab 里移除设置），
+                    // 没有选中项，隐藏指示块而不是错误地停在第 1 项。
+                    alpha = if (hasSelection) 1f else 0f
+                    translationX = if (hasSelection) indicatorOffset.value * this.density else 0f
+                    val stretch = if (hasSelection) (abs(indicatorOffset.velocity) / 900f).coerceIn(0f, 0.14f) else 0f
                     scaleX = 1f + stretch
                     scaleY = 1f - stretch * 0.12f
                 }

@@ -1,4 +1,6 @@
 package com.toolbox.allinone.ui.screens
+import androidx.activity.compose.BackHandler
+import com.toolbox.allinone.ui.LocalQfBottomChromeVisible
 import com.toolbox.allinone.ui.theme.QfTopAppBar
 import com.toolbox.allinone.ui.theme.QfTintedSurface
 import com.toolbox.allinone.ui.theme.QfCardDefaults
@@ -237,7 +239,10 @@ private fun WeatherScreenContent() {
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(sky)).pullRefresh(pullState)) {
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 20.dp),
+            contentPadding = PaddingValues(
+                start = 12.dp, end = 12.dp, top = 2.dp,
+                bottom = if (LocalQfBottomChromeVisible.current) 104.dp else 20.dp,
+            ),
             verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             item {
@@ -670,6 +675,8 @@ fun CitySearchSheet(onDismiss: () -> Unit, onCitySelected: (CityInfo) -> Unit) {
     val scope = rememberCoroutineScope()
     var locating by remember { mutableStateOf(false) }
     val local = remember(query) { if (query.isBlank()) emptyList() else ChinaCities.search(query).map { CityInfo(it.name, it.province, it.adcode, it.lat, it.lon, it.district, it.town) } }
+    val chromeVisible = LocalQfBottomChromeVisible.current
+    BackHandler(onBack = onDismiss)
     LaunchedEffect(query) {
         if (query.length >= 2 && local.isEmpty()) {
             loading = true
@@ -695,7 +702,7 @@ fun CitySearchSheet(onDismiss: () -> Unit, onCitySelected: (CityInfo) -> Unit) {
             }) { Text(if (locating) "定位中" else "定位到乡镇") }
         }
     ) }) { p ->
-        Column(Modifier.fillMaxSize().padding(p).padding(16.dp)) {
+        Column(Modifier.fillMaxSize().padding(p).padding(16.dp).padding(bottom = if (chromeVisible) 84.dp else 0.dp)) {
             MochiTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(), placeholder = "搜索省 / 市 / 县", singleLine = true, leading = { Icon(Icons.Default.Search, null) })
             Spacer(Modifier.height(12.dp))
             if (loading) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { QfLoadingPulse(Modifier.size(12.dp)); LinearProgressIndicator(Modifier.weight(1f)) }
@@ -791,6 +798,7 @@ fun WeatherSettingsSheet(
     var customKey by remember(settings.customKey) { mutableStateOf(settings.customKey) }
     var url by remember(settings.customUrl) { mutableStateOf(settings.customUrl) }
     var param by remember(settings.customKeyParam) { mutableStateOf(settings.customKeyParam) }
+    BackHandler(onBack = onDismiss)
     var header by remember(settings.customKeyHeader) { mutableStateOf(settings.customKeyHeader) }
     var host by remember(settings.qweatherHost) { mutableStateOf(settings.qweatherHost) }
     var revealKey by remember { mutableStateOf(false) }
@@ -805,6 +813,7 @@ fun WeatherSettingsSheet(
     ) { insets ->
         LazyColumn(
             Modifier.fillMaxSize().padding(insets).padding(horizontal = 16.dp, vertical = 12.dp),
+            contentPadding = PaddingValues(bottom = if (LocalQfBottomChromeVisible.current) 84.dp else 0.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {

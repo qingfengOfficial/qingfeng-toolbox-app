@@ -5,6 +5,7 @@ import com.toolbox.allinone.ui.navigateTyped
 import com.toolbox.allinone.ui.theme.QfPopupDefaults
 
 import android.content.Context
+import androidx.activity.compose.BackHandler
 import android.net.Uri
 import android.provider.MediaStore
 import androidx.compose.foundation.border
@@ -449,11 +450,24 @@ fun PlaylistDetailScreen(navController: NavController, playlistId: String) {
 
     val pl = playlist
     val songUris = pl?.songUris.orEmpty()
+    val handlePlaylistBack: () -> Unit = {
+        if (manageMode) {
+            manageMode = false
+            selectedUris = emptySet()
+        } else {
+            navController.popBackStack()
+        }
+    }
+    // 管理歌单属于页面内临时态：系统返回先退出管理，再返回上一页。
+    BackHandler(enabled = manageMode) {
+        manageMode = false
+        selectedUris = emptySet()
+    }
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
             QfTopAppBarBack(
-                onBack = { navController.popBackStack() },
+                onBack = handlePlaylistBack,
                 title = pl?.name ?: "歌单",
                 actions = {
                     IconButton(onClick = { showEditor = true }) {

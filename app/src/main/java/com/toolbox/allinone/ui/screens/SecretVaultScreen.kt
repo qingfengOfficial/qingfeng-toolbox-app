@@ -4,6 +4,7 @@ import android.app.KeyguardManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
@@ -525,6 +526,8 @@ private fun SecretVaultEditor(initial: SecretVaultItem?, onDismiss: () -> Unit, 
     var tag by remember { mutableStateOf(initial?.tag ?: "") }
     var secretVisible by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    // 返回键与左上角返回一致：新增/编辑密钥时先回列表，不直接退出密钥保管箱。
+    BackHandler(onBack = onDismiss)
 
     fun submit() {
         if (name.isBlank()) {

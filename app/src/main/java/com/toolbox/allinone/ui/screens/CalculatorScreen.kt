@@ -1,4 +1,5 @@
 package com.toolbox.allinone.ui.screens
+import com.toolbox.allinone.ui.LocalQfBottomChromeVisible
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -105,7 +106,7 @@ fun CalculatorScreen(
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp).padding(bottom = if (LocalQfBottomChromeVisible.current) 84.dp else 0.dp),
         verticalArrangement = Arrangement.spacedBy(QfSpacing.sm)
     ) {
         LazyColumn(

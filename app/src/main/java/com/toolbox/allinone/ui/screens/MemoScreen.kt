@@ -1,4 +1,6 @@
 package com.toolbox.allinone.ui.screens
+import androidx.activity.compose.BackHandler
+import com.toolbox.allinone.ui.LocalQfBottomChromeVisible
 import com.toolbox.allinone.ui.theme.QfDropdownMenu
 import com.toolbox.allinone.ui.theme.QfTopAppBar
 import com.toolbox.allinone.ui.theme.QfCapabilityPanel
@@ -156,6 +158,20 @@ fun MemoScreen(navController: NavController) {
     var showSearch by remember { mutableStateOf(false) }
     var sortMode by remember { mutableStateOf("recent") }
     var showSortMenu by remember { mutableStateOf(false) }
+    val chromeVisible = LocalQfBottomChromeVisible.current
+    val handleMemoBack: () -> Unit = {
+        if (showSearch) {
+            showSearch = false
+            searchQuery = ""
+        } else {
+            navController.popBackStack()
+        }
+    }
+    // 系统返回键与顶栏返回一致：搜索态先退搜索，列表态才离开备忘页。
+    BackHandler(enabled = showSearch) {
+        showSearch = false
+        searchQuery = ""
+    }
 
     // 编辑器
     if (showEditor) {
@@ -211,7 +227,7 @@ fun MemoScreen(navController: NavController) {
                     Text("备忘录")
                 }},
                 navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) { Icon(Icons.Default.ArrowBack, "返回") }
+                    IconButton(onClick = handleMemoBack) { Icon(Icons.Default.ArrowBack, "返回") }
                 },
                 actions = {
                     Box {
@@ -233,7 +249,10 @@ fun MemoScreen(navController: NavController) {
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { editingMemo = null; showEditor = true }) {
+            FloatingActionButton(
+                onClick = { editingMemo = null; showEditor = true },
+                modifier = if (chromeVisible) Modifier.padding(bottom = 84.dp) else Modifier,
+            ) {
                 Icon(Icons.Default.Add, "添加")
             }
         }
@@ -299,7 +318,7 @@ fun MemoScreen(navController: NavController) {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(5.dp),
-                    contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp),
+                    contentPadding = PaddingValues(top = 4.dp, bottom = if (chromeVisible) 104.dp else 16.dp),
                     flingBehavior = FlingPresets.smooth(),
                 ) {
                     items(filtered, key = { it.id }) { memo ->
@@ -444,6 +463,9 @@ fun MemoEditor(initial: MemoItem?, onDismiss: () -> Unit, onSave: (MemoItem) -> 
     var isMarkdown by remember { mutableStateOf(initial?.isMarkdown == true) }
     var markdownPreview by remember { mutableStateOf(false) }
     var showCategoryMenu by remember { mutableStateOf(false) }
+    val chromeVisible = LocalQfBottomChromeVisible.current
+    // 返回键与左上角关闭一致：先回备忘列表，而不是把整个备忘页退出。
+    BackHandler(onBack = onDismiss)
 
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null && isMarkdown) {
@@ -493,7 +515,10 @@ fun MemoEditor(initial: MemoItem?, onDismiss: () -> Unit, onSave: (MemoItem) -> 
         }
     ) { padding ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
+            modifier = Modifier.fillMaxSize().padding(padding).padding(
+                start = 16.dp, top = 16.dp, end = 16.dp,
+                bottom = if (chromeVisible) 96.dp else 16.dp,
+            ),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(

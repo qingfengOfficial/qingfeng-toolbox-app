@@ -109,11 +109,11 @@ fun ToolIndexScreen(navController: NavController) {
                     val group = filtered.filter { it.category == category }
                     if (group.isNotEmpty()) {
                         item { QfSectionHeader(category, "${group.size} 项工具", modifier = Modifier.padding(top = 6.dp)) }
-                        items(group, key = { it.route }) { tool -> IndexRow(tool) { recordToolUsage(context, tool.route); navController.navigate(resolveToolDestination(tool.route)) } }
+                        items(group, key = { it.route }) { tool -> IndexRow(tool) { recordToolUsage(context, tool.route); navController.navigate(resolveToolDestination(tool.route)) { launchSingleTop = true } } }
                     }
                 }
             } else {
-                items(filtered, key = { it.route }) { tool -> IndexRow(tool) { recordToolUsage(context, tool.route); navController.navigate(resolveToolDestination(tool.route)) } }
+                items(filtered, key = { it.route }) { tool -> IndexRow(tool) { recordToolUsage(context, tool.route); navController.navigate(resolveToolDestination(tool.route)) { launchSingleTop = true } } }
             }
             item { Spacer(Modifier.height(18.dp)) }
         }

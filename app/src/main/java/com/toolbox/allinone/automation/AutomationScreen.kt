@@ -1,4 +1,5 @@
 package com.toolbox.allinone.automation
+import com.toolbox.allinone.ui.LocalQfBottomChromeVisible
 
 import com.toolbox.allinone.ui.theme.QfTopAppBarBack
 
@@ -98,7 +99,7 @@ fun AutomationScreen(navController: NavController) {
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 28.dp),
+            contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = if (LocalQfBottomChromeVisible.current) 104.dp else 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {

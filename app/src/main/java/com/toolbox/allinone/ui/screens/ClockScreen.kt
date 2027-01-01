@@ -1,4 +1,6 @@
 package com.toolbox.allinone.ui.screens
+import androidx.activity.compose.BackHandler
+import com.toolbox.allinone.ui.LocalQfBottomChromeVisible
 
 import com.toolbox.allinone.ui.theme.QfSurface
 import com.toolbox.allinone.ui.theme.QfTopAppBar
@@ -104,9 +106,10 @@ fun ClockScreen() {
     var tab by remember { mutableIntStateOf(0) }
     val tabs = listOf("世界时钟", "闹钟", "秒表", "计时器")
 
+    val chromeVisible = LocalQfBottomChromeVisible.current
     // R134：时钟页接入组件库主题桥，闹钟/计时器标签页共用组件库输入框与芯片。
     MochiMaterialTheme(useMochiControls = true) {
-    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp)) {
+    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp).padding(bottom = if (chromeVisible) 84.dp else 0.dp)) {
         QfSegmentedTabs(items = tabs, selectedIndex = tab, onSelected = { tab = it })
         Spacer(Modifier.height(10.dp))
         // Tab 主体占满剩余高度（修复闹钟等列表被头部面板挤出屏幕的问题）
@@ -904,6 +907,7 @@ fun AddWorldCitySheet(onDismiss: () -> Unit, onAdd: (WorldCity) -> Unit) {
         if (query.isBlank()) allCities
         else allCities.filter { it.name.contains(query, true) || it.nameEn.contains(query, true) }
     }
+    BackHandler(onBack = onDismiss)
 
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
@@ -914,7 +918,7 @@ fun AddWorldCitySheet(onDismiss: () -> Unit, onAdd: (WorldCity) -> Unit) {
             )
         }
     ) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
+        Column(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp).padding(bottom = if (LocalQfBottomChromeVisible.current) 84.dp else 0.dp)) {
             MochiTextField(
                 value = query, onValueChange = { query = it },
                 placeholder = "搜索城市",

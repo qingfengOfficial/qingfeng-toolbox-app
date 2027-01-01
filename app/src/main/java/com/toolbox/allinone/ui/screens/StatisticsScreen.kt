@@ -1,4 +1,5 @@
 package com.toolbox.allinone.ui.screens
+import com.toolbox.allinone.ui.LocalQfBottomChromeVisible
 import com.toolbox.allinone.ui.theme.QfTopAppBar
 
 import android.widget.Toast
@@ -74,7 +75,7 @@ fun StatisticsScreen(
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(16.dp, 10.dp, 16.dp, 28.dp),
+            contentPadding = PaddingValues(16.dp, 10.dp, 16.dp, if (LocalQfBottomChromeVisible.current) 104.dp else 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             var chartOrder = 0

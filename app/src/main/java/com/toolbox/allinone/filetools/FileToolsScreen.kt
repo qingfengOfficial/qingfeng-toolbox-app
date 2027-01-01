@@ -49,7 +49,7 @@ fun FileToolsScreen(
         val uri = initialUri ?: return@LaunchedEffect
         if (handledInitial) return@LaunchedEffect
         handledInitial = true
-        navController.navigate(FileViewerRoute.create(uri))
+        navController.navigate(FileViewerRoute.create(uri)) { launchSingleTop = true }
     }
 
     val tabs = listOf(

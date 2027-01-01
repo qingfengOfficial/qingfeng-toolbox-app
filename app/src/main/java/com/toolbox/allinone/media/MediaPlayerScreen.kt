@@ -14,6 +14,7 @@
 // ─────────────────
 
 package com.toolbox.allinone.media
+import androidx.activity.compose.BackHandler
 
 import com.toolbox.allinone.ui.theme.LocalMotionEnabled
 import com.toolbox.allinone.ui.theme.LocalMotionScale
@@ -325,6 +326,8 @@ fun MediaPlayerScreen(
     val mediaSwitchSequence = remember { AtomicLong(0L) }
     var gestureFeedback by remember { mutableStateOf<GestureFeedback?>(null) }
     var showLyrics by remember { mutableStateOf(false) }
+    // 全屏歌词是播放器内部的临时层：返回键先退出歌词，而不是把整个播放页退出。
+    BackHandler(enabled = showLyrics) { showLyrics = false }
     var showTimer by remember { mutableStateOf(false) }
     var showAdjust by remember { mutableStateOf(false) }
     var showQueue by remember { mutableStateOf(false) }

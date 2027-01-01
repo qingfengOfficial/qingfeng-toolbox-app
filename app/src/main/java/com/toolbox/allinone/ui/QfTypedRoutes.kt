@@ -232,7 +232,12 @@ fun NavController.navigateTyped(
     route: QfTypedRoute,
     builder: NavOptionsBuilder.() -> Unit = {},
 ) {
-    navigate(route.route) { builder() }
+    navigate(route.route) {
+        // 默认单顶：连续点击入口/结果卡不会把同一页面重复压栈，导致返回要按多次。
+        // 调用方若确有需要，可在 builder 里显式覆盖 launchSingleTop。
+        launchSingleTop = true
+        builder()
+    }
 }
 
 /** 根 Tab 切换：保存/恢复各自返回栈，行为与旧 navigateToRootTab 一致，但参数为类型路由。 */

@@ -1,4 +1,5 @@
 package com.toolbox.allinone.ui.screens
+import com.toolbox.allinone.ui.resolveToolDestination
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.*
@@ -220,7 +221,14 @@ fun NotificationCenterScreen(navController: NavController) {
                             onOpen = {
                                 scope.launch {
                                     container.notifications.markRead(record.id)
-                                    if (record.route.isNotBlank()) navController.navigate(record.route)
+                                    if (record.route.isNotBlank()) {
+                                        // 兼容历史通知里的工具别名（如 tool_music/tool_reader/tool_video），
+                                        // 并在路由失效时静默忽略，避免点通知直接崩溃。
+                                        val target = runCatching { resolveToolDestination(record.route) }.getOrNull()
+                                        if (!target.isNullOrBlank()) {
+                                            runCatching { navController.navigate(target) { launchSingleTop = true } }
+                                        }
+                                    }
                                 }
                             },
                             onDelete = { scope.launch { container.notifications.delete(record.id) } }

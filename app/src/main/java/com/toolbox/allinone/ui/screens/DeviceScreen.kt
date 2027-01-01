@@ -1,4 +1,5 @@
 package com.toolbox.allinone.ui.screens
+import com.toolbox.allinone.ui.LocalQfBottomChromeVisible
 import com.toolbox.allinone.ui.theme.QfTopAppBar
 import com.toolbox.allinone.ui.theme.QfStatePanel
 
@@ -134,7 +135,7 @@ fun DeviceScreen(navController: NavController) {
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
-            contentPadding = PaddingValues(vertical = 16.dp),
+            contentPadding = PaddingValues(top = 16.dp, bottom = if (LocalQfBottomChromeVisible.current) 104.dp else 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (loading && deviceItems.isEmpty()) {

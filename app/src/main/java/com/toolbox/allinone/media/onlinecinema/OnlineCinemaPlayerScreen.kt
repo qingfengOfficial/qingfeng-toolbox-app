@@ -835,7 +835,9 @@ private fun OnlineCinemaPlayerScreenContent(
         controlsVisible = false
     }
 
-    BackHandler {
+    // 系统返回键与顶栏返回共用同一套层级关闭顺序：先解锁/关线路菜单/关选集抽屉/收片尾卡，
+    // 再退出全屏，最后才离开播放页，避免顶栏返回绕过临时状态直接退出。
+    fun handlePlayerBack() {
         when {
             controlsLocked -> {
                 controlsLocked = false
@@ -853,6 +855,10 @@ private fun OnlineCinemaPlayerScreenContent(
             }
             else -> navController.popBackStack()
         }
+    }
+
+    BackHandler {
+        handlePlayerBack()
     }
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
@@ -1019,14 +1025,7 @@ private fun OnlineCinemaPlayerScreenContent(
             }
             CinemaNextControlsTop(
                 title = title,
-                onBackClick = {
-                    if (fullscreen) {
-                        fullscreen = false
-                        applyFullscreen(false)
-                    } else {
-                        navController.popBackStack()
-                    }
-                },
+                onBackClick = { handlePlayerBack() },
                 topActions = topActions,
                 onAction = { action ->
                     when (action) {

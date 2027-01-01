@@ -1,4 +1,5 @@
 package com.toolbox.allinone.ui.screens
+import com.toolbox.allinone.ui.LocalQfBottomChromeVisible
 
 import com.toolbox.allinone.ui.theme.QfSurface
 import com.toolbox.allinone.ui.theme.QfCapabilityPanel
@@ -248,7 +249,7 @@ fun CalendarScreen() {
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-        contentPadding = PaddingValues(vertical = 16.dp),
+        contentPadding = PaddingValues(top = 16.dp, bottom = if (LocalQfBottomChromeVisible.current) 104.dp else 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {

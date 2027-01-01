@@ -1,4 +1,5 @@
 package com.toolbox.allinone.ui.screens
+import com.toolbox.allinone.ui.LocalQfBottomChromeVisible
 import com.toolbox.allinone.ui.theme.QfSurface
 import com.toolbox.allinone.ui.theme.QfTopAppBar
 
@@ -141,7 +142,7 @@ fun InfraredRemoteScreen(navController: NavController) {
     ) { padding ->
         if (!supported) {
             Column(
-                Modifier.fillMaxSize().padding(padding).padding(20.dp),
+                Modifier.fillMaxSize().padding(padding).padding(20.dp).padding(bottom = if (LocalQfBottomChromeVisible.current) 84.dp else 0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
@@ -152,7 +153,7 @@ fun InfraredRemoteScreen(navController: NavController) {
                 Text("本机无红外发射硬件，无法使用遥控功能。页面不会伪装成 Wi‑Fi / 蓝牙遥控。", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } else {
-            Column(Modifier.fillMaxSize().padding(padding)) {
+            Column(Modifier.fillMaxSize().padding(padding).padding(bottom = if (LocalQfBottomChromeVisible.current) 84.dp else 0.dp)) {
                 MochiTextField(
                     value = search,
                     onValueChange = { search = it },

@@ -1,4 +1,5 @@
 package com.toolbox.allinone.ui.screens
+import com.toolbox.allinone.ui.LocalQfBottomChromeVisible
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -131,7 +132,7 @@ fun FavoritesScreen(navController: NavController) {
     MochiMaterialTheme(useMochiControls = true) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp, 14.dp, 16.dp, 28.dp),
+        contentPadding = PaddingValues(16.dp, 14.dp, 16.dp, if (LocalQfBottomChromeVisible.current) 104.dp else 28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {

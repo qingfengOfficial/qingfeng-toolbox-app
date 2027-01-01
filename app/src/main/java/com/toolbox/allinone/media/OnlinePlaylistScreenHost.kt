@@ -2,6 +2,7 @@ package com.toolbox.allinone.media
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -249,11 +250,24 @@ fun OnlinePlaylistScreenHost(
         }
     }
 
+    val handlePlaylistBack: () -> Unit = {
+        if (selectionMode) {
+            selectionMode = false
+            selectedSongKeys = emptySet()
+        } else {
+            navController.popBackStack()
+        }
+    }
+    // 勾选下载模式属于页面内临时态：系统返回先退出勾选，再返回上一页。
+    BackHandler(enabled = selectionMode) {
+        selectionMode = false
+        selectedSongKeys = emptySet()
+    }
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
             QfTopAppBarBack(
-                onBack = { navController.popBackStack() },
+                onBack = handlePlaylistBack,
                 title = detail?.playlist?.name?.ifBlank { "歌单详情" } ?: "歌单详情",
                 actions = {
                     if (songs.isNotEmpty()) {

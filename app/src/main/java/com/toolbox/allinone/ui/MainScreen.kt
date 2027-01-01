@@ -1,5 +1,6 @@
 package com.toolbox.allinone.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -114,7 +115,8 @@ private fun isFullScreenFeatureRoute(route: String): Boolean {
 @Composable
 fun MainScreen(
     initialFileRequest: com.toolbox.allinone.ExternalFileRequest? = null,
-    initialRoute: String? = null
+    initialRoute: String? = null,
+    initialRouteToken: Long = 0L
 ) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -140,7 +142,7 @@ fun MainScreen(
             navController.navigateTyped(QfTypedRoute.FileTools) { launchSingleTop = true }
         }
     }
-    LaunchedEffect(initialRoute) {
+    LaunchedEffect(initialRoute, initialRouteToken) {
         val route = initialRoute?.takeIf { it.isNotBlank() && it != QfTypedRoute.Home.route } ?: return@LaunchedEffect
         runCatching {
             val typed = QfTypedRoute.fromLegacy(route)
@@ -178,13 +180,13 @@ fun MainScreen(
     // R75 #27：backdrop 液态玻璃内容层（NavHost 登记后，底部胶囊用真实 blur + 高光绘制）
     val qfGlassBackdrop = rememberLayerBackdrop()
 
-    // Bottom chrome belongs to shell-level destinations only. Full-screen modules and
-    // detail tools stay immersive even if a user accidentally adds their route to a custom
-    // tab configuration; Back/navigation remains owned by the NavController.
+    // Bottom chrome：①当前路由在自定义底部导航里（含 Calculator/Memo/Health/Device/
+    // Infrared/Automation 等原本全屏的工具，被选为根 Tab 时必须保留导航胶囊，否则用户
+    // 点进后无路可回）；②Home/Tools/Records/Settings 固定壳层即使被移出 Tab 也保留导航。
+    // 未入选 Tab 的全屏工具/详情页仍然沉浸显示。
     val showBottomChrome = remember(currentRoute, bottomTabs) {
         currentRoute != null &&
-            !isFullScreenFeatureRoute(currentRoute) &&
-            bottomTabs.any { it.route == currentRoute }
+            (bottomTabs.any { it.route == currentRoute } || currentRoute in qfShellRootRoutes)
     }
 
     // R126：根 Tab 是平级切换，改用 mochi Page 弹簧（0.42 / 1.00）淡入+轻微缩放，
@@ -205,6 +207,20 @@ fun MainScreen(
             if (toIndex > fromIndex) 1 else -1
         } else 0
     }
+    // 首页（起始页）双击返回退出；其余根 Tab 交给 NavHost 弹回首页，详情/工具页按各自栈返回。
+    // 子页面自己的 BackHandler 在 NavHost 内更晚注册，会优先处理（返回先关搜索/选集/编辑态）。
+    var lastHomeBackAt by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(currentRoute) { lastHomeBackAt = 0L }
+    BackHandler(enabled = currentRoute == QfTypedRoute.Home.route) {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - lastHomeBackAt in 0..2000L) {
+            (context as? android.app.Activity)?.finish()
+        } else {
+            lastHomeBackAt = now
+            android.widget.Toast.makeText(context, "再按一次退出清风工具箱", android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+    CompositionLocalProvider(LocalQfBottomChromeVisible provides showBottomChrome) {
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
@@ -227,10 +243,12 @@ fun MainScreen(
                     } else Modifier
                 ),
             enterTransition = {
-                val featureTransition = isFullScreenFeatureRoute(initialState.destination.route.orEmpty()) ||
+                val tabSwitch = isRootTab(initialState.destination.route.orEmpty()) && isRootTab(targetState.destination.route.orEmpty())
+                val featureTransition = !tabSwitch && (
+                    isFullScreenFeatureRoute(initialState.destination.route.orEmpty()) ||
                     isFullScreenFeatureRoute(targetState.destination.route.orEmpty())
+                )
                 val duration = if (featureTransition) (enterDuration * 0.88f).toInt().coerceIn(90, 620) else enterDuration
-                val tabSwitch = !featureTransition && isRootTab(initialState.destination.route.orEmpty()) && isRootTab(targetState.destination.route.orEmpty())
                 if (!motionEnabled) androidx.compose.animation.EnterTransition.None
                 else if (tabSwitch) {
                     val direction = rootTabDirection(initialState.destination.route, targetState.destination.route)
@@ -252,10 +270,12 @@ fun MainScreen(
                     scaleIn(initialScale = featureEnterScale, animationSpec = tween(duration, easing = motion.enterEasing()))
             },
             exitTransition = {
-                val featureTransition = isFullScreenFeatureRoute(initialState.destination.route.orEmpty()) ||
+                val tabSwitch = isRootTab(initialState.destination.route.orEmpty()) && isRootTab(targetState.destination.route.orEmpty())
+                val featureTransition = !tabSwitch && (
+                    isFullScreenFeatureRoute(initialState.destination.route.orEmpty()) ||
                     isFullScreenFeatureRoute(targetState.destination.route.orEmpty())
+                )
                 val duration = if (featureTransition) (exitDuration * 0.88f).toInt().coerceIn(80, 460) else exitDuration
-                val tabSwitch = !featureTransition && isRootTab(initialState.destination.route.orEmpty()) && isRootTab(targetState.destination.route.orEmpty())
                 if (!motionEnabled) androidx.compose.animation.ExitTransition.None
                 else if (tabSwitch) {
                     val direction = rootTabDirection(initialState.destination.route, targetState.destination.route)
@@ -275,10 +295,12 @@ fun MainScreen(
                     scaleOut(targetScale = featureExitScale, animationSpec = tween(duration, easing = LinearOutSlowInEasing))
             },
             popEnterTransition = {
-                val featureTransition = isFullScreenFeatureRoute(initialState.destination.route.orEmpty()) ||
+                val tabSwitch = isRootTab(initialState.destination.route.orEmpty()) && isRootTab(targetState.destination.route.orEmpty())
+                val featureTransition = !tabSwitch && (
+                    isFullScreenFeatureRoute(initialState.destination.route.orEmpty()) ||
                     isFullScreenFeatureRoute(targetState.destination.route.orEmpty())
+                )
                 val duration = if (featureTransition) (enterDuration * 0.88f).toInt().coerceIn(90, 620) else enterDuration
-                val tabSwitch = !featureTransition && isRootTab(initialState.destination.route.orEmpty()) && isRootTab(targetState.destination.route.orEmpty())
                 if (!motionEnabled) androidx.compose.animation.EnterTransition.None
                 else if (tabSwitch) {
                     val direction = rootTabDirection(initialState.destination.route, targetState.destination.route)
@@ -299,10 +321,12 @@ fun MainScreen(
                     scaleIn(initialScale = featureEnterScale, animationSpec = tween(duration, easing = motion.enterEasing()))
             },
             popExitTransition = {
-                val featureTransition = isFullScreenFeatureRoute(initialState.destination.route.orEmpty()) ||
+                val tabSwitch = isRootTab(initialState.destination.route.orEmpty()) && isRootTab(targetState.destination.route.orEmpty())
+                val featureTransition = !tabSwitch && (
+                    isFullScreenFeatureRoute(initialState.destination.route.orEmpty()) ||
                     isFullScreenFeatureRoute(targetState.destination.route.orEmpty())
+                )
                 val duration = if (featureTransition) (exitDuration * 0.88f).toInt().coerceIn(80, 460) else exitDuration
-                val tabSwitch = !featureTransition && isRootTab(initialState.destination.route.orEmpty()) && isRootTab(targetState.destination.route.orEmpty())
                 if (!motionEnabled) androidx.compose.animation.ExitTransition.None
                 else if (tabSwitch) {
                     val direction = rootTabDirection(initialState.destination.route, targetState.destination.route)
@@ -788,6 +812,7 @@ fun MainScreen(
                 }
             }
         }
+    }
     }
 }
 

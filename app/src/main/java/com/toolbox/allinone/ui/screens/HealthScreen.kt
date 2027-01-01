@@ -1,4 +1,5 @@
 package com.toolbox.allinone.ui.screens
+import com.toolbox.allinone.ui.LocalQfBottomChromeVisible
 
 import com.toolbox.allinone.ui.theme.QfTopAppBar
 import com.toolbox.allinone.ui.theme.QfSegmentedTabs
@@ -60,7 +61,7 @@ fun HealthScreen(navController: NavController) {
             )
         }
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
+        Column(Modifier.fillMaxSize().padding(padding).padding(bottom = if (LocalQfBottomChromeVisible.current) 84.dp else 0.dp)) {
             QfSegmentedTabs(items = tabs, selectedIndex = selectedTab, onSelected = { selectedTab = it })
             Text(
                 "计步、饮水、睡眠和 BMI 都只保存在本机；切换标签不会清空当前输入。",

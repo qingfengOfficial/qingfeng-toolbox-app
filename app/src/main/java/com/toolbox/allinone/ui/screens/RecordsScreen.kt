@@ -119,7 +119,7 @@ fun RecordsScreen(navController: NavController) {
                         onOpen = {
                             operation.route?.let { route ->
                                 // 最近记录里保存的是工具表原始 route，可能含 tool_music / tool_reader 等旧别名。
-                                runCatching { navController.navigate(resolveToolDestination(route)) }
+                                runCatching { navController.navigate(resolveToolDestination(route)) { launchSingleTop = true } }
                             }
                         },
                         onDelete = {

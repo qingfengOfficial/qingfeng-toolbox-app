@@ -268,10 +268,10 @@ private fun FilePreviewScreenContent(
                         showReaderEntry = false,
                         hasCopy = hasCopy,
                         hasConversion = hasConversion,
-                        onOpenImage = { openMenuAction { navController.navigate(ImageViewerRoute.create(file.uri)) } },
-                        onOpenPlayer = { openMenuAction { navController.navigate(MediaPlayerRoute.create(file.uri)) } },
-                        onOpenReader = { openMenuAction { navController.navigate(FileReaderRoute.create(file.uri)) } },
-                        onOpenApkAnalyzer = { openMenuAction { navController.navigate(ApkAnalyzerRoute.create(file.uri)) } },
+                        onOpenImage = { openMenuAction { navController.navigate(ImageViewerRoute.create(file.uri)) { launchSingleTop = true } } },
+                        onOpenPlayer = { openMenuAction { navController.navigate(MediaPlayerRoute.create(file.uri)) { launchSingleTop = true } } },
+                        onOpenReader = { openMenuAction { navController.navigate(FileReaderRoute.create(file.uri)) { launchSingleTop = true } } },
+                        onOpenApkAnalyzer = { openMenuAction { navController.navigate(ApkAnalyzerRoute.create(file.uri)) { launchSingleTop = true } } },
                         onShare = { openMenuAction { FileViewerSupport.shareFile(context, file) } },
                         onSaveCopy = { openMenuAction { saveCopy.launch(FileViewerSupport.suggestName(file, file.extension.ifBlank { "copy" })) } },
                         onConvert = { openMenuAction { converting = true } },
@@ -320,10 +320,10 @@ private fun FilePreviewScreenContent(
                                             (mode == FileViewerMode.ARCHIVE && file.extension.equals("cbz", true))),
                                         hasCopy = hasCopy,
                                         hasConversion = hasConversion,
-                                        onOpenImage = { openMenuAction { navController.navigate(ImageViewerRoute.create(file.uri)) } },
-                                        onOpenPlayer = { openMenuAction { navController.navigate(MediaPlayerRoute.create(file.uri)) } },
-                                        onOpenReader = { openMenuAction { navController.navigate(FileReaderRoute.create(file.uri)) } },
-                                        onOpenApkAnalyzer = { openMenuAction { navController.navigate(ApkAnalyzerRoute.create(file.uri)) } },
+                                        onOpenImage = { openMenuAction { navController.navigate(ImageViewerRoute.create(file.uri)) { launchSingleTop = true } } },
+                                        onOpenPlayer = { openMenuAction { navController.navigate(MediaPlayerRoute.create(file.uri)) { launchSingleTop = true } } },
+                                        onOpenReader = { openMenuAction { navController.navigate(FileReaderRoute.create(file.uri)) { launchSingleTop = true } } },
+                                        onOpenApkAnalyzer = { openMenuAction { navController.navigate(ApkAnalyzerRoute.create(file.uri)) { launchSingleTop = true } } },
                                         onShare = { openMenuAction { FileViewerSupport.shareFile(context, file) } },
                                         onSaveCopy = { openMenuAction { saveCopy.launch(FileViewerSupport.suggestName(file, file.extension.ifBlank { "copy" })) } },
                                         onConvert = { openMenuAction { converting = true } },
@@ -361,7 +361,7 @@ private fun FilePreviewScreenContent(
                     if (file.kind == FileKind.APK) {
                         ApkViewerBody(
                             file = file,
-                            onOpenAnalyzer = { navController.navigate(ApkAnalyzerRoute.create(file.uri)) },
+                            onOpenAnalyzer = { navController.navigate(ApkAnalyzerRoute.create(file.uri)) { launchSingleTop = true } },
                             onExternal = { FileViewerSupport.openExternal(context, file.uri, file.mimeType) },
                         )
                     } else {
@@ -369,7 +369,7 @@ private fun FilePreviewScreenContent(
                             FileViewerMode.IMAGE -> ImageViewerBody(
                                 file = file,
                                 parsed = body as? ParseResult.Image,
-                                onOpenImage = { navController.navigate(ImageViewerRoute.create(file.uri)) },
+                                onOpenImage = { navController.navigate(ImageViewerRoute.create(file.uri)) { launchSingleTop = true } },
                             )
                             FileViewerMode.PDF -> PdfViewer(
                                 context = context,
@@ -380,7 +380,7 @@ private fun FilePreviewScreenContent(
                                 onPositionChanged = { readerPosition = it },
                             )
                             FileViewerMode.MEDIA -> if (file.kind == FileKind.AUDIO) {
-                                AudioViewer(file = file, onOpenPlayer = { navController.navigate(MediaPlayerRoute.create(file.uri)) })
+                                AudioViewer(file = file, onOpenPlayer = { navController.navigate(MediaPlayerRoute.create(file.uri)) { launchSingleTop = true } })
                             } else {
                                 VideoViewer(file = file)
                             }

@@ -453,7 +453,7 @@ fun FileBrowserScreen(navController: NavController) {
         } else {
             // MT 操作逻辑：点击 APK 直接进入安装包分析页，而不是先显示二进制预览。
             if (entry.file.name.orEmpty().lowercase().endsWith(".apk")) {
-                navController.navigate(ApkAnalyzerRoute.create(entry.file.uri))
+                navController.navigate(ApkAnalyzerRoute.create(entry.file.uri)) { launchSingleTop = true }
                 return
             }
             // 把当前目录里的图片登记给全屏看图页，供左右切换；非图片保持原行为。
@@ -465,7 +465,7 @@ fun FileBrowserScreen(navController: NavController) {
                     images.map { GalleryImage(it.uri, it.name ?: "图片") }
                 )
             }
-            navController.navigate(FileViewerRoute.create(entry.file.uri))
+            navController.navigate(FileViewerRoute.create(entry.file.uri)) { launchSingleTop = true }
         }
     }
 

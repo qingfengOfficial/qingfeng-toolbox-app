@@ -1,4 +1,5 @@
 package com.toolbox.allinone.filetools.cloud
+import androidx.activity.compose.BackHandler
 
 import com.toolbox.allinone.ui.theme.QfTopAppBarBack
 
@@ -313,13 +314,18 @@ fun CloudDriveScreen(navController: NavController) {
             .sortedWith(compareBy<CloudDriveRepository.Entry> { !it.isFolder }.thenBy { it.name.lowercase(Locale.ROOT) })
     }
 
+    val handleCloudBack: () -> Unit = {
+        if (connected && folderStack.isNotEmpty()) folderStack.removeAt(folderStack.lastIndex)
+        else navController.popBackStack()
+    }
+    // 系统返回与顶栏返回一致：先逐级退回上级文件夹，再离开云枢网盘。
+    BackHandler(enabled = connected && folderStack.isNotEmpty()) {
+        folderStack.removeAt(folderStack.lastIndex)
+    }
     Scaffold(
         topBar = {
             QfTopAppBarBack(
-                onBack = {
-                    if (connected && folderStack.isNotEmpty()) folderStack.removeAt(folderStack.lastIndex)
-                    else navController.popBackStack()
-                },
+                onBack = handleCloudBack,
                 title = "云枢网盘",
                 subtitle = if (connected) "$userName · $currentFolderName" else "跨设备文件管理与同步",
                 actions = {
@@ -445,7 +451,7 @@ fun CloudDriveScreen(navController: NavController) {
                 activityMessage.takeIf { it.isNotBlank() && !transferVisible }?.let {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(it, modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        if (lastDownloadedUri != null) TextButton(onClick = { navController.navigate(com.toolbox.allinone.filetools.FileViewerRoute.create(lastDownloadedUri!!)) }) { Text("打开") }
+                        if (lastDownloadedUri != null) TextButton(onClick = { navController.navigate(com.toolbox.allinone.filetools.FileViewerRoute.create(lastDownloadedUri!!)) { launchSingleTop = true } }) { Text("打开") }
                     }
                 }
                 error?.let {
