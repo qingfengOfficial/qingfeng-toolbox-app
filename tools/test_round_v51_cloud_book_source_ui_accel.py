@@ -43,7 +43,10 @@ checks = {
         and "\"已取消读取云端书源\"" in cloud
         and "\"已取消一键导入\"" in cloud
     ),
-    "云端导出取消协程会继续向上抛出": cloud.count("catch (cancelled: kotlinx.coroutines.CancellationException)") == 2,
+    "云端导出取消协程会继续向上抛出": (
+        cloud.count("catch (cancelled: kotlinx.coroutines.CancellationException)") + cloud.count("catch (cancelled: CancellationException)") >= 3
+        and cloud.count("throw cancelled") >= 3
+    ),
     "书源 URL 导入会对 GitHub 链接弹加速探活弹窗": all(x in accel_helper for x in [
         "GithubAccel.isAccelerable(target)",
         "GithubAccelProbeHub.probeWithDialog(",

@@ -39,7 +39,12 @@ import com.toolbox.allinone.ui.theme.QfOutlinedButton as OutlinedButton
 import com.toolbox.allinone.ui.theme.QfTextButton as TextButton
 import com.toolbox.allinone.update.GithubAccelProbeCancelledException
 import com.toolbox.allinone.update.GithubAccelProbeHub
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -126,6 +131,7 @@ internal fun ReaderCloudBookSourceDialog(
     var importingId by remember { mutableStateOf<String?>(null) }
     // 非空表示正在批量读取：first=已处理条数，second=本批总条数
     var batchProgress by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var batchJob by remember { mutableStateOf<Job?>(null) }
     var requestSeq by remember { mutableStateOf(0) }
     var lastRequestKeyword by remember { mutableStateOf("") }
     var lastRequestPage by remember { mutableStateOf(1) }
@@ -197,22 +203,35 @@ internal fun ReaderCloudBookSourceDialog(
         }
     }
 
+    fun cancelBatchImport() {
+        val job = batchJob ?: return
+        // 先清掉当前批次身份与进度，旧协程在阻塞网络调用返回后只能看到已取消，不能再写回进度或覆盖新一批状态。
+        batchJob = null
+        batchProgress = null
+        actionError = "已取消一键导入"
+        job.cancel()
+    }
+
     fun importAll() {
         if (loading || importingId != null || batchProgress != null) return
         actionError = null
         val keyword = activeKeyword
-        scope.launch {
+        val job = scope.launch(start = CoroutineStart.LAZY) {
+            val myJob = currentCoroutineContext()[Job]
             try {
+                ensureActive()
                 batchProgress = 0 to 0
                 probeCloudBookSourceRoute(
                     rawUrl = "$READER_CLOUD_BOOK_SOURCE_API/shuyuan/book-sources?page=1&page_size=1",
                     subtitle = "批量读取当前筛选最新 $READER_CLOUD_BOOK_SOURCE_BATCH_MAX 条前先探测云端书源接口延迟",
                 )
+                ensureActive()
                 val first = withContext(Dispatchers.IO) {
                     repository.cloudBookSources(keyword, 1, READER_CLOUD_BOOK_SOURCE_PAGE_SIZE)
                 }
+                ensureActive()
                 if (first.items.isEmpty()) {
-                    actionError = "当前筛选没有可导入的云端书源"
+                    if (batchJob === myJob) actionError = "当前筛选没有可导入的云端书源"
                     return@launch
                 }
                 val target = minOf(first.total.coerceAtLeast(first.items.size), READER_CLOUD_BOOK_SOURCE_BATCH_MAX)
@@ -220,9 +239,11 @@ internal fun ReaderCloudBookSourceDialog(
                     .coerceIn(1, first.pages.coerceAtLeast(1))
                 val collected = LinkedHashMap<String, ReaderCloudBookSourceItem>()
                 for (p in 1..pagesNeeded) {
+                    ensureActive()
                     val pageData = if (p == 1) first else withContext(Dispatchers.IO) {
                         repository.cloudBookSources(keyword, p, READER_CLOUD_BOOK_SOURCE_PAGE_SIZE)
                     }
+                    ensureActive()
                     for (item in pageData.items) {
                         if (collected.size >= target) break
                         collected.putIfAbsent(item.id, item)
@@ -231,14 +252,15 @@ internal fun ReaderCloudBookSourceDialog(
                 }
                 val items = collected.values.toList()
                 if (items.isEmpty()) {
-                    actionError = "当前筛选没有可导入的云端书源"
+                    if (batchJob === myJob) actionError = "当前筛选没有可导入的云端书源"
                     return@launch
                 }
-                batchProgress = 0 to items.size
+                if (batchJob === myJob) batchProgress = 0 to items.size
                 val combined = JSONArray()
                 var failed = 0
                 val failedNames = mutableListOf<String>()
                 items.forEachIndexed { index, item ->
+                    ensureActive()
                     try {
                         val raw = withContext(Dispatchers.IO) { repository.cloudBookSourceImportText(item.id) }
                         when (val parsed = JSONTokener(raw).nextValue()) {
@@ -246,37 +268,55 @@ internal fun ReaderCloudBookSourceDialog(
                             is JSONObject -> combined.put(parsed)
                             else -> throw IllegalStateException("返回内容不是 JSON 书源")
                         }
+                    } catch (cancelled: CancellationException) {
+                        // CancellationException 也是 Exception，必须单独透传，否则会被下面的失败计数吞掉并继续跑完整个批次。
+                        throw cancelled
                     } catch (failure: Exception) {
                         failed++
                         if (failedNames.size < 3) failedNames += item.name.take(24)
                     }
-                    batchProgress = index + 1 to items.size
+                    ensureActive()
+                    if (batchJob === myJob) batchProgress = index + 1 to items.size
                 }
+                ensureActive()
                 if (combined.length() == 0) {
-                    actionError = "一键导入失败：没有取到可用书源" + if (failed > 0) "（失败 $failed 条）" else ""
+                    if (batchJob === myJob) {
+                        actionError = "一键导入失败：没有取到可用书源" + if (failed > 0) "（失败 $failed 条）" else ""
+                    }
                     return@launch
                 }
                 val text = combined.toString()
                 val preview = withContext(Dispatchers.IO) { repository.previewImportText(text) }
+                ensureActive()
                 if (preview.validSources.isEmpty()) {
-                    actionError = preview.messages.firstOrNull()?.take(160) ?: "没有识别到可导入的书源规则"
+                    if (batchJob === myJob) {
+                        actionError = preview.messages.firstOrNull()?.take(160) ?: "没有识别到可导入的书源规则"
+                    }
                     return@launch
                 }
                 if (first.total > items.size) {
                     // 记录一次可见提示：预览弹窗会显示实际条数，这里仅用于关闭前日志与可追溯性。
                     ReaderLog.i("ReaderCloud", "一键导入当前筛选：云端共 ${first.total} 条，本批读取最新 ${items.size} 条（上限 $READER_CLOUD_BOOK_SOURCE_BATCH_MAX），失败 $failed 条")
                 }
-                onPreviewReady(text, preview)
+                if (batchJob === myJob) onPreviewReady(text, preview)
             } catch (cancelled: GithubAccelProbeCancelledException) {
-                actionError = "已取消一键导入"
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                if (batchJob === myJob) actionError = "已取消一键导入"
+            } catch (cancelled: CancellationException) {
+                if (batchJob === myJob) actionError = "已取消一键导入"
                 throw cancelled
             } catch (failure: Exception) {
-                actionError = "一键导入失败：${failure.message.orEmpty().take(140).ifBlank { "网络异常" }}"
+                if (batchJob === myJob) {
+                    actionError = "一键导入失败：${failure.message.orEmpty().take(140).ifBlank { "网络异常" }}"
+                }
             } finally {
-                batchProgress = null
+                if (batchJob === myJob) {
+                    batchJob = null
+                    batchProgress = null
+                }
             }
         }
+        batchJob = job
+        job.start()
     }
 
     LaunchedEffect(Unit) { load(1, "") }
@@ -427,6 +467,16 @@ internal fun ReaderCloudBookSourceDialog(
                         Text("一键导入全部书源（最多 $READER_CLOUD_BOOK_SOURCE_BATCH_MAX 条）", maxLines = 1)
                     }
                 }
+                if (currentBatch != null) {
+                    OutlinedButton(
+                        onClick = { cancelBatchImport() },
+                        enabled = batchJob != null,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                    ) {
+                        Text("取消一键导入", maxLines = 1)
+                    }
+                }
                 if (data != null) {
                     Row(
                         Modifier.fillMaxWidth(),
@@ -457,7 +507,14 @@ internal fun ReaderCloudBookSourceDialog(
             }
         },
         confirmButton = {
-            TextButton(enabled = importingId == null && batchProgress == null, onClick = onDismiss) { Text("关闭") }
+            val batchRunning = batchProgress != null
+            TextButton(
+                enabled = importingId == null,
+                onClick = {
+                    if (batchRunning) cancelBatchImport()
+                    onDismiss()
+                },
+            ) { Text(if (batchRunning) "取消并关闭" else "关闭") }
         },
     )
 }
